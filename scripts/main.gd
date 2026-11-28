@@ -4607,6 +4607,7 @@ func _set_phase(p: String) -> void:
 ## seats (the cab too, on Spire), then `go` starts the climb. Bots-only crews go straight on.
 const Changeover := preload("res://scripts/changeover.gd")
 const ClimbHats := preload("res://scripts/climb_hats.gd")
+const CabSeat := preload("res://scripts/cab_seat.gd")
 var _changeover = null
 var _pour_seats := {}        # person index -> pour-day job, while they're on climb seats
 
@@ -4623,8 +4624,9 @@ func _change_over(climb_kind: String, go: Callable) -> void:
 	_changeover.done.connect(func(cab):
 		_changeover.queue_free()
 		_changeover = null
-		if cab != null and mast != null and mast.has_method("take_cab"):
-			mast.take_cab(cab)
+		var cab_host = CabSeat.host_for(self, climb_kind)
+		if cab != null and cab_host != null:
+			cab_host.take_cab(cab)
 		# (everyone into the day's hats: rigger blue, dogger purple, the crane op's white)
 		ClimbHats.apply(self, climb_kind, cab)
 		go.call())
@@ -7241,7 +7243,7 @@ func _place_name(j: Dictionary) -> Array:
 ## 0 nothing, 1 it's their turn, 2 a crewmate's called out, 3 the leading
 ## hand's doing this step for them.
 func nudge_level(p) -> int:
-	if p.bot:
+	if p.bot or CabSeat.holder(self) == p:
 		return 0
 	if p.covering:
 		return 3
@@ -7251,6 +7253,14 @@ func nudge_level(p) -> int:
 
 func _cover(p, delta: float) -> void:
 	if p.bot:
+		return
+	if phase == "climb" and CabSeat.holder(self) == p:
+		# (in Riverlight's crane cab: a trade-mate works their chibi for as long as they're up there)
+		p.idle_in = 0.0
+		p.lost_t = 0.0
+		if not p.covering:
+			p.covering = true
+			p.cover_firm = true
 		return
 	if phase == "mastclimb" and mast != null and mast.get("cab") == p:
 		# (up in the crane cab: their own job's a trade-mate bot's, nobody covers them)
@@ -9168,7 +9178,7 @@ func _update_camera_views(delta: float) -> void:
 	var up: Array = []
 	var down: Array = []
 	var mid: Array = []
-	var cab_p = mast.get("cab") if phase == "mastclimb" and mast != null else null
+	var cab_p = CabSeat.holder(self)
 	for p in humans():
 		if p == cab_p:
 			continue   # (up in the crane cab: the camera stays on the load, as the doggers see it)

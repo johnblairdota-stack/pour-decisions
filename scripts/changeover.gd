@@ -17,6 +17,7 @@
 extends CanvasLayer
 
 const UI := preload("res://scripts/ui.gd")
+const CabSeat := preload("res://scripts/cab_seat.gd")
 const Trades := preload("res://scripts/trades.gd")
 
 signal done(cab)
@@ -91,11 +92,11 @@ func _build_seats() -> void:
 			if String(s[0]) == tr:
 				seats.append({"trade": tr, "label": String(s[1]), "role": role})
 		if tr == "crane":
-			# (the cab's a seat on Spire's column climb; on the others the crane's own driver works it)
+			# (the cab's a seat on Spire's column climb and Riverlight's climb; on the others the crane's own driver works it)
 			seats.append({"trade": "crane", "label": "Cab", "role": "cab" if _cab_open() else ""})
 
 func _cab_open() -> bool:
-	return kind == "spire" and game.mast != null and game.mast.has_method("take_cab")
+	return CabSeat.host_for(game, kind) != null
 
 ## The seat a person's on.
 func seat_of(p) -> int:

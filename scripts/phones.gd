@@ -42,6 +42,7 @@ const CashArt := preload("res://scripts/cash_art.gd")
 const Trades := preload("res://scripts/trades.gd")
 const MastClimb := preload("res://scripts/mast_climb.gd")
 const ClimbPhone := preload("res://scripts/climb_phone.gd")
+const CabSeat := preload("res://scripts/cab_seat.gd")
 const ClimbHats := preload("res://scripts/climb_hats.gd")
 const UtePreview := preload("res://scripts/ute_preview.gd")
 ## Phones with the wallet shop's turning ute at once (each is a small
@@ -396,6 +397,9 @@ func _on_message(c: Dictionary, msg: String) -> void:
 			if game.pause_menu.visible:
 				game.pause_menu.phone_y = parts[2].to_float() if parts.size() >= 3 else 0.0
 				return
+			if p != null and parts.size() >= 3:
+				# (their thumb itself, for a seat that isn't their chibi: lattice_cab.gd)
+				p.set_meta("phone_stick", Vector2(parts[1].to_float(), parts[2].to_float()).limit_length(1.0))
 			if p != null and p.cover_firm:
 				return   # (he's got this one till it's done)
 			if p != null and p.covering:
@@ -440,6 +444,8 @@ func _on_message(c: Dictionary, msg: String) -> void:
 					held[parts[1]] = true
 				else:
 					held.erase(parts[1])
+				if p != null:
+					p.set_meta("phone_held", held)
 			if p != null and p.cover_firm:
 				return
 			if p != null and p.covering:
@@ -511,7 +517,15 @@ func _send_cues(c: Dictionary) -> void:
 	var bh: float = game.brief_hold() if game.has_method("brief_hold") else -1.0
 	if bh >= 0.0 and p.cues.is_empty():
 		list.append("A:start_the_pour:%.2f:1:1:0" % snappedf(bh, 0.05))
-	for cu in p.cues:
+	# (up in Riverlight's cab their chibi's cues aren't theirs: the call's own button pulses instead)
+	var in_cab: bool = game.phase == "climb" and CabSeat.holder(game) == p
+	if in_cab:
+		var how := String(CabSeat.host(game).signal_fx.phone().get("how", ""))
+		if how.begins_with("Hold X"):
+			list.append("X:hoist:-1:1:1.0:0")
+		elif how.begins_with("Hold A"):
+			list.append("A:lower:-1:1:1.0:0")
+	for cu in ([] if in_cab else p.cues):
 		if cu[0] in ["A", "B", "X", "Y"]:
 			var prog: float = cu[2]
 			# button:verb:hold progress (-1 none):urgent:gold:alarm
@@ -588,15 +602,15 @@ func _send_state(c: Dictionary) -> void:
 		"boom": p.busy == "boom" and scr == "play"}
 	# A Spire crane day: their own step by step, and whose turn it is (climb_phone.gd)
 	var cday: Dictionary = ClimbPhone.state(game, p) if scr == "play" else {}
-	if not p.cues.is_empty():
+	if not p.cues.is_empty() and not (game.phase == "climb" and CabSeat.holder(game) == p):
 		var cu: Array = p.cues[0]
 		now["btn"] = cu[0]
 		now["verb"] = str(cu[1])
 		if not climb_day and cday.is_empty():
 			now["i"] = UI.step_for(p.role, cu[0], str(cu[1]))
 	# In the crane cab: the dogger's call as an arrow, the way to push (cab_signal.gd)
-	if scr == "play" and _cab_open() and _cab_holder() == p and game.mast.signal_fx != null:
-		var sg: Dictionary = game.mast.signal_fx.phone()
+	if scr == "play" and CabSeat.holder(game) == p and CabSeat.host(game).signal_fx != null:
+		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
 		if not sg.is_empty():
 			now["arrow"] = String(sg["arrow"])
 			now["verb"] = "%s · %s" % [sg["call"], sg["how"]]
@@ -732,12 +746,13 @@ func _cab_open() -> bool:
 	var co = game.get("_changeover")
 	if co != null and is_instance_valid(co):
 		return co._cab_open()
-	return game.get("mast") != null and game.mast.active and game.mast.has_method("take_cab")
+	return CabSeat.host(game) != null
 
 func _cab_holder():
 	var co = game.get("_changeover")
-	var op = co.cab if co != null and is_instance_valid(co) else game.mast.cab
-	return op if op != null and is_instance_valid(op) else null
+	if co != null and is_instance_valid(co):
+		return co.cab if co.cab != null and is_instance_valid(co.cab) else null
+	return CabSeat.holder(game)
 
 ## A phone takes the cab (`on`) or gives it up, on the change-over page or during the climb.
 func _set_cab(p, on: bool) -> void:
@@ -745,11 +760,14 @@ func _set_cab(p, on: bool) -> void:
 	if co != null and is_instance_valid(co):
 		co.cab = p if on else null
 		return
+	var h = CabSeat.host(game)
+	if h == null:
+		return
 	if on:
-		game.mast.take_cab(p)
+		h.take_cab(p)
 	else:
-		game.mast.leave_cab()
-	ClimbHats.apply(game, "spire", game.mast.cab)
+		h.leave_cab()
+	ClimbHats.apply(game, _climb_kind(), h.cab)
 
 ## Today's climb seats (trades.gd CLIMB_SEAT's key), or "" on a pour day.
 func _climb_kind() -> String:

@@ -17,6 +17,7 @@ signal finished
 
 const F := preload("res://scripts/factory.gd")
 const SmokoRun := preload("res://scripts/smoko_run.gd")
+const LatticeCab := preload("res://scripts/lattice_cab.gd")
 const Settings := preload("res://scripts/settings.gd")
 ## The dogman's ghost: see-through and dashed (bands round it), so it never
 ## reads as the real load.
@@ -214,6 +215,7 @@ const HANDS_R := 1.3        # m: ...if it's this close in over it (the tag lines
 var hands := false          # the platform crew have their hands on the load
 var _steady_t := 0.0        # s both lines have been on this lift
 var _steady_said := false
+var cab_seat                 # a person in the tower crane's cab (scripts/lattice_cab.gd)
 var smoko: Node3D            # the screeder's coffee run (scripts/smoko_run.gd)
 # Packing the placing boom away before the crane lifts over it: the boom
 # operator swings it round to its parking side, folds it up tight and steep
@@ -430,6 +432,9 @@ func build(owner_game) -> void:
 		tag_segs.append(segs)
 
 	_build_pin_props()
+	cab_seat = LatticeCab.new()
+	add_child(cab_seat)
+	cab_seat.setup(self)
 	smoko = SmokoRun.new()
 	add_child(smoko)
 	smoko.setup(self)
@@ -1020,6 +1025,7 @@ func update(delta: float) -> void:
 	_draw_crane()
 	_place_frame()
 	_update_guides(delta)
+	cab_seat.update(_t)
 	_update_pins(delta)
 	if stage != "fly" and stage != "guide":
 		tag_on = [false, false]
@@ -1148,6 +1154,12 @@ func _operate(delta: float) -> Vector2:
 		_op_vert = _cmds[0][2]
 		_op_slow = _cmds[0][3] if _cmds[0].size() > 3 else false
 		_op_dog = _cmds[0][4] if _cmds[0].size() > 4 else false
+	if cab_seat != null and cab_seat.driving():
+		# (a person's in the cab: the crane goes where they take it, the dogman only calls)
+		var mine: Array = cab_seat.drive(delta)
+		_op_dir = mine[0]
+		_op_vert = mine[1]
+		_op_slow = mine[2]
 	# Over the wind limit the dogman should call "dog everything". If they
 	# don't, the driver holds anyway after a moment, and it's noted.
 	if wind_gust >= WIND_STOP:
@@ -3481,6 +3493,10 @@ func bot(delta: float) -> void:
 	if dog:
 		dir = Vector2.ZERO
 		vert = 0.0
+	if cab_seat != null and cab_seat.driving() and dir.length() > 0.04 and dir.length() < 0.35:
+		# (a person's driving: a nudge has to be a real call they can hear, said "slowly")
+		dir = dir.normalized() * 0.35
+		slow = true
 	_command(dir, vert, slow, dog)
 	# (the call it's nearest to, for the arrows and the radio)
 	_call = pick_call(stick_of(dir)) if dir.length() >= 0.3 else ""
