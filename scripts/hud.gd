@@ -7,7 +7,7 @@
 ##                and the wind, each only while it matters
 ##   left         the live jobs, most urgent first, each with a countdown bar
 ##   centre       one-line call-outs that fade
-##   bottom       the dogman's whistle call while dogging; "Esc pause"
+##   bottom       the dogman's radio call while dogging; "Esc pause"
 ## Close-up cameras sit bottom right (see main.gd), framed in the job's colour.
 extends CanvasLayer
 
@@ -304,7 +304,7 @@ func _ready() -> void:
 	iv.add_child(intro_label)
 	intro_panel.visible = false
 
-	# --- The dogman's whistle call
+	# --- The dogman's radio call
 	signal_panel = UI.panel(Color(0.04, 0.07, 0.12, 0.75), 22, Color(0, 0, 0, 0), 0, Vector4(22, 8, 22, 9))
 	_root.add_child(signal_panel)
 	UI.place(signal_panel, Vector2(0.5, 1), Vector2(0, -36))
