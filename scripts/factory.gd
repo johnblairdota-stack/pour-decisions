@@ -204,7 +204,7 @@ const CREW_KIT := {
 	"hose": ["Kit_GumbootL", "Kit_GumbootR", "Kit_SplatterL", "Kit_SplatterR"],
 	"poker": ["Kit_GumbootL", "Kit_GumbootR", "Kit_SplatterL", "Kit_SplatterR", "Kit_Earmuffs"],
 	"screed": ["Kit_GumbootL", "Kit_GumbootR", "Kit_SplatterL", "Kit_SplatterR"],
-	"dogman": ["Kit_Harness", "Kit_Whistle", "Kit_Radio"],
+	"dogman": ["Kit_Harness", "Kit_Radio"],
 	"rigger": ["Kit_Harness", "Kit_Radio"],
 }
 

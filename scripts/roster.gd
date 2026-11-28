@@ -8,7 +8,7 @@ const CHARACTERS := [
 	{"id": "gus", "name": "Gus", "skin": "8d5a3b", "hair": "1b1410", "look": "beard", "line": "Big, quiet, never drops a clamp."},
 	{"id": "priya", "name": "Priya", "skin": "b07850", "hair": "1a1210", "look": "bun", "line": "Ex-site engineer. Reads the docket twice."},
 	{"id": "robbo", "name": "Robbo", "skin": "f3cfb1", "hair": "c98a3a", "look": "earmuffs", "line": "Second-year apprentice. Fast, keen and loud."},
-	{"id": "jules", "name": "Jules", "skin": "c69472", "hair": "3a2414", "look": "sunnies", "line": "Whistle like a kettle. Dogs a load in one go."},
+	{"id": "jules", "name": "Jules", "skin": "c69472", "hair": "3a2414", "look": "sunnies", "line": "Clear as a bell on the radio. Dogs a load in one go."},
 	{"id": "nev", "name": "Nev", "skin": "eab99a", "hair": "c9c9c9", "look": "beard", "line": "Forty years on the tools. Still first on site."},
 	{"id": "kiri", "name": "Kiri", "skin": "6e4630", "hair": "120d0a", "look": "sunnies", "line": "Rigger. Doesn't love heights. Does them anyway."},
 ]
