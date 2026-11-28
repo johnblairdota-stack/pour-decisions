@@ -1,5 +1,5 @@
 {
- "note": "Real heights for buildings the 2019 LiDAR could not measure (built or topped out since), looked up one by one. Keyed by OSM way id. height_m is above ground; source says where the number came from. \"keep\": true means the measured height was checked and stands, whatever the map tags say. tools/sites/clean_wide.py applies this list (newer_than_lidar).",
+ "note": "Real heights for buildings the 2019 LiDAR could not measure (built or topped out since), looked up one by one. Keyed by OSM way id. height_m is above ground; source says where the number came from. \"keep\": true means the measured height was checked and stands, whatever the map tags say. tools/sites/heights_known.py applies this list.",
  "heights": {
   "500024360": {
    "name": "Upper House",
@@ -36,6 +36,24 @@
    "height_m": 35.2,
    "floors": 11,
    "source": "Frasers Property press release May 2020: 11 levels (x 3.2 m)"
+  },
+  "140834462": {
+   "name": "360 Queen Street",
+   "height_m": 157.0,
+   "floors": 37,
+   "source": "Wikipedia, List of tallest buildings in Brisbane; completed 2025"
+  },
+  "1568527390": {
+   "name": "443 Queen Street",
+   "height_m": 183.7,
+   "floors": 47,
+   "source": "Wikipedia, List of tallest buildings in Brisbane; completed 2023. Footprint matched by position beside Customs House"
+  },
+  "1554383917": {
+   "name": "185 Wharf Street",
+   "height_m": 96.0,
+   "floors": 30,
+   "source": "OpenStreetMap: 30 levels (x 3.2 m), under construction"
   }
  }
 }

@@ -168,6 +168,9 @@ def main():
                     "tiers": [{"ring": [(round(x, 2), round(y, 2)) for x, y in tt["ring"]], "top_ahd": tt["top_ahd"]}
                               for tt in tiers],
                     "gable": gable, "spires": spires, "family": fam[0], "family_why": fam[1], "height_src": "lidar 2019"})
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sites"))
+    import heights_known as HK
+    HK.apply(out, map_rule=False)                           # built or topped out since the 2019 survey
     json.dump({"note": "Clean shapes measured from OSM footprints + 2019 LiDAR. See prep_clean.py.",
                "buildings": out}, open(OUT, "w"), separators=(",", ":"))
     fams = {}

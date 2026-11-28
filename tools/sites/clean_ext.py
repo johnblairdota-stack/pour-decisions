@@ -236,6 +236,8 @@ def main():
             elif el["type"] == "way":
                 ways.setdefault(el["id"], el)
     out, skipped, built_already = shape_buildings(ways, nodes, box, gnd, dsm, cls, cover, already_built)
+    import heights_known as HK
+    HK.apply(out, map_rule=False)                           # built or topped out since the 2019 survey
     json.dump({"note": "CBD extension of buildings_clean.json (same rules, prep_clean.py), Spire local metres. "
                        "Made by tools/sites/clean_ext.py from the prep_site.py packs.", "buildings": out},
               open(os.path.join(OUT, "buildings_ext.json"), "w"), separators=(",", ":"))
