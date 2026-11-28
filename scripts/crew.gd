@@ -22,7 +22,7 @@ const MAX_PEOPLE := 6
 const PLAYER_COLORS := UI.P_COLORS
 const INFO := {
 	"boom": {"name": "Boom op", "trade": "Pumpy", "hat": Color("ff7a1a"), "climb": "dogman",
-		"text": "Steer the placing boom from the radio remote and pump the concrete where it's needed, bay by bay. Keep an eye on the hopper.\n\nClimb days: dogman, whistling the crane in."},
+		"text": "Steer the placing boom from the radio remote and pump the concrete where it's needed, bay by bay. Keep an eye on the hopper.\n\nClimb days: dogman, radioing the crane in."},
 	"line": {"name": "Gate hand", "trade": "Concreter", "hat": Color("7cd992"), "climb": "slinger",
 		"text": "Run the truck bay. Wave trucks in and spot them back onto the hopper, check each docket against the order, slump-test the loads that are due one, then use it, add the water held back, or send it back. Keep the changeovers tight for a streak.\n\nClimb days: sling the next section and send the pins up."},
 	"pump": {"name": "Pump op", "trade": "Pumpy", "hat": Color("ff7a1a"), "climb": "rigger",

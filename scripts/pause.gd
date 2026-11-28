@@ -503,7 +503,7 @@ func _note_for(action: String) -> String:
 		"vol_band":
 			return "The Site Band's tune."
 		"vol_alerts":
-			return "Bursts, alarms and the emergency whistle. They dip everything else for a moment so you hear them."
+			return "Bursts, alarms and the emergency stop call. They dip everything else for a moment so you hear them."
 		"band":
 			return "On: while the concrete's going in, every job that's working plays its part of a tune made from the site's own noises. A job that stops drops out of the band."
 		"shake":

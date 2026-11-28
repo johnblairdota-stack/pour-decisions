@@ -122,7 +122,7 @@ Every job belongs to a real site trade, and the game names the trade first ("Pum
 
 | Trade · job | On a pour | On a climb day |
 | --- | --- | --- |
-| **Pumpy · Boom op** | Walks the deck with the radio remote, steering the hose and pumping bay by bay | Dogman: whistles the crane in |
+| **Pumpy · Boom op** | Walks the deck with the radio remote, steering the hose and pumping bay by bay | Dogman: radios the crane in |
 | **Pumpy · Line hand** | On the end hose: puts the concrete exactly where it's wanted, right into the corners, and does the radio calls at the start-up | A breather |
 | **Pumpy · Pump op** | Watches the pressure gauge on the side of the pump and kills the pump (A) the moment it spikes, points for how fast, then restarts it. A spike is often the line going: kill it, climb up and fix the riser (weeping clamp, burst or blockage), fetching their own parts. Opens the washout valve | Rigger: jacks the frame, pins the new sections |
 | **Concreter · Poker hand** | Vibrates the concrete as it lands | The tag line |
@@ -321,7 +321,7 @@ Jacking the frame up between sections: press or hold A. Each stroke goes as soon
 
 ![Dogging from the south: the load, the tower and the dogman in one shot](docs/screenshots/guide.png)
 
-The camera swings round to the south while you dog a section in, so the load, the tower and the dogman's hand signals are all in shot side by side. The tag line goes on before the lift and hangs off the load all the way up ([CICB](https://blog.cicb.com/using-tag-lines-to-control-loads)). The tag-line job only opens once the crane has the load up higher than the deck and close by: wait at TAG LINE and hold A, and your chibi runs out to the dangling line on its own, grabs it and walks it back to the tag spot. Keep holding A to keep the line; let go and you drop it, and you're back in control wherever you're standing. The crane brings each section over but can't see the landing, so it hands it over off-target and swinging. Push the stick toward the green ghost: each push is a whistle call and a hand signal to the crane driver, who acts on it a moment later and slows down near the ghost. Let go of the stick and the driver stops (that's the "one short" whistle). When the ring under the load turns green, hold A to lower it in. A light knock just bounces it back off what it hit, and the crane driver eases off for a moment. Go gently: knock it hard into the boom head, the tower or the slab and the section buckles, drops off the slings and crumples where it lands. The crane then has to rig a whole new one, which costs time and points. Low over the runway, the crew on the platform get hands on it and steady it. If the wind gusts over the limit, the crane just holds until it eases. X hoists if you need height, and Y means "slowly".
+The camera swings round to the south while you dog a section in, so the load, the tower and the dogman's hand signals are all in shot side by side. The tag line goes on before the lift and hangs off the load all the way up ([CICB](https://blog.cicb.com/using-tag-lines-to-control-loads)). The tag-line job only opens once the crane has the load up higher than the deck and close by: wait at TAG LINE and hold A, and your chibi runs out to the dangling line on its own, grabs it and walks it back to the tag spot. Keep holding A to keep the line; let go and you drop it, and you're back in control wherever you're standing. The crane brings each section over but can't see the landing, so it hands it over off-target and swinging. Push the stick toward the green ghost: each push is a radio call and a hand signal to the crane driver, who acts on it a moment later and slows down near the ghost. Let go of the stick and the driver stops (that's "Stop" on the radio). When the ring under the load turns green, hold A to lower it in. A light knock just bounces it back off what it hit, and the crane driver eases off for a moment. Go gently: knock it hard into the boom head, the tower or the slab and the section buckles, drops off the slings and crumples where it lands. The crane then has to rig a whole new one, which costs time and points. Low over the runway, the crew on the platform get hands on it and steady it. If the wind gusts over the limit, the crane just holds until it eases. X hoists if you need height, and Y means "slowly".
 
 ## How a level plays
 
@@ -421,7 +421,7 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | `scripts/poker.gd` | The poker: drive unit and shaft, plunge cycle, the tremble and air bubbles, the drone, over-vibration |
 | `scripts/pour.gd` | The slab: concrete flow, open time and cold joints, vibration and bleed, bays, reach, rebar, screed |
 | `scripts/crane_day.gd` | The tower crane's pour day: lifts for the bot trades (Spire), the horn and shadow over the deck, the crane's wind stop |
-| `scripts/climb.gd` | The boom climb: frame, tower crane, swinging load, wind, dogman whistles and hand signals, tag line, pinning props |
+| `scripts/climb.gd` | The boom climb: frame, tower crane, swinging load, wind, dogman radio calls and hand signals, tag line, pinning props |
 | `scripts/phones.gd`, `scripts/controller_page.gd` | The phone controller web server and the controller page |
 | `scripts/qr.gd` | QR code generator for the join address |
 | `scripts/player.gd` | Players: input (keys, pads, phones, bots), button glyphs, carrying, poses |
@@ -479,7 +479,7 @@ Each slab prints its points and report, and the run ends with `TOPPED OUT with N
 
 These follow published guidance, but SCP's own procedures should win:
 
-- the whistle code;
+- the radio calls;
 - the hand signal chart;
 - the pin procedure (podger, hammer, R-clip);
 - the clamp swap and pipe replacement steps, and how parts really get up the tower (haul rope and gin wheel, or carried);
