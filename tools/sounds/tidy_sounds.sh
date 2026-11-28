@@ -8,7 +8,7 @@
 set -e
 IN=${1:?usage: tidy_sounds.sh sound_staging}
 OUT=$(dirname "$0")/../../sounds
-for f in "$IN"/amb/*.mp3 "$IN"/loop/*.mp3 "$IN"/sfx/*.mp3 "$IN"/step/*.mp3 "$IN"/band/*.mp3; do
+for f in "$IN"/amb/*.mp3 "$IN"/loop/*.mp3 "$IN"/sfx/*.mp3 "$IN"/step/*.mp3 "$IN"/band/*.mp3 "$IN"/radio/*.mp3; do
 	[ -f "$f" ] || continue
 	folder=$(basename "$(dirname "$f")")
 	name=$(basename "$f" .mp3)
@@ -17,6 +17,10 @@ for f in "$IN"/amb/*.mp3 "$IN"/loop/*.mp3 "$IN"/sfx/*.mp3 "$IN"/step/*.mp3 "$IN"
 	case $folder in
 	amb|loop)
 		ffmpeg -v error -y -i "$f" -af "loudnorm=I=-20:TP=-2:LRA=7" -ar 44100 -c:a libvorbis -q:a 5 "$dst" ;;
+	radio)
+		# (through a two-way radio: telephone band, a little crunch, a quiet hiss under it)
+		ffmpeg -v error -y -i "$f" -filter_complex "[0:a]silenceremove=start_periods=1:start_threshold=-45dB,highpass=f=350,lowpass=f=3200,acompressor=threshold=-18dB:ratio=6,volume=4,asoftclip=type=tanh,loudnorm=I=-16:TP=-1.5[v];anoisesrc=c=pink:a=0.012,highpass=f=500,lowpass=f=4000[n];[v][n]amix=inputs=2:duration=first:normalize=0" \
+			-ar 44100 -c:a libvorbis -q:a 5 "$dst" ;;
 	*)
 		peak=$(ffmpeg -hide_banner -i "$f" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \([-0-9.]*\) dB.*/\1/p')
 		if [ "$folder" = step ] && [ "$(echo "$peak < -35" | bc)" = 1 ]; then

@@ -1,5 +1,5 @@
 {
- "about": "Every sound in Pour Decisions, v2 (28 Nov 2026): all of them made new with ElevenLabs sound effects. folder: amb = ambience loops (sounds/amb), loop = machine loops (sounds/loop), sfx = one-shots (sounds/sfx, replacing the made-up hit of the same name), step = footsteps (sounds/step/<surface>_<1..4>), band = Site Band parts (sounds/band/<lane>). 'where' says where it plays, 'now' what plays there today. tools/sounds/generate_sounds.ps1 makes them on John's PC; tidy_sounds.sh turns them into levelled .ogg.",
+ "about": "Every sound in Pour Decisions, v2 (28 Nov 2026): all of them made new with ElevenLabs sound effects. folder: amb = ambience loops (sounds/amb), loop = machine loops (sounds/loop), sfx = one-shots (sounds/sfx, replacing the made-up hit of the same name), step = footsteps (sounds/step/<surface>_<1..4>), band = Site Band parts (sounds/band/<lane>), radio = spoken radio calls (ElevenLabs text to speech with 'voice' a or b, then a radio filter, sounds/radio/<name>). 'where' says where it plays, 'now' what plays there today. tools/sounds/generate_sounds.ps1 makes them on John's PC; tidy_sounds.sh turns them into levelled .ogg.",
  "sounds": [
   {
    "folder": "amb",
@@ -191,6 +191,51 @@
    "text": "Car tyres squealing on asphalt in a long steady slide. Constant, seamless loop. No voices, no music."
   },
   {
+   "folder": "loop",
+   "name": "ute_motor_whine",
+   "seconds": 4,
+   "loop": true,
+   "where": "The Shark (plug-in hybrid ute) driving in free roam",
+   "now": "made up in code",
+   "text": "An electric car's drive motor whining smoothly at a steady speed, a clean rising-pitch electric hum, heard from inside. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_winch",
+   "seconds": 4,
+   "loop": true,
+   "where": "The ute's winch pulling the rope in",
+   "now": "made up in code",
+   "text": "An electric 4x4 recovery winch pulling a steel cable in under load: motor grinding and gears whirring, the cable creaking. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_mud",
+   "seconds": 4,
+   "loop": true,
+   "where": "The ute ploughing through mud",
+   "now": "made up in code",
+   "text": "A four-wheel-drive ute's tyres churning through thick mud: lumpy slaps of mud hitting the wheel arches and underbody. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_scrape",
+   "seconds": 3,
+   "loop": true,
+   "where": "The ute's underbody scraping on rock",
+   "now": "made up in code",
+   "text": "The steel underbody of a ute scraping and grinding over rocks, a harsh metal-on-stone scrape. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_air_hiss",
+   "seconds": 3,
+   "loop": true,
+   "where": "Air hissing out of a ute's tyre valves",
+   "now": "made up in code",
+   "text": "Air hissing steadily out of a car tyre valve while letting the tyre down. Constant, seamless loop. No voices, no music."
+  },
+  {
    "folder": "sfx",
    "name": "air_brake",
    "seconds": 1.5,
@@ -355,7 +400,7 @@
   {
    "folder": "sfx",
    "name": "buzz",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "loop": false,
    "where": "Wrong move, slump test fail",
    "now": "made up in code",
@@ -364,7 +409,7 @@
   {
    "folder": "sfx",
    "name": "beep",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "loop": false,
    "where": "Pump and truck panel beeps",
    "now": "made up in code",
@@ -409,7 +454,7 @@
   {
    "folder": "sfx",
    "name": "bleep_s",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "loop": false,
    "where": "Short censor bleep",
    "now": "made up in code",
@@ -427,7 +472,7 @@
   {
    "folder": "sfx",
    "name": "sign_chat",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "loop": false,
    "where": "Hand sign: chat (on it, not yet)",
    "now": "made up in code",
@@ -436,7 +481,7 @@
   {
    "folder": "sfx",
    "name": "sign_call",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "loop": false,
    "where": "Hand sign: a call to a job (up, pump, stop)",
    "now": "made up in code",
@@ -463,7 +508,7 @@
   {
    "folder": "sfx",
    "name": "sign_thanks",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "loop": false,
    "where": "Hand sign: thanks (thumbs up)",
    "now": "made up in code",
@@ -760,7 +805,7 @@
   {
    "folder": "band",
    "name": "screed",
-   "seconds": 0.3,
+   "seconds": 0.5,
    "loop": false,
    "where": "Site Band: the screed board's hi-hat",
    "now": "made up in code",
@@ -769,7 +814,7 @@
   {
    "folder": "band",
    "name": "line",
-   "seconds": 0.4,
+   "seconds": 0.5,
    "loop": false,
    "where": "Site Band: the truck beeper's hook (pitched to each note)",
    "now": "made up in code",
@@ -783,6 +828,196 @@
    "where": "Site Band: the boom's chord pad (pitched to each chord)",
    "now": "made up in code",
    "text": "A soft warm synth pad chord in A minor with a hint of hydraulic hum, swelling then fading. One hit only, then silence. No voices."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_hooked_on",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger at the bottom: load hooked on",
+   "now": "words on screen only",
+   "text": "Hooked on. Take it up!"
+  },
+  {
+   "folder": "radio",
+   "name": "cd_hold_boom",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger up top: the boom's in the way",
+   "now": "words on screen only",
+   "text": "Hold it there. Boom's in the way."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_round_high",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger up top: go over the boom",
+   "now": "words on screen only",
+   "text": "Take it round high, over the boom."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_boom_clear",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger up top: boom's clear",
+   "now": "words on screen only",
+   "text": "Boom's clear. Bring it on."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_slew_left",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger up top: slew left",
+   "now": "words on screen only",
+   "text": "Slew left..."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_slew_right",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger up top: slew right",
+   "now": "words on screen only",
+   "text": "Slew right..."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_lower_away",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger up top: lowering",
+   "now": "words on screen only",
+   "text": "Lower away... easy..."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_all_stop_down",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger up top: load landed",
+   "now": "words on screen only",
+   "text": "All stop. She's down."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_wind_up",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger: wind too strong",
+   "now": "words on screen only",
+   "text": "Wind's up. Crane's stopping."
+  },
+  {
+   "folder": "radio",
+   "name": "cd_wind_down",
+   "voice": "b",
+   "seconds": 0,
+   "loop": false,
+   "where": "Crane day dogger: wind dropped",
+   "now": "words on screen only",
+   "text": "Wind's down. Crane's back on."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_stop",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Stop",
+   "now": "words on screen only",
+   "text": "Stop."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_hoist",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Hoist up",
+   "now": "words on screen only",
+   "text": "Hoist up."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_lower",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Lower down",
+   "now": "words on screen only",
+   "text": "Lower down."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_trolley_out",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Trolley out",
+   "now": "words on screen only",
+   "text": "Trolley out."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_trolley_in",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Trolley in",
+   "now": "words on screen only",
+   "text": "Trolley in."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_slew_left",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Slew left",
+   "now": "words on screen only",
+   "text": "Slew left."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_slew_right",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Slew right",
+   "now": "words on screen only",
+   "text": "Slew right."
+  },
+  {
+   "folder": "radio",
+   "name": "cl_all_stop",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: All stop! All stop",
+   "now": "words on screen only",
+   "text": "All stop! All stop!"
+  },
+  {
+   "folder": "radio",
+   "name": "cl_dog_everything",
+   "voice": "a",
+   "seconds": 0,
+   "loop": false,
+   "where": "Climb day dogman call to the crane: Dog everything",
+   "now": "words on screen only",
+   "text": "Dog everything."
   }
  ]
 }
