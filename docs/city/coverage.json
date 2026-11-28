@@ -6,7 +6,7 @@
   "tiles_with_heroes": 4,
   "tiles_map_only": 68,
   "buildings": 175477,
-  "buildings_measured": 172848,
+  "buildings_measured": 172845,
   "trees": 775408,
   "photo_pairs": 66,
   "wide_buildings_one_recipe_pct": 98,
@@ -1650,7 +1650,7 @@
    "lidar": true,
    "aerial": true,
    "buildings": 602,
-   "measured": 583,
+   "measured": 582,
    "trees": 3047,
    "heroes": [
     "Brisbane Skytower",
@@ -1667,7 +1667,7 @@
    "lidar": true,
    "aerial": true,
    "buildings": 982,
-   "measured": 962,
+   "measured": 961,
    "trees": 3705,
    "heroes": [
     "St John's Cathedral"
@@ -1887,7 +1887,7 @@
    "lidar": true,
    "aerial": true,
    "buildings": 782,
-   "measured": 773,
+   "measured": 772,
    "trees": 4408,
    "heroes": [
     "Spire Residences",
