@@ -37,6 +37,7 @@ var _ring_text: Label3D
 ## m, how far over the hook the arrow rides (under it, on the load, where the camera can't see over the hook)
 var lift := 3.4
 
+var how_fn := Callable()    # (call -> [arrow, how] for the phone, [] for the usual: lattice_cab.gd)
 var _call_fn := Callable()   # (another crane's cab: lattice_cab.gd)
 var _hook_fn := Callable()
 var _base_fn := Callable()
@@ -151,6 +152,10 @@ func phone() -> Dictionary:
 	if c == "":
 		return {}
 	var p: Array = PHONE.get(c, ["", ""])
+	if how_fn.is_valid():
+		var mine: Array = how_fn.call(c)
+		if mine.size() == 2:
+			p = mine
 	return {"call": c, "arrow": p[0], "how": p[1]}
 
 func update(t: float) -> void:

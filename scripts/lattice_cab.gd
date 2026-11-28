@@ -34,6 +34,7 @@ func setup(c) -> void:
 	signal_fx = CabSignal.new()
 	add_child(signal_fx)
 	signal_fx.setup_with(self, Callable(self, "call_now"), Callable(self, "hook"), Callable(self, "base"))
+	signal_fx.how_fn = Callable(self, "how")
 	signal_fx.lift = -(climb.SLING + climb.LS * 0.5)   # (on the hung section itself)
 
 func take_cab(p) -> void:
@@ -62,6 +63,18 @@ func call_now() -> String:
 		return ""
 	return String(climb.call_now)
 
+const GLYPHS := ["➡", "↘", "⬇", "↙", "⬅", "↖", "⬆", "↗"]
+
+## For the op's phone: [the arrow, what to do] for a slew or trolley call, the way that call's
+## arrow lies on the ring as the TV shows it ([] for the rest: cab_signal's own).
+func how(call: String) -> Array:
+	var dirs: Dictionary = climb.call_dirs()
+	if not dirs.has(call):
+		return []
+	var s: Vector2 = climb.stick_of(dirs[call])
+	var i := posmod(int(round(atan2(s.y, s.x) / (PI * 0.25))), 8)
+	return [GLYPHS[i], "Stick this way"]
+
 func hook() -> Vector3:
 	return Vector3(climb.trolley_xz.x, climb.CRANE_H - climb.cable_len, climb.trolley_xz.y)
 
@@ -75,6 +88,7 @@ func driving() -> bool:
 ## What the op's holding: [the way the trolley goes (world x, z), hoist (+1) or lower (-1), slowly].
 func drive(delta: float) -> Array:
 	var m := Vector2.ZERO
+	var key := ""
 	var up := false
 	var down := false
 	var slow := false
@@ -89,13 +103,10 @@ func drive(delta: float) -> Array:
 		slow = held.has("Y")
 	elif p.ai:
 		# (a test person: holds whatever the dogman's calling, as a good op would)
-		match call_now():
-			"SLEW LEFT": m = Vector2(-1, 0)
-			"SLEW RIGHT": m = Vector2(1, 0)
-			"TROLLEY OUT": m = Vector2(0, -1)
-			"TROLLEY IN": m = Vector2(0, 1)
-			"HOIST": up = true
-			"LOWER": down = true
+		var c := call_now()
+		key = c if climb.call_dirs().has(c) else ""
+		up = c == "HOIST"
+		down = c == "LOWER"
 		slow = not climb._cmds.is_empty() and bool(climb._cmds[-1][3])
 	else:
 		# (a pad or the keyboard: their own hands, whatever the leading hand's doing with their chibi)
@@ -103,16 +114,11 @@ func drive(delta: float) -> Array:
 		up = Input.is_action_pressed(p.prefix + "alt")
 		down = Input.is_action_pressed(p.prefix + "action")
 		slow = Input.is_action_pressed(p.prefix + "slow")
-	if m.length() < 0.4:
-		m = Vector2.ZERO
-	# One move at a time, as the calls are: slew, or trolley
-	if absf(m.x) >= absf(m.y):
-		m.y = 0.0
-	else:
-		m.x = 0.0
-	var radial: Vector2 = (climb.trolley_xz - Vector2(climb.MAST.x, climb.MAST.z)).normalized()
-	var right := Vector2(-radial.y, radial.x)      # (the driver's right, looking out the jib)
-	var dir := (right * m.x + radial * -m.y).limit_length(1.0)
+	# The dogman's old stick: push toward a call's arrow on the ring under the load, as it is on
+	# the screen, and the crane goes that way (one move at a time, as the calls are)
+	if m.length() >= 0.4:
+		key = climb.pick_call(m)
+	var dir: Vector2 = climb.call_dirs().get(key, Vector2.ZERO)
 	var vert := (1.0 if up else 0.0) - (1.0 if down else 0.0)
 	# An idle cab with a call out: the crane's own driver takes it back
 	var wanted: bool = not call_now() in ["", "STOP", "EMERGENCY STOP", "DOG EVERYTHING"]

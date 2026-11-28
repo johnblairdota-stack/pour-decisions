@@ -3216,12 +3216,15 @@ func _update_ring(show: bool, gb: float) -> void:
 	var c := Vector2(load.position.x, load.position.z)
 	ring_root.position = Vector3(c.x, gb + 0.08, c.y)
 	var read := Vector3(-PI * 0.5, game.cam_yaw, 0)   # (flat words turned to read from the camera)
+	# (for the op in the cab the lit arrow's the dogman's call: the one to push toward)
+	var for_op: bool = cab_seat != null and cab_seat.driving()
+	var lit_call: String = call_now if for_op else _call
 	var cd := call_dirs()
 	var keys := cd.keys()
 	for i in 4:
 		var w: Vector2 = cd[keys[i]]
 		var d := Vector3(w.x, 0, w.y)
-		var lit: bool = _call == keys[i]
+		var lit: bool = lit_call == keys[i]
 		var a := ring_arrows[i]
 		a.position = d * (RING_OUT - 0.2)
 		_point(a, d)
@@ -3243,7 +3246,10 @@ func _update_ring(show: bool, gb: float) -> void:
 		ring_leg_nums[i].text = str(leg_spot(i) + 1)
 		ring_leg_nums[i].position = Vector3(off.x, 0.05, off.y)
 		ring_leg_nums[i].rotation = read
-	ring_vert.text = "HOIST" if _vert > 0.0 else ("LOWER" if _vert < 0.0 else "")
+	if for_op:
+		ring_vert.text = call_now if call_now in ["HOIST", "LOWER"] else ""
+	else:
+		ring_vert.text = "HOIST" if _vert > 0.0 else ("LOWER" if _vert < 0.0 else "")
 	ring_vert.rotation = read
 	ring_vert.modulate = Color(1.0, 0.82, 0.25)
 
@@ -3286,7 +3292,8 @@ func _update_guides(delta: float) -> void:
 		call_labels[i].visible = false
 	motion_arrow.visible = false
 	# (a bot dogman's ring shows only in a test run, for its screenshots)
-	_update_ring(guiding and (_dogman != null or (game.autotest and dog_bot != null)), gb)
+	# (and the crane op's, when a person's in the cab: it's what they steer by)
+	_update_ring(guiding and (_dogman != null or (cab_seat != null and cab_seat.driving()) or (game.autotest and dog_bot != null)), gb)
 
 	# The ghost, always on while it's dogged: the section, white and
 	# see-through, where it'll be in a moment if the call's STOP now (its
