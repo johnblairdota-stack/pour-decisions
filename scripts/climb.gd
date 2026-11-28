@@ -824,7 +824,7 @@ func _to_guide() -> void:
 	var kick := Vector2.from_angle(randf() * TAU) * randf_range(0.35, 0.8) * tame
 	swing_v += kick
 	spin_v += randf_range(-0.35, 0.35)
-	game.sfx.hit("radio")
+	game.sfx.say(RADIO["STOP"])
 
 ## The crane has a load on the hook and is flying or being guided.
 func crane_busy() -> bool:
@@ -842,7 +842,7 @@ func _land() -> void:
 	for s in slings:
 		s.visible = false
 	game.sfx.hit("thunk")
-	game.sfx.hit("radio")
+	game.sfx.say(RADIO["STOP"])
 	game.pop("Landed!", load.position + Vector3(0, LS + 0.9, 0), Color("7cd992"))
 	var dogger = _dogman if _dogman != null else dog_bot
 	if dogger != null:
@@ -1781,7 +1781,7 @@ func sling(p, delta: float) -> void:
 	if sling_prog >= 1.0:
 		load_state = "lift"
 		game.score.award(p, 15, "Slinging")
-		game.sfx.hit("radio")
+		game.sfx.say(RADIO["HOIST"])
 		game.haptic(p, "60")
 		p.bark("Take it up!")
 		p.bounce()
@@ -3004,7 +3004,7 @@ func _emergency() -> void:
 	_estop_t = 1.2
 	call_now = "EMERGENCY STOP"
 	_pending = "EMERGENCY STOP"
-	game.sfx.hit("radio")
+	game.sfx.say(RADIO["EMERGENCY STOP"])
 	game.sfx.hit("sign_alarm")
 	_last_call = _t
 	_ring_t = 0.0
@@ -3049,7 +3049,7 @@ func _signal(p, dir: Vector2, vert: float, delta: float, slow := false, dog_all 
 		call_now = _pending
 		_call_since = _t
 		if _pending_code != "" and (call_now != "STOP" or was_long):
-			game.sfx.hit("radio")
+			game.sfx.say(RADIO.get(call_now, ""))
 			_last_call = _t
 			_ring_t = 0.0
 	var col := Color("ffc72c") if call_now != "STOP" else Color.WHITE

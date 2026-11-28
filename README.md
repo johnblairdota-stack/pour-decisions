@@ -375,7 +375,11 @@ The bots play through the same buttons as people. They find their way round anyt
 
 While the concrete's going in, the site plays a tune made out of its own noises, on the pump's beat (one stroke a beat). Each job has a part: the pump's stroke grows a kick drum, the line hand's hose is the snare, the poker's drone is the bass line, the screed board's rasp is the hi-hat, the truck's reversing beeper plays the hook, and the boom's hydraulics hum the chords. A part plays only while that job's working, so when a job goes quiet its part drops out and you can hear who's idle. Each hat in the crew bar has a little level that bounces with its part. Site Band is a setting in the pause menu (on by default).
 
-Every part is made in code (`scripts/sfx.gd`), like the rest of the sound. To use a recorded sound for a part instead, drop `sounds/band/<part>.wav` (or `.ogg`) into the project, where the part is `pump`, `hose`, `poker`, `screed`, `line` or `boom`: it plays on that part's beats in place of the made-up one.
+The parts are recorded sounds in `sounds/band/<part>.ogg` (`pump`, `hose`, `poker`, `screed`, `line`, `boom`): the bass, the hook and the chords are pitched to each note. A part with no recording is made up in code (`scripts/sfx.gd`).
+
+## The sound
+
+Every sound in the game was made with ElevenLabs: the place (birds, river, traffic, wind, rain), each machine, every hit and footstep, the Site Band and the crew's radio calls. There are no voices (the people on the couch do the talking): a radio call is the muffled sound of someone talking over a crackly two-way radio, and its words show on screen. `tools/sounds/sound_list.json` lists every sound with where it plays and the prompt it was made from; `tools/sounds/generate_sounds.ps1` makes them on a PC with an ElevenLabs key in the `ELEVENLABS_API_KEY` setting, and `tools/sounds/tidy_sounds.sh` trims and levels them into `sounds/`. A sound with no recording falls back to the made-up one in `scripts/sfx.gd`.
 
 ## The tower's story
 
@@ -433,7 +437,9 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | `scripts/coach.gd` | The water tower tutorial's coach panel |
 | `scripts/cue_badge.gd` | The button cue drawn in a close-up camera's corner |
 | `scripts/select.gd` | The front end: pick your crew (character and job), then the job and the kit |
-| `scripts/sfx.gd` | Synthesised sound |
+| `scripts/sfx.gd` | The mix: recorded sounds, with made-up ones for any gaps |
+| `scripts/radio_voice.gd` | Radio calls: muffled radio chatter, no words |
+| `scripts/ute_sound.gd` | The ute's recorded sounds in free roam |
 | `scripts/terrain.gd` | The real ground round Riverlight and the hills out to the horizon (QldDem: the 2019 LiDAR at 2 m to 800 m, then grids at 5 m to 2.6 km and 40 m to 16 km; `data/terrain*.bin` from `tools/terrain_to_game.py`): its height anywhere, and `drape`, which puts what's built on flat ground onto it. The site pad stays at 0, the river stays put, streets are level across, buildings sit on level pads. `python3 tools/terrain_check.py` says if anything leans, floats or sinks; `tools/terrain_views.gd` takes pictures of it from round the site |
 | `shaders/` | Toon shading, outlines, windows, button glyphs, and the concrete surface (wet, going off, cold joints, honeycomb, bleed water) |
 

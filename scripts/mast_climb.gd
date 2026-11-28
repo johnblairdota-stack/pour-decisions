@@ -601,8 +601,9 @@ func handle_player(p, delta: float) -> bool:
 func _call_lift(p) -> void:
 	_radio_ok = true
 	_jobs_done[step] = p
-	game.sfx.hit("tink")
 	var r: Array = RADIO.get(step, ["Take it up", "Coming up"])
+	game.sfx.say(r[0])
+	game.sfx.say(r[1], game.sfx.radio.length(r[0]) + 0.35)
 	game.hud.toast("Radio · %s: \"%s\" · Crane: \"%s\"" % [p.char_name, r[0], r[1]], 2.0)
 	game.score.award(p, 5, "Climb day")
 

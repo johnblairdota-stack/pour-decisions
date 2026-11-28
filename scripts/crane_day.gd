@@ -650,7 +650,7 @@ func _radio(who: int, text: String) -> void:
 	_say[who].text = "Radio · \"%s\"" % text
 	_say[who].visible = true
 	_say_t[who] = SAY_T
-	game.sfx.hit("radio")
+	game.sfx.say(text)
 
 # ------------------------------------------------------------------ the people
 
