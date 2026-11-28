@@ -549,6 +549,7 @@ func radio(p) -> bool:
 	p.gold(not p.bot and since <= ON_THE_DOT)
 	if p.action_pressed():
 		p.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)
+		game.sfx.say("The dragon's breathing!" if stage == "air" else "Concrete's on!")
 		if since <= ON_THE_DOT:
 			game.score.award(p, 15, "Called it on the dot")
 			game.sfx.hit("chime")

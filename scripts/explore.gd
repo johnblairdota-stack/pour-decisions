@@ -145,6 +145,7 @@ var _toast: Label
 var _toast_t := 0.0
 
 var _audio: AudioStreamPlayer
+var _ute_rec: Node           # the ute's recorded sounds (scripts/ute_sound.gd); made-up ones fill any gaps
 var _places_t := 0.0
 var _gen: AudioStreamGeneratorPlayback
 var _eng_ph := 0.0
@@ -204,6 +205,8 @@ func setup(owner_game) -> void:
 	gs.buffer_length = 0.15
 	_audio.stream = gs
 	_audio.volume_db = -8.0
+	_ute_rec = preload("res://scripts/ute_sound.gd").new()
+	add_child(_ute_rec)
 	add_child(_audio)
 
 # ------------------------------------------------------------------ the map
@@ -467,6 +470,7 @@ func leave() -> void:
 	if me != null:
 		me.visible = false
 	_audio.stop()
+	_ute_rec.update({}, 0.0, 0.0, -80.0, true)
 	for name in PLACES:
 		game.sfx.set_ambience(name, 0.0)
 	game.sfx.process_mode = Node.PROCESS_MODE_INHERIT
@@ -3269,6 +3273,20 @@ func _feed_audio() -> void:
 		whine = _eng_rpm / 60.0 * 4.0
 		f = (1400.0 + _eng_load * 1600.0) / 60.0 * 2.0
 		vol = 0.05 + 0.05 * _eng_load
+	# The recorded parts play in ute_sound.gd; each one there is left out of the made-up mix
+	var r = _ute_rec
+	var rec_eng: bool = r.has("engine")
+	var rec_sq: bool = r.has("squeal")
+	var rec_th: bool = r.has("thud")
+	var rec_wh: bool = r.has("whine")
+	var rec_hi: bool = r.has("hiss")
+	var rec_mud: bool = r.has("mud")
+	var rec_scr: bool = r.has("scrape")
+	var rec_win: bool = r.has("winch")
+	r.update({"engine": vol / 0.3, "squeal": _squeal if driving else 0.0,
+		"whine": (0.5 + 0.5 * _eng_load) if whine > 0.0 else ((0.3 + 0.4 * _eng_load) if gear_whine > 0.0 else 0.0),
+		"hiss": _hiss if driving else 0.0, "mud": _mud_slap if driving else 0.0, "scrape": _scrape, "winch": _winch},
+		f * 30.0, _thud, _audio.volume_db, game.sfx.muted)
 	for i in n:
 		_eng_ph += f / 22050.0
 		if _eng_ph > 1.0:
@@ -3277,22 +3295,27 @@ func _feed_audio() -> void:
 		var noise := randf_range(-1.0, 1.0)
 		_noise_lp = lerpf(_noise_lp, noise, 0.25)
 		var e := (sin(ph) * 0.55 + sin(ph * 2.0 + 0.4) * 0.3 + sin(ph * 0.5) * 0.35 + _noise_lp * 0.35) * (0.7 + 0.3 * sin(ph * 0.5))
-		var s := e * vol
-		if whine > 0.0:
+		var s := 0.0 if rec_eng else e * vol
+		if whine > 0.0 and not rec_wh:
 			_whine_ph = fmod(_whine_ph + whine / 22050.0, 1.0)
 			s += sin(_whine_ph * TAU) * (0.03 + 0.05 * _eng_load) + sin(_whine_ph * TAU * 1.5) * 0.015
-		s += (noise - _noise_lp) * _squeal * 0.18 * sin(_t * 900.0 + i * 0.37)
-		s += _noise_lp * _thud * 0.9
+		if not rec_sq:
+			s += (noise - _noise_lp) * _squeal * 0.18 * sin(_t * 900.0 + i * 0.37)
+		if not rec_th:
+			s += _noise_lp * _thud * 0.9
 		# (air hissing out of the valves; metal and rock scraping underneath)
-		s += (noise - _noise_lp) * _hiss * 0.12
-		if gear_whine > 0.0:
+		if not rec_hi:
+			s += (noise - _noise_lp) * _hiss * 0.12
+		if gear_whine > 0.0 and not rec_wh:
 			_whine_ph = fmod(_whine_ph + gear_whine / 22050.0, 1.0)
 			s += sin(_whine_ph * TAU) * (0.012 + 0.02 * _eng_load)
 		# (mud slapping the arches: lumpy bursts of low noise)
-		s += _noise_lp * _mud_slap * 0.5 * maxf(0.0, sin(_t * 23.0 + i * 0.004) * sin(_t * 9.0 + i * 0.0017))
-		s += (noise * 0.6 + sin(_t * 310.0 + i * 0.09) * 0.4) * _scrape * 0.16
+		if not rec_mud:
+			s += _noise_lp * _mud_slap * 0.5 * maxf(0.0, sin(_t * 23.0 + i * 0.004) * sin(_t * 9.0 + i * 0.0017))
+		if not rec_scr:
+			s += (noise * 0.6 + sin(_t * 310.0 + i * 0.09) * 0.4) * _scrape * 0.16
 		# (the winch motor grinding the rope in)
-		if _winch > 0.0:
+		if _winch > 0.0 and not rec_win:
 			_winch_ph = fmod(_winch_ph + (170.0 + 50.0 * _winch) / 22050.0, 1.0)
 			s += (sin(_winch_ph * TAU) * 0.6 + signf(sin(_winch_ph * TAU * 2.0)) * 0.2) * _winch * 0.05
 		_thud = maxf(0.0, _thud - 1.0 / 22050.0 * 5.0)

@@ -3004,6 +3004,7 @@ func _emergency() -> void:
 	call_now = "EMERGENCY STOP"
 	_pending = "EMERGENCY STOP"
 	game.sfx.hit("whistle:emergency")
+	game.sfx.say(RADIO["EMERGENCY STOP"])
 	_last_whistle = _t
 	_ring_t = 0.0
 	game.hud.toast("EMERGENCY STOP", 1.2)
@@ -3048,6 +3049,7 @@ func _signal(p, dir: Vector2, vert: float, delta: float, slow := false, dog_all 
 		_call_since = _t
 		if _pending_code != "" and (call_now != "STOP" or was_long):
 			game.sfx.hit("whistle:" + _pending_code)
+			game.sfx.say(RADIO.get(call_now, ""))
 			_last_whistle = _t
 			_ring_t = 0.0
 	var col := Color("ffc72c") if call_now != "STOP" else Color.WHITE

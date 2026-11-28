@@ -1,5 +1,5 @@
 {
- "about": "Every sound in Pour Decisions, v2 (28 Nov 2026): all of them made new with ElevenLabs sound effects. folder: amb = ambience loops (sounds/amb), loop = machine loops (sounds/loop), sfx = one-shots (sounds/sfx, replacing the made-up hit of the same name), step = footsteps (sounds/step/<surface>_<1..4>), band = Site Band parts (sounds/band/<lane>), radio = spoken radio calls (ElevenLabs text to speech with 'voice' a or b, then a radio filter, sounds/radio/<name>). 'where' says where it plays, 'now' what plays there today. tools/sounds/generate_sounds.ps1 makes them on John's PC; tidy_sounds.sh turns them into levelled .ogg.",
+ "about": "Every sound in Pour Decisions, v2 (28 Nov 2026): all of them made new with ElevenLabs sound effects. folder: amb = ambience loops (sounds/amb), loop = machine loops (sounds/loop), sfx = one-shots (sounds/sfx, replacing the made-up hit of the same name), step = footsteps (sounds/step/<surface>_<1..4>), band = Site Band parts (sounds/band/<lane>), radio = radio chatter with no words, made like any other sound, then a radio filter (sounds/radio/chatter_<short|medium|long>_<1..3>). 'where' says where it plays, 'now' what plays there today. tools/sounds/generate_sounds.ps1 makes them on John's PC; tidy_sounds.sh turns them into levelled .ogg.",
  "sounds": [
   {
    "folder": "amb",
@@ -350,7 +350,7 @@
    "loop": false,
    "where": "Hammer tapping the line to find a blockage",
    "now": "made up in code",
-   "text": "Two sharp knocks of a steel hammer on a steel concrete pump pipe. One sound only, then silence. No voices, no music."
+   "text": "Two loud sharp metallic knocks, a steel hammer hitting a steel pipe twice, close up. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
@@ -395,7 +395,7 @@
    "loop": false,
    "where": "A dollop of concrete lands",
    "now": "made up in code",
-   "text": "A dollop of wet concrete plopping onto a steel plate, short and wet. One sound only, then silence. No voices, no music."
+   "text": "A loud wet splat, a big dollop of wet concrete landing on a steel plate, close up. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
@@ -602,7 +602,7 @@
    "loop": false,
    "where": "Footsteps on plywood formwork deck",
    "now": "missing (too quiet last time)",
-   "text": "A single work boot footstep on plywood formwork deck, a hollow wooden knock. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -611,7 +611,7 @@
    "loop": false,
    "where": "Footsteps on plywood formwork deck",
    "now": "recorded",
-   "text": "A single work boot footstep on plywood formwork deck, a hollow wooden knock. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -620,7 +620,7 @@
    "loop": false,
    "where": "Footsteps on plywood formwork deck",
    "now": "missing (too quiet last time)",
-   "text": "A single work boot footstep on plywood formwork deck, a hollow wooden knock. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -629,7 +629,7 @@
    "loop": false,
    "where": "Footsteps on plywood formwork deck",
    "now": "recorded",
-   "text": "A single work boot footstep on plywood formwork deck, a hollow wooden knock. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -638,7 +638,7 @@
    "loop": false,
    "where": "Footsteps on steel reinforcing mesh on bar chairs",
    "now": "recorded",
-   "text": "A single work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -647,7 +647,7 @@
    "loop": false,
    "where": "Footsteps on steel reinforcing mesh on bar chairs",
    "now": "recorded",
-   "text": "A single work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -656,7 +656,7 @@
    "loop": false,
    "where": "Footsteps on steel reinforcing mesh on bar chairs",
    "now": "recorded",
-   "text": "A single work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -665,7 +665,7 @@
    "loop": false,
    "where": "Footsteps on steel reinforcing mesh on bar chairs",
    "now": "recorded",
-   "text": "A single work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -674,7 +674,7 @@
    "loop": false,
    "where": "Footsteps on steel scaffold grating walkway",
    "now": "missing (too quiet last time)",
-   "text": "A single work boot footstep on steel scaffold grating walkway, ringing metal. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -683,7 +683,7 @@
    "loop": false,
    "where": "Footsteps on steel scaffold grating walkway",
    "now": "missing (too quiet last time)",
-   "text": "A single work boot footstep on steel scaffold grating walkway, ringing metal. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -692,7 +692,7 @@
    "loop": false,
    "where": "Footsteps on steel scaffold grating walkway",
    "now": "recorded",
-   "text": "A single work boot footstep on steel scaffold grating walkway, ringing metal. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -701,7 +701,7 @@
    "loop": false,
    "where": "Footsteps on steel scaffold grating walkway",
    "now": "recorded",
-   "text": "A single work boot footstep on steel scaffold grating walkway, ringing metal. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -710,7 +710,7 @@
    "loop": false,
    "where": "Footsteps on gravel and dust on a building site road",
    "now": "recorded",
-   "text": "A single work boot footstep on gravel and dust on a building site road, a gritty crunch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -719,7 +719,7 @@
    "loop": false,
    "where": "Footsteps on gravel and dust on a building site road",
    "now": "recorded",
-   "text": "A single work boot footstep on gravel and dust on a building site road, a gritty crunch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -728,7 +728,7 @@
    "loop": false,
    "where": "Footsteps on gravel and dust on a building site road",
    "now": "recorded",
-   "text": "A single work boot footstep on gravel and dust on a building site road, a gritty crunch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -737,7 +737,7 @@
    "loop": false,
    "where": "Footsteps on gravel and dust on a building site road",
    "now": "recorded",
-   "text": "A single work boot footstep on gravel and dust on a building site road, a gritty crunch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -746,7 +746,7 @@
    "loop": false,
    "where": "Footsteps on wet fresh concrete",
    "now": "recorded",
-   "text": "A single rubber gumboot footstep on wet fresh concrete, a thick sucking squelch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -755,7 +755,7 @@
    "loop": false,
    "where": "Footsteps on wet fresh concrete",
    "now": "recorded",
-   "text": "A single rubber gumboot footstep on wet fresh concrete, a thick sucking squelch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -764,7 +764,7 @@
    "loop": false,
    "where": "Footsteps on wet fresh concrete",
    "now": "recorded",
-   "text": "A single rubber gumboot footstep on wet fresh concrete, a thick sucking squelch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "step",
@@ -773,7 +773,7 @@
    "loop": false,
    "where": "Footsteps on wet fresh concrete",
    "now": "recorded",
-   "text": "A single rubber gumboot footstep on wet fresh concrete, a thick sucking squelch. Close up. One step only, then silence. No voices, no music."
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
   },
   {
    "folder": "band",
@@ -791,7 +791,7 @@
    "loop": false,
    "where": "Site Band: the hose's snare on 2 and 4",
    "now": "made up in code",
-   "text": "A snare drum hit made from a thick rubber hose slapping wet concrete, crisp and wet. One hit only, then silence. No voices."
+   "text": "A loud crisp snare drum hit with a wet slap in it, close up. One hit only, then silence. No voices."
   },
   {
    "folder": "band",
@@ -831,193 +831,84 @@
   },
   {
    "folder": "radio",
-   "name": "cd_hooked_on",
-   "voice": "a",
-   "seconds": 0,
+   "name": "chatter_short_1",
+   "seconds": 1.0,
    "loop": false,
-   "where": "Crane day dogger at the bottom: load hooked on",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Hooked on. Take it up!"
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. Two or three quick syllables, like a short call."
   },
   {
    "folder": "radio",
-   "name": "cd_hold_boom",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_short_2",
+   "seconds": 1.0,
    "loop": false,
-   "where": "Crane day dogger up top: the boom's in the way",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Hold it there. Boom's in the way."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. Two or three quick syllables, like a short call."
   },
   {
    "folder": "radio",
-   "name": "cd_round_high",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_short_3",
+   "seconds": 1.0,
    "loop": false,
-   "where": "Crane day dogger up top: go over the boom",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Take it round high, over the boom."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. Two or three quick syllables, like a short call."
   },
   {
    "folder": "radio",
-   "name": "cd_boom_clear",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_medium_1",
+   "seconds": 1.6,
    "loop": false,
-   "where": "Crane day dogger up top: boom's clear",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Boom's clear. Bring it on."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One short sentence."
   },
   {
    "folder": "radio",
-   "name": "cd_slew_left",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_medium_2",
+   "seconds": 1.6,
    "loop": false,
-   "where": "Crane day dogger up top: slew left",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Slew left..."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One short sentence."
   },
   {
    "folder": "radio",
-   "name": "cd_slew_right",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_medium_3",
+   "seconds": 1.6,
    "loop": false,
-   "where": "Crane day dogger up top: slew right",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Slew right..."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One short sentence."
   },
   {
    "folder": "radio",
-   "name": "cd_lower_away",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_long_1",
+   "seconds": 2.4,
    "loop": false,
-   "where": "Crane day dogger up top: lowering",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Lower away... easy..."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One sentence, calm and steady."
   },
   {
    "folder": "radio",
-   "name": "cd_all_stop_down",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_long_2",
+   "seconds": 2.4,
    "loop": false,
-   "where": "Crane day dogger up top: load landed",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "All stop. She's down."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One sentence, calm and steady."
   },
   {
    "folder": "radio",
-   "name": "cd_wind_up",
-   "voice": "b",
-   "seconds": 0,
+   "name": "chatter_long_3",
+   "seconds": 2.4,
    "loop": false,
-   "where": "Crane day dogger: wind too strong",
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
    "now": "words on screen only",
-   "text": "Wind's up. Crane's stopping."
-  },
-  {
-   "folder": "radio",
-   "name": "cd_wind_down",
-   "voice": "b",
-   "seconds": 0,
-   "loop": false,
-   "where": "Crane day dogger: wind dropped",
-   "now": "words on screen only",
-   "text": "Wind's down. Crane's back on."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_stop",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Stop",
-   "now": "words on screen only",
-   "text": "Stop."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_hoist",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Hoist up",
-   "now": "words on screen only",
-   "text": "Hoist up."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_lower",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Lower down",
-   "now": "words on screen only",
-   "text": "Lower down."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_trolley_out",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Trolley out",
-   "now": "words on screen only",
-   "text": "Trolley out."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_trolley_in",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Trolley in",
-   "now": "words on screen only",
-   "text": "Trolley in."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_slew_left",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Slew left",
-   "now": "words on screen only",
-   "text": "Slew left."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_slew_right",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Slew right",
-   "now": "words on screen only",
-   "text": "Slew right."
-  },
-  {
-   "folder": "radio",
-   "name": "cl_all_stop",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: All stop! All stop",
-   "now": "words on screen only",
-   "text": "All stop! All stop!"
-  },
-  {
-   "folder": "radio",
-   "name": "cl_dog_everything",
-   "voice": "a",
-   "seconds": 0,
-   "loop": false,
-   "where": "Climb day dogman call to the crane: Dog everything",
-   "now": "words on screen only",
-   "text": "Dog everything."
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One sentence, calm and steady."
   }
  ]
 }

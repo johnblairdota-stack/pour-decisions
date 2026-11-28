@@ -2767,6 +2767,7 @@ func _radio(p, _delta: float) -> void:
 ## The radio goes out: a pill over the pump operator and the boom operator,
 ## and a buzz on the pump operator's phone. Right pays both.
 func _send_radio(p, t: Dictionary, said: String) -> void:
+	game.sfx.say(said)
 	var col := Color("7cd992") if said == RADIO["up"] else (Color("ffc23d") if said in [RADIO["left"], RADIO["down"]] else Color("6cc6ff"))
 	var crew = game.crew.crew if game.crew else {}
 	var shown := false
