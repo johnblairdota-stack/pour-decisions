@@ -267,15 +267,22 @@
   "glass": 272
  },
  "height_sources": {
-  "lidar 2019": 171613,
-  "usual height for the OSM type (not measured)": 2033,
-  "osm levels x 3.2 m": 416,
-  "osm height": 25,
+  "lidar 2019": 171547,
+  "usual height for the OSM type (not measured)": 2032,
+  "osm levels x 3.2 m": 415,
+  "osm levels x 3.2 m (taller than the 2019 LiDAR, built since)": 44,
+  "osm height": 24,
+  "osm height (taller than the 2019 LiDAR, built since)": 19,
+  "researched height": 6,
   "usual height for the OSM type (no LiDAR yet)": 46
  },
+ "newer_than_lidar": {
+  "researched": 6,
+  "map_taller": 63
+ },
  "gables": 5397,
- "multi_tier": 7705,
- "spires": 10203,
+ "multi_tier": 7698,
+ "spires": 10193,
  "trees": 761864,
  "trees_from_aerial": 0,
  "features": {

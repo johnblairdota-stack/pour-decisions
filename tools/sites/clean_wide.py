@@ -58,6 +58,8 @@ def fill_nan(a):
 
 
 # no LiDAR yet: heights for untagged buildings by OSM type (m)
+LOW_KINDS = ("house", "detached", "semidetached_house", "terrace", "bungalow", "garage", "garages", "shed", "roof", "carport")
+MAP_TALL, MAP_RATIO = 12.0, 0.55                          # the map's height wins when it is this tall and the LiDAR under this share of it
 TYPE_HEIGHT = {"house": 5.6, "detached": 5.6, "semidetached_house": 5.6, "terrace": 6.0, "bungalow": 4.2, "residential": 5.8,
                "apartments": 12.8, "hotel": 16.0, "dormitory": 12.8, "office": 12.8, "commercial": 8.0, "retail": 6.5,
                "industrial": 7.5, "warehouse": 7.5, "school": 7.0, "university": 12.0, "hospital": 16.0, "church": 9.0,
@@ -124,6 +126,37 @@ def osm_buildings(data, ways, nodes, ox, oy, covered, keep_tags):
                     "gable": None, "spires": [], "family": fam[0], "family_why": fam[1], "height_src": src,
                     "tags": {k: t[k] for k in keep_tags if k in t}})
     return out
+
+
+def newer_than_lidar(out):
+    """Buildings the 2019 survey could not see at their real height (built or topped out since). A height John's
+    list gives (tools/city/heights_known.json, each with its source) wins. Otherwise, where the map says a tall
+    building and the LiDAR found a low one (a building site in 2019), the map's own height or levels are used.
+    Either way the building becomes one tier on its outline. Returns how many of each."""
+    known = json.load(open(os.path.join(REPO, "tools", "city", "heights_known.json"), encoding="utf-8"))["heights"]
+    n = {"researched": 0, "map_taller": 0}
+    for b in out:
+        now = max(t["top_ahd"] for t in b["tiers"]) - b["base_ahd"]
+        k = known.get(str(b["osm"]))
+        if k:
+            if k.get("keep"):                               # checked: the measured height is right, the map tag is not
+                continue
+            h, src = float(k["height_m"]), "researched height"
+            b["height_ref"] = k["source"]
+            n["researched"] += 1
+        else:
+            h, tag_src = L.building_height(b["tags"])
+            lv = L.tag_float(b["tags"], "building:levels")
+            if lv is not None and lv >= 1 and h > lv * 6.0:  # "2 levels, 16 m" on a shop: believe the levels
+                h, tag_src = lv * L.LEVEL_HEIGHT, "osm levels x %.1f m" % L.LEVEL_HEIGHT
+            if (tag_src.startswith("default") or h < MAP_TALL or now > MAP_RATIO * h
+                    or b["tags"].get("building") in LOW_KINDS):
+                continue
+            src = tag_src + " (taller than the 2019 LiDAR, built since)"
+            n["map_taller"] += 1
+        b["tiers"] = [{"ring": b["tiers"][0]["ring"], "top_ahd": round(b["base_ahd"] + h, 2)}]
+        b["gable"], b["spires"], b["height_src"] = None, [], src
+    return n
 
 
 def lidar_boxes(tiles):
@@ -365,6 +398,7 @@ def main():
 
     osm_only = osm_buildings(data, cand, nodes, ox, oy, covered, keep_tags)
     out += osm_only
+    newer = newer_than_lidar(out)
     os.makedirs(OUT, exist_ok=True)
     with L.wopen(os.path.join(OUT, "buildings_wide.json.gz")) as f:
         json.dump({"note": "Every OSM building over the 2019 LiDAR download (tools/sites/clean_wide.py), Spire local metres.",
@@ -426,7 +460,7 @@ def main():
     meta = {"box_local": [round(v, 2) for v in box], "lidar_tiles": len(tiles), "lidar_boxes": lidar_boxes(tiles), "buildings": len(out), "osm_only": len(osm_only),
             "osm_boxes": [[round(v, 1) for v in RS.box_local(RS.AREAS[k])] for k in RW.OSM_AREAS],
             "lidar_outlines": traced,
-            "already_in_scene": built + len(have), "skipped": skipped, "families": fams, "height_sources": srcs,
+            "already_in_scene": built + len(have), "skipped": skipped, "families": fams, "height_sources": srcs, "newer_than_lidar": newer,
             "gables": sum(1 for b in out if b["gable"]), "multi_tier": sum(1 for b in out if len(b["tiers"]) > 1),
             "spires": sum(len(b["spires"]) for b in out), "trees": len(trees), "trees_from_aerial": len(trees) - lidar_trees,
             "features": {k: len(v) for k, v in feats.items()},

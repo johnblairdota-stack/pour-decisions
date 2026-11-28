@@ -13,7 +13,7 @@ building counts. Black dots are landmarks built by hand, white dots are landmark
 | --- | --- |
 | Measured tiles (1 km each) | 256 |
 | Share of Brisbane City (1343 km2) | 19.1 % |
-| Buildings | 175477 (172914 with a measured height) |
+| Buildings | 175477 (172848 with a measured height) |
 | Trees | 775408 |
 | Tiles with a hand-built landmark | 4 |
 | Hand-built landmarks | 10 |
