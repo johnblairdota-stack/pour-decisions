@@ -14,7 +14,7 @@ $key = $env:ELEVENLABS_API_KEY
 if (-not $key) { $key = [Environment]::GetEnvironmentVariable('ELEVENLABS_API_KEY', 'User') }
 if (-not $key) { Write-Error "Set ELEVENLABS_API_KEY first."; exit 1 }
 $key = $key.Trim()
-if (-not $Out) { $Out = Join-Path $PSScriptRoot "..\..\..\sound_staging" }
+if (-not $Out) { $Out = Join-Path $PSScriptRoot "..\..\..\sound_staging_v2" }
 $list = (Get-Content (Join-Path $PSScriptRoot "sound_list.json") -Raw -Encoding UTF8 | ConvertFrom-Json).sounds
 
 $made = 0; $skipped = 0; $failed = @()

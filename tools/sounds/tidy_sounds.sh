@@ -8,7 +8,7 @@
 set -e
 IN=${1:?usage: tidy_sounds.sh sound_staging}
 OUT=$(dirname "$0")/../../sounds
-for f in "$IN"/amb/*.mp3 "$IN"/loop/*.mp3 "$IN"/sfx/*.mp3 "$IN"/step/*.mp3; do
+for f in "$IN"/amb/*.mp3 "$IN"/loop/*.mp3 "$IN"/sfx/*.mp3 "$IN"/step/*.mp3 "$IN"/band/*.mp3; do
 	[ -f "$f" ] || continue
 	folder=$(basename "$(dirname "$f")")
 	name=$(basename "$f" .mp3)
