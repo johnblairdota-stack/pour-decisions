@@ -23,7 +23,8 @@ const PHONE := {
 	"LOWER, EASY": ["⬇", "Hold A"], "DOWN SLOW": ["⬇", "Hold A, gently"],
 	"SLEW LEFT": ["⬅", "Stick left"], "SLEW RIGHT": ["➡", "Stick right"],
 	"TROLLEY OUT": ["⬆", "Stick up"], "TROLLEY IN": ["⬇", "Stick down"],
-	"ALL STOP": ["✋", "Let go"],
+	"ALL STOP": ["✋", "Let go"], "STOP": ["✋", "Let go"], "EMERGENCY STOP": ["✋", "Let go, now"], "DOG EVERYTHING": ["✋", "Let go: wind"],
+	"HOIST": ["⬆", "Hold X"], "LOWER": ["⬇", "Hold A"],
 }
 
 var mast
@@ -32,6 +33,25 @@ var _mat: StandardMaterial3D
 var _text: Label3D
 var _ring: MeshInstance3D
 var _ring_text: Label3D
+
+## m, how far over the hook the arrow rides (under it, on the load, where the camera can't see over the hook)
+var lift := 3.4
+
+var how_fn := Callable()    # (call -> [arrow, how] for the phone, [] for the usual: lattice_cab.gd)
+var _call_fn := Callable()   # (another crane's cab: lattice_cab.gd)
+var _hook_fn := Callable()
+var _base_fn := Callable()
+
+## For a crane that isn't the column climb's: `call` says the dogger's call, `hook` where the hook is,
+## `base` where the crane stands.
+func setup_with(owner_node, call: Callable, hook: Callable, base: Callable) -> void:
+	_call_fn = call
+	_hook_fn = hook
+	_base_fn = base
+	setup(owner_node)
+
+func _hook() -> Vector3:
+	return _hook_fn.call() if _hook_fn.is_valid() else mast.hook_pos
 
 func setup(m) -> void:
 	mast = m
@@ -88,6 +108,8 @@ func setup(m) -> void:
 
 ## The call the op's on now ("" when there's none, or nobody's in the cab).
 func call_now() -> String:
+	if _call_fn.is_valid():
+		return String(_call_fn.call())
 	if mast == null or mast.cab == null or not mast.active:
 		return ""
 	if mast.step == "lift":
@@ -104,11 +126,15 @@ func call_now() -> String:
 ## The way that call moves the hook, in the world (ZERO for a stop).
 func dir_of(call: String) -> Vector3:
 	match call:
-		"HOIST UP", "UP SLOW": return Vector3.UP
-		"LOWER, EASY", "DOWN SLOW": return Vector3.DOWN
-	var crane = mast.game.climb.crane
-	var base: Vector3 = crane.global_position if crane != null else Vector3.ZERO
-	var out := Vector3(mast.hook_pos.x - base.x, 0, mast.hook_pos.z - base.z)
+		"HOIST UP", "UP SLOW", "HOIST": return Vector3.UP
+		"LOWER, EASY", "DOWN SLOW", "LOWER": return Vector3.DOWN
+	var base := Vector3.ZERO
+	if _base_fn.is_valid():
+		base = _base_fn.call()
+	elif mast.game.climb.crane != null:
+		base = mast.game.climb.crane.global_position
+	var hk := _hook()
+	var out := Vector3(hk.x - base.x, 0, hk.z - base.z)
 	if out.length() < 0.01:
 		return Vector3.ZERO
 	out = out.normalized()
@@ -126,11 +152,15 @@ func phone() -> Dictionary:
 	if c == "":
 		return {}
 	var p: Array = PHONE.get(c, ["", ""])
+	if how_fn.is_valid():
+		var mine: Array = how_fn.call(c)
+		if mine.size() == 2:
+			p = mine
 	return {"call": c, "arrow": p[0], "how": p[1]}
 
 func update(t: float) -> void:
 	var c := call_now()
-	var at: Vector3 = mast.hook_pos + Vector3(0, 3.4, 0)
+	var at: Vector3 = _hook() + Vector3(0, lift, 0)
 	var d := dir_of(c) if c != "" else Vector3.ZERO
 	_arrow.visible = d != Vector3.ZERO
 	_text.visible = c != ""
@@ -154,11 +184,11 @@ func update(t: float) -> void:
 		_text.text = c
 	# Where the hook's got to end up on this lift
 	var to := Vector3.INF
-	if mast.cab != null and mast.step in mast.CRANE_STEPS:
+	if not _call_fn.is_valid() and mast.cab != null and mast.step in mast.CRANE_STEPS:
 		for w in mast._way:
 			if w is Vector3:
 				to = w
-	_ring.visible = to != Vector3.INF and to.distance_to(mast.hook_pos) > 0.3
+	_ring.visible = to != Vector3.INF and to.distance_to(_hook()) > 0.3
 	_ring_text.visible = _ring.visible
 	if _ring.visible:
 		_ring.position = to
