@@ -7327,6 +7327,8 @@ func _cover(p, delta: float) -> void:
 		p.set_meta("called", true)
 		slipped(p, 0.04)
 		_call_out(p)
+	if tutorial:
+		return   # (John, 29 Nov: nobody does a learner's step for them in the tutorial. The nudges stay)
 	if p.idle_in > COVER_AFTER and not autotest_human(p):
 		_start_cover(p, false)
 	elif p.lost_t > COVER_LOST and not autotest_human(p):

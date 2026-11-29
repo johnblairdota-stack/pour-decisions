@@ -297,7 +297,7 @@ Repairs can run in parallel. The pump operator can climb straight up and get the
 - One thing goes wrong at a time: no new failure starts while the line's blocked or a joint's being worked on, and the line doesn't go off while a joint's open (the crew wash it through), so a long repair can't turn into a second blockage.
 - A blockage nobody's found after 30 seconds is heard by the pump operator, and a repair that drags past 80 seconds gets the leading hand jumping in to finish it.
 - **Finishing can't hang.** If the last of the vibrating and screeding stops getting smaller for 12 seconds (or it's been 45 seconds since the last load), the concreters finish the last bits by hand, for a small points cost.
-- **Crewmates cover.** If someone's job has been waiting on them (a red sign) for 15 seconds and they haven't touched their controls, a crewmate covers it: the job's bot drives their chibi until they press anything, and then it's straight back to them.
+- **Crewmates cover.** If someone's job has been waiting on them (a red sign) for 15 seconds and they haven't touched their controls, a crewmate covers it: the job's bot drives their chibi until they press anything, and then it's straight back to them. Not in the tutorial: there nobody does a learner's step for them, they just get the call-outs.
 
 ### Pinning a tower section
 
