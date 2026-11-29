@@ -239,7 +239,8 @@ var score
 var signs
 var urgent := {}                 # role -> how urgent its most pressing job is (0..2)
 var go_to := {}                  # role -> [place name, where, level] of its most pressing hand sign
-const GO_NEAR := 3.5             # m: close enough to a sign's spot that the phone stops saying where
+const GO_NEAR := 3.5             # m: close enough to a sign's spot for the camera to stop framing it
+const GO_HERE := 1.2             # m: close enough that the phone stops saying where (its button takes over)
 var phones
 var hud
 var selector
@@ -5756,7 +5757,8 @@ func _process(delta: float) -> void:
 	# A hang shows up as one phase that never ends; the whole run's budget is
 	# only a backstop (a full tower runs 30 to 40 minutes, give or take the
 	# trucks)
-	if autotest and phase_t > (14.0 if spire and SpireSite.is_transfer(k) else 8.0) * 60.0:   # (the transfer slab's a long pour)
+	# (phones in a test play like people, slower than the bots: more time before it counts as a hang)
+	if autotest and phase_t > (14.0 if spire and SpireSite.is_transfer(k) else 8.0) * 60.0 * (2.5 if PhoneTest.on(self) else 1.0):   # (the transfer slab's a long pour)
 		push_error("[autotest] stuck in phase %s at level %d (%.0fs)" % [phase, k + 1, phase_t])
 		print("[autotest]   ops stage '%s' washed %s primed %s | left %s | line live %s" % [ops.stage, ops.washed, ops.primed, str(_left), line.live])
 		print("[autotest]   trucks: %s" % line.dispatch_debug())
@@ -7076,19 +7078,25 @@ func _jobs() -> Array:
 		add.call("panel", st_pos.call("panel") + up, 2 if line.idle_t > line.SET_TIME * 0.75 else 1, "pump", "STROKE THE PUMP")
 	# The line
 	var lh = crew.crew["pump"]   # (the pump operator climbs up and fixes the line)
+	# (unless a pumpy's said "Mine!": then it's their phone that says where the line wants them)
+	var mine = trade_swap.claimed_by("repair") if trade_swap != null else null
+	var fixer := "pump"
+	if mine != null:
+		lh = mine
+		fixer = String(mine.role)
 	if line.fail_i >= 0 or line.fix_i >= 0:
 		var j: int = line.fix_i if line.fix_i >= 0 else line.fail_i
-		var lv2 := 2 if line.burst or line.wear > 0.7 else (1 if line.wear > 0.35 or line.job_kind != "" else 0)
+		var lv2 := 2 if line.burst or line.wear > 0.7 or mine != null else (1 if line.wear > 0.35 or line.job_kind != "" else 0)
 		var at_joint: bool = line.joint_near(lh) == j
 		if not at_joint or lv2 == 2:
-			add.call("joint", line.clamps[j]["pos"] + Vector3(0.9, 0.9, 0.9), lv2, "pump", "C%d %s" % [j + 1, "BURST" if line.burst else ("BLOCKED PIPE" if line.job_kind == "block" else "CLAMP")])
+			add.call("joint", line.clamps[j]["pos"] + Vector3(0.9, 0.9, 0.9), lv2, fixer, "C%d %s" % [j + 1, "BURST" if line.burst else ("BLOCKED PIPE" if line.job_kind == "block" else "CLAMP")])
 	if line.blocked and not line.block_found:
-		add.call("block", line.riser_at(maxf(2.0, line.riser_top * 0.5)) + Vector3(0.9, 0, 0.9), 2, "pump")
+		add.call("block", line.riser_at(maxf(2.0, line.riser_top * 0.5)) + Vector3(0.9, 0, 0.9), 2, fixer)
 	var part: String = bots.part_needed()
 	if part != "" and lh.held_kind != part and not line.part_coming(part, lh):
-		add.call("spares" if part == "clamp" else "rack", st_pos.call("spares") + up, 1, "pump")
+		add.call("spares" if part == "clamp" else "rack", st_pos.call("spares") + up, 2 if mine != null else 1, fixer)
 	if line.hook["state"] == "up":
-		add.call("hook", line.hook_node.global_position + Vector3(0.5, 0.6, 0.0), 0, "pump")
+		add.call("hook", line.hook_node.global_position + Vector3(0.5, 0.6, 0.0), 0, fixer)
 	return out
 
 ## Boots in wet concrete leave prints. Walking back over the screeded finish
@@ -7186,7 +7194,9 @@ func where_to(p) -> String:
 		if String(g[3]) != "riser":
 			return "B: step off, then the %s" % g[0]
 		return ""
-	if Vector2(at.x - p.position.x, at.z - p.position.z).length() < GO_NEAR:
+	# (right up to the spot, not just near it: some jobs only answer from 1.4 m, and inside the old
+	# 3.5 m the phone went quiet with nothing to press)
+	if Vector2(at.x - p.position.x, at.z - p.position.z).length() < GO_HERE:
 		return ""
 	match String(g[3]):
 		"riser":
@@ -7586,7 +7596,11 @@ func _hose_work(p, delta: float) -> void:
 	hose_call = p.action_held()
 	# A clamp weeping or a pipe blocked: the button itself tells you to stop
 	if line.fail_i >= 0 or line.blocked or line.line_down():
-		p.cue("action", "STOP: let go!" if hose_call else "line trouble: hold off", -1.0, hose_call, Vector2(-1, -1), hose_call)
+		# (they said "Mine!" on the repair: off the hose and up to it)
+		if not hose_call and trade_swap != null and trade_swap.claimed_by("repair") == p:
+			p.cue("leave", "Mine! leave the hose, go fix the line", -1.0, true)
+		else:
+			p.cue("action", "STOP: let go!" if hose_call else "line trouble: hold off", -1.0, hose_call, Vector2(-1, -1), hose_call)
 	else:
 		p.cue("action", "hold: pump on" if not hose_call else "pumping · let go: off", 1.0 if hose_call else -1.0, _hose_quiet_t > HOSE_QUIET * 0.5)
 		# Gold: you're on the spot where the concrete's wanted
