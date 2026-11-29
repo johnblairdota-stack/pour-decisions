@@ -18,7 +18,7 @@
 ##   9. CHECK     the mobilisation check: the boom operator unfolds it and swings it on the remote
 ## Bots do any job nobody's doing (bots.gd hands them to bot()).
 ##
-## The crew work the real trades on a climb day (trades.gd CLIMB_SEAT "spire"): the boom op (a pumpy)
+## The crew work the real trades on a climb day (trades.gd CLIMB_SEAT "spire"): the boom op (a pumpy, always a bot: CLIMB_BOT)
 ## parks the boom and does the check; the top rigger, harnessed on the boom, knocks the 4 boom pins and
 ## climbs off to do the adaptor's 4; the lug rigger the shackles; the opening rigger the wedges, feet and pipes down the ladder; the BOTTOM
 ## dogger, at the column's foot with the opening rigger, radios the column to its mark in mm; the TOP dogger,

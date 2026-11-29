@@ -974,10 +974,9 @@ func update(delta: float) -> void:
 	drop_zone.update(delta)
 	results.update(delta)
 	smoko.update(delta)
-	var bo = game.crew.crew.get("boom") if game.crew != null else null
-	# (a bot's, or a person's the leading hand's covering or who's up in the crane cab: it still
-	# has to be packed away, or the crane never takes the section)
-	if not boom_parked() and (bo == null or bo.bot or (bo.covering and bo.busy != "parkboom")):
+	# (the pumpies pack the boom away on their own, a bot's job on every climb day: John, 29 Nov. The
+	# crane never takes the section till it's done)
+	if not boom_parked():
 		_park_step(delta, true, true)
 	stage_t += delta
 	cool = maxf(0.0, cool - delta)
@@ -2841,11 +2840,8 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		"dogman":
 			# First the boom has to be packed away, then it's the crane's
 			if not boom_parked():
-				p.cue("action", "pack the boom away", -1.0, true)
-				p.gold(not p.bot)
-				if p.action_pressed():
-					p.busy = "parkboom"
-					p.bounce()
+				# (a bot pumpy packs it: the dogman waits on the radio)
+				p.cue("action", "wait: the boom's being packed", (park_slew + park_fold) * 0.5, false)
 				return true
 			if stage in ["fly", "guide"]:
 				p.cue("action", "take signals", -1.0, stage == "guide")
@@ -3461,7 +3457,7 @@ func hud_task() -> Array:
 			return ["Climb · jack the frame  %d/%d" % [done, n], "", lifted / (LS + CLEAR)]
 		"fly":
 			if not boom_parked():
-				return ["Climb · pack the boom away: the crane's waiting", "", (park_slew + park_fold) * 0.5]
+				return ["Climb · a bot pumpy packs the boom: the crane waits", "", (park_slew + park_fold) * 0.5]
 			return ["Climb · crane's flying it in", "", 0.0]
 		"guide":
 			var err := leg_err(Vector2(load.position.x, load.position.z), spin)
