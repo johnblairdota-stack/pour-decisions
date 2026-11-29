@@ -36,6 +36,7 @@ const LineScript := preload("res://scripts/line.gd")
 const PokerScript := preload("res://scripts/poker.gd")
 const PhonesScript := preload("res://scripts/phones.gd")
 const SelectScript := preload("res://scripts/select.gd")
+const OpenFilm := preload("res://scripts/open_film.gd")
 const CrewScript := preload("res://scripts/crew.gd")
 const BotsScript := preload("res://scripts/bots.gd")
 const TradeSwap := preload("res://scripts/trade_swap.gd")
@@ -2618,6 +2619,7 @@ var _high_marks: Array = []   # [{pin, lamp, name, at}]
 var _high: CanvasLayer
 var _high_t := 0.0
 var _high_a := 0.0            # how much of the picture's still up (the place's sound)
+var _open_film = null         # the Brisbane fly-over behind the crew page (open_film.gd)
 
 func _high_open(delta: float) -> void:
 	if _high == null:
@@ -9453,6 +9455,13 @@ func _update_camera_views(delta: float) -> void:
 			_hand_camera(delta)      # (the join, the jobs and the hand: up the river, no site yet)
 		else:
 			_hand_veil_set(0.0)
+		# (the Brisbane fly-over behind the crew page, from when the high open's still eases off)
+		var film_on: bool = selector.page == "crew" and selector.wants_tower_page() and TowerHand.arrival.is_empty() and _high_done and (_high == null or _high_t >= _high_hold)
+		if (film_on or _open_film != null) and OpenFilm.available():
+			if _open_film == null:
+				_open_film = OpenFilm.new()
+			if not _open_film.update(self, delta, film_on):
+				_open_film = null
 	else:
 		_hand_veil_set(0.0)
 	# The deck view shifts up into the top part of the screen as the band opens
