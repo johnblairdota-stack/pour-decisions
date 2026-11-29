@@ -2,8 +2,9 @@
 go under a band of haze (the cloud base it has just come down through), the frames are encoded as
 Ogg Theora (the one video format Godot plays everywhere, the tablet included) and the cameras are
 copied beside it.
-    python tools/blender/spire/film_pack.py <frames_dir> [tower=spire] [q=9]
+    python tools/blender/spire/film_pack.py <frames_dir> [tower=spire] [q=9] [--soon]
 Writes assets/fly/<tower>.ogv and assets/fly/<tower>_cams.json. Needs ffmpeg with libtheora.
+--soon: a tower that isn't built yet (scripts/coming_soon.gd): the film alone, as assets/fly/<tower>_soon.ogv.
 A frame that isn't rendered yet is stood in for by the nearest one that is (for a look part-way)."""
 import json
 import os
@@ -86,11 +87,13 @@ def main():
             im = stamp(full, i)
             cams["code"] = {"bits": CODE_BITS, "block": CODE_BLOCK}
         im.save(os.path.join(tmp, "f%04d.png" % i))
-    ogv = os.path.join(out, tower + ".ogv")
+    soon = "--soon" in sys.argv
+    ogv = os.path.join(out, tower + ("_soon" if soon else "") + ".ogv")
     subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(cams["fps"]), "-i", os.path.join(tmp, "f%04d.png"),
                            "-vf", "tpad=stop_mode=clone:stop_duration=%.2f" % HOLD, "-c:v", "libtheora", "-q:v", q, "-pix_fmt", "yuv420p", "-an", ogv])
     shutil.rmtree(tmp)
-    json.dump(cams, open(os.path.join(out, tower + "_cams.json"), "w"))
+    if not soon:                                         # (nothing flies under a coming-soon film: no cameras needed)
+        json.dump(cams, open(os.path.join(out, tower + "_cams.json"), "w"))
     print("film_pack: %d of %d frames rendered, %s (%.1f MB)" % (len(have), n, ogv, os.path.getsize(ogv) / 1e6))
 
 

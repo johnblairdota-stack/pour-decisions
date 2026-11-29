@@ -37,6 +37,11 @@ const TOWERS := [
 		"kind": "CBD", "name": "SPIRE", "place": "550 Queen St, Brisbane · 2015-2018",
 		"chips": ["34 POURS", "L6 TRANSFER", "2 BOOMS"], "art": "res://assets/cards/art_spire.jpg", "roof": "res://assets/cards/roof_spire.jpg",
 		"caption": "SPIRE · 550 QUEEN ST · BRISBANE CBD"},
+	# (not built yet: coming_soon.gd. Its card, its fly-in film and a level select that can't be started.)
+	{"id": "hsw", "site": "spire", "kit": "tower", "soon": true, "code": "HS", "suit": "wave", "suit_col": Color("1f5f8b"),
+		"kind": "RIVERSIDE", "name": "HOWARD SMITH WHARVES", "place": "Under the Story Bridge, Brisbane",
+		"chips": ["UNDER THE BRIDGE", "ON THE RIVER"], "art": "res://assets/cards/art_hsw.jpg", "roof": "res://assets/cards/roof_hsw.jpg",
+		"caption": "HOWARD SMITH WHARVES · UNDER THE STORY BRIDGE"},
 ]
 
 ## The card being played, carried over the reload to the other site: main.gd flies there, then the
@@ -341,6 +346,9 @@ func _face_viewport(c: Dictionary) -> SubViewport:
 	_pics.append(pic)
 	# name, place, chips
 	var nm := UI.head(c["name"], int(40 * s), Color("1d2023"))
+	var nw: float = UI.font("head").get_string_size(String(c["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(40 * s)).x
+	if nw > 268.0 * s:           # (a long name: smaller, so it fits the card)
+		nm.add_theme_font_size_override("font_size", int(40 * s * 268.0 * s / nw))
 	v.add_child(nm)
 	var pl := UI.label(c["place"], int(13 * s), Color("5f5a4e"), 0)
 	v.add_child(pl)
