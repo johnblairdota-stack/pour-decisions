@@ -943,7 +943,9 @@ func update(delta: float) -> void:
 	_t += delta
 	smoko.update(delta)
 	var bo = game.crew.crew.get("boom") if game.crew != null else null
-	if not boom_parked() and (bo == null or bo.bot):
+	# (a bot's, or a person's the leading hand's covering or who's up in the crane cab: it still
+	# has to be packed away, or the crane never takes the section)
+	if not boom_parked() and (bo == null or bo.bot or (bo.covering and bo.busy != "parkboom")):
 		_park_step(delta, true, true)
 	stage_t += delta
 	cool = maxf(0.0, cool - delta)
