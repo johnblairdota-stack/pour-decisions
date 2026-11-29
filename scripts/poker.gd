@@ -277,7 +277,7 @@ func handle_player(p, delta: float) -> bool:
 			if at_end and not done:
 				p.cue("action", "let go", clampf(prog, 0.0, 1.0), true, Vector2(-1, -1), not p.bot)
 			else:
-				p.cue("action", "bubbles stopped: lift" if done and tell else "hold · creep along", clampf(prog, 0.0, 1.0) if tell else -1.0, false)
+				p.cue("action", "bubbles stopped: lift slowly" if done and tell else "hold still till the bubbles stop", clampf(prog, 0.0, 1.0) if tell else -1.0, false)
 				p.gold(not p.bot and tell)
 			# Leaning on it with both hands; the whole chibi buzzes with it
 			var buzz := (1.0 - prog * 0.6) * 0.025
