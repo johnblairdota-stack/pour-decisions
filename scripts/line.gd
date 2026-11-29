@@ -3313,6 +3313,8 @@ func handle_player(p, delta: float, near: String) -> bool:
 			if p.held != null or not (p.tool in ["", "screed"]) or p.grabbing():
 				return false
 			var want: String = game.bots.part_needed() if game.bots != null else ""
+			if want == "" and game.climb != null and game.climb.active:
+				return false   # (a climb day with nothing to repair: no clamp kit to pulse for)
 			if want == "":
 				want = "clamp"
 			p.cue("action", "take " + ("a clamp kit" if want == "clamp" else "a pipe"), -1.0, game.bots != null and game.bots.part_needed() != "" and p.role == "pump")

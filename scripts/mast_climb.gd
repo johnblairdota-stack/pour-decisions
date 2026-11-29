@@ -1219,8 +1219,14 @@ func hud_task() -> Array:
 ## Where the current job is, for a floating tag over it (Vector3.INF if it's the crane's).
 func job_at() -> Vector3:
 	var j := job()
-	if j.is_empty() or step == "lift":
+	if j.is_empty():
 		return Vector3.INF
+	if step == "lift":
+		# (the bottom dogger's spot on the ladder, till they're at it: a person had no sign, no
+		# "go" on their phone and no cover, and the column never went up)
+		var dg = game.crew.crew.get("line")
+		if dg == null or dg.bot or _at(dg, j):
+			return Vector3.INF
 	if String(j["zone"]) == "ladder":
 		return Vector3(LineScript.LADDER.x, float(j["y"]) + 1.0, LineScript.LADDER.z)
 	return (j["at"] as Vector3) + Vector3(0, 0.2, 0)

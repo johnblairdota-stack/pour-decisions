@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test: short all-bot autotest runs that must finish without a crash,
-# a script error, a stalled pour or a timeout. Used by CI on every PR
+# a script error, a stalled pour or a timeout, then the phone checks. Used by CI on every PR
 # (.github/workflows/smoke.yml) and runnable by any session:
 #   GODOT=/path/to/godot tools/ci/smoke.sh [run-name ...]
 # Exit 0 = all runs passed. Logs go to $SMOKE_LOGS (default /tmp/smoke-logs).
@@ -57,5 +57,22 @@ for r in "${RUNS[@]}"; do
   fi
   rm -rf "$home"
 done
+# Phones: two simulated phones join a test game and check every interaction
+# (tools/phone/audit.py quick: join, room code, crew page, buttons, pause, swaps)
+if [ ${#want[@]} -eq 0 ] || [[ " ${want[*]} " =~ " phones " ]]; then
+  start=$(date +%s)
+  timeout "$LIMIT" python3 tools/phone/audit.py --godot "$GODOT" --out "$LOGS/phones" quick > "$LOGS/phones.log" 2>&1
+  code=$?
+  secs=$(( $(date +%s) - start ))
+  if [ $code -eq 0 ]; then line="PASS  phones  (${secs}s)"
+  else
+    fail=1
+    line="FAIL  phones  (${secs}s) $(grep -c '^  FAIL' "$LOGS/phones.log") failed check(s)"
+    echo "---- phone checks that failed ----"
+    grep -E '^  FAIL|Traceback|Error' "$LOGS/phones.log" | head -30
+  fi
+  echo "$line"
+  summary+="$line"$'\n'
+fi
 printf '%s' "$summary" > "$LOGS/summary.txt"
 exit $fail
