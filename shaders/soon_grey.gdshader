@@ -16,7 +16,7 @@ void fragment() {
 	float r = hole_r / SCREEN_PIXEL_SIZE.y;
 	float inside = 1.0 - smoothstep(r - 1.5, r + 1.5, length((SCREEN_UV - hole) / SCREEN_PIXEL_SIZE));
 	if (look.x >= 0.0) {
-		c = mix(c, texture(screen, look + (SCREEN_UV - hole)).rgb, inside);
+		c = mix(c, texture(screen, look + (SCREEN_UV - hole)).rgb, inside * fade);   // (only once the hoarding is up)
 	}
 	COLOR = vec4(mix(c, g, fade * (1.0 - inside)), 1.0);
 }
