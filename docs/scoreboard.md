@@ -94,6 +94,8 @@ Total: **8 of 24.** The core-loop month aims for 16.
 
 **The number.** Smallest text a player must read, in pixels on a 1080p screen, at default settings: the smallest visible label during a pour, measured in the game rather than read from the code.
 **To reach 3.** 24 px or more for anything a player must read, and John can read every word from the couch on the TV.
+**29 Nov, climb days (blind climb-day critique).** Prompts on Spire's climb and the install/erection days were printed twice, once over the person and again at the job, piling up into "DRIVE A JOIN? PIN". A person's job now only marks its spot ("HERE · P1 KIRI"), and the mark goes when they're within 4 m. The top bar's task and NOW lines are cut short with "..." instead of running under each other, and the seat reads "BOTTOM DOGGER", not "DOGGER BOTTOM DOGGER". The smallest size is unchanged, so the score stays at 1.
+
 **Next PR that moves it.** A floor of 18 px base size in `UI.label` for anything that isn't decoration. Size S.
 
 ## 6. Colour-only marking: 2 Mostly

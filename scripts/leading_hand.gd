@@ -31,6 +31,11 @@ const SPRAY := {
 	"": ["MY NAN POURS FASTER, YA {c}!", "FOUR HUNDRED BUCKS A METRE AND YOU'RE {c} STANDIN' THERE!", "YA WANNA GO BACK TO THE {c} OFFICE?!",
 		"MOVE YA {c} FEET, {n}!", "FAIR {c} DINKUM!", "I'VE GOT {c} BOOTS OLDER THAN YOU!", "DO I LOOK LIKE YA {c} MUM?!"],
 }
+## A climb or erection day (climb_hats.gd's on): no pour to nag about, the crane's waiting
+const CLIMB_SPRAY := ["THE CRANE'S {c} WAITIN' ON YA, {n}!", "THE HOOK DON'T WAIT ALL DAY, YA {c}!",
+	"WIND'S COMIN' UP, YA {c}! GET ON WITH IT!", "{n}! THE WHOLE {c} TOWER'S WAITIN' ON YOU!", "MOVE YA {c} FEET, {n}!",
+	"FAIR {c} DINKUM!", "I'VE GOT {c} BOOTS OLDER THAN YOU!", "DO I LOOK LIKE YA {c} MUM?!"]
+const ClimbHats := preload("res://scripts/climb_hats.gd")
 const BACK := ["ABOUT {c} TIME, {n}!", "OH, NOW YA WAKE UP, YA {c}!", "DON'T {c} DO IT AGAIN!"]
 const DONE := ["DONE IT FOR YA, YA {c}!", "THAT'S HOW IT'S {c} DONE, {n}!", "YOU OWE ME A {c} PIE, {n}!"]
 
@@ -143,7 +148,9 @@ func _side_spot(p) -> Vector3:
 ## One line from `pool` (or the job's lines), with each {c} bleeped.
 func _say(pool) -> void:
 	var lines: Array = []
-	if pool is Dictionary:
+	if pool is Dictionary and ClimbHats.on != "":
+		lines = CLIMB_SPRAY
+	elif pool is Dictionary:
 		lines = (pool.get(String(who.role) if who != null else "", []) as Array) + (pool[""] as Array)
 	else:
 		lines = pool

@@ -7287,7 +7287,7 @@ func _cover(p, delta: float) -> void:
 		if p.covering:
 			p.uncover()
 			lead_hand.stop(p, true)
-			hud.toast("P%d's back on the %s" % [p.index, UI.ROLE_NAME[p.role].to_lower()], 1.4)
+			hud.toast("P%d's back on the %s" % [p.index, ClimbHats.job_name(p.role).to_lower()], 1.4)
 		return
 	if not p.raw_active():
 		p.idle_in += delta
@@ -7309,7 +7309,7 @@ func _cover(p, delta: float) -> void:
 		p.uncover()
 		p.set_meta("called", false)
 		lead_hand.stop(p, false)
-		hud.toast("%s's done that one. P%d's still on the %s." % [lead_hand.lh_name(), p.index, UI.ROLE_NAME[p.role].to_lower()], 2.0)
+		hud.toast("%s's done that one. P%d's still on the %s." % [lead_hand.lh_name(), p.index, ClimbHats.job_name(p.role).to_lower()], 2.0)
 		return
 	if not waiting:
 		p.set_meta("called", false)
@@ -7376,9 +7376,14 @@ func _call_out(p) -> void:
 			best_d = d
 			best = q
 	var line_text := "%s! %s" % [p.char_name, CALL_OUTS.get(p.role, "You're up!")]
+	var toast_text := line_text
+	if ClimbHats.on != "":
+		# (a climb day: no pour jobs to wait on. The call's by today's seat, "Kiri! Bottom dogger, you're up!")
+		line_text = "%s! You're up!" % p.char_name
+		toast_text = "%s! %s, you're up!" % [p.char_name, ClimbHats.job_name(p.role)]
 	if best != null:
 		best.bark(line_text, 2.4)
-	hud.toast(line_text, 2.0)
+	hud.toast(toast_text, 2.0)
 	haptic(p, UI.BUZZ["turn"])
 
 ## `--human=<job>` with `--nocover` keeps a test's idle person idle.
@@ -7833,7 +7838,7 @@ func _update_stations() -> void:
 	# it's the thing that needs someone
 	if hud.assembly_on:
 		ops.tank_label.visible = ops.stage == "valve" or ops.wants_bin() or _human_near(ops.tank_label.global_position, 6.0, hs)
-		line.gauge_label.visible = line.spike_on or line.spike_warn or line.tripped or _human_near(line.gauge_label.global_position, 7.0, hs)
+		line.gauge_label.visible = not phase in ["changeover", "climb", "mastclimb"] and (line.spike_on or line.spike_warn or line.tripped or _human_near(line.gauge_label.global_position, 7.0, hs))
 
 func _human_near(at: Vector3, r: float, hs: Array) -> bool:
 	for h in hs:

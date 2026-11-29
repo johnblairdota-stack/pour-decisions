@@ -3047,6 +3047,11 @@ func update(delta: float, in_pour: bool) -> void:
 		else:
 			gauge_label.text = "%d bar" % int(pressure)
 			gauge_label.modulate = Color("ff5a5f") if pressure > 180.0 else Color.WHITE
+		# (no pump on a climb or erection day: no "0 bar" hanging over the truck all day)
+		if game.phase in ["changeover", "climb", "mastclimb"]:
+			gauge_label.visible = false
+		elif not gauge_label.visible and not game.hud.assembly_on:
+			gauge_label.visible = true
 
 	if wash:
 		wash.update(delta)

@@ -839,8 +839,15 @@ func _draw() -> void:
 	var j := job()
 	var holder = game.crew.crew.get(j.get("role", "")) if not j.is_empty() else null
 	_tag.visible = ja != Vector3.INF and not (holder != null and _at(holder, j))
+	if _tag.visible and holder != null and not holder.bot and Vector2(holder.global_position.x - ja.x, holder.global_position.z - ja.z).length() < 4.0:
+		_tag.visible = false   # (they're nearly there: their own "YOUR TURN" is enough, not two piled up)
 	if _tag.visible:
-		_tag.text = "%s\n%s" % [String(j["verb"]).trim_prefix("hold: ").to_upper(), who_text(String(j["role"]))]
+		if holder != null and not holder.bot and _who.has(holder):
+			# (a person's job: the step's words are already over their own head, "YOUR TURN ...".
+			# Here it only marks the spot, so the same words aren't printed twice on top of each other)
+			_tag.text = "HERE · %s" % who_text(String(j["role"])).get_slice(" · ", 0)
+		else:
+			_tag.text = "%s\n%s" % [String(j["verb"]).trim_prefix("hold: ").to_upper(), who_text(String(j["role"]))]
 		_tag.position = ja + Vector3(0, 1.6 + 0.08 * sin(step_t * 3.0), 0)
 	_draw_who(j)
 
@@ -858,7 +865,7 @@ func seat_kind() -> String:
 
 func who_text(role: String) -> String:
 	var p = game.crew.crew.get(role)
-	var job_name := Trades.climb_full(role, seat_kind(), " ").to_upper()
+	var job_name := Trades.climb_seat(role, seat_kind()).to_upper()
 	if p == null:
 		return job_name
 	if p.bot:
