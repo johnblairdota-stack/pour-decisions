@@ -124,6 +124,8 @@ Total: **8 of 24.** The core-loop month aims for 16.
 
 **The number.** Blockages per pour where the hopper was empty and no truck was at the bay as the line went off. All-bot runs, every level.
 **To reach 3.** 0 in all-bot runs; when a human crew causes one, the herald names the cause ("No concrete from the trucks: the line's going off").
+**29 Nov, climb days.** Spire's column lugs were "the 2 red lugs": they're now numbered 1 and 2 on the column, and the steps say "shackle lifting lugs 1 and 2". Score unchanged until the audit list is re-counted.
+
 **Next PR that moves it.** Half-speed `idle_t` while the hopper is empty and no truck is at the bay, plus the herald line (review 4, F15). Size S.
 
 ## 8. A dropped phone stays a person: 0 Open

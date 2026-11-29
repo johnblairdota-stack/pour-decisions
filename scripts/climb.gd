@@ -700,6 +700,7 @@ func _place_frame() -> void:
 func start(sections: int) -> void:
 	active = true
 	sections_left = sections
+	sections_total = sections
 	knocks = 0
 	wind_misses = 0
 	unclipped = 0
@@ -713,6 +714,23 @@ func start(sections: int) -> void:
 	if game.line.rack_gear != null:
 		game.line.rack_gear.visible = true
 	_begin_section()
+
+## Riverlight's climb day in stages, for the strip under the task bar (the Spire days have one too):
+## each section goes jack, fly, land, roll, pin, so the strip says which section it is.
+const STAGES := ["PACK THE BOOM", "JACK UP", "FLY IN", "LAND IT", "ROLL IN", "PIN OFF"]
+const STAGE_OF := {"jack": 1, "fly": 2, "guide": 3, "wreck": 3, "refetch": 3, "roll": 4, "pin": 5, "seat": 5}
+var sections_total := 0
+
+func stages() -> Array:
+	var out := STAGES.duplicate()
+	if sections_total > 1:
+		out[5] = "PIN OFF · SECTION %d OF %d" % [clampi(sections_total - sections_left + 1, 1, sections_total), sections_total]
+	return out
+
+func stage_i() -> int:
+	if not boom_parked():
+		return 0
+	return int(STAGE_OF.get(stage, 1))
 
 func _set_stage(s: String) -> void:
 	var was_t := stage_t
@@ -1389,7 +1407,7 @@ func _hands_on(delta: float) -> void:
 	var was := hands
 	hands = low < HANDS_H and low > -0.1 and close < HANDS_R
 	if hands and not was:
-		game.pop("Hands on!", load.global_position + Vector3(0, LS + 0.6, 0), Color("ffc72c"))
+		game.pop("Steady on the tag lines!", load.global_position + Vector3(0, LS + 0.6, 0), Color("ffc72c"))
 		game.sfx.hit("tink")
 	if not hands:
 		return
@@ -3096,7 +3114,7 @@ func _signal(p, dir: Vector2, vert: float, delta: float, slow := false, dog_all 
 			text = "Over the runway: hold A, down to the crew"
 			col = Color("7cd992")
 		elif hands:
-			text = "Hands on: crew squaring it. Line up, then lower"
+			text = "Steady on the tag lines: crew squaring it. Line up, then lower"
 		else:
 			text = "Stick: a call · let go: STOP · legs %.1f m off" % err
 	if slow and call_now != "STOP":

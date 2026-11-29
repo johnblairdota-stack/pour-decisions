@@ -1745,8 +1745,14 @@ func _build_column(length: float, bare := false) -> void:
 	# The top: the two lifting lugs (under the adaptor), the adaptor plate with its red pin ears
 	var lugs := Node3D.new()
 	lugs.name = "Lugs"
-	for sx in [-0.16, 0.16]:
+	for i in 2:
+		var sx: float = [-0.16, 0.16][i]
 		lugs.add_child(F.box(Vector3(0.05, 0.3, 0.22), red, Vector3(sx, length + 0.15, 0)))
+		# (numbered, not just red: "shackle lifting lugs 1 and 2")
+		var num := F.label3d(str(i + 1), 40, Color.WHITE)
+		num.no_depth_test = false
+		num.position = Vector3(sx * 2.2, length + 0.45, 0)
+		lugs.add_child(num)
 	_spire_mast.add_child(lugs)
 	var adaptor := Node3D.new()
 	adaptor.name = "Adaptor"
@@ -8311,8 +8317,9 @@ func _update_hud() -> void:
 			# job had run past its end)
 			hud.level_label.text = "%s · POUR %d/%d" % [level_label(mini(k, floors() - 1)), mini(k + 1, floors()), floors()]
 	hud.set_score(score.total, score.rank_name(), score.next_rank(), score.rank_frac(), score.bump)
-	var climbing: bool = phase == "mastclimb" and mast != null and mast.active
-	hud.set_steps(mast.stages() if climbing else [], mast.stage_i() if climbing else 0, climbing)
+	# (a climb day's stages in a strip: Spire's column, the install and erection days, and Riverlight's lattice)
+	var day = mast if phase == "mastclimb" and mast != null and mast.active else (climb if phase == "climb" and climb != null and climb.active else null)
+	hud.set_steps(day.stages() if day != null else [], day.stage_i() if day != null else 0, day != null)
 	var crew_rows: Array = []
 	for p in players:
 		crew_rows.append({"role": p.role, "p": p.index, "name": p.char_name, "bot": p.bot, "nudge": nudge_level(p)})

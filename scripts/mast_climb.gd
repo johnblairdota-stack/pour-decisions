@@ -5,7 +5,7 @@
 ##   2. BOOM OFF  the pump operator, up on the column's platform, knocks out its 4 pins, and the crane
 ##                lifts the boom off onto the deck
 ##   3. ADAPTOR   4 more pins, and the adaptor plate comes off on the crane too
-##   4. LUGS      the hook's shackled onto the two red lugs on the column's top
+##   4. LUGS      the hook's shackled onto the two lifting lugs (1 and 2) on the column's top
 ##   5. WEDGES    the hose hand, down the ladder, knocks the wedges and corner plates out of the slab
 ##                it's wedged at, and pulls the feet in off the pads
 ##   6. LIFT x5   the crane lifts the column a pipe length; the bottom dogger, stood at the column's
@@ -1089,7 +1089,7 @@ const STEP_ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "a
 const STEP_SAY := {
 	"park": "fold the boom on the remote", "harness": "top rigger: harness on, onto the boom", "harness2": "top rigger: harness on, onto the boom", "boom_hook": "crane takes the boom's weight", "boom_pins": "4 boom pins out", "boom_off": "crane lifts the boom off",
 	"adaptor_pins": "4 adaptor pins out", "adaptor_off": "crane lifts the adaptor off", "hook_down": "hook down to the column",
-	"shackle": "shackle the 2 red lugs", "wedges_out": "wedges and corner plates out", "feet_in": "feet in off the pads",
+	"shackle": "shackle lifting lugs 1 and 2", "wedges_out": "wedges and corner plates out", "feet_in": "feet in off the pads",
 	"lift": "crane lifts the column: radio STOP at the mark", "send_pipe": "a pipe up the rope", "fit_pipe": "pipe in under the column",
 	"feet_out": "feet out onto the pads", "wedges_in": "wedges and corner plates in", "unshackle": "shackles off",
 	"adaptor_on": "crane brings the adaptor back", "adaptor_in": "4 adaptor pins in", "boom_on": "crane brings the boom back",
@@ -1103,7 +1103,7 @@ const STEP_ROLE := {"park": "boom", "harness": "pump", "harness2": "pump", "boom
 const CLIMB_JOB := {
 	"boom": "on the remote, from the ground: folds the boom, and unfolds it for the check at the end",
 	"pump": "up top, harnessed on the boom: the 4 boom pins, then off the boom for the adaptor's 4, out and back in",
-	"poker": "up on the column: shackles on and off the red lugs",
+	"poker": "up on the column: shackles on and off lifting lugs 1 and 2",
 	"hose": "down the ladder in the openings: wedges, feet, and each pipe under the column",
 	"line": "at the column's foot, beside the opening rigger: radios the crane up or down in mm to each mark",
 	"screed": "on the deck: radios the crane onto the boom to take its weight, then the boom and adaptor lifts"}
