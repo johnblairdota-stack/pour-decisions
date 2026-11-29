@@ -1605,7 +1605,9 @@ func spire_climb_levels() -> Array:
 	var out: Array = []
 	var i := SPIRE_CLIMB
 	while i < floors():
-		out.append(i)
+		# (not a day with nowhere to climb: by the last levels the column's already at its full height)
+		if spire_mast_head(i) - spire_mast_head(i - 1) > 0.1:
+			out.append(i)
 		i += SPIRE_CLIMB
 	return out
 
@@ -6980,7 +6982,10 @@ func _jobs() -> Array:
 		var has := {}
 		for q in players:
 			has[q.busy] = true
-		if climb.stage in ["fly", "guide"] and not has.has("dogman") and climb.dog_bot == null:
+		if not climb.boom_parked() and not has.has("parkboom") and climb.dog_bot == null:
+			# (the crane won't lift till the boom's packed away: that's waiting on them)
+			add.call("dogman", st_pos.call("dogman") + up, 1, "boom")
+		elif climb.stage in ["fly", "guide"] and not has.has("dogman") and climb.dog_bot == null:
 			add.call("dogman", st_pos.call("dogman") + up, 1 if climb.stage == "guide" else 0, "boom")
 		if climb.tag_ready() and climb.tag_hand == null:
 			add.call("tag", st_pos.call("tag") + up, 0, "poker")
@@ -7291,7 +7296,7 @@ func _cover(p, delta: float) -> void:
 	var waiting: bool = waiting_on(p) or (int(urgent.get(p.role, 0)) >= 1 and phase in ["inspect", "pour", "climb", "mastclimb"])
 	if p.covering and p.role == "pump" and phase == "pour" and (line.repair_pending() or line.tripped):
 		waiting = true   # (he sees a repair through, start to finish)
-	if p.covering and climb.active and p.busy in ["rigger", "dogman"]:
+	if p.covering and climb.active and (p.busy in ["rigger", "dogman"] or climb.dog_bot == p):
 		waiting = true   # (and a climb's rigging or dogging, till it's done)
 	if p.covering and p.role == "hose" and phase == "pour" and hose_holder == p:
 		waiting = true   # (once he's on the hose he stays on it till they're back)
