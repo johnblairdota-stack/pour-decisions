@@ -101,7 +101,7 @@ const COST_HINT := {
 	"Sections wrecked": "Slow the crane near the landing and steady it with the tag lines.",
 	"Pins left without an R-clip": "Every tower pin gets its R-clip.",
 	"Missed the bin": "Keep the boom over the slurry bin while it pumps.",
-	"Missed the sponge ball": "Be at the end hose to catch the sponge ball at the washout.",
+	"Stood in front of the end hose": "At the washout, keep the hose in the bin and stand clear before the sponge ball shoots out.",
 	"Start-up and washout held up": "Get the start-up slurry and washout done promptly.",
 	"Water added past the docket": "Never add more water than the docket allows.",
 	"Water added to a good load": "Only add water when the slump test reads stiff.",

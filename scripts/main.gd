@@ -5157,7 +5157,7 @@ func _slab_report(quality: float, verdict: String, medal: int, note: String, los
 		if role == "line" and line.wash.clean:
 			crew_rows[-1]["good"] = "Hopper hosed clean"
 		if role == "hose" and ops.ball_caught:
-			crew_rows[-1]["good"] = "Caught the sponge ball"
+			crew_rows[-1]["good"] = "Stood clear, ball in the bin"
 		if not p.bot:
 			crew_rows[-1]["wallet"] = int(score.wallet_pour.get(p.char_id, 0))
 			# (and what cost them most, so a person sees their own slip)

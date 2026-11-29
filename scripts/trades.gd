@@ -51,7 +51,7 @@ const TASKS := {
 	"prime": {"trade": "pumpy", "name": "Prime the line", "kind": "once", "day": "pour", "role": "hose", "in_game": true},
 	"line_repair": {"trade": "pumpy", "name": "Line repair", "kind": "popup", "day": "pour", "role": "pump", "in_game": true},
 	"sponge_load": {"trade": "pumpy", "name": "Load the sponge ball", "kind": "once", "day": "pour", "role": "pump", "in_game": true},
-	"sponge_catch": {"trade": "pumpy", "name": "Catch the sponge ball", "kind": "once", "day": "pour", "role": "hose", "in_game": true},
+	"sponge_catch": {"trade": "pumpy", "name": "Sponge ball into the bin", "kind": "once", "day": "pour", "role": "hose", "in_game": true},
 	"hopper_wash": {"trade": "pumpy", "name": "Hose the hopper", "kind": "once", "day": "pour", "role": "line", "in_game": true},
 	"park_boom": {"trade": "pumpy", "name": "Park the boom", "kind": "once", "day": "both", "role": "boom", "in_game": true},
 	# Concreter, pour day: the deck

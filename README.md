@@ -282,13 +282,14 @@ Repairs can run in parallel. The pump operator can climb straight up and get the
 
 - **Weeping clamp:** it drips grout and knocks with every stroke, and its ticket counts down.
     1. Grab a clamp kit (or have one sent up) and climb to it.
-    2. It starts with a spike: kill the pump (A) and the pressure comes off with it. The pump stays off until the joint's remade (nobody pumps with someone on the line).
-    3. Open the clamp (hold A) and knock the old grout out of the groove (tap A).
-    4. Fit the new clamp and gasket (A), close it (hold A) and put the safety pin in (X).
+    2. It starts with a spike: kill the pump (A). The pump stays off until the joint's remade (nobody pumps with someone on the line).
+    3. Take the pressure off: at the joint, hold A to run the pump in reverse on the belt remote until the gauge reads 0. A clamp never opens under pressure, because the plug can blow out at you.
+    4. Open the clamp (hold A) and knock the old grout out of the groove (tap A).
+    5. Fit the new clamp and gasket (A), close it (hold A) and put the safety pin in (X).
 - **Burst:** the pump trips and nothing pumps until the joint is remade. Same steps, minus opening.
 - **Blockage:** a still line goes off.
     1. Tap along the riser with A: a clear pipe rings, a packed one thuds.
-    2. Fetch a new pipe and open the clamps at both ends.
+    2. Fetch a new pipe, reverse the pressure off to 0 bar (hold A), then open the clamps at both ends.
     3. Lower the plugged section, fit the new one, then close and pin both clamps.
 
 **Nobody gets stuck.** A party game on a TV can't leave the room watching a line that never comes back, so the line looks after itself when someone misses their cue:
@@ -352,7 +353,7 @@ Every pour starts by priming the line and ends by washing it out, the way a pump
 1. **Water in.** Pump operator, hold A at the panel: the hopper's cleaned out and filled with water.
 2. **Sponge ball.** Pump operator, hold A at the panel again: the sponge ball goes in between the last of the concrete and the water, and wipes the line clean on its way up.
 3. **The last of it into the bin.** The boom puts the hose back over the BIN and pumps: the stream comes out grey (the last of the concrete), then blue (the water). Miss the bin and it lands on the finished slab.
-4. **Catch the ball.** The sponge ball pops out of the end hose: the line hand presses A the moment it does and catches it (pays the line hand and the pump operator). Miss it and it flies off onto the slab. A bot on the hose always catches it.
+4. **Stand clear.** The sponge ball shoots out of the end hose into the bin. Nobody stands in front of the end hose at the washout: the line hand keeps the hose down in the bin and presses A to step back before the ball comes (pays the line hand and the pump operator). Still in front of it when it comes out costs the line hand. A bot on the hose always stands clear.
 5. **Blow it back.** Pump operator, hold A at the RELEASE VALVE by the pump: the water runs down the blue hose into the SETTLING TANK beside it. The tank stands on a big blue ring on the ground (seen through trucks and people), with its name over it, and an arrow bobs over it while the water's to go back. Its water rises as it fills.
 
 **Wash down.** The trucks are gone by the washout, so the gate hand grabs the hose gun and hoses the hopper down: grey slurry streaks run down its sides, and holding A facing the hopper knocks them off one by one, with the hiss of the jet. There's no fail state; get them all and the gate hand's report card says "Hopper hosed clean" in gold. (A person on the gate hand does it; bots leave it to the yard.)

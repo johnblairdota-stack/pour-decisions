@@ -773,7 +773,7 @@ func _fix(p) -> void:
 		p.ai_action = _tap()
 		return
 	match line._step_name():
-		"open", "close", "lower":
+		"depress", "open", "close", "lower":
 			p.ai_action = true
 		"clean", "kit", "pipe":
 			p.ai_action = _tap()
