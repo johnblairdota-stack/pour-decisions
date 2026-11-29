@@ -1237,6 +1237,15 @@ func cut_points() -> Array:
 		out.append(Vector4(m.x, foot0 + lifted + 0.6, m.y, 4.5))
 	return out
 
+## For the camera when the only person playing is up in the cab: the hook and what's on it, with the
+## column's top, the way the doggers see it (not Nev on the ladder: the blind climb-day critique).
+func cab_focus() -> Array:
+	var top := _col_top()
+	if step in ["lift", "send_pipe", "fit_pipe"]:
+		return [top + Vector3(0, 1.0, 0), 26.0, false]
+	var mid := (hook_pos + top) * 0.5
+	return [mid, clampf(hook_pos.distance_to(top) * 1.3 + 14.0, 16.0, 40.0), false]
+
 ## For the camera: [what to look at, how far back, is it inside the building (the section view)].
 func focus() -> Array:
 	var m := SpireSite.mast_xz()

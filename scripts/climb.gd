@@ -109,6 +109,8 @@ const TAG_SEGS := 10
 var borrow: Callable
 const DropZone := preload("res://scripts/drop_zone.gd")
 var drop_zone
+const ClimbResults := preload("res://scripts/climb_results.gd")
+var results
 var load: Node3D
 
 var trolley_xz := Vector2(-2.0, 10.0)
@@ -299,6 +301,10 @@ func build(owner_game) -> void:
 	drop_zone = DropZone.new()
 	add_child(drop_zone)
 	drop_zone.setup(game)
+	# (and the card at the end of a climb, install or erection day: climb_results.gd)
+	results = ClimbResults.new()
+	results.setup(game)
+	drop_zone.results = results
 	var yellow := F.mat("yellow", true)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -966,6 +972,7 @@ func _finish_section() -> void:
 func update(delta: float) -> void:
 	_t += delta
 	drop_zone.update(delta)
+	results.update(delta)
 	smoko.update(delta)
 	var bo = game.crew.crew.get("boom") if game.crew != null else null
 	# (a bot's, or a person's the leading hand's covering or who's up in the crane cab: it still
