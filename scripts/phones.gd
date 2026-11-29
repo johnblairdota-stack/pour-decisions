@@ -363,6 +363,13 @@ func _on_message(c: Dictionary, msg: String) -> void:
 					else:
 						_show_preview(c)
 			return
+		"uneed":
+			# (the phone was told to show a turn it no longer holds: draw it again)
+			if parts.size() >= 2 and c.has("preview"):
+				(c.get("pv_have", {}) as Dictionary).erase(parts[1])
+				(c["preview"] as UtePreview).forget()
+				_show_preview(c)
+			return
 		"preview":
 			# (what the wallet shop's showing: its tab and the item picked)
 			c["pv_tab"] = parts[1] if parts.size() >= 2 else ""
@@ -943,20 +950,32 @@ func _show_preview(c: Dictionary) -> void:
 		look = id
 	if ute == "":
 		ute = String(Wallet.UTES[0]["id"])   # (no ute yet: see it on a Hilux)
-	(c["preview"] as UtePreview).show_ute(ute, kit, look)
+	(c["preview"] as UtePreview).show_ute(ute, kit, look, c.get("pv_have", {}))
 
 func _drop_preview(c: Dictionary) -> void:
 	if c.has("preview"):
 		(c["preview"] as Node).queue_free()
 		c.erase("preview")
 
-func _send_previews(delta: float) -> void:
+## The turning ute's set goes to the phone once, an angle at a time as it's drawn,
+## and the phone spins through it itself.
+func _send_previews(_delta: float) -> void:
 	for c in clients:
 		if not c.has("preview"):
 			continue
-		var buf: PackedByteArray = (c["preview"] as UtePreview).frame(delta)
+		var pv: UtePreview = c["preview"]
 		var ws: WebSocketPeer = c["ws"]
-		# (a slow phone skips frames rather than queueing them)
-		if buf.is_empty() or ws.get_ready_state() != WebSocketPeer.STATE_OPEN or ws.get_current_outbound_buffered_amount() > 24000:
+		if ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 			continue
-		ws.send_text("I " + Marshalls.raw_to_base64(buf))
+		# (a slow phone gets the rest next frame, not a pile-up)
+		for _i in 6:
+			if ws.get_current_outbound_buffered_amount() > 48000:
+				break
+			var m := pv.next_message()
+			if m == "":
+				break
+			ws.send_text(m)
+		if pv.done() and pv.sent_all() and not (c.get("pv_have", {}) as Dictionary).has(pv.key_id()):
+			var have: Dictionary = c.get("pv_have", {})
+			have[pv.key_id()] = true
+			c["pv_have"] = have

@@ -1,16 +1,19 @@
 ## The wallet shop's turning ute, for one phone: the person's real 3D ute
 ## (utes.gd) with the kit they own (ute_kit.gd) on a turntable, in its own
-## little world, drawn off-screen and sent to the phone as JPEG frames
-## (phones.gd). The piece of kit they've picked in the shop shows on it as a
-## gold see-through preview until they buy it; buying it drops the real part
-## in with a flash and a burst of sparks.
+## little world, drawn off-screen. It's drawn once all the way round (FRAMES
+## angles) each time the ute or its kit changes, the set goes to the phone
+## once (phones.gd), and the phone spins through it itself: streaming 9 JPEGs a
+## second lagged on most phones and kept the game drawing it the whole time.
+## The piece of kit they've picked in the shop shows on it as a gold
+## see-through preview until they buy it.
 extends Node
 
 const Utes := preload("res://scripts/utes.gd")
-const SIZE := Vector2i(480, 300)
-## Frames a second sent to the phone
-const FPS := 9.0
-const TURN := 0.55            # rad/s round the turntable
+const SIZE := Vector2i(400, 250)
+## Angles in one turn of the turntable (the phone blends between them as it spins)
+const FRAMES := 36
+const JPG_Q := 0.7
+const TURN := 0.55            # rad/s round the turntable (the phone's spin: controller_page.gd)
 const GOLD := Color("ffd23f")
 const BG := Color("1b1e26")   # (the phone wallet's own panel colour)
 
@@ -18,23 +21,22 @@ var vp: SubViewport
 var _turn: Node3D
 var _car: Node3D
 var _cam: Camera3D
-var _sparks: CPUParticles3D
-var _flash: OmniLight3D
 var _key := ""
 var _ghosts: Array = []       # the preview's see-through parts
 var _ghost_mat: StandardMaterial3D
-var _t := 0.0
-var _send_t := 0.0
-var _pop: Array = []          # {node, t}: just-installed parts settling in
 var _lift_ghost := false
 var _ride := 0.0
+var set_key := ""             # the ute and kit the set below is of
+var frames: Array = []        # the set, JPEG per angle, as far as it's drawn
+var _angle := -1              # the angle being drawn now (-1: the set's done)
+var _out: Array = []          # messages for the phone not sent yet
 
 func _ready() -> void:
 	vp = SubViewport.new()
 	vp.size = SIZE
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -93,54 +95,28 @@ func _ready() -> void:
 	_ghost_mat = StandardMaterial3D.new()
 	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ghost_mat.albedo_color = Color(GOLD, 0.5)
+	_ghost_mat.albedo_color = Color(GOLD, 0.55)
 	_ghost_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_sparks = CPUParticles3D.new()
-	_sparks.emitting = false
-	_sparks.one_shot = true
-	_sparks.amount = 90
-	_sparks.lifetime = 0.9
-	_sparks.explosiveness = 0.95
-	_sparks.direction = Vector3.UP
-	_sparks.spread = 75.0
-	_sparks.initial_velocity_min = 3.0
-	_sparks.initial_velocity_max = 6.5
-	_sparks.gravity = Vector3(0, -9.0, 0)
-	_sparks.scale_amount_min = 0.6
-	_sparks.scale_amount_max = 1.2
-	var sq := QuadMesh.new()
-	sq.size = Vector2(0.09, 0.09)
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	sm.albedo_color = Color(1.0, 0.86, 0.35)
-	sm.vertex_color_use_as_albedo = true
-	sq.material = sm
-	_sparks.mesh = sq
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1, 1, 0.85, 1))
-	grad.set_color(1, Color(1, 0.6, 0.1, 0))
-	_sparks.color_ramp = grad
-	vp.add_child(_sparks)
-	_flash = OmniLight3D.new()
-	_flash.light_color = Color(1.0, 0.9, 0.6)
-	_flash.omni_range = 7.0
-	_flash.light_energy = 0.0
-	_flash.position = Vector3(0, 2.2, 1.5)
-	vp.add_child(_flash)
 
 ## Shows this ute ("hilux", "ranger" or "shark") with the kit they own, and
 ## `preview` (a kit id, or "") as the gold see-through part.
-func show_ute(ute: String, kit: Array, preview := "") -> void:
+## `have`: the sets this phone already holds (key ids), which it's only told to show again.
+func show_ute(ute: String, kit: Array, preview := "", have := {}) -> void:
 	var key := "%s|%s|%s" % [ute, ",".join(kit), preview]
 	if key == _key:
 		return
 	_key = key
+	if have.has(key.sha1_text().substr(0, 12)):
+		set_key = key
+		frames.clear()
+		_angle = -1
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_out = ["U %s %d" % [key_id(), FRAMES]]
+		return
 	if _car != null:
 		_car.queue_free()
 		_car = null
 	_ghosts.clear()
-	_pop.clear()
 	_lift_ghost = false
 	var nm := ute.capitalize()
 	if not Utes.has(nm):
@@ -151,7 +127,21 @@ func show_ute(ute: String, kit: Array, preview := "") -> void:
 	_ride = float(_car.get_meta("ride", 0.0))
 	if preview != "" and not kit.has(preview):
 		_add_ghost(ute, kit, preview)
-	_place_body(0.0)
+	_place_body((Utes.LIFT * 0.5) if _lift_ghost else 0.0)
+	_start_set(key)
+
+## Draws the turn again from the first angle, one angle a frame.
+func _start_set(key: String) -> void:
+	set_key = key
+	frames.clear()
+	_out.clear()
+	_angle = 0
+	_skip = 1
+	_turn.rotation.y = _angle_y(0)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+func _angle_y(i: int) -> float:
+	return -0.6 + TAU * float(i) / float(FRAMES)
 
 func _add_ghost(ute: String, kit: Array, item: String) -> void:
 	if not ResourceLoader.exists("res://scripts/ute_kit.gd"):
@@ -181,34 +171,11 @@ func _add_ghost(ute: String, kit: Array, item: String) -> void:
 		_car.get_node("Body").add_child(part)
 		_ghosts.append(part)
 
-## Just bought `item`: it's fitted for real, drops in with a bounce, a flash
-## and a shower of sparks.
-func installed(ute: String, kit: Array, item: String) -> void:
+## Just bought `item`: it's fitted for real, and the turn's drawn again with it
+## on (the phone stamps it INSTALLED with a flash of its own).
+func installed(ute: String, kit: Array, _item: String) -> void:
 	_key = ""
 	show_ute(ute, kit, "")
-	if _car == null:
-		return
-	var body := _car.get_node("Body") as Node3D
-	var found: Array = []
-	if item == "mudtyres":
-		for w in ["FL", "FR", "RL", "RR"]:
-			found.append(_car.get_node(w).get_node("Spin"))
-	elif item == "lift":
-		found.append(body)
-	else:
-		var got := body.get_node_or_null(item)
-		if got != null:
-			found.append(got)
-		elif body.get_child_count() > 1:
-			found.append(body.get_child(body.get_child_count() - 1))
-	var at := Vector3(0, 1.4, 0)
-	for f in found:
-		_pop.append({"node": f, "t": 0.0, "base": (f as Node3D).scale})
-		at = (f as Node3D).global_position if f != body else at
-	_sparks.position = at
-	_sparks.restart()
-	_sparks.emitting = true
-	_flash.light_energy = 6.0
 
 func _place_body(lift_bob: float) -> void:
 	if _car == null:
@@ -216,34 +183,57 @@ func _place_body(lift_bob: float) -> void:
 	var body := _car.get_node("Body") as Node3D
 	body.position.y = _ride + 0.02 + lift_bob
 
-func _process(delta: float) -> void:
-	_t += delta
-	_turn.rotation.y = fmod(_t * TURN, TAU) - 0.6
-	var pulse := 0.5 + 0.5 * sin(_t * 5.0)
-	_ghost_mat.albedo_color.a = 0.3 + 0.35 * pulse
-	_place_body((Utes.LIFT * pulse) if _lift_ghost else 0.0)
-	for e in _pop.duplicate():
-		e["t"] += delta
-		var k: float = e["t"] / 0.55
-		var n: Node3D = e["node"]
-		if k >= 1.0 or not is_instance_valid(n):
-			if is_instance_valid(n):
-				n.scale = e["base"]
-			_pop.erase(e)
-			continue
-		# (overshoots, then settles)
-		var s := 1.0 + 0.35 * sin(k * PI * 2.5) * (1.0 - k)
-		n.scale = (e["base"] as Vector3) * s
-	_flash.light_energy = maxf(0.0, _flash.light_energy - delta * 12.0)
+func _process(_delta: float) -> void:
+	if _angle < 0:
+		return
+	# (this frame drew the angle set last frame: keep it, turn to the next)
+	if _grab():
+		_angle += 1
+	if _angle >= FRAMES:
+		_angle = -1
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	_turn.rotation.y = _angle_y(_angle)
 
-## A frame for the phone when one's due (empty when not, or when the game's
-## not drawing, as in the headless tests).
-func frame(delta: float) -> PackedByteArray:
-	_send_t -= delta
-	if _send_t > 0.0 or DisplayServer.get_name() == "headless":
-		return PackedByteArray()
-	_send_t = 1.0 / FPS
-	var img := vp.get_texture().get_image()
-	if img == null or img.is_empty():
-		return PackedByteArray()
-	return img.save_jpg_to_buffer(0.72)
+var _skip := 1                # (the first frame after a change hasn't drawn it yet)
+
+func _grab() -> bool:
+	if _skip > 0:
+		_skip -= 1
+		return false
+	var buf := PackedByteArray()
+	if DisplayServer.get_name() == "headless":
+		# (nothing's drawn headless: a tiny stand-in per angle, so the tests still see a set go)
+		var im := Image.create(16, 10, false, Image.FORMAT_RGB8)
+		im.fill(Color(BG, 1.0).lerp(GOLD, float(_angle) / float(FRAMES)))
+		buf = im.save_jpg_to_buffer(0.5)
+	else:
+		var img := vp.get_texture().get_image()
+		if img == null or img.is_empty():
+			return false
+		buf = img.save_jpg_to_buffer(JPG_Q)
+	frames.append(buf)
+	if _angle == 0:
+		_out.append("U %s %d" % [set_key.sha1_text().substr(0, 12), FRAMES])
+	_out.append("u %d %s" % [_angle, Marshalls.raw_to_base64(buf)])
+	return true
+
+## The set's key as the phone keeps it.
+func key_id() -> String:
+	return set_key.sha1_text().substr(0, 12)
+
+## True once every angle's drawn.
+func done() -> bool:
+	return _angle < 0 and frames.size() == FRAMES
+
+## The next message for the phone ("U key n" starts a set, "u i jpeg" each angle), or "".
+func next_message() -> String:
+	return "" if _out.is_empty() else String(_out.pop_front())
+
+## True when every message for the set's gone.
+func sent_all() -> bool:
+	return _out.is_empty()
+
+## Forgets what it's showing, so the next show_ute draws it again.
+func forget() -> void:
+	_key = ""

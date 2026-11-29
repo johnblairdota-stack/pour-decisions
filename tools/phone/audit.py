@@ -363,9 +363,36 @@ def t_wallet(g, rep, phones, n):
     rep.check(len(shop.get("utes", [])) > 0, "wallet.shop", "the phone has the wallet shop's utes and kit", len(shop.get("utes", [])))
     w = a.last.get("wallet", {})
     rep.check("cash" in w and w.get("name"), "wallet.state", "the phone has the wallet (name, cash, this pour)", w.get("cash"))
+    a.ute_sets.clear()
     a.send("wallet 1")
+    a.send("preview garage -")
     time.sleep(0.4)
     rep.check(a.dbg().get("move") == [0.0, 0.0], "wallet.still", "with the wallet open the chibi stands still")
+    # The turning ute: one set all the way round, sent once, then nothing streaming
+    ok = a.wait_for(lambda q: q.ute_set is not None and q.ute_set.get("t1") is not None, 8)
+    st = a.ute_set or {}
+    rep.check(ok, "wallet.ute_set", "opening the wallet sends the turning ute once all the way round",
+              "%d/%s angles in %.1f s, %d KB" % (len(st.get("got", ())), st.get("n"), (st.get("t1") or time.time()) - st.get("t0", time.time()), st.get("bytes", 0) // 1024))
+    if ok:
+        got0 = sum(len(x["got"]) for x in a.ute_sets)
+        time.sleep(2.0)
+        rep.check(sum(len(x["got"]) for x in a.ute_sets) == got0, "wallet.ute_quiet", "once the set's there nothing more streams (the phone spins it)")
+        # Away to another ute and back: the phone already has that one, so it's only told to show it
+        other = [u["id"] for u in shop.get("utes", []) if u.get("id")]
+        if len(other) > 1:
+            a.send("preview utes " + other[-1])
+            a.wait_for(lambda q: q.ute_set is not None and q.ute_set.get("t1") is not None and q.ute_set["key"] != st["key"], 8)
+            n_before = len(a.ute_sets)
+            a.send("preview garage -")
+            a.wait_for(lambda q: len(q.ute_sets) > n_before, 4)
+            time.sleep(1.0)
+            back = a.ute_sets[-1] if len(a.ute_sets) > n_before else {}
+            rep.check(back.get("key") == st["key"] and len(back.get("got", ())) == 0, "wallet.ute_cached",
+                      "going back to a ute it's shown already sends no pictures again", "%s, %d angles" % (back.get("key"), len(back.get("got", ()))))
+            # (a phone that lost it asks, and gets the set again)
+            a.send("uneed " + st["key"])
+            ok = a.wait_for(lambda q: q.ute_set is not None and q.ute_set["key"] == st["key"] and q.ute_set.get("t1") is not None, 8)
+            rep.check(ok, "wallet.ute_resend", "a phone that's lost a set asks and gets it again")
     uid = shop.get("utes", [{}])[-1].get("id", "")
     a.send("preview utes " + uid)
     a.send("buy " + uid)

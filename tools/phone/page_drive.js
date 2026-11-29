@@ -155,6 +155,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(swapN >= 6, 'page.swaplist', 'tapping the ticket opens the swap list with every job', swapN);
   await shot('swap');
   await press('#swapx', 100);
+  // The wallet: the turning ute comes as one set and the page spins it itself
+  await press('#walletbtn', 100);
+  await sleep(400);
+  // (on the Utes tab: "Your ute" is empty till they've bought one)
+  await press('#wallet .tabs button[data-tab="utes"]', 100);
+  await page.waitForSelector('#wallet canvas.uteimg', { timeout: 10000 }).catch(() => {});
+  await sleep(600);
+  const px = async () => page.evaluate(() => {
+    const cv = document.querySelector('#wallet canvas.uteimg');
+    if (!cv) return null;
+    const d = cv.getContext('2d').getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data;
+    return [d[0], d[1], d[2]];
+  }).catch(() => null);
+  const p0 = await px();
+  await sleep(1500);
+  const p1 = await px();
+  check(!!p0, 'page.ute_set', 'the wallet shows the turning ute from the game\'s set', p0 ? p0.join(',') : 'no picture');
+  check(!!p0 && !!p1 && p0.join() !== p1.join(), 'page.ute_spin', 'and the page spins it by itself', (p0 || []).join(',') + ' -> ' + (p1 || []).join(','));
+  const fps = await page.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); else r(n); }; requestAnimationFrame(f); })).catch(() => 0);
+  check(fps >= 30, 'page.ute_smooth', 'the page keeps up while it spins (frames a second)', fps);
+  await shot('wallet');
+  await press('#wx', 100);
+  await sleep(300);
   check(errors.length === 0, 'page.errors', 'no JavaScript errors in the page', errors.slice(0, 3).join(' | '));
   const vid = page.video();
   await ctx.close();

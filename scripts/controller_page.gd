@@ -381,7 +381,7 @@ body.boomsp #B{left:22%;top:12%}
 #wallet.shop .wl .purse,#wallet.shop .wl #wbanked{display:none}
 #wallet.shop .wl .cash{font-size:8vmin}
 .uteview{position:relative;width:100%;aspect-ratio:480/300;border-radius:3vmin;overflow:hidden;background:#1b1e26}
-.uteview img,.uteview svg{width:100%;height:100%;display:block;object-fit:contain}
+.uteview img,.uteview svg,.uteview canvas{width:100%;height:100%;display:block;object-fit:contain}
 .uteview .vimg{position:absolute;inset:0}
 .uteview .tag:empty{display:none}
 .uteview .tag{position:absolute;left:2vmin;bottom:1.6vmin;font-size:3.2vmin;color:#ffd23f;background:rgba(20,22,28,.8);padding:.6vmin 2vmin;border-radius:99px}
@@ -576,7 +576,8 @@ function connect() {
   ws.onclose = () => { ready = false; if (!full) status.textContent = 'reconnecting…'; setTimeout(connect, full ? 5000 : 1000); };
   ws.onmessage = (ev) => {
     const d = ev.data;
-    if (d.startsWith('I ')) { onUteFrame(d.slice(2)); return; }
+    if (d.startsWith('u ')) { onUteFrame(d); return; }
+    if (d.startsWith('U ')) { onUteSet(d.split(' ')); return; }
     if (d.startsWith('J ')) { try { onJson(JSON.parse(d.slice(2))); } catch (e) {} return; }
     const m = d.split(' ');
     if (m[0] === 'p') { full = false; onPlayer(parseInt(m[1]), m[2]); }
@@ -1278,13 +1279,78 @@ if (window.visualViewport) { visualViewport.addEventListener('resize', unzoom); 
 setInterval(unzoom, 1000);
 // ---------------------------------------------------------------- the wallet and the ute shop
 let wal = {cash: 0, pour: 0, banked: 0, utes: [], ute: '', kit: [], name: ''}, shop = {utes: [], kit: []};
-let walletOpen = false, wTab = 'garage', wPick = '', uteFrame = '', uteSvgShown = false;
-// The turning ute (frames from the game) or, until they come, the side view
+let walletOpen = false, wTab = 'garage', wPick = '', uteSvgShown = false;
+// The turning ute: the game draws it once all the way round and sends the set
+// ('U key n', then 'u i jpeg' per angle); the phone spins through it here, blending
+// each angle into the next (streaming a picture at a time lagged on most phones).
+// Sets stay for the session, so going back to one costs nothing.
+const UTE_TURN = 0.55, UTE_KEEP = 24;
+const uteSets = new Map();
+let uteCur = '', uteAsk = 0, uteSpin = 0;
+function uteSet() { return uteSets.get(uteCur); }
+function uteHas() { const st = uteSet(); return !!st && st.got > 0; }
+function onUteSet(m) {
+  const key = m[1], n = parseInt(m[2]) || 36;
+  uteCur = key;
+  if (!uteSets.has(key)) {
+    uteSets.set(key, {n: n, got: 0, imgs: new Array(n), urls: new Array(n)});
+    while (uteSets.size > UTE_KEEP) {
+      const old = uteSets.keys().next().value;
+      if (old === key) break;
+      for (const u of uteSets.get(old).urls) if (u) URL.revokeObjectURL(u);
+      uteSets.delete(old);
+    }
+  }
+  // (told to show one it no longer has, and nothing coming: ask for it again)
+  clearTimeout(uteAsk);
+  uteAsk = setTimeout(() => { const st = uteSets.get(key); if (uteCur === key && st && st.got === 0) send('uneed ' + key); }, 1500);
+  if (walletOpen) { if (uteHas() !== !uteSvgShown) drawWallet(); }
+  uteStartSpin();
+}
+function onUteFrame(d) {
+  const sp = d.indexOf(' ', 2), i = parseInt(d.slice(2, sp)), st = uteSet();
+  if (!st || !(i >= 0 && i < st.n) || st.imgs[i]) return;
+  const bin = atob(d.slice(sp + 1)), a = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
+  const url = URL.createObjectURL(new Blob([a], {type: 'image/jpeg'}));
+  const im = new Image();
+  im.onload = () => { st.got++; if (walletOpen && uteSvgShown && st === uteSet()) drawWallet(); };
+  im.src = url;
+  st.imgs[i] = im; st.urls[i] = url;
+}
+// (the nearest angle that's arrived, while the set's still coming in)
+function uteNear(st, i) {
+  for (let k = 0; k < st.n; k++) {
+    const a = st.imgs[(i - k + st.n) % st.n];
+    if (a && a.complete && a.naturalWidth) return a;
+  }
+  return null;
+}
+let uteLast = 0;
+function uteDraw(t) {
+  uteSpin = 0;
+  if (!walletOpen) return;
+  uteSpin = requestAnimationFrame(uteDraw);
+  if (t - uteLast < 33) return;
+  uteLast = t;
+  const st = uteSet();
+  if (!st || !st.got) return;
+  const pos = ((t / 1000) * UTE_TURN / (2 * Math.PI) * st.n) % st.n;
+  const i0 = Math.floor(pos), f = pos - i0;
+  const a = uteNear(st, i0), b = st.imgs[(i0 + 1) % st.n];
+  for (const cv of document.querySelectorAll('#wallet canvas.uteimg')) {
+    const g = cv.getContext('2d');
+    if (a) { g.globalAlpha = 1; g.drawImage(a, 0, 0, cv.width, cv.height); }
+    if (b && b.complete && b.naturalWidth && f > 0.02) { g.globalAlpha = f; g.drawImage(b, 0, 0, cv.width, cv.height); }
+  }
+}
+function uteStartSpin() { if (walletOpen && !uteSpin) uteSpin = requestAnimationFrame(uteDraw); }
+// The turning ute or, until its set comes, the side view
 function uteInner() {
   const kit = (wTab === 'utes' && wPick) ? (wal.utes.includes(wPick) && wPick === wal.ute ? wal.kit : []) : wal.kit;
   const ute = (wTab === 'utes' && wPick) ? wPick : (wal.ute || 'hilux');
-  uteSvgShown = !uteFrame;
-  return uteFrame ? '<img class="uteimg" src="' + uteFrame + '">' : uteSvg(ute, kit);
+  uteSvgShown = !uteHas();
+  return uteHas() ? '<canvas class="uteimg" width="400" height="250"></canvas>' : uteSvg(ute, kit);
 }
 function uteView(tag) {
   return '<div class="uteview"><div class="vimg">' + uteInner() + '</div><div class="tag hd">' + esc(tag) + '</div></div>';
@@ -1293,14 +1359,8 @@ function uteView(tag) {
 function shopView(tag) {
   const v = $('wview');
   const im = v.querySelector('.uteimg');
-  if (!(uteFrame && im)) v.querySelector('.vimg').innerHTML = uteInner();
+  if (!(uteHas() && im)) v.querySelector('.vimg').innerHTML = uteInner();
   v.querySelector('.tag').textContent = tag;
-}
-function onUteFrame(b64) {
-  uteFrame = 'data:image/jpeg;base64,' + b64;
-  if (!walletOpen) return;
-  if (uteSvgShown) { drawWallet(); return; }
-  document.querySelectorAll('#wallet .uteimg').forEach(im => { im.src = uteFrame; });
 }
 function sendPreview() { send('preview ' + wTab + ' ' + (wPick || '-')); }
 const money = (n) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-AU');
@@ -1311,7 +1371,7 @@ function onWallet(j) {
   if (more) { const b = $('walletbtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   if (walletOpen) drawWallet();
 }
-function openWallet() { walletOpen = true; wPick = ''; uteFrame = ''; endStick(); closeSwap(); $('wallet').classList.add('on'); send('wallet 1'); sendPreview(); drawWallet(); buzz(BUZZ.press); }
+function openWallet() { walletOpen = true; wPick = ''; uteCur = ''; endStick(); closeSwap(); $('wallet').classList.add('on'); send('wallet 1'); sendPreview(); drawWallet(); uteStartSpin(); buzz(BUZZ.press); }
 function closeWallet() { walletOpen = false; $('wallet').classList.remove('on'); send('wallet 0'); }
 $('walletbtn').addEventListener('pointerdown', (e) => { e.preventDefault(); walletOpen ? closeWallet() : openWallet(); });
 $('wx').addEventListener('pointerdown', (e) => { e.preventDefault(); closeWallet(); });
@@ -1350,7 +1410,7 @@ function uteSvg(id, kit) {
 function drawWallet() {
   $('wwho').textContent = (wal.name || 'YOUR').toUpperCase() + "'S WALLET";
   $('wcash').textContent = money(wal.cash);
-  $('wpour').textContent = wal.pour ? 'This pour: +' + money(wal.pour) : 'Every job you do pays in here.';
+  $('wpour').textContent = wal.pour ? 'This pour: ' + (wal.pour > 0 ? '+' : '') + money(wal.pour) : 'Every job you do pays in here.';
   $('wbanked').textContent = 'Earned all up: ' + money(wal.banked);
   $('wpurse').innerHTML = wal.purse || '';
   document.querySelectorAll('#wallet .tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === wTab));
