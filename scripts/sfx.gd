@@ -41,6 +41,28 @@ var _loops := {}            # "amb/<name>" or "loop/<name>" -> {"pl": AudioStrea
 const LOOP_DB := {"truck_idle": -5.0, "truck_beeper": -4.0, "pump_engine": -2.0, "boom_hydraulics": -3.0,
 	"crane_slew": -4.0, "hoist": -8.0, "concrete_pour": 0.0, "poker": -3.0, "screed": 0.0, "citycat": -2.0}
 const STEP_DB := -9.0
+
+# ------------------------------------------------------------------ where sounds are
+# A machine loop in SPATIAL, a hit with a place (hit(kind, at), or SPOT_KINDS at the spot
+# sound_place.gd keeps for it) and a footstep with a place play in the world from there:
+# quieter and duller the further they are from the camera (the listener), and left or right
+# on screen. Everything else (the place's beds, the band, the score's dings, the hand sign
+# bleeps, the radio) is for the players, not the place, and plays flat.
+const SPATIAL := ["truck_idle", "truck_beeper", "pump_engine", "boom_hydraulics", "crane_slew", "hoist",
+	"concrete_pour", "poker", "screed", "clamp_rattle"]
+## Hits that always come from the same machine, when no place is given: kind -> spot name
+const SPOT_KINDS := {"bang": "line", "hiss": "line", "knock": "line", "ring": "line", "air_brake": "truck",
+	"chute_rattle": "truck", "whip": "hose", "plop": "hose", "scrape": "screed", "poker_glug": "poker",
+	"horn": "crane", "shovel_scrape": "hopper", "pump_stroke": "pump"}
+## Hits that are the game talking to the players: always flat
+const FLAT_KINDS := ["ding", "chime", "buzz", "bleep", "bleep_s", "radio", "sign_chat", "sign_call", "sign_alarm",
+	"sign_gold", "sign_thanks", "sign_slip", "birds"]
+const UNIT := 22.0          # m: as loud as it always was out to here (about the game camera's distance)
+## Where each machine and spot is now (sound_place.gd): name -> Vector3. "work" is where the action is,
+## for a tool's hit that doesn't say where it is.
+var spots := {}
+var _pos_pl: Array = []     # AudioStreamPlayer3D, taken in turn, for placed hits and footsteps
+var _pos_i := 0
 var _steps := {}            # surface -> [AudioStream, ...]
 var _step_pl: Array = []    # a few players taken in turn, so steps can overlap
 var _step_i := 0
@@ -270,9 +292,13 @@ func _play_queued(delta: float) -> void:
 		q[0] -= delta
 		if q[0] <= 0.0 and q[1] == "~stroke":
 			var sp: AudioStreamPlayer = _hit_samples["pump_stroke"]
-			sp.volume_db = -80.0 if muted else volume_db + 4.0 + linear_to_db(maxf(0.001, _g_site * (1.0 - DUCK * _duck)))
-			sp.pitch_scale = randf_range(0.97, 1.03)
-			sp.play()
+			var sdb := -80.0 if muted else volume_db + 4.0 + linear_to_db(maxf(0.001, _g_site * (1.0 - DUCK * _duck)))
+			if spots.has("pump"):
+				_play_at(sp.stream, spots["pump"], sdb, randf_range(0.97, 1.03))
+			else:
+				sp.volume_db = sdb
+				sp.pitch_scale = randf_range(0.97, 1.03)
+				sp.play()
 		elif q[0] <= 0.0:
 			var pl: AudioStreamPlayer = _samples[q[1]]
 			pl.pitch_scale = _band_pitch(q[1], int(q[2]))
@@ -311,7 +337,7 @@ func _ready() -> void:
 ## kind: "bang", "clank", "thunk", "buzz", "ding", "clang", "tink", "hiss",
 ## "knock", "ring", "thud", "beep", "whip", "rain", "birds", "bleep", "bleep_s", "sign_<kind>" (hand_signs.gd),
 ## or "whistle:<code>" with a code from CODES
-func hit(kind: String) -> void:
+func hit(kind: String, at := Vector3.INF) -> void:
 	# Never stack: a new whistle replaces the one still sounding, and the same
 	# hit twice within a fraction of a second only plays once
 	if kind.begins_with("whistle:") and get_parent()._dbg:
@@ -328,11 +354,61 @@ func hit(kind: String) -> void:
 		_duck = 1.0
 	if _hit_samples.has(kind):
 		var pl: AudioStreamPlayer = _hit_samples[kind]
-		pl.volume_db = -80.0 if muted else volume_db + 6.0 + linear_to_db(maxf(0.001, _g_alert if kind in ALERTS else _g_site))
-		pl.play()
+		var db := -80.0 if muted else volume_db + 6.0 + linear_to_db(maxf(0.001, _g_alert if kind in ALERTS else _g_site))
+		var where := _where(kind, at)
+		if where.is_finite():
+			_play_at(pl.stream, where, db, 1.0)
+		else:
+			pl.volume_db = db
+			pl.play()
 		_events.append(["~" + kind, 0.0])   # (only so the same hit doesn't double up)
 		return
 	_events.append([kind, 0.0])
+
+## Where a hit happens: the place it was given, its machine's spot, or (a tool's hit that
+## doesn't say) where the action is. INF: play it flat.
+func _where(kind: String, at: Vector3) -> Vector3:
+	if kind in FLAT_KINDS or kind.begins_with("sign_"):
+		return Vector3.INF
+	if at.is_finite():
+		return at
+	if SPOT_KINDS.has(kind) and spots.has(SPOT_KINDS[kind]):
+		return spots[SPOT_KINDS[kind]]
+	return spots.get("work", Vector3.INF)
+
+## A player in the world: full out to UNIT m, then falling away and losing its top end with
+## distance like air does, and panned (gently: everyone's on the one couch).
+func _spatial() -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.unit_size = UNIT
+	p.max_db = 3.0
+	p.max_distance = 400.0
+	p.attenuation_filter_cutoff_hz = 3500.0
+	p.attenuation_filter_db = -20.0
+	p.panning_strength = 0.6
+	return p
+
+func _play_at(stream: AudioStream, at: Vector3, db: float, pitch: float) -> void:
+	if _pos_pl.is_empty():
+		for i in 12:
+			var p := _spatial()
+			add_child(p)
+			_pos_pl.append(p)
+	var pl: AudioStreamPlayer3D = _pos_pl[_pos_i]
+	_pos_i = (_pos_i + 1) % _pos_pl.size()
+	pl.stream = stream
+	pl.global_position = at
+	pl.pitch_scale = pitch
+	pl.volume_db = db
+	pl.play()
+
+## Moves a machine (or spot) to where it is now.
+func place(name: String, at: Vector3) -> void:
+	spots[name] = at
+	var lp = _loops.get("loop/" + name, {}).get("pl")
+	if lp is AudioStreamPlayer3D:
+		(lp as AudioStreamPlayer3D).global_position = at
 
 ## A crew member's call on the radio (scripts/radio_voice.gd): the radio's click, then the
 ## muffled sound of them talking (no words: those are on screen). `after` s from now for an
@@ -442,7 +518,7 @@ func set_loop(name: String, level: float, pitch := 1.0) -> void:
 	_set_loop("loop", name, level, 3.0, 2.0 + float(LOOP_DB.get(name, 0.0)))
 	var pl = _loops["loop/" + name]["pl"]
 	if pl != null:
-		(pl as AudioStreamPlayer).pitch_scale = lerpf((pl as AudioStreamPlayer).pitch_scale, pitch, 0.1)
+		pl.pitch_scale = lerpf(pl.pitch_scale, pitch, 0.1)
 
 ## There's a recording for this machine loop (so the made-up one can stay quiet).
 func has_loop(name: String) -> bool:
@@ -453,7 +529,7 @@ func has_loop(name: String) -> bool:
 func _set_loop(folder: String, name: String, level: float, fade: float, db: float) -> void:
 	var id := folder + "/" + name
 	if not _loops.has(id):
-		var pl: AudioStreamPlayer = null
+		var pl = null
 		for ext in ["ogg", "wav", "mp3"]:
 			var path := "res://sounds/%s/%s.%s" % [folder, name, ext]
 			if ResourceLoader.exists(path):
@@ -465,10 +541,12 @@ func _set_loop(folder: String, name: String, level: float, fade: float, db: floa
 				elif st is AudioStreamWAV:
 					(st as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
 					(st as AudioStreamWAV).loop_end = int((st as AudioStreamWAV).get_length() * (st as AudioStreamWAV).mix_rate)
-				pl = AudioStreamPlayer.new()
+				pl = _spatial() if folder == "loop" and name in SPATIAL else AudioStreamPlayer.new()
 				pl.stream = st
 				pl.volume_db = -80.0
 				add_child(pl)
+				if pl is AudioStreamPlayer3D and spots.has(name):
+					(pl as AudioStreamPlayer3D).global_position = spots[name]
 				pl.play()
 				# (each loop starts somewhere different, so two never line up)
 				pl.seek(randf() * st.get_length())
@@ -478,7 +556,7 @@ func _set_loop(folder: String, name: String, level: float, fade: float, db: floa
 
 ## One footstep on `surface` ("ply", "mesh", "grate", "gravel", "wet"),
 ## `loud` 0..1. Silent if there are no recordings for it.
-func step(surface: String, loud := 1.0) -> void:
+func step(surface: String, loud := 1.0, at := Vector3.INF) -> void:
 	if not _steps.has(surface):
 		var got: Array = []
 		for i in range(1, 5):
@@ -496,6 +574,10 @@ func step(surface: String, loud := 1.0) -> void:
 			var p := AudioStreamPlayer.new()
 			add_child(p)
 			_step_pl.append(p)
+	if at.is_finite():
+		_play_at(got.pick_random(), at, volume_db + STEP_DB + linear_to_db(maxf(0.001, loud * _g_site * (1.0 - DUCK * _duck))),
+			randf_range(0.9, 1.1))
+		return
 	var pl: AudioStreamPlayer = _step_pl[_step_i]
 	_step_i = (_step_i + 1) % _step_pl.size()
 	pl.stream = got.pick_random()
@@ -521,10 +603,10 @@ func _update_mix(delta: float) -> void:
 ## has finished reading it or not. Setting every loop's volume every frame
 ## made thousands of those a second, and now and then the audio thread read
 ## one already binned and the game crashed. Held loops now make none.)
-static func _set_db(pl: AudioStreamPlayer, db: float) -> void:
-	var now := pl.volume_db
+static func _set_db(pl: Node, db: float) -> void:
+	var now: float = pl.get("volume_db")
 	if absf(now - db) >= 0.5 or (db <= -79.0) != (now <= -79.0):
-		pl.volume_db = db
+		pl.set("volume_db", db)
 
 ## One soft-edged beep of `f` Hz, `len` s long, starting `at` s into a hit
 ## (a square wave when `hard`, for alarms).
