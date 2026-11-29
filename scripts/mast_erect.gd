@@ -444,7 +444,7 @@ func _build_steps(lens: Array) -> void:
 		if i == 0:
 			steps.append(_job("fix_sec0", st, "pump", "bolt the flange (M30)", 8, 0.5, "Bolt the flange to the base", _base_spot(1)))
 		else:
-			steps.append(_job("fix_sec%d" % i, st, "pump", "drive a joint pin", 8, 0.5, "8 joint pins, hand tight", null, foot + cum - 0.6))
+			steps.append(_job("fix_sec%d" % i, st, "pump", "drive a joint pin", 8, 0.5, "8 joint pins driven home and keepered", null, foot + cum - 0.6))
 			steps.append(_job("pipe_sec%d" % i, st, "hose", "clamp the pipe and ladder", 2, 0.7, "Clamp pipe and ladder", null, foot + cum - 0.6))
 		steps.append(_job("unsling_sec%d" % i, st, "poker", "let the hook go", 2, 0.6, "Up the ladder: hook off", null, foot + cum + l - 0.9))
 		cum += l
