@@ -34,6 +34,7 @@ const MastClimb := preload("res://scripts/mast_climb.gd")
 const MastErect := preload("res://scripts/mast_erect.gd")
 const LineScript := preload("res://scripts/line.gd")
 const PokerScript := preload("res://scripts/poker.gd")
+const PhoneTest := preload("res://scripts/phone_test.gd")
 const PhonesScript := preload("res://scripts/phones.gd")
 const SelectScript := preload("res://scripts/select.gd")
 const OpenFilm := preload("res://scripts/open_film.gd")
@@ -432,6 +433,8 @@ func _ready() -> void:
 				if seat != "":
 					crew.crew[seat].set_driver(crew.human_identity(1, true))
 					print("[autotest] P1 is a %s on the %s" % [Trades.trade_name(tp[0]), seat])
+		if PhoneTest.on(self):
+			PhoneTest.setup(self)
 	else:
 		crew.crew["boom"].set_driver(crew.human_identity(1, false))
 		crew.restore_carry()       # (back from the tower pick on the other site: same people, same jobs)
@@ -5435,7 +5438,7 @@ func _process(delta: float) -> void:
 					pk.set_driver(crew.human_identity(1, false, "priya"))
 					_shot_human = true
 				_maybe_shot()
-			else:
+			elif not PhoneTest.hold_lobby(self):
 				if _shot_human:
 					crew.crew["poker"].set_driver(crew.bot_identity("gus"))
 					_shot_human = false
@@ -5770,7 +5773,7 @@ func _process(delta: float) -> void:
 ## keyboard; after that each new phone takes the most useful job a bot is
 ## doing (up to six people, P1-P6).
 func join_phone():
-	if autotest:
+	if autotest and not PhoneTest.on(self):
 		return null
 	var p1 = crew.human(1)
 	if p1 != null and not p1.touched and p1.remote_id < 0:
@@ -6985,7 +6988,7 @@ func _jobs() -> Array:
 		var mj: Dictionary = mast.job()
 		var ja: Vector3 = mast.job_at()
 		if not mj.is_empty() and ja != Vector3.INF:
-			add.call("block" if String(mj["zone"]) == "ladder" else "mastjob", ja + Vector3(0, 1.0, 0), 1, String(mj["role"]), String(mj["verb"]).trim_prefix("hold: "))
+			add.call("block" if String(mj["zone"]) == "ladder" else "mastjob", ja + Vector3(0, 1.0, 0), 1, String(mj["role"]), String(mj["verb"]).trim_prefix("hold: ") if String(mj["verb"]) != "" else "the column's foot")
 	if climb.active:
 		var has := {}
 		for q in players:
@@ -7159,12 +7162,24 @@ func _job_dest(p, reach: float) -> Vector3:
 ## For the phone: where this person's job needs them, when they're not there
 ## yet and have nothing to press ("Walk to the TRUCK BAY"), else "".
 func where_to(p) -> String:
-	if p.bot or not phase in ["inspect", "pour", "climb", "mastclimb"] or not p.cues.is_empty() or p.busy != "":
+	# (holding something with only "put down" to press still needs telling where it goes (SEND IT UP),
+	# and someone on a ladder with only "step off" which way to climb)
+	var only_down: bool = p.cues.all(func(cu): return String(cu[1]) in ["put down", "step off"])
+	if p.bot or not phase in ["inspect", "pour", "climb", "mastclimb"] or not only_down or p.busy != "":
 		return ""
 	var g: Array = go_to.get(p.role, [])
 	if g.is_empty() or String(g[0]) == "":
 		return ""
 	var at: Vector3 = g[1]
+	var ladder := "STAIRS" if LineScript.STAIRS else "LADDER"
+	if p.zone == "ladder":
+		# (up or down it: the stick, which the phone never said)
+		var want_y: float = ladder_y(p, g)
+		if absf(want_y - p.position.y) > 0.6:
+			return "Stick %s the %s to %s" % ["UP" if want_y > p.position.y else "DOWN", ladder, ("the " + String(g[0])) if String(g[3]) != "riser" else String(g[0])]
+		if String(g[3]) != "riser":
+			return "B: step off, then the %s" % g[0]
+		return ""
 	if Vector2(at.x - p.position.x, at.z - p.position.z).length() < GO_NEAR:
 		return ""
 	match String(g[3]):
@@ -7177,6 +7192,16 @@ func where_to(p) -> String:
 			if p.zone == "ground":
 				return "Up the LADDER, then the %s" % g[0]
 	return "Walk to the %s" % g[0]
+
+## The height on the ladder a person's job wants (go_to's sign): the job's rung up
+## the riser or the column, else the deck or the ground to step off at.
+func ladder_y(p, g: Array) -> float:
+	var at: Vector3 = g[1]
+	if String(g[3]) == "riser":
+		return at.y - 1.0
+	if String(g[3]) == "deck" and kit == "tower":
+		return maxf(work_y, at.y - 2.3)   # (signs sit 2.3 m over their spot: the rigger's is up on the frame)
+	return 0.0
 
 ## Dev shots of the pump area (--only=padtop,rack,...): [focus, distance, yaw, pitch]
 const PUMP_AREA_SHOTS := {

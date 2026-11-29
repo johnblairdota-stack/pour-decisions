@@ -45,6 +45,7 @@ const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const CabSeat := preload("res://scripts/cab_seat.gd")
 const ClimbHats := preload("res://scripts/climb_hats.gd")
 const UtePreview := preload("res://scripts/ute_preview.gd")
+const PhoneTest := preload("res://scripts/phone_test.gd")
 ## Phones with the wallet shop's turning ute at once (each is a small
 ## off-screen render)
 const MAX_PREVIEWS := 4
@@ -101,7 +102,7 @@ func start(owner_game) -> void:
 		room_code = str(1000 + (b[0] * 256 + b[1]) % 9000)
 		Settings.put("room_code", room_code)
 	if game.autotest:
-		print("[phones] listening: %s (running %s, also %s)" % [url(), running, str(addresses.slice(1))])
+		print("[phones] listening: %s (running %s, also %s) code %s ws %d" % [url(), running, str(addresses.slice(1)), room_code, ws_port])
 
 func url() -> String:
 	return "http://%s:%d" % [address, http_port] if address != "" else ""
@@ -367,6 +368,11 @@ func _on_message(c: Dictionary, msg: String) -> void:
 			c["pv_tab"] = parts[1] if parts.size() >= 2 else ""
 			c["pv_id"] = parts[2] if parts.size() >= 3 else ""
 			_show_preview(c)
+			return
+		"dbg":
+			# (test runs only: what the game did with this phone's input, scripts/phone_test.gd)
+			if PhoneTest.on(game):
+				(c["ws"] as WebSocketPeer).send_text("J " + JSON.stringify(PhoneTest.probe(game, c["player"])))
 			return
 		"order":
 			# A smoko order on climb days (scripts/smoko_run.gd)
