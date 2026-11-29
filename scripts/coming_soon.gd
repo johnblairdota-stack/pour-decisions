@@ -208,6 +208,8 @@ func step(delta: float, people: Array) -> bool:
 	var hk := _hoard.size.y / 330.0
 	_grey.set_shader_parameter("hole", Vector2((sz.x - WIN.x * hk) / sz.x, (_hoard.position.y + WIN.y * hk) / sz.y))
 	_grey.set_shader_parameter("hole_r", WIN_R * hk / sz.y)
+	if card.has("look"):              # (the window shows the tower itself, wherever it stands in the picture)
+		_grey.set_shader_parameter("look", Vector2(card["look"][0], card["look"][1]))
 	if up >= 1.0:
 		up_t += delta
 	if b and _t > 0.4 and not _left:

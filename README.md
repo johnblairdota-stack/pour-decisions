@@ -197,6 +197,8 @@ Every slab also gets a **medal**, the way a builder would judge the pour: was it
 
 Next comes the building, Riverlight at Hamilton Reach (11 levels, a 33 m top slab, a shared tower crane), and the kit to build it with. The first player picks (it says who); B goes back to the crew. The two kits you can play now are the big cards, with the tutorial beside them; the later chapters' kits sit small underneath.
 
+Howard Smith Wharves is in the hand of tower cards too, marked UNDER CONSTRUCTION... COMING SOON. You can play its card and fly in to it, but its pours aren't built yet: the level select is greyed out behind a site hoarding, and B takes you back to the towers.
+
 - **Stationary pump + placing boom on a lattice tower.** What SCP ran on Riverlight.
 - **Truck-mounted boom pump.** Outriggers before every pour, no climbing, and on the top floors the far corners are out of reach.
 - **Water tower (tutorial).** A short guided job, below.

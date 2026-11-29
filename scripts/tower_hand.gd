@@ -38,7 +38,7 @@ const TOWERS := [
 		"chips": ["34 POURS", "L6 TRANSFER", "2 BOOMS"], "art": "res://assets/cards/art_spire.jpg", "roof": "res://assets/cards/roof_spire.jpg",
 		"caption": "SPIRE · 550 QUEEN ST · BRISBANE CBD"},
 	# (not built yet: coming_soon.gd. Its card, its fly-in film and a level select that can't be started.)
-	{"id": "hsw", "site": "spire", "kit": "tower", "soon": true, "code": "HS", "suit": "wave", "suit_col": Color("1f5f8b"),
+	{"id": "hsw", "site": "spire", "kit": "tower", "soon": true, "look": [0.6, 0.52], "code": "HS", "suit": "wave", "suit_col": Color("1f5f8b"),
 		"kind": "RIVERSIDE", "name": "HOWARD SMITH WHARVES", "place": "Under the Story Bridge, Brisbane",
 		"chips": ["UNDER THE BRIDGE", "ON THE RIVER"], "art": "res://assets/cards/art_hsw.jpg", "roof": "res://assets/cards/roof_hsw.jpg",
 		"caption": "HOWARD SMITH WHARVES · UNDER THE STORY BRIDGE"},
