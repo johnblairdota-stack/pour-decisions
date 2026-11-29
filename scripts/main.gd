@@ -7745,7 +7745,11 @@ func _label_rect(l: Label3D) -> Rect2:
 	var dy := 0.0
 	var ky := 1.0
 	var kx := 1.0
-	if _split > 0.5 and band_cam and _street_label(at):
+	# (which view it's in goes by what it hangs over, not the label's own height: a truck's docket
+	# floats 4 m up, over the deck on the low floors, so two dockets piled up in the street band)
+	var par := l.get_parent()
+	var base: Vector3 = (par as Node3D).global_position if par is Node3D and par != self else at
+	if _split > 0.5 and band_cam and _street_label(base):
 		cam = band_cam
 		var vs: Vector2 = get_viewport().get_visible_rect().size
 		var bv := Vector2(band_view.size)
