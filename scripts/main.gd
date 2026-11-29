@@ -7327,8 +7327,10 @@ func _cover(p, delta: float) -> void:
 		p.set_meta("called", true)
 		slipped(p, 0.04)
 		_call_out(p)
-	if tutorial:
-		return   # (John, 29 Nov: nobody does a learner's step for them in the tutorial. The nudges stay)
+	if tutorial and not autotest:
+		# (John, 29 Nov: nobody does a learner's step for them in the tutorial. The nudges stay.
+		# A test run's `--human` person is idle by design, so there it's still covered, or it stalls)
+		return
 	if p.idle_in > COVER_AFTER and not autotest_human(p):
 		_start_cover(p, false)
 	elif p.lost_t > COVER_LOST and not autotest_human(p):
@@ -9307,6 +9309,8 @@ func _update_camera_views(delta: float) -> void:
 		# (Spire's climb day: on whatever's happening now: the crane's load, the job up on the column or
 		# down the ladder, the column's foot while it's lifted; whoever's followed stays in the shot)
 		var mf: Array = mast.focus()
+		if main_follow.is_empty() and cab_p != null and mast.has_method("cab_focus"):
+			mf = mast.cab_focus()   # (only the cab's person playing: the hook and the load, not the ladder)
 		var gap: float = (focus - (mf[0] as Vector3)).length() if not main_follow.is_empty() else 0.0
 		# (someone a long way from it, down on the street or halfway up the ladder, keeps their own
 		# camera: half way between them and the job shows neither. John, 22 Nov)

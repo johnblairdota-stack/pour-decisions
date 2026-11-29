@@ -18,6 +18,7 @@ const PENALTY := 5         # $ for walking under a load, once a load each person
 const RED := Color("ff4d4d")
 
 var game
+var results              # climb_results.gd, told when someone walks under a load
 var _disc: MeshInstance3D
 var _rim: MeshInstance3D
 var _word: Label3D
@@ -140,6 +141,8 @@ func update(delta: float) -> void:
 			_told[p] = true
 			game.hud.toast("P%d %s: out from under the load!" % [p.index, p.char_name], 2.0)
 			game.score.award(p, -PENALTY, "Under a load")
+			if results != null:
+				results.walked_under(p)
 			game.sfx.hit("horn")
 	# (it pulses while someone's in it)
 	_disc_mat.albedo_color = Color(RED, 0.16 + (0.2 * (0.5 + 0.5 * sin(_t * 9.0)) if someone_in else 0.0))

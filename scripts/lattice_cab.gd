@@ -53,6 +53,9 @@ func leave_cab() -> void:
 	cab = null
 	_idle = 0.0
 	if p != null and is_instance_valid(p):
+		if p.tag != null:
+			p.tag.visible = true
+			p.refresh_tag()
 		if game.autotest:
 			print("[autotest]   P%d leaves the crane cab (Riverlight)" % p.index)
 		if p.covering:
@@ -199,3 +202,10 @@ func update(t: float) -> void:
 	signal_fx.update(t)
 	if cab != null and (not is_instance_valid(cab) or cab.bot):
 		cab = null
+	if cab != null and not active:
+		leave_cab()   # (the climb's done: down out of the cab and back on their own job for the pour)
+	if cab != null and cab.tag != null:
+		# (they're up in the cab: no "P1" tag over the chibi their trade-mate's working for them. The
+		# critique saw it float over a parked chibi on the deck)
+		cab.tag.visible = false
+		cab.ring.visible = false
