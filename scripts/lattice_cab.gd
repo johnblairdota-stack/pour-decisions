@@ -25,6 +25,8 @@ var cab = null               # the person in the cab
 var active: bool:
 	get: return climb != null and climb.active
 var signal_fx
+var _fly_call := ""        # the dogman's call on the fly over from the laydown
+var _fly_at := -1.0         # climb time fly() last ran
 var _idle := 0.0
 var _test_done := false
 
@@ -59,9 +61,12 @@ func leave_cab() -> void:
 
 ## The dogman's call the op should be following now ("" when there's none to show).
 func call_now() -> String:
-	if cab == null or not active or climb.stage != "guide":
+	if cab == null or not active:
 		return ""
-	return String(climb.call_now)
+	if climb.stage == "guide":
+		return String(climb.call_now)
+	# (the fly over: the call fly() has out, while it's still being asked)
+	return _fly_call if flying() and climb._t - _fly_at < 0.25 else ""
 
 const GLYPHS := ["➡", "↘", "⬇", "↙", "⬅", "↖", "⬆", "↗"]
 
@@ -85,31 +90,33 @@ func base() -> Vector3:
 func driving() -> bool:
 	return cab != null and is_instance_valid(cab) and active and climb.stage == "guide"
 
-## What the op's holding: [the way the trolley goes (world x, z), hoist (+1) or lower (-1), slowly].
-func drive(delta: float) -> Array:
+## What the op's hands are on: [the slew or trolley call their stick's pushed toward ("" for none),
+## hoist held, lower held, slowly].
+func _hands() -> Array:
 	var m := Vector2.ZERO
 	var key := ""
 	var up := false
 	var down := false
 	var slow := false
 	var p = cab
-	if p.has_meta("phone_stick") or p.has_meta("phone_held"):
-		# (a phone: their thumb and buttons themselves, phones.gd keeps them here while the leading
-		# hand has their chibi)
+	if p.ai and game.autotest and OS.get_cmdline_user_args().has("--nophones"):
+		# (a test person: holds whatever the dogman's calling, as a good op would. Only ever in a
+		# test run: a phone's person is `ai` too, and nothing may hold the crane for them)
+		var c := call_now()
+		key = c if climb.call_dirs().has(c) else ""
+		up = c == "HOIST"
+		down = c == "LOWER"
+		slow = climb.stage == "guide" and not climb._cmds.is_empty() and bool(climb._cmds[-1][3])
+	elif p.ai:
+		# (a phone: their thumb and buttons themselves, phones.gd keeps them here while a
+		# trade-mate has their chibi)
 		m = p.get_meta("phone_stick", Vector2.ZERO)
 		var held: Dictionary = p.get_meta("phone_held", {})
 		up = held.has("X")
 		down = held.has("A")
 		slow = held.has("Y")
-	elif p.ai:
-		# (a test person: holds whatever the dogman's calling, as a good op would)
-		var c := call_now()
-		key = c if climb.call_dirs().has(c) else ""
-		up = c == "HOIST"
-		down = c == "LOWER"
-		slow = not climb._cmds.is_empty() and bool(climb._cmds[-1][3])
 	else:
-		# (a pad or the keyboard: their own hands, whatever the leading hand's doing with their chibi)
+		# (a pad or the keyboard: their own hands, whoever's working their chibi)
 		m = Input.get_vector(p.prefix + "left", p.prefix + "right", p.prefix + "up", p.prefix + "down")
 		up = Input.is_action_pressed(p.prefix + "alt")
 		down = Input.is_action_pressed(p.prefix + "action")
@@ -118,18 +125,71 @@ func drive(delta: float) -> Array:
 	# the screen, and the crane goes that way (one move at a time, as the calls are)
 	if m.length() >= 0.4:
 		key = climb.pick_call(m)
-	var dir: Vector2 = climb.call_dirs().get(key, Vector2.ZERO)
-	var vert := (1.0 if up else 0.0) - (1.0 if down else 0.0)
-	# An idle cab with a call out: the crane's own driver takes it back
-	var wanted: bool = not call_now() in ["", "STOP", "EMERGENCY STOP", "DOG EVERYTHING"]
-	if wanted and dir == Vector2.ZERO and vert == 0.0:
-		_idle += delta
-		if _idle > CAB_IDLE:
-			game.hud.toast("No hands on the crane: its own driver's taken it back", 2.2)
-			leave_cab()
-	else:
+	return [key, up, down, slow]
+
+## An idle cab with a call out: the crane's own driver takes it back, so the climb never stalls.
+func _seen(working: bool, delta: float) -> void:
+	if working:
 		_idle = 0.0
-	return [dir, vert, slow]
+		return
+	_idle += delta
+	if _idle > CAB_IDLE:
+		game.hud.toast("No hands on the crane: its own driver's taken it back", 2.2)
+		leave_cab()
+
+## Landing it (the guide stage): [the way the trolley goes (world x, z), hoist (+1) or lower (-1), slowly].
+func drive(delta: float) -> Array:
+	var h := _hands()
+	var dir: Vector2 = climb.call_dirs().get(h[0], Vector2.ZERO)
+	var vert := (1.0 if h[1] else 0.0) - (1.0 if h[2] else 0.0)
+	var wanted: bool = not call_now() in ["", "STOP", "EMERGENCY STOP", "DOG EVERYTHING"]
+	_seen(not wanted or dir != Vector2.ZERO or vert != 0.0, delta)
+	return [dir, vert, h[3]]
+
+## Whether the fly over from the laydown is the op's (climb.gd asks before its own driver flies it).
+func flying() -> bool:
+	return cab != null and is_instance_valid(cab) and active and climb.stage in ["fly", "jack"]
+
+## The fly over from the laydown, the op's too: the dogman calls it one move at a time (hoist it
+## clear, slew, trolley, then down to height) and the crane only goes while the op holds that call.
+## `to`: from the trolley to where the dogman takes it over (m); `err`: how far under its flying
+## height the load is (m); `lifting`: still coming straight up off the laydown.
+## Returns [the way the trolley goes, hoist (+1) or lower (-1)].
+func fly(to: Vector2, err: float, lifting: bool, delta: float) -> Array:
+	var dirs: Dictionary = climb.call_dirs()
+	var want := ""
+	if lifting:
+		want = "HOIST"
+	elif to.length() > 0.45:
+		# (the same call till that move's done, then the next biggest)
+		if dirs.has(_fly_call) and to.dot(dirs[_fly_call]) > 0.3:
+			want = _fly_call
+		else:
+			var best := 0.0
+			for k in dirs:
+				var d: float = to.dot(dirs[k])
+				if d > best:
+					best = d
+					want = k
+	elif absf(err) > 0.3:
+		want = "HOIST" if err > 0.0 else "LOWER"
+	if want != _fly_call:
+		_fly_call = want
+		if want != "":
+			game.sfx.hit("radio")
+			game.sfx.say(climb.RADIO.get(want, ""))
+			game.hud.toast("RADIO · %s" % String(climb.RADIO.get(want, want)).to_upper().trim_suffix("…").trim_suffix("."), 1.6)
+	_fly_at = climb._t
+	if want == "":
+		return [Vector2.ZERO, 0.0]
+	var h := _hands()
+	var held: String = h[0] if h[0] != "" else ("HOIST" if h[1] and not h[2] else ("LOWER" if h[2] and not h[1] else ""))
+	_seen(held == want, delta)
+	if held != want:
+		return [Vector2.ZERO, 0.0]
+	if dirs.has(want):
+		return [(dirs[want] as Vector2) * clampf(to.dot(dirs[want]) / 3.0, 0.2, 1.0), 0.0]
+	return [Vector2.ZERO, 1.0 if lifting else clampf(err * 0.6, -1.0, 1.0)]
 
 func update(t: float) -> void:
 	# (dev: `--cab` puts the first person in the cab once the climb's on)

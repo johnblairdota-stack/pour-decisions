@@ -390,6 +390,10 @@ func _build_right() -> void:
 	_right.add_child(grid)
 	var compact: bool = people.size() > 2
 	for p in people.slice(0, 4):
+		if CabSeat.holder(game) == p:
+			# (in the crane cab: that's their job now, not the pour job their chibi's left to a bot)
+			grid.add_child(CabSeat.ticket(p, 400 if people.size() == 1 else 300))
+			continue
 		grid.add_child(UI.job_ticket(p.role, p.char_name, 0 if p.bot else p.index, compact, climb, 400 if people.size() == 1 else 300, p.key_names()))
 	if people.size() > 4:
 		_right.add_child(UI.label("+%d more on the crew" % (people.size() - 4), 14, UI.DIM, 0))
