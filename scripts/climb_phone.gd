@@ -72,7 +72,7 @@ static func plan(g, role: String) -> Array:
 		for i in list.size():
 			var s: Dictionary = list[i]
 			if String(s.get("role", "")) == role:
-				out.append([String(s.get("say", "")), i < int(d.si), i == int(d.si)])
+				out.append([String(s.get("say", "")), d.step_done(i), d.step_on(i)])
 		return out
 	var order: Array = d.STEP_ORDER
 	var ci: int = order.find(d.step)

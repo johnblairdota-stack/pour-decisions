@@ -8,7 +8,7 @@
 ## Pour days: Pumpy (boom op, line hand, pump op) and Concreter (poker,
 ## screed, and the gate: trucks in and slump tests). Gate crew, crane op and
 ## doggers are bots on a pour day. Climb days: Rigger, Dogger, Crane op, and
-## one Pumpy to park the boom.
+## one Pumpy seat, the boom op's, which a bot works (CLIMB_BOT).
 extends RefCounted
 
 ## Each trade: what it's called, its plural, its seats on each day type (0:
@@ -112,6 +112,14 @@ const CLIMB_SEAT := {
 	"lattice": {"boom": ["dogger", "Dogman"], "line": ["dogger", "Slinger"], "pump": ["rigger", "Rigger"],
 		"poker": ["dogger", "Tag line"], "hose": ["dogger", "Tag line 2"], "screed": ["", "Breather"]},
 }
+
+## Climb-day seats a bot always works, never a person (John, 29 Nov: "we don't need the pumpy
+## boom operator to be playable. A bot should pack the boom."). Pour days are untouched.
+const CLIMB_BOT := {"spire": ["boom"], "pen": ["boom"], "erect": ["boom"]}
+
+## Whether `role` is a bot-only seat on a climb day of `kind` ("" on a pour day: never).
+static func bot_seat(role: String, kind: String) -> bool:
+	return role in (CLIMB_BOT.get(kind, []) as Array)
 
 ## The trade a crew chibi works on a climb day of `kind` ("spire" / "lattice").
 static func climb_trade(role: String, kind := "spire") -> String:

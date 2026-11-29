@@ -4623,11 +4623,14 @@ var _changeover = null
 var _pour_seats := {}        # person index -> pour-day job, while they're on climb seats
 
 func _change_over(climb_kind: String, go: Callable) -> void:
+	var was := Changeover.seats_now(crew)
+	if Changeover.off_bot_seats(self, climb_kind):
+		_pour_seats = was   # (someone was the boom op: a bot packs the boom on climb days)
 	if not Changeover.wanted(self):
 		ClimbHats.apply(self, climb_kind)
 		go.call()
 		return
-	_pour_seats = Changeover.seats_now(crew)
+	_pour_seats = was
 	_set_phase("changeover")
 	_changeover = Changeover.new()
 	_changeover.setup(self, climb_kind)
@@ -6990,10 +6993,7 @@ func _jobs() -> Array:
 		var has := {}
 		for q in players:
 			has[q.busy] = true
-		if not climb.boom_parked() and not has.has("parkboom") and climb.dog_bot == null:
-			# (the crane won't lift till the boom's packed away: that's waiting on them)
-			add.call("dogman", st_pos.call("dogman") + up, 1, "boom")
-		elif climb.stage in ["fly", "guide"] and not has.has("dogman") and climb.dog_bot == null:
+		if climb.stage in ["fly", "guide"] and not has.has("dogman") and climb.dog_bot == null:
 			add.call("dogman", st_pos.call("dogman") + up, 1 if climb.stage == "guide" else 0, "boom")
 		if climb.tag_ready() and climb.tag_hand == null:
 			add.call("tag", st_pos.call("tag") + up, 0, "poker")

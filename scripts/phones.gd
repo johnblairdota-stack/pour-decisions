@@ -722,6 +722,8 @@ func roster() -> Dictionary:
 				does = String((game.erect.JOBS_PEN if kind == "pen" else game.erect.JOBS).get(role, ""))
 			# (never the pour-day line under a climb seat: "Calling dogger · drag a board...")
 			e["line"] = (does.left(1).to_upper() + does.substr(1)) if does != "" else "Today: " + String(e["seat"]).to_lower()
+			if Trades.bot_seat(role, kind):
+				e["line"] = "A bot's seat today: it packs the boom"
 		e.merge({
 			"p": 0 if q.bot else q.index, "pc": q.tag_color.to_html(false), "who": q.char_name,
 			"lock": (not q.bot) and sel != null and bool(sel._ready_p.get(q.index, false))})

@@ -1,7 +1,8 @@
 ## The drop zone (blind climb-day critique, 29 Nov: "crews stand under and beside loads, no drop
 ## zone"). While a load hangs on the tower crane's hook and is still well up, a red ring is
-## painted on the floor under it: that's where it'd land if it came off. A person who walks
-## into it gets told to get out, and it costs them, once a load. Low down (the last 2 m) the
+## painted on the floor under it: that's where it'd land if it came off. A person in it gets told
+## to get out, and if they're still in it after a few seconds it costs them, once a load (so a load
+## that swings over someone stood still gives them time to step clear). Low down (the last 2 m) the
 ## hands may come in to land it, as on a real site.
 ##
 ## It reads whichever crane day's running: Riverlight's lattice section (climb.gd), Spire's
@@ -14,7 +15,8 @@ const CabSeat := preload("res://scripts/cab_seat.gd")
 
 const MARGIN := 1.5        # m of clear ground round the load's own footprint
 const LOW := 2.0           # m: below this over the floor, hands may come in to land it
-const PENALTY := 5         # $ for walking under a load, once a load each person
+const PENALTY := 5         # $ for staying under a load, once a load each person
+const GRACE := 3.0         # s to step clear after the warning
 const RED := Color("ff4d4d")
 
 var game
@@ -25,7 +27,9 @@ var _word: Label3D
 var _disc_mat: StandardMaterial3D
 var _load_was: Node3D = null
 var _r := 3.0
-var _told := {}            # person -> true, for the load that's up now
+var _told := {}            # person -> true once charged, for the load that's up now
+var _in_t := {}            # person -> s they've been in the ring
+var _warned := {}          # person -> true once told, this load
 var _t := 0.0
 
 func setup(owner_game) -> void:
@@ -72,6 +76,8 @@ func setup(owner_game) -> void:
 func _hung() -> Node3D:
 	var m = game.get("mast")
 	if m != null and is_instance_valid(m) and m.active:
+		if m.has_method("load_up") and not m.load_up():
+			return null   # (an install / erection day's load sat on its seat, slings still on: not hanging)
 		var l = m.get("_load")
 		if l != null and is_instance_valid(l):
 			return l
@@ -112,8 +118,13 @@ func update(delta: float) -> void:
 	if l != _load_was:
 		_load_was = l
 		_told = {}
+		_in_t = {}
+		_warned = {}
 		if l != null:
 			_r = _radius_of(l)
+	elif l != null and fmod(_t, 0.5) < delta:
+		# (a column section comes up off the roof lying flat and hangs plumb: its ring shrinks with it)
+		_r = _radius_of(l)
 	if l == null:
 		visible = false
 		return
@@ -135,14 +146,22 @@ func update(delta: float) -> void:
 			continue   # (a bot, someone working a job there, a tag line, the dogging, or up in the cab)
 		var d := Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length()
 		if d > _r or absf(p.global_position.y - fy) > 1.5:
+			_in_t.erase(p)
 			continue
 		someone_in = true
-		if not _told.has(p):
-			_told[p] = true
+		var was := float(_in_t.get(p, -1.0))
+		_in_t[p] = maxf(0.0, was) + delta
+		if was < 0.0 and not _warned.has(p):
+			_warned[p] = true
 			game.hud.toast("P%d %s: out from under the load!" % [p.index, p.char_name], 2.0)
+			game.sfx.hit("horn")
+		elif not _told.has(p) and float(_in_t[p]) >= GRACE:
+			_told[p] = true
+			game.hud.toast("P%d %s: still under the load. -$%d" % [p.index, p.char_name, PENALTY], 2.0)
 			game.score.award(p, -PENALTY, "Under a load")
+			if game.autotest:
+				print("[autotest]   drop zone: P%d %s under %s (%s, busy '%s'), %.1f m off its middle" % [p.index, p.role, l.name, str(p.global_position), p.busy, d])
 			if results != null:
 				results.walked_under(p)
-			game.sfx.hit("horn")
 	# (it pulses while someone's in it)
 	_disc_mat.albedo_color = Color(RED, 0.16 + (0.2 * (0.5 + 0.5 * sin(_t * 9.0)) if someone_in else 0.0))
