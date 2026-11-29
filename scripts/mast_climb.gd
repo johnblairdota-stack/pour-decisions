@@ -554,6 +554,9 @@ func handle_player(p, delta: float) -> bool:
 		# the button did nothing a hand's breadth off it)
 		if absf(p.position.y - float(j["y"])) > 1.0:
 			p.cue("action", "a rung %s" % ("up" if float(j["y"]) > p.position.y else "down"), -1.0)
+			# (and the button does it: it used to only say so, and a phone pressing A stood there for good)
+			if p.action_pressed():
+				p.position.y = float(j["y"])
 			return true
 	match step:
 		"park":

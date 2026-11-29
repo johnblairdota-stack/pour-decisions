@@ -16,6 +16,8 @@ so nothing tested the controller page or what the game did with a phone's input.
 python3 tools/phone/audit.py --godot /path/to/godot quick           # CI's check, about 1.5 min
 python3 tools/phone/audit.py --godot /path/to/godot crew6 spire6     # 6 phones, a pour played only from phones
 python3 tools/phone/audit.py --godot /path/to/godot riverlight_climb spire_climb spire_install tutorial --parallel 2
+python3 tools/phone/audit.py --godot /path/to/godot towerpick topout --parallel 2   # the real start order; signing the top slab
+python3 tools/phone/audit.py --godot /path/to/godot all --parallel 2   # every scenario (about an hour)
 python3 tools/phone/audit.py --godot /path/to/godot quick --page --video   # the last phone is the real page, recorded
 python3 tools/phone/audit.py --list
 ```
@@ -30,8 +32,13 @@ messages both ways) and the game's log. Exit code 0 means every check passed.
 - The crew page: the roster, picking a free job, picking a taken one, the character arrows, FULL HELP, lock in, a locked phone can't change job, unlock, the day starts once everyone's in.
 - Play: every job's ticket matches the job and has steps, the chibi is driven by the phone, the stick and A, B, X, Y reach the game (held and let go), a very quick tap still counts, and moving takes a covered job back.
 - Smoko: the phone's menu button pauses for everyone, the stick moves down the menu, B gets back to work.
-- Swaps: to a bot's job (ticket, roster, P number, the new chibi answers the phone), to a person's job (says it's taken).
-- Climb and erection days: each seat's ticket has steps and a goal written as a sentence, the dogman's calls, the tag-line gauge, the crane cab's arrows.
+- Swaps: to a bot's job (ticket, roster, P number, the new chibi answers the phone), to a person's job (says it's taken). Two phones swapping to the same job at once: exactly one gets it and the other is told. Both holding A at once: each chibi gets its own.
+- Buzz patterns reach every phone. A phone that drops mid-pour comes back to the same chibi, job and ticket.
+- The wallet: the shop's utes and kit reach the phone, the chibi stands still while it's open, and buying what you can't afford says why.
+- Knock off (free roam) from the phone's Smoko menu: the stick walks them round, holding B brings them back.
+- The start order (`towerpick`): the countdown, P1's HOLD TO START, the hand of towers named on the phone, a card, the flight, the floor pick, the job.
+- The top-out (`topout`): the phones play the top pour, then the signing screen, the seconds left, drawing and OK, and the game moving on.
+- Climb and erection days: each seat's ticket has steps and a goal written as a sentence, the dogman's calls, the tag-line gauge, the crane cab's arrows. The dogman's dial: pushing at each call lights that call, and moves the load the way the stick pushed. The Spire cab seat: a phone swaps in and back out.
 - Then each phone plays its job using only what its own screen shows: the pulsing button (held when it has a fill bar, let go when it says so), the stick toward the TV's "walk to" arrow, the boom remote toward the spot the TV shows, the cab's arrow. The table in the report says, job by job, what it was asked for, what it pressed, how long it stood idle, whether the leading hand had to cover, and what the job paid.
 
 ## Writing your own

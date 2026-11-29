@@ -184,6 +184,7 @@ var align_arrow: Node3D
 var dog_bot = null          # a crew bot acting as dogman this frame
 var _taggers := [null, null]  # whoever held each tag line during this lift
 var _tag_work := [0.0, 0.0]   # s each tag line was taut in someone's hands this lift
+var _tag_hot := [false, false]  # (a line that's pulling through stays "give slack" till it's well eased off)
 const TAG_FULL_T := 4.0       # s of a taut line for the full tag-line pay
 # The tag lines: one off each of two opposite corners, the poker hand's
 # ("tag") and the hose hand's ("tag2"). They hang to the deck where the crane
@@ -2681,7 +2682,10 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		p.set_arms(-1.4 - 0.35 * lean, -1.4 - 0.35 * lean)
 		if p.bot:
 			return true
-		if float(tag_t[n]) > grip * 0.9:
+		# (in at 90% of their grip, out again only under 70%: at one threshold the phone flicked
+		# between "pull" and "give slack" several times a second)
+		_tag_hot[n] = float(tag_t[n]) > grip * (0.7 if _tag_hot[n] else 0.9)
+		if _tag_hot[n]:
 			p.cue("alt", "give slack: it's pulling through!", -1.0, true, Vector2(-1, -1), true)
 			p.say("%.0f m of line left" % left if left < 4.0 else "it's pulling!")
 		elif slack > 1.2:

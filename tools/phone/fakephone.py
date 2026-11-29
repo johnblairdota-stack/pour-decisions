@@ -165,7 +165,7 @@ class Phone:
         if d.startswith("I "):
             self.last["ute_frame"] = True     # (the wallet's turning ute: not logged)
             return
-        self.log.append((round(time.time() - self.t0, 2), "in", d if len(d) < 400 else d[:400] + "..."))
+        self.log.append((round(time.time() - self.t0, 2), "in", d if len(d) < 2000 else d[:2000] + "..."))
         if d.startswith("J "):
             try:
                 j = json.loads(d[2:])
