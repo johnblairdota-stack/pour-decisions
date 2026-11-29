@@ -86,6 +86,7 @@ var _go_pill: PanelContainer
 var _go_title: Label
 var _go_sub: Label
 var _back_hint: Control
+var _help_hint: Control      # Y: full help (while nobody's locked in)
 var _qr_rect: TextureRect
 var _qr_panel: Control       # the QR's card, top right
 var _title: Control          # the title, top left
@@ -93,6 +94,7 @@ var _rack: Control           # the hat rack: fitted between those and the bar al
 var _qr_url := ""
 var _url_label: Label
 var _help_label: Label
+var _qr_words: Control       # the words beside the code
 var join: Label
 # site page
 var _floor_rows: Array = []   # {n, row, label, dot}, top floor first
@@ -194,6 +196,9 @@ func arrive_done() -> void:
 ## The tower pick comes first, except on test runs and when the command line picks the site.
 func wants_tower_page() -> bool:
 	var args := OS.get_cmdline_user_args()
+	# (phone tests of the real start order: the hand of towers, even in an autotest)
+	if args.has("--towerpick"):
+		return true
 	for a in args:
 		if a.begins_with("--site=") or a in ["--autotest", "--uitest", "--tutorial", "--nopick"]:
 			return false
@@ -225,7 +230,7 @@ func _build_crew_page(root: Control) -> void:
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 0)
 	_crew_page.add_child(tv)
-	UI.place(tv, Vector2(0, 0), Vector2(48, 30))
+	UI.place(tv, Vector2(0, 0), Vector2(48, 12))
 	var th := HBoxContainer.new()
 	th.add_theme_constant_override("separation", 14)
 	tv.add_child(th)
@@ -245,19 +250,22 @@ func _build_crew_page(root: Control) -> void:
 	# One code for everyone, top right
 	var qr := UI.panel(UI.CARD, 18, Color(1, 1, 1, 0.08), 1, Vector4(14, 14, 18, 14))
 	_crew_page.add_child(qr)
-	UI.place(qr, Vector2(1, 0), Vector2(-40, 26))
+	UI.place(qr, Vector2(1, 0), Vector2(-40, 12))
 	var qh := HBoxContainer.new()
 	qh.add_theme_constant_override("separation", 16)
 	qr.add_child(qh)
 	var qbg := UI.panel(Color.WHITE, 12, Color(0, 0, 0, 0), 0, Vector4(8, 8, 8, 8))
 	qh.add_child(qbg)
 	_qr_rect = TextureRect.new()
-	_qr_rect.custom_minimum_size = Vector2(176, 176)
+	_qr_rect.custom_minimum_size = Vector2(200, 200)
 	_qr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_qr_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_qr_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	qbg.add_child(_qr_rect)
+	# (the words beside it only show when phones can't join, or there's no code: John 29 Nov, the
+	# code speaks for itself)
 	var qv := VBoxContainer.new()
+	_qr_words = qv
 	qv.add_theme_constant_override("separation", 6)
 	qv.custom_minimum_size = Vector2(330, 0)
 	qh.add_child(qv)
@@ -287,7 +295,7 @@ func _build_crew_page(root: Control) -> void:
 	rt.add_theme_constant_override("separation", 14)
 	rv.add_child(rt)
 	rt.add_child(UI.head("Pick a trade, take a seat", 36, Color("1b1308")))
-	var rs := UI.label("On your phone, or left / right for the seat and up / down for who. Then lock in.", 24, Color("3d2c18"), 0)
+	var rs := UI.label("On your phone, or left / right for the seat and up / down for who.", 24, Color("3d2c18"), 0)
 	rs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	rt.add_child(rs)
 	var rail := ColorRect.new()
@@ -348,16 +356,14 @@ func _build_crew_page(root: Control) -> void:
 		ask.custom_minimum_size = Vector2(206, 0)
 		col.add_child(ask)
 		_hats[role] = {"hat": hat, "tag": tag, "ptag": ptag, "who": who}
-	# Along the bottom: who's in, the countdown, and the gold default
+	# Along the rack's foot (John 29 Nov: the lobby's one with the rack, so the rack can be big):
+	# who's in, the countdown, and the gold default, on a dark strip
+	var strip := UI.panel(Color(0.106, 0.075, 0.031, 0.9), 16, Color(0, 0, 0, 0), 0, Vector4(16, 10, 16, 10))
+	rv.add_child(strip)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 18)
-	_crew_page.add_child(bar)
-	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_left = 48
-	bar.offset_right = -48
-	bar.offset_top = -128
-	bar.offset_bottom = -20
-	_bar = bar
+	strip.add_child(bar)
+	_bar = strip
 	var dots := HBoxContainer.new()
 	dots.add_theme_constant_override("separation", 8)
 	bar.add_child(dots)
@@ -382,9 +388,13 @@ func _build_crew_page(root: Control) -> void:
 	bar.add_child(cv)
 	_count_title = UI.head("", 32, UI.BONE)
 	cv.add_child(_count_title)
+	# (the line under it: only while someone's waited on. No standing "then lock in" text, John:
+	# the gold button says it)
 	_count_sub = UI.label("", 24, Color("c9c6bd"), 0)
 	_count_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cv.add_child(_count_sub)
+	_help_hint = _key_hint("Y", "FIRST TIME? FULL HELP", false)
+	bar.add_child(_help_hint)
 	_back_hint = _key_hint("B", "CHANGE", false)
 	bar.add_child(_back_hint)
 	_go_pill = UI.pill(UI.TRACK, Vector4(8, 8, 24, 8), UI.GOLD, 2)
@@ -512,7 +522,7 @@ func _refresh_crew() -> void:
 		_ring.frac = clampf(_hold_t / HOLD_T, 0.0, 1.0) if holding else clampf(1.0 - _wait_t / WAIT_T, 0.0, 1.0)
 		_ring.text = "A" if holding else str(int(ceil(maxf(WAIT_T - _wait_t, 0.0))))
 		_count_title.text = "Everyone's in"
-		_count_sub.text = "%s: hold A to start. B changes your hat." % first
+		_count_sub.text = ""
 	elif any_locked:
 		_ring.frac = clampf(_auto_t / AUTO_T, 0.0, 1.0)
 		_ring.text = str(int(ceil(maxf(_auto_t, 0.0))))
@@ -520,9 +530,11 @@ func _refresh_crew() -> void:
 		_count_sub.text = "%s %s still choosing. When the ring runs out they keep the hat they're on." % [" and ".join(choosing), "is" if choosing.size() == 1 else "are"]
 	else:
 		_ring.frac = -1.0
-		_count_title.text = "Take a seat"
-		_count_sub.text = "Pick a trade and a seat, then lock in. You can swap on site. First time? Y gives you full help."
+		_count_title.text = ""
+		_count_sub.text = ""
 	_ring.visible = any_locked
+	_count_sub.visible = _count_sub.text != ""
+	_help_hint.visible = not any_locked
 
 ## A person locks in (or changes their mind).
 func set_ready(i: int, on: bool) -> void:
@@ -548,13 +560,13 @@ func set_ready(i: int, on: bool) -> void:
 ## along the bottom, shrunk to fit when the screen text is big (it used to
 ## sit in the middle and cover the bottom of the QR at 1.25).
 const RACK_GAP := 14.0
-const RACK_BAR := 142.0      # px kept clear along the bottom for the bar
+const RACK_BAR := 20.0       # px kept clear along the bottom (the lobby's bar is the rack's own foot now)
 
 func _fit_rack() -> void:
 	if _rack == null:
 		return
 	var vs: Vector2 = _crew_page.size
-	var top: float = 30.0 + _title.size.y + RACK_GAP
+	var top: float = 12.0 + _title.size.y + RACK_GAP
 	if _qr_panel.visible:
 		top = maxf(top, _qr_panel.get_rect().end.y + RACK_GAP)
 	var bottom: float = vs.y - RACK_BAR
@@ -570,7 +582,7 @@ func _fit_rack() -> void:
 	var big := 1.45
 	var sc := lerpf(big, 1.0, open_e)
 	_title.scale = Vector2(sc, sc)
-	_title.position = Vector2((vs.x - ts.x * big) * 0.5, vs.y * 0.3).lerp(Vector2(48, 30), open_e)
+	_title.position = Vector2((vs.x - ts.x * big) * 0.5, vs.y * 0.3).lerp(Vector2(48, 12), open_e)
 	_rack.modulate.a = open_e
 	_bar.modulate.a = open_e
 	_tagline.modulate.a = open_e
@@ -1198,6 +1210,8 @@ func set_join(text: String, url := "") -> void:
 		_help_label.text = help
 	if _qr_rect != null:
 		(_qr_rect.get_parent() as Control).visible = _qr_rect.texture != null
+		var stuck: bool = game != null and game.phones != null and game.phones.problem() != ""
+		_qr_words.visible = stuck or _qr_rect.texture == null
 
 # ------------------------------------------------------------------ pictures
 

@@ -34,8 +34,10 @@ const MastClimb := preload("res://scripts/mast_climb.gd")
 const MastErect := preload("res://scripts/mast_erect.gd")
 const LineScript := preload("res://scripts/line.gd")
 const PokerScript := preload("res://scripts/poker.gd")
+const PhoneTest := preload("res://scripts/phone_test.gd")
 const PhonesScript := preload("res://scripts/phones.gd")
 const SelectScript := preload("res://scripts/select.gd")
+const OpenFilm := preload("res://scripts/open_film.gd")
 const CrewScript := preload("res://scripts/crew.gd")
 const BotsScript := preload("res://scripts/bots.gd")
 const TradeSwap := preload("res://scripts/trade_swap.gd")
@@ -237,7 +239,8 @@ var score
 var signs
 var urgent := {}                 # role -> how urgent its most pressing job is (0..2)
 var go_to := {}                  # role -> [place name, where, level] of its most pressing hand sign
-const GO_NEAR := 3.5             # m: close enough to a sign's spot that the phone stops saying where
+const GO_NEAR := 3.5             # m: close enough to a sign's spot for the camera to stop framing it
+const GO_HERE := 1.2             # m: close enough that the phone stops saying where (its button takes over)
 var phones
 var hud
 var selector
@@ -431,6 +434,8 @@ func _ready() -> void:
 				if seat != "":
 					crew.crew[seat].set_driver(crew.human_identity(1, true))
 					print("[autotest] P1 is a %s on the %s" % [Trades.trade_name(tp[0]), seat])
+		if PhoneTest.on(self):
+			PhoneTest.setup(self)
 	else:
 		crew.crew["boom"].set_driver(crew.human_identity(1, false))
 		crew.restore_carry()       # (back from the tower pick on the other site: same people, same jobs)
@@ -1745,8 +1750,14 @@ func _build_column(length: float, bare := false) -> void:
 	# The top: the two lifting lugs (under the adaptor), the adaptor plate with its red pin ears
 	var lugs := Node3D.new()
 	lugs.name = "Lugs"
-	for sx in [-0.16, 0.16]:
+	for i in 2:
+		var sx: float = [-0.16, 0.16][i]
 		lugs.add_child(F.box(Vector3(0.05, 0.3, 0.22), red, Vector3(sx, length + 0.15, 0)))
+		# (numbered, not just red: "shackle lifting lugs 1 and 2")
+		var num := F.label3d(str(i + 1), 40, Color.WHITE)
+		num.no_depth_test = false
+		num.position = Vector3(sx * 2.2, length + 0.45, 0)
+		lugs.add_child(num)
 	_spire_mast.add_child(lugs)
 	var adaptor := Node3D.new()
 	adaptor.name = "Adaptor"
@@ -2612,6 +2623,7 @@ var _high_marks: Array = []   # [{pin, lamp, name, at}]
 var _high: CanvasLayer
 var _high_t := 0.0
 var _high_a := 0.0            # how much of the picture's still up (the place's sound)
+var _open_film = null         # the Brisbane fly-over behind the crew page (open_film.gd)
 
 func _high_open(delta: float) -> void:
 	if _high == null:
@@ -4615,11 +4627,14 @@ var _changeover = null
 var _pour_seats := {}        # person index -> pour-day job, while they're on climb seats
 
 func _change_over(climb_kind: String, go: Callable) -> void:
+	var was := Changeover.seats_now(crew)
+	if Changeover.off_bot_seats(self, climb_kind):
+		_pour_seats = was   # (someone was the boom op: a bot packs the boom on climb days)
 	if not Changeover.wanted(self):
 		ClimbHats.apply(self, climb_kind)
 		go.call()
 		return
-	_pour_seats = Changeover.seats_now(crew)
+	_pour_seats = was
 	_set_phase("changeover")
 	_changeover = Changeover.new()
 	_changeover.setup(self, climb_kind)
@@ -5143,7 +5158,7 @@ func _slab_report(quality: float, verdict: String, medal: int, note: String, los
 		if role == "line" and line.wash.clean:
 			crew_rows[-1]["good"] = "Hopper hosed clean"
 		if role == "hose" and ops.ball_caught:
-			crew_rows[-1]["good"] = "Caught the sponge ball"
+			crew_rows[-1]["good"] = "Stood clear, ball in the bin"
 		if not p.bot:
 			crew_rows[-1]["wallet"] = int(score.wallet_pour.get(p.char_id, 0))
 			# (and what cost them most, so a person sees their own slip)
@@ -5427,7 +5442,7 @@ func _process(delta: float) -> void:
 					pk.set_driver(crew.human_identity(1, false, "priya"))
 					_shot_human = true
 				_maybe_shot()
-			else:
+			elif not PhoneTest.hold_lobby(self):
 				if _shot_human:
 					crew.crew["poker"].set_driver(crew.bot_identity("gus"))
 					_shot_human = false
@@ -5742,7 +5757,8 @@ func _process(delta: float) -> void:
 	# A hang shows up as one phase that never ends; the whole run's budget is
 	# only a backstop (a full tower runs 30 to 40 minutes, give or take the
 	# trucks)
-	if autotest and phase_t > (14.0 if spire and SpireSite.is_transfer(k) else 8.0) * 60.0:   # (the transfer slab's a long pour)
+	# (phones in a test play like people, slower than the bots: more time before it counts as a hang)
+	if autotest and phase_t > (14.0 if spire and SpireSite.is_transfer(k) else 8.0) * 60.0 * (2.5 if PhoneTest.on(self) else 1.0):   # (the transfer slab's a long pour)
 		push_error("[autotest] stuck in phase %s at level %d (%.0fs)" % [phase, k + 1, phase_t])
 		print("[autotest]   ops stage '%s' washed %s primed %s | left %s | line live %s" % [ops.stage, ops.washed, ops.primed, str(_left), line.live])
 		print("[autotest]   trucks: %s" % line.dispatch_debug())
@@ -5762,7 +5778,7 @@ func _process(delta: float) -> void:
 ## keyboard; after that each new phone takes the most useful job a bot is
 ## doing (up to six people, P1-P6).
 func join_phone():
-	if autotest:
+	if autotest and not PhoneTest.on(self):
 		return null
 	var p1 = crew.human(1)
 	if p1 != null and not p1.touched and p1.remote_id < 0:
@@ -6977,15 +6993,12 @@ func _jobs() -> Array:
 		var mj: Dictionary = mast.job()
 		var ja: Vector3 = mast.job_at()
 		if not mj.is_empty() and ja != Vector3.INF:
-			add.call("block" if String(mj["zone"]) == "ladder" else "mastjob", ja + Vector3(0, 1.0, 0), 1, String(mj["role"]), String(mj["verb"]).trim_prefix("hold: "))
+			add.call("block" if String(mj["zone"]) == "ladder" else "mastjob", ja + Vector3(0, 1.0, 0), 1, String(mj["role"]), String(mj["verb"]).trim_prefix("hold: ") if String(mj["verb"]) != "" else "the column's foot")
 	if climb.active:
 		var has := {}
 		for q in players:
 			has[q.busy] = true
-		if not climb.boom_parked() and not has.has("parkboom") and climb.dog_bot == null:
-			# (the crane won't lift till the boom's packed away: that's waiting on them)
-			add.call("dogman", st_pos.call("dogman") + up, 1, "boom")
-		elif climb.stage in ["fly", "guide"] and not has.has("dogman") and climb.dog_bot == null:
+		if climb.stage in ["fly", "guide"] and not has.has("dogman") and climb.dog_bot == null:
 			add.call("dogman", st_pos.call("dogman") + up, 1 if climb.stage == "guide" else 0, "boom")
 		if climb.tag_ready() and climb.tag_hand == null:
 			add.call("tag", st_pos.call("tag") + up, 0, "poker")
@@ -7016,8 +7029,14 @@ func _jobs() -> Array:
 		# concrete waiting in the hopper: the pour's waiting on them
 		add.call("hose", hose_holder.global_position + Vector3(0, 2.2, 0), 1, "hose", "HOLD A")
 	# The boom remote
-	if _boom_operator() == null:
+	var bop = _boom_operator()
+	if bop == null:
 		add.call("boom", st_pos.call("boom") + up, 1 if line.hopper > 1.0 else 0, "boom")
+	elif not bop.bot and not bop.covering and phase == "pour" and ops.primed and not ops.busy() and not ops.wants_bin() \
+			and line.hopper > 1.0 and not line.pumping and bots.hose_bot._idle_t > 3.0:
+		# A person on the remote with the tip over nothing that wants concrete, and a full hopper
+		# waiting: the pour's waiting on the boom (an idle one stalled the whole pour, 29 Nov)
+		add.call("boom", bop.global_position + Vector3(0, 2.2, 0), 1, "boom")
 	# Concrete going off unvibrated
 	var poker_held := false
 	for q in players:
@@ -7059,19 +7078,25 @@ func _jobs() -> Array:
 		add.call("panel", st_pos.call("panel") + up, 2 if line.idle_t > line.SET_TIME * 0.75 else 1, "pump", "STROKE THE PUMP")
 	# The line
 	var lh = crew.crew["pump"]   # (the pump operator climbs up and fixes the line)
+	# (unless a pumpy's said "Mine!": then it's their phone that says where the line wants them)
+	var mine = trade_swap.claimed_by("repair") if trade_swap != null else null
+	var fixer := "pump"
+	if mine != null:
+		lh = mine
+		fixer = String(mine.role)
 	if line.fail_i >= 0 or line.fix_i >= 0:
 		var j: int = line.fix_i if line.fix_i >= 0 else line.fail_i
-		var lv2 := 2 if line.burst or line.wear > 0.7 else (1 if line.wear > 0.35 or line.job_kind != "" else 0)
+		var lv2 := 2 if line.burst or line.wear > 0.7 or mine != null else (1 if line.wear > 0.35 or line.job_kind != "" else 0)
 		var at_joint: bool = line.joint_near(lh) == j
 		if not at_joint or lv2 == 2:
-			add.call("joint", line.clamps[j]["pos"] + Vector3(0.9, 0.9, 0.9), lv2, "pump", "C%d %s" % [j + 1, "BURST" if line.burst else ("BLOCKED PIPE" if line.job_kind == "block" else "CLAMP")])
+			add.call("joint", line.clamps[j]["pos"] + Vector3(0.9, 0.9, 0.9), lv2, fixer, "C%d %s" % [j + 1, "BURST" if line.burst else ("BLOCKED PIPE" if line.job_kind == "block" else "CLAMP")])
 	if line.blocked and not line.block_found:
-		add.call("block", line.riser_at(maxf(2.0, line.riser_top * 0.5)) + Vector3(0.9, 0, 0.9), 2, "pump")
+		add.call("block", line.riser_at(maxf(2.0, line.riser_top * 0.5)) + Vector3(0.9, 0, 0.9), 2, fixer)
 	var part: String = bots.part_needed()
 	if part != "" and lh.held_kind != part and not line.part_coming(part, lh):
-		add.call("spares" if part == "clamp" else "rack", st_pos.call("spares") + up, 1, "pump")
+		add.call("spares" if part == "clamp" else "rack", st_pos.call("spares") + up, 2 if mine != null else 1, fixer)
 	if line.hook["state"] == "up":
-		add.call("hook", line.hook_node.global_position + Vector3(0.5, 0.6, 0.0), 0, "pump")
+		add.call("hook", line.hook_node.global_position + Vector3(0.5, 0.6, 0.0), 0, fixer)
 	return out
 
 ## Boots in wet concrete leave prints. Walking back over the screeded finish
@@ -7151,13 +7176,27 @@ func _job_dest(p, reach: float) -> Vector3:
 ## For the phone: where this person's job needs them, when they're not there
 ## yet and have nothing to press ("Walk to the TRUCK BAY"), else "".
 func where_to(p) -> String:
-	if p.bot or not phase in ["inspect", "pour", "climb", "mastclimb"] or not p.cues.is_empty() or p.busy != "":
+	# (holding something with only "put down" to press still needs telling where it goes (SEND IT UP),
+	# and someone on a ladder with only "step off" which way to climb)
+	var only_down: bool = p.cues.all(func(cu): return String(cu[1]) in ["put down", "step off"])
+	if p.bot or not phase in ["inspect", "pour", "climb", "mastclimb"] or not only_down or p.busy != "":
 		return ""
 	var g: Array = go_to.get(p.role, [])
 	if g.is_empty() or String(g[0]) == "":
 		return ""
 	var at: Vector3 = g[1]
-	if Vector2(at.x - p.position.x, at.z - p.position.z).length() < GO_NEAR:
+	var ladder := "STAIRS" if LineScript.STAIRS else "LADDER"
+	if p.zone == "ladder":
+		# (up or down it: the stick, which the phone never said)
+		var want_y: float = ladder_y(p, g)
+		if absf(want_y - p.position.y) > 0.6:
+			return "Stick %s the %s to %s" % ["UP" if want_y > p.position.y else "DOWN", ladder, ("the " + String(g[0])) if String(g[3]) != "riser" else String(g[0])]
+		if String(g[3]) != "riser":
+			return "B: step off, then the %s" % g[0]
+		return ""
+	# (right up to the spot, not just near it: some jobs only answer from 1.4 m, and inside the old
+	# 3.5 m the phone went quiet with nothing to press)
+	if Vector2(at.x - p.position.x, at.z - p.position.z).length() < GO_HERE:
 		return ""
 	match String(g[3]):
 		"riser":
@@ -7169,6 +7208,16 @@ func where_to(p) -> String:
 			if p.zone == "ground":
 				return "Up the LADDER, then the %s" % g[0]
 	return "Walk to the %s" % g[0]
+
+## The height on the ladder a person's job wants (go_to's sign): the job's rung up
+## the riser or the column, else the deck or the ground to step off at.
+func ladder_y(p, g: Array) -> float:
+	var at: Vector3 = g[1]
+	if String(g[3]) == "riser":
+		return at.y - 1.0
+	if String(g[3]) == "deck" and kit == "tower":
+		return maxf(work_y, at.y - 2.3)   # (signs sit 2.3 m over their spot: the rigger's is up on the frame)
+	return 0.0
 
 ## Dev shots of the pump area (--only=padtop,rack,...): [focus, distance, yaw, pitch]
 const PUMP_AREA_SHOTS := {
@@ -7300,6 +7349,8 @@ func _cover(p, delta: float) -> void:
 		waiting = true   # (and a climb's rigging or dogging, till it's done)
 	if p.covering and p.role == "hose" and phase == "pour" and hose_holder == p:
 		waiting = true   # (once he's on the hose he stays on it till they're back)
+	if p.covering and p.role == "boom" and phase == "pour" and p.busy == "boom" and ops.primed:
+		waiting = true   # (and once he's on the boom, the same: the pour goes nowhere without it)
 	if p.covering:
 		# (and a step that's flagged again a moment later is the same job)
 		p.cover_gap = 0.0 if waiting else p.cover_gap + delta
@@ -7321,6 +7372,10 @@ func _cover(p, delta: float) -> void:
 		p.set_meta("called", true)
 		slipped(p, 0.04)
 		_call_out(p)
+	if tutorial and not autotest:
+		# (John, 29 Nov: nobody does a learner's step for them in the tutorial. The nudges stay.
+		# A test run's `--human` person is idle by design, so there it's still covered, or it stalls)
+		return
 	if p.idle_in > COVER_AFTER and not autotest_human(p):
 		_start_cover(p, false)
 	elif p.lost_t > COVER_LOST and not autotest_human(p):
@@ -7541,7 +7596,11 @@ func _hose_work(p, delta: float) -> void:
 	hose_call = p.action_held()
 	# A clamp weeping or a pipe blocked: the button itself tells you to stop
 	if line.fail_i >= 0 or line.blocked or line.line_down():
-		p.cue("action", "STOP: let go!" if hose_call else "line trouble: hold off", -1.0, hose_call, Vector2(-1, -1), hose_call)
+		# (they said "Mine!" on the repair: off the hose and up to it)
+		if not hose_call and trade_swap != null and trade_swap.claimed_by("repair") == p:
+			p.cue("leave", "Mine! leave the hose, go fix the line", -1.0, true)
+		else:
+			p.cue("action", "STOP: let go!" if hose_call else "line trouble: hold off", -1.0, hose_call, Vector2(-1, -1), hose_call)
 	else:
 		p.cue("action", "hold: pump on" if not hose_call else "pumping · let go: off", 1.0 if hose_call else -1.0, _hose_quiet_t > HOSE_QUIET * 0.5)
 		# Gold: you're on the spot where the concrete's wanted
@@ -8311,8 +8370,9 @@ func _update_hud() -> void:
 			# job had run past its end)
 			hud.level_label.text = "%s · POUR %d/%d" % [level_label(mini(k, floors() - 1)), mini(k + 1, floors()), floors()]
 	hud.set_score(score.total, score.rank_name(), score.next_rank(), score.rank_frac(), score.bump)
-	var climbing: bool = phase == "mastclimb" and mast != null and mast.active
-	hud.set_steps(mast.stages() if climbing else [], mast.stage_i() if climbing else 0, climbing)
+	# (a climb day's stages in a strip: Spire's column, the install and erection days, and Riverlight's lattice)
+	var day = mast if phase == "mastclimb" and mast != null and mast.active else (climb if phase == "climb" and climb != null and climb.active else null)
+	hud.set_steps(day.stages() if day != null else [], day.stage_i() if day != null else 0, day != null)
 	var crew_rows: Array = []
 	for p in players:
 		crew_rows.append({"role": p.role, "p": p.index, "name": p.char_name, "bot": p.bot, "nudge": nudge_level(p)})
@@ -9298,6 +9358,8 @@ func _update_camera_views(delta: float) -> void:
 		# (Spire's climb day: on whatever's happening now: the crane's load, the job up on the column or
 		# down the ladder, the column's foot while it's lifted; whoever's followed stays in the shot)
 		var mf: Array = mast.focus()
+		if main_follow.is_empty() and cab_p != null and mast.has_method("cab_focus"):
+			mf = mast.cab_focus()   # (only the cab's person playing: the hook and the load, not the ladder)
 		var gap: float = (focus - (mf[0] as Vector3)).length() if not main_follow.is_empty() else 0.0
 		# (someone a long way from it, down on the street or halfway up the ladder, keeps their own
 		# camera: half way between them and the job shows neither. John, 22 Nov)
@@ -9444,6 +9506,13 @@ func _update_camera_views(delta: float) -> void:
 			_hand_camera(delta)      # (the join, the jobs and the hand: up the river, no site yet)
 		else:
 			_hand_veil_set(0.0)
+		# (the Brisbane fly-over behind the crew page, from when the high open's still eases off)
+		var film_on: bool = selector.page == "crew" and selector.wants_tower_page() and TowerHand.arrival.is_empty() and _high_done and (_high == null or _high_t >= _high_hold)
+		if (film_on or _open_film != null) and OpenFilm.available():
+			if _open_film == null:
+				_open_film = OpenFilm.new()
+			if not _open_film.update(self, delta, film_on):
+				_open_film = null
 	else:
 		_hand_veil_set(0.0)
 	# The deck view shifts up into the top part of the screen as the band opens

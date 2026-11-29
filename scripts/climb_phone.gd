@@ -24,7 +24,7 @@ const SPIRE_SAY := {
 	"adaptor_in": "Adaptor's back on. Hold A: drive its 4 pins in",
 	"harness2": "Boom's back on. Hold A: harness on, onto the boom",
 	"boom_in": "Hold A: drive the 4 boom pins in",
-	"shackle": "Up the ladder to the top of the column. Hold A: shackle the 2 red lugs",
+	"shackle": "Up the ladder to the top of the column. Hold A: shackle lifting lugs 1 and 2",
 	"unshackle": "Wedges are in. Up top again, hold A: shackles off",
 	"wedges_out": "Down the ladder in the opening. Hold A: knock the wedges out",
 	"feet_in": "Down to the feet. Hold A: pull them in off the pads",
@@ -72,7 +72,7 @@ static func plan(g, role: String) -> Array:
 		for i in list.size():
 			var s: Dictionary = list[i]
 			if String(s.get("role", "")) == role:
-				out.append([String(s.get("say", "")), i < int(d.si), i == int(d.si)])
+				out.append([String(s.get("say", "")), d.step_done(i), d.step_on(i)])
 		return out
 	var order: Array = d.STEP_ORDER
 	var ci: int = order.find(d.step)

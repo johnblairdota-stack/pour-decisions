@@ -107,6 +107,10 @@ const TAG_SEGS := 10
 ## Whoever else is using the crane while the climb isn't (the west wing's
 ## bar lifts): called each frame it's free, true while it has the hook
 var borrow: Callable
+const DropZone := preload("res://scripts/drop_zone.gd")
+var drop_zone
+const ClimbResults := preload("res://scripts/climb_results.gd")
+var results
 var load: Node3D
 
 var trolley_xz := Vector2(-2.0, 10.0)
@@ -180,6 +184,7 @@ var align_arrow: Node3D
 var dog_bot = null          # a crew bot acting as dogman this frame
 var _taggers := [null, null]  # whoever held each tag line during this lift
 var _tag_work := [0.0, 0.0]   # s each tag line was taut in someone's hands this lift
+var _tag_hot := [false, false]  # (a line that's pulling through stays "give slack" till it's well eased off)
 const TAG_FULL_T := 4.0       # s of a taut line for the full tag-line pay
 # The tag lines: one off each of two opposite corners, the poker hand's
 # ("tag") and the hose hand's ("tag2"). They hang to the deck where the crane
@@ -293,6 +298,14 @@ var _seat_from := 0.0
 
 func build(owner_game) -> void:
 	game = owner_game
+	# (the red ring under whatever's on the hook: drop_zone.gd)
+	drop_zone = DropZone.new()
+	add_child(drop_zone)
+	drop_zone.setup(game)
+	# (and the card at the end of a climb, install or erection day: climb_results.gd)
+	results = ClimbResults.new()
+	results.setup(game)
+	drop_zone.results = results
 	var yellow := F.mat("yellow", true)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -700,6 +713,7 @@ func _place_frame() -> void:
 func start(sections: int) -> void:
 	active = true
 	sections_left = sections
+	sections_total = sections
 	knocks = 0
 	wind_misses = 0
 	unclipped = 0
@@ -713,6 +727,23 @@ func start(sections: int) -> void:
 	if game.line.rack_gear != null:
 		game.line.rack_gear.visible = true
 	_begin_section()
+
+## Riverlight's climb day in stages, for the strip under the task bar (the Spire days have one too):
+## each section goes jack, fly, land, roll, pin, so the strip says which section it is.
+const STAGES := ["PACK THE BOOM", "JACK UP", "FLY IN", "LAND IT", "ROLL IN", "PIN OFF"]
+const STAGE_OF := {"jack": 1, "fly": 2, "guide": 3, "wreck": 3, "refetch": 3, "roll": 4, "pin": 5, "seat": 5}
+var sections_total := 0
+
+func stages() -> Array:
+	var out := STAGES.duplicate()
+	if sections_total > 1:
+		out[5] = "PIN OFF · SECTION %d OF %d" % [clampi(sections_total - sections_left + 1, 1, sections_total), sections_total]
+	return out
+
+func stage_i() -> int:
+	if not boom_parked():
+		return 0
+	return int(STAGE_OF.get(stage, 1))
 
 func _set_stage(s: String) -> void:
 	var was_t := stage_t
@@ -941,11 +972,12 @@ func _finish_section() -> void:
 
 func update(delta: float) -> void:
 	_t += delta
+	drop_zone.update(delta)
+	results.update(delta)
 	smoko.update(delta)
-	var bo = game.crew.crew.get("boom") if game.crew != null else null
-	# (a bot's, or a person's the leading hand's covering or who's up in the crane cab: it still
-	# has to be packed away, or the crane never takes the section)
-	if not boom_parked() and (bo == null or bo.bot or (bo.covering and bo.busy != "parkboom")):
+	# (the pumpies pack the boom away on their own, a bot's job on every climb day: John, 29 Nov. The
+	# crane never takes the section till it's done)
+	if not boom_parked():
 		_park_step(delta, true, true)
 	stage_t += delta
 	cool = maxf(0.0, cool - delta)
@@ -1389,7 +1421,7 @@ func _hands_on(delta: float) -> void:
 	var was := hands
 	hands = low < HANDS_H and low > -0.1 and close < HANDS_R
 	if hands and not was:
-		game.pop("Hands on!", load.global_position + Vector3(0, LS + 0.6, 0), Color("ffc72c"))
+		game.pop("Steady on the tag lines!", load.global_position + Vector3(0, LS + 0.6, 0), Color("ffc72c"))
 		game.sfx.hit("tink")
 	if not hands:
 		return
@@ -2650,7 +2682,10 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		p.set_arms(-1.4 - 0.35 * lean, -1.4 - 0.35 * lean)
 		if p.bot:
 			return true
-		if float(tag_t[n]) > grip * 0.9:
+		# (in at 90% of their grip, out again only under 70%: at one threshold the phone flicked
+		# between "pull" and "give slack" several times a second)
+		_tag_hot[n] = float(tag_t[n]) > grip * (0.7 if _tag_hot[n] else 0.9)
+		if _tag_hot[n]:
 			p.cue("alt", "give slack: it's pulling through!", -1.0, true, Vector2(-1, -1), true)
 			p.say("%.0f m of line left" % left if left < 4.0 else "it's pulling!")
 		elif slack > 1.2:
@@ -2809,11 +2844,8 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		"dogman":
 			# First the boom has to be packed away, then it's the crane's
 			if not boom_parked():
-				p.cue("action", "pack the boom away", -1.0, true)
-				p.gold(not p.bot)
-				if p.action_pressed():
-					p.busy = "parkboom"
-					p.bounce()
+				# (a bot pumpy packs it: the dogman waits on the radio)
+				p.cue("action", "wait: the boom's being packed", (park_slew + park_fold) * 0.5, false)
 				return true
 			if stage in ["fly", "guide"]:
 				p.cue("action", "take signals", -1.0, stage == "guide")
@@ -3096,7 +3128,7 @@ func _signal(p, dir: Vector2, vert: float, delta: float, slow := false, dog_all 
 			text = "Over the runway: hold A, down to the crew"
 			col = Color("7cd992")
 		elif hands:
-			text = "Hands on: crew squaring it. Line up, then lower"
+			text = "Steady on the tag lines: crew squaring it. Line up, then lower"
 		else:
 			text = "Stick: a call · let go: STOP · legs %.1f m off" % err
 	if slow and call_now != "STOP":
@@ -3429,7 +3461,7 @@ func hud_task() -> Array:
 			return ["Climb · jack the frame  %d/%d" % [done, n], "", lifted / (LS + CLEAR)]
 		"fly":
 			if not boom_parked():
-				return ["Climb · pack the boom away: the crane's waiting", "", (park_slew + park_fold) * 0.5]
+				return ["Climb · a bot pumpy packs the boom: the crane waits", "", (park_slew + park_fold) * 0.5]
 			return ["Climb · crane's flying it in", "", 0.0]
 		"guide":
 			var err := leg_err(Vector2(load.position.x, load.position.z), spin)

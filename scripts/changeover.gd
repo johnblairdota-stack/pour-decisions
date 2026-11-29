@@ -1,8 +1,8 @@
 ## The crews change over (the real site trades plan, stage 4, board section
 ## 11). Before a climb day the concreters knock off and the riggers' ute and
 ## the crane crew pull in, so the people playing take a climb-day seat:
-## riggers, doggers, the crane cab (Spire's column climb) and the one pumpy
-## who parks the boom. Each card is a trade, each seat is a hat with a P tag
+## riggers, doggers and the crane cab (Spire's column climb). The boom op's
+## seat is a bot's (trades.gd CLIMB_BOT): it packs the boom away. Each card is a trade, each seat is a hat with a P tag
 ## or a bot's name on it.
 ##
 ## Seats are the crew's chibis (trades.gd CLIMB_SEAT: who each chibi is on
@@ -70,6 +70,22 @@ static func restore(crew, was: Dictionary) -> void:
 		if not moved:
 			break
 
+## Anyone on a seat that's a bot's on this kind of climb (the boom op) moves to the first free seat
+## that isn't. True if anyone moved.
+static func off_bot_seats(g, climb_kind: String) -> bool:
+	var moved := false
+	for p in g.crew.humans():
+		if not Trades.bot_seat(p.role, climb_kind):
+			continue
+		var idx: int = p.index
+		for role in ["hose", "pump", "poker", "line", "screed", "boom"]:
+			if not Trades.bot_seat(role, climb_kind) and g.crew.crew[role].bot and g.crew.assign(p.index, role):
+				moved = true
+				if g.autotest:
+					print("[autotest]   P%d off the boom op's seat (a bot's, this climb) onto %s" % [idx, role])
+				break
+	return moved
+
 func setup(g, climb_kind: String) -> void:
 	game = g
 	kind = climb_kind
@@ -90,7 +106,7 @@ func _build_seats() -> void:
 		for role in ["boom", "hose", "pump", "poker", "screed", "line"]:
 			var s: Array = map.get(role, ["", role])
 			if String(s[0]) == tr:
-				seats.append({"trade": tr, "label": String(s[1]), "role": role})
+				seats.append({"trade": tr, "label": String(s[1]), "role": role, "bot": Trades.bot_seat(role, kind)})
 		if tr == "crane":
 			# (the cab's a seat on Spire's column climb and Riverlight's climb; on the others the crane's own driver works it)
 			seats.append({"trade": "crane", "label": "Cab", "role": "cab" if _cab_open() else ""})
@@ -109,7 +125,7 @@ func seat_of(p) -> int:
 ## Whether person `p` could sit in seat `i`.
 func _free(i: int, p) -> bool:
 	var r: String = seats[i]["role"]
-	if r == "":
+	if r == "" or bool(seats[i].get("bot", false)):
 		return false
 	if r == "cab":
 		return cab == null or cab == p
@@ -267,7 +283,9 @@ func _card(parent: Control, trade: String) -> HBoxContainer:
 	band.add_child(UI.head(nm.to_upper(), 30, Color("1b1308")))
 	var line := String((Trades.TRADES.get(trade, {}) as Dictionary).get("line", "Rests this climb, ready to swap in."))
 	if trade == "pumpy":
-		line = "Parks the boom, then the mobilisation check."
+		line = "The boom op's a bot today: packs the boom, then the check."
+		if kind in ["pen", "erect"]:
+			line = "Line hand: the pipe, the bend and the power. A bot packs the boom."
 	var ln := UI.label(line, 20, Color("c9c6bd"), 0)
 	ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ln.custom_minimum_size = Vector2(180, 0)

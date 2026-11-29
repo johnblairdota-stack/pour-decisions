@@ -1741,10 +1741,12 @@ func _start_job(kind: String, j: int) -> void:
 		"burst":
 			job_steps = [["clean", j], ["kit", j], ["close", j], ["pin", j]]
 		"clamp":
-			job_steps = [["open", j], ["clean", j], ["kit", j], ["close", j], ["pin", j]]
+			# (pressure off first: reverse on the belt remote till the gauge reads 0, then open.
+			# A clamp opened under pressure can blow the plug out at you, John 29 Nov)
+			job_steps = [["depress", j], ["open", j], ["clean", j], ["kit", j], ["close", j], ["pin", j]]
 		"block":
 			var u := j + 1
-			job_steps = [["open", j], ["open", u], ["lower", u], ["pipe", u], ["close", u], ["pin", u], ["close", j], ["pin", j]]
+			job_steps = [["depress", j], ["open", j], ["open", u], ["lower", u], ["pipe", u], ["close", u], ["pin", u], ["close", j], ["pin", j]]
 	fix_i = j
 
 ## The operation the current repair step needs ("" if no job).
@@ -3009,6 +3011,9 @@ func update(delta: float, in_pour: bool) -> void:
 		# (reversing bleeds it off even with the pump tripped, so a repair
 		# never waits on a restart)
 		target = 0.0
+	elif job_kind != "" and _step_name() == "depress":
+		# Stopped, but the line's still under pressure till someone reverses it off
+		target = maxf(pressure, static_p)
 	elif tripped or job_kind != "":
 		# Killed (or a joint's being worked on): the line bleeds off to nothing
 		target = 0.0
@@ -3313,6 +3318,8 @@ func handle_player(p, delta: float, near: String) -> bool:
 			if p.held != null or not (p.tool in ["", "screed"]) or p.grabbing():
 				return false
 			var want: String = game.bots.part_needed() if game.bots != null else ""
+			if want == "" and game.climb != null and game.climb.active:
+				return false   # (a climb day with nothing to repair: no clamp kit to pulse for)
 			if want == "":
 				want = "clamp"
 			p.cue("action", "take " + ("a clamp kit" if want == "clamp" else "a pipe"), -1.0, game.bots != null and game.bots.part_needed() != "" and p.role == "pump")
@@ -3948,19 +3955,24 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			return true
 	match op:
 		"depress":
-			# Still under pressure: the clamp can't come off yet. The button goes
-			# red and shakes, and trying it anyway gets a spit of grout back
-			p.cue("action", "%d bar · wait" % int(pressure), -1.0, true, Vector2(-1, -1), true)
+			# Still under pressure: the clamp can't come off yet. Hold A on the belt
+			# remote to run the pump in reverse till the gauge reads 0
+			if pressure <= SAFE_BAR:
+				p.bark("0 bar. Safe to open.", 1.4)
+				game.sfx.hit("clank")
+				_advance()
+				return true
+			p.cue("action", "reverse: pressure off · %d bar" % int(pressure), 1.0 - clampf(pressure / 60.0, 0.0, 1.0), true)
+			p.gold(not p.bot)
 			p.pose_arms(Vector3(-0.4, 0, -0.3), Vector3(-0.4, 0, 0.3))
-			if p.action_pressed():
+			if p.action_held():
+				reversing = true
+				reversing_seen = true
+			elif fmod(_knock_phase, 1.0) < delta:
 				grout_spray.position = c["pos"]
-				grout_spray.amount = 10
+				grout_spray.amount = 4
 				grout_spray.restart()
 				grout_spray.emitting = true
-				game.sfx.hit("hiss")
-				game.haptic(p, "40")
-				game.shake = maxf(game.shake, 0.12)
-				p.bark("Still under pressure!", 1.2)
 		"open", "close":
 			var go_open := op == "open"
 			p.cue("action", "open" if go_open else "close", fix_prog)

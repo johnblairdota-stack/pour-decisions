@@ -26,9 +26,11 @@
 ##   3. INTO THE BIN       the water pushes the last of the concrete out: the
 ##                         boom puts the hose over the BIN and pumps it out,
 ##                         concrete then water, into the bin
-##   4. CATCH THE BALL     the ball pops out of the end hose: the hose hand
-##                         catches it (A the moment it pops) or it flies off
-##                         onto the slab
+##   4. STAND CLEAR        the ball shoots out of the end hose into the bin: the
+##                         hose hand holds the hose down in the bin and steps
+##                         back (A before it comes). Nobody stands in front of
+##                         the end hose at the washout (site practice, John
+##                         29 Nov: it can come out hard)
 ##   5. BLOW IT BACK       pump operator opens the RELEASE VALVE at the pump (hold
 ##                         A): the water runs back into the settling tank
 ##
@@ -65,7 +67,7 @@ const STEPS := {
 	"water_in": ["Clean the hopper, water in", "pump", "panel", "WATER IN"],
 	"ball_in": ["Sponge ball into the line", "pump", "panel", "SPONGE BALL"],
 	"push": ["The last of it into the bin", "boom", "bin", "BIN"],
-	"catch": ["Catch the sponge ball", "hose", "hose", "CATCH THE BALL"],
+	"catch": ["Sponge ball into the bin, stand clear", "hose", "hose", "STAND CLEAR"],
 	"valve": ["Blow the water back", "pump", "valve", "BLOW THE WATER BACK"],
 }
 const PRIME_ORDER := ["start", "air", "slurry_in", "slurry_go", "slurry_out", "concrete"]
@@ -559,29 +561,39 @@ func radio(p) -> bool:
 		return true
 	return false
 
-## The sponge ball: it pops out of the end hose BALL_T into the step, and the
-## hose hand has CATCH_WIN to grab it. True on the frame they do.
+## The sponge ball: it shoots out of the end hose BALL_T into the step and
+## into the bin. The hose hand keeps the hose down in the bin and steps back
+## before it comes (A). True on the frame they call "clear".
+var _stood_clear := false
 func _catch(p) -> bool:
-	var since := step_t - BALL_T
-	if since < 0.0:
-		p.say("ball's coming…")
-		p.cue("action", "catch the ball", clampf(step_t / BALL_T, 0.0, 1.0), false)
+	if _stood_clear:
+		p.say("clear of the hose")
 		return false
-	p.cue("action", "CATCH IT!", -1.0, true)
+	p.say("ball's coming…")
+	p.cue("action", "STAND CLEAR", clampf(step_t / BALL_T, 0.0, 1.0), step_t > BALL_T * 0.5)
 	p.gold(not p.bot)
 	if p.action_pressed():
-		ball_caught = true
-		_ball_fly(game.discharge(), p.global_position + Vector3(0, 1.1, 0), p)
-		p.bark("Got it!", 1.2)
-		game.score.award(p, CATCH_PAY, "Caught the sponge ball")
-		var op = game.crew.crew.get("pump") if game.crew else null
-		if op != null and op != p:
-			game.score.award(op, CATCH_PAY, "Caught the sponge ball")
-		game.sfx.hit("chime")
+		_stood_clear = true
+		p.bark("Clear!", 1.2)
 		p.bounce()
-		_next()
 		return true
 	return false
+
+## The ball out of the hose and into the bin; pay (or not) for standing clear.
+func _ball_out(hh) -> void:
+	_ball_fly(game.discharge(), bin_world(), self)   # (into the bin, and out of sight)
+	ball_caught = hh != null and _stood_clear
+	if hh != null and _stood_clear:
+		game.score.award(hh, CATCH_PAY, "Stood clear, ball in the bin")
+		var op = game.crew.crew.get("pump") if game.crew else null
+		if op != null and op != hh:
+			game.score.award(op, CATCH_PAY, "Ball in the bin")
+		game.sfx.hit("chime")
+	elif hh != null:
+		game.pop("Stand clear of the end hose!", game.discharge() + Vector3(0, 1.2, 0), Color("ffc23d"))
+		game.score.award(hh, -6, "Stood in front of the end hose")
+	_stood_clear = false
+	_next()
 
 ## The ball out of the hose, flying to whoever caught it or off onto the slab.
 func _ball_fly(from: Vector3, to: Vector3, who) -> void:
@@ -675,25 +687,17 @@ func update(delta: float) -> void:
 	if not busy():
 		return
 	step_t += delta
-	# The sponge ball: a bot (or nobody) on the hose catches it; a person who
-	# misses it watches it fly off onto the slab
+	# The sponge ball: out of the hose into the bin. A bot (or nobody) on the hose
+	# stands clear; a person has till it comes out to step back
 	if stage == "catch":
 		var hh = game.crew.crew.get("hose") if game.crew else null
 		var bot_hose: bool = hh == null or hh.bot or hh.covering
-		if bot_hose and step_t > BALL_T + 0.3:
-			ball_caught = hh != null
-			_ball_fly(game.discharge(), (hh.global_position if hh != null else game.discharge()) + Vector3(0, 1.1, 0), hh)
+		if bot_hose and not _stood_clear and step_t > BALL_T * 0.5:
+			_stood_clear = true
 			if hh != null:
-				hh.bark("Got it!", 1.2)
-			_next()
-		elif not bot_hose and step_t > BALL_T + CATCH_WIN:
-			var at: Vector3 = game.discharge()
-			var fwd := Vector3(at.x - game.tip_pos.x, 0, at.z - game.tip_pos.z)
-			fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3(1, 0, 0)
-			_ball_fly(at, Vector3(at.x, game.work_y + game.pour.SLAB + 0.1, at.z) + fwd * 3.5, null)
-			game.pop("Sponge ball's on the slab!", at + Vector3(0, 1.2, 0), Color("ffc23d"))
-			game.score.award(hh, -6, "Missed the sponge ball")
-			_next()
+				hh.bark("Clear!", 1.2)
+		if step_t > BALL_T + 0.3:
+			_ball_out(hh)
 		return
 	if stage == "slurry_go" and step_t >= TRAVEL_T:
 		_next()

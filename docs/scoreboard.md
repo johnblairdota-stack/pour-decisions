@@ -83,6 +83,7 @@ Total: **8 of 24.** The core-loop month aims for 16.
 **The number.** Idle %: for each job, the share of the pour (and separately of a climb day) where that job has no cue, isn't walking to one, and isn't being covered. One line per slab, one figure per job.
 **To reach 3.** No job above 25% idle on a pour day, none above 40% on a climb day, and nobody on a playtest asks "what do I do now?".
 **Next PR that moves it.** A start-up step each for the poker (start the vibrator) and the screeder (check the levels) (review 4, F10). Size S to M.
+**29 Nov, climb days (blind climb-day critique; John: "run some steps side by side").** On the install and erection days some steps now open alongside the one that's on, as a real crew works: the line hand clamps the pipe and ladder over a joint while the rigger drives its pins, and plugs in the bend and power at the foot while the rigger's up on the boom pinning it. Done early, the day goes straight past them. John also made the boom op a bot's seat on climb days (it packs the boom), so nobody sits on the remote waiting. Not measured yet, so the score stays at 1.
 
 ## 5. Text too small for a TV: 1 Partly
 
@@ -124,6 +125,8 @@ Total: **8 of 24.** The core-loop month aims for 16.
 
 **The number.** Blockages per pour where the hopper was empty and no truck was at the bay as the line went off. All-bot runs, every level.
 **To reach 3.** 0 in all-bot runs; when a human crew causes one, the herald names the cause ("No concrete from the trucks: the line's going off").
+**29 Nov, climb days.** Spire's column lugs were "the 2 red lugs": they're now numbered 1 and 2 on the column, and the steps say "shackle lifting lugs 1 and 2". Score unchanged until the audit list is re-counted.
+
 **Next PR that moves it.** Half-speed `idle_t` while the hopper is empty and no truck is at the bay, plus the herald line (review 4, F15). Size S.
 
 ## 8. A dropped phone stays a person: 0 Open

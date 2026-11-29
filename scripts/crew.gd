@@ -16,6 +16,7 @@ const ROLES := ["boom", "line", "pump", "poker", "screed", "hose"]
 const JOIN_ORDER := ["boom", "hose", "poker", "line", "pump", "screed"]
 const UI := preload("res://scripts/ui.gd")
 const Trades := preload("res://scripts/trades.gd")
+const ClimbHats := preload("res://scripts/climb_hats.gd")
 const F := preload("res://scripts/factory.gd")
 ## Up to six people, P1-P6, each with their own tag colour (bots do the rest)
 const MAX_PEOPLE := 6
@@ -185,6 +186,8 @@ func free_seat(trade: String) -> String:
 ## Moves person `i` onto the chibi doing `role` (if no other person has it).
 ## Their old chibi goes back to a bot.
 func assign(i: int, role: String) -> bool:
+	if bot_only(role):
+		return false
 	var to = crew[role]
 	if not to.bot:
 		return to.index == i
@@ -200,11 +203,20 @@ func assign(i: int, role: String) -> bool:
 		game.phones.retarget(from, to)
 	return true
 
+## Whether `role` is a bot's seat today (trades.gd CLIMB_BOT): the boom op on Spire's climb, install
+## and erection days, from the crews' change-over page on. Nobody can swap onto it.
+func bot_only(role: String) -> bool:
+	var kind := String(ClimbHats.on)
+	var co = game.get("_changeover") if game != null else null
+	if co != null and is_instance_valid(co):
+		kind = String(co.kind)
+	return Trades.bot_seat(role, kind)
+
 ## A new person: they get the most useful job nobody's doing.
 func join(remote: bool, want_index := -1):
 	var free := ""
 	for role in JOIN_ORDER:
-		if crew[role].bot:
+		if crew[role].bot and not bot_only(role):
 			free = role
 			break
 	if free == "":

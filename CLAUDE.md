@@ -43,6 +43,7 @@ Godot 4.7 (Forward+, standard build, GDScript only), couch co-op concrete pours.
 - Full run: `godot --headless --path . --fixed-fps 60 -- --autotest --nophones`. All 11 levels take 25–60 min. Don't run more than 2 at once or they time out.
 - Getting Godot in the cloud: download `Godot_v4.7.2-stable_linux.x86_64.zip` from the godotengine GitHub releases, then `--headless --path . --import`.
 - Syntax only: `pip install gdtoolkit && gdparse scripts/*.gd`.
+- Phones in test runs: `python3 tools/phone/audit.py --godot <godot> quick` (CI runs it). Simulated phones join a `--phonetest` game and check joining, the crew page, every button, Smoko, swaps and climb-day cards, then play each job from the phone alone. `--page --video` adds the real controller page in Chromium, recorded. See `tools/phone/README.md`.
 - Other dev flags live in main.gd (`--startlevel=N`, `--site=spire`, `--tutorial`, `--shots=DIR --only=...`, `--trucktest`, `--human=<role>`). `--human` people are bots underneath, so drive them with ai_slow/ai_move, not Input.action_press.
 - **Cloud renders are washed out** (software GL). Don't "fix" colour or exposure from a cloud shot. Check colour and fps on John's PC.
 - Godot 4.7 can crash (AudioServer race) if `volume_db` is set every frame. Only set it when it changes.
