@@ -101,7 +101,7 @@ const COST_HINT := {
 	"Sections wrecked": "Slow the crane near the landing and steady it with the tag lines.",
 	"Pins left without an R-clip": "Every tower pin gets its R-clip.",
 	"Missed the bin": "Keep the boom over the slurry bin while it pumps.",
-	"Missed the sponge ball": "Be at the end hose to catch the sponge ball at the washout.",
+	"Stood in front of the end hose": "At the washout, keep the hose in the bin and stand clear before the sponge ball shoots out.",
 	"Start-up and washout held up": "Get the start-up slurry and washout done promptly.",
 	"Water added past the docket": "Never add more water than the docket allows.",
 	"Water added to a good load": "Only add water when the slump test reads stiff.",
@@ -255,6 +255,10 @@ func award(who, pts: int, why: String, at := Vector3.INF) -> void:
 		# Crew-wide money (the quality bonus, finishing early, a burst) is
 		# shared out evenly between the people playing
 		var people: Array = game.crew.humans()
+		if pts > 0:
+			# (PAY RULE: none of it to a seat the leading hand's doing the job for, now or for
+			# most of this slab: an idle person banked thousands of the crew's money, 29 Nov)
+			people = people.filter(func(q): return not q.get("covering") and not _mostly_covered(q))
 		for q in people:
 			var share := int(pts / people.size())
 			Wallet.pay(q.char_id, share)
@@ -269,6 +273,13 @@ func award(who, pts: int, why: String, at := Vector3.INF) -> void:
 	while rank_i < RANKS.size() - 1 and total >= RANKS[rank_i + 1][0]:
 		rank_i += 1
 		_rank_up()
+
+## Whether the leading hand has covered this person's seat for more than half the pour so far.
+func _mostly_covered(q) -> bool:
+	if game == null or not "covered_t" in game or not "pour_clock" in game:
+		return false
+	var clock: float = float(game.pour_clock)
+	return clock > 20.0 and float(game.covered_t.get(q.role, 0.0)) > clock * 0.5
 
 ## Continuous work (pouring, screeding) earns fractions that pop as whole points.
 func trickle(who, amount: float, why: String, step := 10) -> void:

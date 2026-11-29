@@ -5157,7 +5157,7 @@ func _slab_report(quality: float, verdict: String, medal: int, note: String, los
 		if role == "line" and line.wash.clean:
 			crew_rows[-1]["good"] = "Hopper hosed clean"
 		if role == "hose" and ops.ball_caught:
-			crew_rows[-1]["good"] = "Caught the sponge ball"
+			crew_rows[-1]["good"] = "Stood clear, ball in the bin"
 		if not p.bot:
 			crew_rows[-1]["wallet"] = int(score.wallet_pour.get(p.char_id, 0))
 			# (and what cost them most, so a person sees their own slip)
@@ -7027,8 +7027,14 @@ func _jobs() -> Array:
 		# concrete waiting in the hopper: the pour's waiting on them
 		add.call("hose", hose_holder.global_position + Vector3(0, 2.2, 0), 1, "hose", "HOLD A")
 	# The boom remote
-	if _boom_operator() == null:
+	var bop = _boom_operator()
+	if bop == null:
 		add.call("boom", st_pos.call("boom") + up, 1 if line.hopper > 1.0 else 0, "boom")
+	elif not bop.bot and not bop.covering and phase == "pour" and ops.primed and not ops.busy() and not ops.wants_bin() \
+			and line.hopper > 1.0 and not line.pumping and bots.hose_bot._idle_t > 3.0:
+		# A person on the remote with the tip over nothing that wants concrete, and a full hopper
+		# waiting: the pour's waiting on the boom (an idle one stalled the whole pour, 29 Nov)
+		add.call("boom", bop.global_position + Vector3(0, 2.2, 0), 1, "boom")
 	# Concrete going off unvibrated
 	var poker_held := false
 	for q in players:
@@ -7333,6 +7339,8 @@ func _cover(p, delta: float) -> void:
 		waiting = true   # (and a climb's rigging or dogging, till it's done)
 	if p.covering and p.role == "hose" and phase == "pour" and hose_holder == p:
 		waiting = true   # (once he's on the hose he stays on it till they're back)
+	if p.covering and p.role == "boom" and phase == "pour" and p.busy == "boom" and ops.primed:
+		waiting = true   # (and once he's on the boom, the same: the pour goes nowhere without it)
 	if p.covering:
 		# (and a step that's flagged again a moment later is the same job)
 		p.cover_gap = 0.0 if waiting else p.cover_gap + delta
