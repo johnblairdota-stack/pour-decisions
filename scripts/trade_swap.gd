@@ -190,6 +190,10 @@ func _uncover(p) -> void:
 ## to the bot if they leave it.
 const CLAIM_WAIT := 4.0       # s the bot waits on a call before it goes
 const CLAIM_IDLE := 15.0      # s a claimant can stand idle before the bot takes it back
+const CLAIM_STALL := 45.0     # s a claim can go with the repair not moving on (busy elsewhere) before the bot takes it back
+var _claim_sig := ""
+var _claim_still := 0.0
+var _no_claim := -1           # the repair a claim lapsed on (no "Mine!" again on that one: the bot's got it)
 var claims := {}              # pop-up -> the person who said "Mine!"
 var _called_at := {}          # pop-up -> phase_t when the bot called it
 
@@ -273,8 +277,21 @@ func _tick_claims() -> void:
 			var j: int = game.line.fix_i if game.line.fix_i >= 0 else game.line.fail_i
 			po.bark(("Clamp's gone on %d! Anyone?" % (j + 1)) if j >= 0 else "Line's blocked! Anyone?")
 	var c = claimed_by("repair")
-	if c != null and (c.idle_in > CLAIM_IDLE or c.covering or Trades.of_role(c.role) != "pumpy" or c.role == "pump"):
+	# (getting on with it: the repair's step moving on, or them on the move to it, a ladder, a part in hand)
+	if c != null:
+		var ln = game.line
+		var sig := "%d|%d|%s|%s" % [int(ln.fix_step), int(float(ln.fix_prog) * 10.0), String(c.zone), String(c.held_kind)]
+		if sig != _claim_sig:
+			_claim_sig = sig
+			_claim_still = 0.0
+		else:
+			_claim_still += get_process_delta_time()
+	else:
+		_claim_sig = ""
+		_claim_still = 0.0
+	if c != null and (c.idle_in > CLAIM_IDLE or _claim_still > CLAIM_STALL or c.covering or Trades.of_role(c.role) != "pumpy" or c.role == "pump"):
 		claims.erase("repair")
+		_no_claim = int(game.line.stats.get("jobs", 0))
 		game.crew.crew["pump"].bark("I'll get it.")
 		if game.autotest:
 			print("[autotest]   P%d's repair claim lapses: the pump bot goes" % c.index)
@@ -282,6 +299,8 @@ func _tick_claims() -> void:
 ## Y on a called pop-up: "Mine!". True when the button went to that.
 func _offer_claim(p) -> bool:
 	if not _repair_up() or claimed_by("repair") != null or not _claimers().has(p):
+		return false
+	if int(game.line.stats.get("jobs", 0)) == _no_claim:
 		return false
 	# (once the bot's on the ladder it's too late to call it)
 	var po = game.crew.crew["pump"]

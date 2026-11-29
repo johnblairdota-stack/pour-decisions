@@ -48,13 +48,17 @@ static func hold_lobby(game) -> bool:
 	# (real seconds: the lobby's clock is the phones', not the game's)
 	if _lobby_from < 0:
 		_lobby_from = Time.get_ticks_msec()
-	if Time.get_ticks_msec() - _lobby_from > LOBBY_MAX * 1000.0:
+	# (--towerpick: the phones drive START, the tower card and the flight, so it holds longer)
+	var tp := OS.get_cmdline_user_args().has("--towerpick")
+	if Time.get_ticks_msec() - _lobby_from > (400.0 if tp else LOBBY_MAX) * 1000.0:
 		return false
 	var phones := 0
 	for c in game.phones.clients:
 		if c["player"] != null:
 			phones += 1
 	if phones < want(game):
+		return true
+	if tp:
 		return true
 	return not bool(game.selector._all_in)
 
@@ -71,6 +75,11 @@ static func probe(game, p) -> Dictionary:
 		"covering": bool(p.covering), "firm": bool(p.cover_firm), "idle": snappedf(float(p.idle_in), 0.1),
 		"cues": p.cues.map(func(cu): return [String(cu[0]), String(cu[1]), snappedf(float(cu[2]), 0.01)]),
 		"pour": int(game.score.wallet_pour.get(p.char_id, 0)) if game.score != null else 0})
+	# (off the clock it's the free-roam walker that moves, not the crew chibi)
+	if game.explore != null and game.explore.active and game.explore.me != null:
+		var m: Vector3 = game.explore.me.position
+		d["pos"] = [snappedf(m.x, 0.01), snappedf(m.y, 0.01), snappedf(m.z, 0.01)]
+		d["roam"] = String(game.explore.mode)
 	# Where their job's hand sign wants them, and the stick push that walks there
 	# (the stick turns with the TV camera: player.walk)
 	d["go"] = game.where_to(p) if game.has_method("where_to") else ""
@@ -86,7 +95,13 @@ static func probe(game, p) -> Dictionary:
 				d["stick"] = [0.0, -1.0 if want_y > p.position.y else 1.0]
 			d["via"] = "ladder"
 		else:
-			if p.zone != want_zone and p.zone in ["deck", "ground"] and game.kit == "tower" and game.bots != null:
+			# (a job up the riser or the column's ladder: the foot of the ladder first, as the bots go,
+			# not straight at the job's spot, which is inside the building behind a wall)
+			var up_ladder: bool = String(g[3]) == "riser" and p.zone in ["deck", "ground"] and game.bots != null
+			if up_ladder:
+				at = game.bots._deck("ladder") if p.zone == "deck" else game.bots._gnd("ladder_g")
+				d["via"] = "ladder"
+			elif p.zone != want_zone and p.zone in ["deck", "ground"] and game.kit == "tower" and game.bots != null:
 				at = game.bots._deck("ladder") if p.zone == "deck" else game.bots._gnd("ladder_g")
 				d["via"] = "ladder"
 			var to := Vector3(at.x - p.position.x, 0.0, at.z - p.position.z)
@@ -99,6 +114,18 @@ static func probe(game, p) -> Dictionary:
 	if p.busy == "boom" and game.phase == "pour" and game.pour != null and game.ops != null:
 		var bin: bool = game.ops.bin_soon()
 		var aim: Vector3 = game._pour_local(game.ops.bin_world()) if bin else game.pour.next_face_point(game.pour.cur_bay, game._pour_local(game.discharge()))
+		if not bin:
+			# (off the edge forms, as the boom bot aims: the tip can't go out past them, and a hint
+			# out there had the phone pushing into the edge while the spot it poured piled up)
+			var pr = game.pour
+			var em: float = maxf(0.75, pr.aim_margin)
+			aim.x = clampf(aim.x, -pr.bw * 0.5 + em, pr.bw * 0.5 - em)
+			aim.z = clampf(aim.z, -pr.bd * 0.5 + em, pr.bd * 0.5 - em)
+			if pr.round_r > 0.0:
+				var fl := Vector2(aim.x, aim.z).limit_length(pr.round_r - 1.0)
+				aim = Vector3(fl.x, aim.y, fl.y)
+			if game.call_t > 0.0 and game.call_marker.visible:
+				aim = game._pour_local(game.call_marker.global_position)
 		var tb: Vector3 = aim - game._pour_local(game.tip_target)
 		tb.y = 0.0
 		var bs := (tb.normalized() * minf(1.0, tb.length() / 1.2)).rotated(Vector3.UP, -float(game.cam_yaw)) if tb.length() > 0.08 else Vector3.ZERO

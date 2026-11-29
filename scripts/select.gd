@@ -196,6 +196,9 @@ func arrive_done() -> void:
 ## The tower pick comes first, except on test runs and when the command line picks the site.
 func wants_tower_page() -> bool:
 	var args := OS.get_cmdline_user_args()
+	# (phone tests of the real start order: the hand of towers, even in an autotest)
+	if args.has("--towerpick"):
+		return true
 	for a in args:
 		if a.begins_with("--site=") or a in ["--autotest", "--uitest", "--tutorial", "--nopick"]:
 			return false
