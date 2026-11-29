@@ -22,6 +22,7 @@ const WIN_R := 93.0
 const FILM_IN_T := 0.6       # s: the film fades up over the roof view
 const UP_T := 1.0            # s: the hoarding comes up as the film lands
 const NO_FILM_T := 0.5       # s on the roof view first, when there's no film
+const HOLD_T := 1.5          # s: the film's last frame is held on its end this long (film_pack.py HOLD): the hoarding comes up over it
 
 static var _dev := ""
 
@@ -187,9 +188,10 @@ func step(delta: float, people: Array) -> bool:
 		_video.position = (sz - ts * k) * 0.5
 		_video.modulate.a = smoothstep(0.0, FILM_IN_T, _t)
 		var length := _video.get_stream_length()
-		if not _landed and length > 0.0 and _video.stream_position >= length - 0.12:
-			_video.paused = true          # (held on its last frame)
-			_landed = true
+		if length > 0.0 and _video.stream_position >= length - HOLD_T:
+			_landed = true                # (on its last frame, which the film holds)
+		if length > 0.0 and _video.stream_position >= length - 0.12:
+			_video.paused = true
 		if a and _t > 0.4:
 			_landed = true                # (A: straight to the hoarding, the film runs out behind it)
 	if _landed and _land_t < 0.0:
@@ -206,6 +208,8 @@ func step(delta: float, people: Array) -> bool:
 	var hk := _hoard.size.y / 330.0
 	_grey.set_shader_parameter("hole", Vector2((sz.x - WIN.x * hk) / sz.x, (_hoard.position.y + WIN.y * hk) / sz.y))
 	_grey.set_shader_parameter("hole_r", WIN_R * hk / sz.y)
+	if card.has("look"):              # (the window shows the tower itself, wherever it stands in the picture)
+		_grey.set_shader_parameter("look", Vector2(card["look"][0], card["look"][1]))
 	if up >= 1.0:
 		up_t += delta
 	if b and _t > 0.4 and not _left:
