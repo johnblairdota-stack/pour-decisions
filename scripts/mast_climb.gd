@@ -386,7 +386,8 @@ func update(delta: float) -> void:
 	if not active:
 		return
 	step_t += delta
-	if cab != null and is_instance_valid(cab) and cab.ai:
+	# (a test run only: a phone's person is `ai` too, and their hands are their own)
+	if game.autotest and OS.get_cmdline_user_args().has("--nophones") and cab != null and is_instance_valid(cab) and cab.ai:
 		cab_ai(cab)
 	_cab_ride()
 	if _shot_next != "" and step_t > 8.0:

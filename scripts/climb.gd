@@ -799,7 +799,10 @@ func _fly_step(delta: float) -> Vector2:
 	if load_state == "lift":
 		# Straight up off the laydown, all the way to its flying height, then
 		# over: nothing on the way can catch it
-		_command(Vector2.ZERO, 1.0)
+		if cab_seat != null and cab_seat.flying():
+			_fly_by_op(cab_seat.fly(Vector2.ZERO, 0.0, true, delta))
+		else:
+			_command(Vector2.ZERO, 1.0)
 		var acc0 := _operate(delta)
 		if _load_bottom() > maxf(game.work_y + 1.5, gap_bottom() + 1.6):
 			load_state = ""
@@ -810,10 +813,21 @@ func _fly_step(delta: float) -> Vector2:
 	var want_bottom := gap_bottom() + 2.0
 	var bottom := CRANE_H - cable_len - SLING - LS
 	var vert := clampf((want_bottom - bottom) * 0.6, -1.0, 1.0)
-	_command(dir, vert)
+	if cab_seat != null and cab_seat.flying():
+		_fly_by_op(cab_seat.fly(to, want_bottom - bottom, false, delta))
+	else:
+		_command(dir, vert)
 	var acc := _operate(delta)
 	_fly_arrived = to.length() < 0.5 and absf(want_bottom - bottom) < 0.4
 	return acc
+
+## A person in the cab's flying it over (lattice_cab.fly): the crane does what their hands say, now.
+func _fly_by_op(mine: Array) -> void:
+	_cmds.clear()
+	_op_dir = mine[0]
+	_op_vert = mine[1]
+	_op_slow = false
+	_op_dog = false
 
 ## Over to the dogman: the driver can't see it from here, so it arrives
 ## swinging and turned.
