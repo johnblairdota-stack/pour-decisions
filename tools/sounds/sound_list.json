@@ -1,445 +1,914 @@
 {
- "about": "Sounds for Pour Decisions' first sound batch (board items 1, 5, 6, 9, 10, 12). generate_sounds.py makes each one with ElevenLabs sound effects. folder: amb = ambience loops (sounds/amb), loop = machine loops (sounds/loop), sfx = one-shot hits (sounds/sfx, replacing the made-up hit of the same name), step = footsteps (sounds/step).",
+ "about": "Every sound in Pour Decisions, v2 (28 Nov 2026): all of them made new with ElevenLabs sound effects. folder: amb = ambience loops (sounds/amb), loop = machine loops (sounds/loop), sfx = one-shots (sounds/sfx, replacing the made-up hit of the same name), step = footsteps (sounds/step/<surface>_<1..4>), band = Site Band parts (sounds/band/<lane>), radio = radio chatter with no words, made like any other sound, then a radio filter (sounds/radio/chatter_<short|medium|long>_<1..3>). 'where' says where it plays, 'now' what plays there today. tools/sounds/generate_sounds.ps1 makes them on John's PC; tidy_sounds.sh turns them into levelled .ogg.",
  "sounds": [
   {
    "folder": "amb",
-   "name": "morning",
-   "text": "Early morning in a leafy Brisbane riverside suburb: rainbow lorikeets screeching in trees, magpies warbling, a butcherbird, distant light traffic, a soft breeze. No voices, no music.",
-   "seconds": 20,
-   "loop": true
+   "name": "dawn",
+   "seconds": 22,
+   "loop": true,
+   "where": "Pre-dawn and the first pour of the day",
+   "now": "recorded",
+   "text": "Pre-dawn on a Brisbane riverside building site before work starts: magpies carolling, a butcherbird, one kookaburra far away, very faint distant traffic, still air. Calm and even, seamless loop. No voices, no music."
   },
   {
    "folder": "amb",
-   "name": "dawn",
-   "text": "Pre-dawn bird chorus in subtropical Brisbane: magpies carolling, butcherbird song, a kookaburra far off, very quiet distant traffic. No voices.",
-   "seconds": 20,
-   "loop": true
+   "name": "morning",
+   "seconds": 22,
+   "loop": true,
+   "where": "The site in the morning",
+   "now": "recorded",
+   "text": "Morning in a leafy inner-Brisbane riverside suburb: rainbow lorikeets screeching in a fig tree, magpies warbling, noisy miners, light distant traffic, a soft warm breeze. Even level, seamless loop. No voices, no music."
   },
   {
    "folder": "amb",
    "name": "wind",
-   "text": "Steady wind high up on an open construction deck, buffeting past steel scaffolding, mesh edge screens flapping a little. No voices.",
-   "seconds": 20,
-   "loop": true
+   "seconds": 22,
+   "loop": true,
+   "where": "High up on the deck",
+   "now": "recorded",
+   "text": "Steady wind across an open concrete deck twelve floors up: air rushing past steel edge screens, mesh panels fluttering, a faint metallic hum in the scaffold. Constant, no gusts that peak, seamless loop. No voices, no music."
   },
   {
    "folder": "amb",
    "name": "rain",
-   "text": "Steady light rain falling on plywood formwork, steel reinforcing bar and puddles on a construction site. No thunder, no voices.",
-   "seconds": 20,
-   "loop": true
-  },
-  {
-   "folder": "loop",
-   "name": "truck_idle",
-   "text": "Concrete agitator truck idling, big diesel engine ticking over while the mixing drum turns slowly and churns wet concrete. Close up, no voices.",
-   "seconds": 10,
-   "loop": true
-  },
-  {
-   "folder": "loop",
-   "name": "truck_beeper",
-   "text": "Classic truck reversing beeper: a clean pure-tone beep, beep, beep at a steady even rhythm, about one beep per second, outdoors on a building site, quiet diesel idle under it. No voices.",
-   "seconds": 6,
-   "loop": true
-  },
-  {
-   "folder": "sfx",
-   "name": "air_brake",
-   "text": "Heavy truck air brake release, a short sharp hiss.",
-   "seconds": 1.5,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "chute_rattle",
-   "text": "Steel concrete truck chute swung down and clanking into place, metal rattle.",
-   "seconds": 1.5,
-   "loop": false
-  },
-  {
-   "folder": "loop",
-   "name": "pump_engine",
-   "text": "Trailer concrete pump diesel engine running hard under load, steady deep rumble with hydraulic whine, close up. No voices.",
-   "seconds": 10,
-   "loop": true
-  },
-  {
-   "folder": "sfx",
-   "name": "bang",
-   "text": "A steel pipe clamp bursting under high pressure on a concrete pump line: a loud metallic bang then a spray hiss.",
-   "seconds": 2,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "thunk",
-   "text": "Heavy industrial emergency stop button slapped, a solid plastic and metal thunk.",
-   "seconds": 0.8,
-   "loop": false
-  },
-  {
-   "folder": "loop",
-   "name": "boom_hydraulics",
-   "text": "Hydraulic arm of a concrete pump truck moving slowly: smooth steady low hydraulic hum and gentle fluid whine at a constant level. No sudden peaks, no bangs, no clanks. No voices.",
-   "seconds": 6,
-   "loop": true
-  },
-  {
-   "folder": "loop",
-   "name": "crane_slew",
-   "text": "Tower crane slewing: electric motor hum and gear whir high overhead. No voices.",
-   "seconds": 6,
-   "loop": true
-  },
-  {
-   "folder": "loop",
-   "name": "hoist",
-   "text": "Construction site elevator car riding up the outside of a building: smooth steady low electric motor hum with a soft gear rumble, constant and even, outdoors. No clicks, no bangs. No voices.",
-   "seconds": 6,
-   "loop": true
-  },
-  {
-   "folder": "step",
-   "name": "ply_1",
-   "text": "A single work boot footstep on a plywood formwork deck, hollow wooden knock. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "mesh_1",
-   "text": "A single work boot footstep on steel reinforcing mesh and bar chairs, small metallic clink. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "grate_1",
-   "text": "A single work boot footstep on a steel scaffold grating walkway, ringing metal. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "gravel_1",
-   "text": "A single work boot footstep on gravel and dust on a building site road. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "wet_1",
-   "text": "A single rubber boot step into wet fresh concrete, a thick squelch. One step only.",
-   "seconds": 0.7,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "ply_2",
-   "text": "A single work boot footstep on a plywood formwork deck, hollow wooden knock. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "mesh_2",
-   "text": "A single work boot footstep on steel reinforcing mesh and bar chairs, small metallic clink. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "grate_2",
-   "text": "A single work boot footstep on a steel scaffold grating walkway, ringing metal. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "gravel_2",
-   "text": "A single work boot footstep on gravel and dust on a building site road. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "wet_2",
-   "text": "A single rubber boot step into wet fresh concrete, a thick squelch. One step only.",
-   "seconds": 0.7,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "ply_3",
-   "text": "A single work boot footstep on a plywood formwork deck, hollow wooden knock. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "mesh_3",
-   "text": "A single work boot footstep on steel reinforcing mesh and bar chairs, small metallic clink. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "grate_3",
-   "text": "A single work boot footstep on a steel scaffold grating walkway, ringing metal. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "gravel_3",
-   "text": "A single work boot footstep on gravel and dust on a building site road. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "wet_3",
-   "text": "A single rubber boot step into wet fresh concrete, a thick squelch. One step only.",
-   "seconds": 0.7,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "ply_4",
-   "text": "A single work boot footstep on a plywood formwork deck, hollow wooden knock. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "mesh_4",
-   "text": "A single work boot footstep on steel reinforcing mesh and bar chairs, small metallic clink. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "grate_4",
-   "text": "A single work boot footstep on a steel scaffold grating walkway, ringing metal. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "gravel_4",
-   "text": "A single work boot footstep on gravel and dust on a building site road. One step only.",
-   "seconds": 0.6,
-   "loop": false
-  },
-  {
-   "folder": "step",
-   "name": "wet_4",
-   "text": "A single rubber boot step into wet fresh concrete, a thick squelch. One step only.",
-   "seconds": 0.7,
-   "loop": false
-  },
-  {
-   "folder": "loop",
-   "name": "concrete_pour",
-   "text": "Wet concrete pouring out of a pump hose onto a slab: thick heavy slapping and gloop, steady. No voices.",
-   "seconds": 6,
-   "loop": true
-  },
-  {
-   "folder": "loop",
-   "name": "poker",
-   "text": "Concrete vibrator poker running in wet concrete: petrol drive unit droning with a buzzing head, bubbling. No voices.",
-   "seconds": 6,
-   "loop": true
-  },
-  {
-   "folder": "loop",
-   "name": "screed",
-   "text": "Wet concrete being levelled by hand with a long aluminium straight edge: slow heavy wet sliding swish and slop of thick concrete, outdoors on a building site. No motor, no machinery, no buzzing tools. No voices.",
-   "seconds": 4,
-   "loop": true
-  },
-  {
-   "folder": "sfx",
-   "name": "shovel_scrape",
-   "text": "A steel shovel scraping and scooping wet concrete, one scoop.",
-   "seconds": 1.2,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "poker_glug",
-   "text": "A concrete vibrator plunged into wet concrete, a deep glug and bubbles.",
-   "seconds": 1.2,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "ding",
-   "text": "A clean bright bell ding for a job done well, short and pleasant, game sound.",
-   "seconds": 1.2,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "chime",
-   "text": "A soft two-note rising chime, game reward sound, warm.",
-   "seconds": 1.2,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "clank",
-   "text": "A heavy steel pipe clamp snapped shut, short metallic clank.",
-   "seconds": 0.8,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "clang",
-   "text": "A steel pipe dropped onto concrete, a ringing clang.",
-   "seconds": 1.2,
-   "loop": false
-  },
-  {
-   "folder": "sfx",
-   "name": "tink",
-   "text": "A tiny metal tink, a steel pin tapped with a hammer, short.",
-   "seconds": 0.5,
-   "loop": false
+   "seconds": 22,
+   "loop": true,
+   "where": "Rain days",
+   "now": "recorded",
+   "text": "Steady light subtropical rain on a building site: drops tapping plywood formwork and steel reinforcing bar, trickling into puddles, a gutter running. No thunder, seamless loop. No voices, no music."
   },
   {
    "folder": "amb",
    "name": "river",
-   "seconds": 20,
+   "seconds": 22,
    "loop": true,
-   "text": "Brisbane River lapping against a riverside boardwalk and a floating ferry pontoon: gentle small waves slapping on concrete and timber, water sloshing under the pontoon, a light breeze, a few distant gulls. Calm and steady. No boats, no voices."
+   "where": "Riverside, wharf and free roam by the water",
+   "now": "recorded",
+   "text": "Brisbane River lapping at a concrete riverwalk and a timber ferry pontoon: small waves slapping, water sloshing under the pontoon, a light breeze, the odd distant gull. Calm, seamless loop. No boats. No voices, no music."
   },
   {
    "folder": "amb",
    "name": "traffic",
-   "seconds": 20,
+   "seconds": 22,
    "loop": true,
-   "text": "Busy suburban road heard from the footpath: a steady flow of cars passing both ways, tyres on asphalt, the occasional bus pulling away. No horns, no sirens, no voices."
+   "where": "Street side of the site and free roam roads",
+   "now": "recorded",
+   "text": "A busy inner-city Australian road from the footpath: steady cars passing both ways on asphalt, a bus pulling away, a ute rattling past. No horns, no sirens, seamless loop. No voices, no music."
   },
   {
    "folder": "amb",
    "name": "park",
-   "seconds": 20,
+   "seconds": 22,
    "loop": true,
-   "text": "Open parkland golf course in Brisbane in the morning: wide open space, magpies carolling, a kookaburra laughing in the distance, noisy miners chattering, a soft breeze in tall gum trees. No voices, no traffic."
+   "where": "Parkland and golf course in free roam",
+   "now": "recorded",
+   "text": "Wide open Brisbane parkland in the morning: magpies carolling, a kookaburra laughing far off, noisy miners chattering, wind in tall gum trees, open spacious air. No traffic, seamless loop. No voices, no music."
   },
   {
    "folder": "amb",
    "name": "city",
-   "seconds": 20,
+   "seconds": 22,
    "loop": true,
-   "text": "High up on a rooftop above a city in the morning: a soft distant hum of traffic far below, a steady breeze, the odd faint far-off bird. Calm and spacious. No voices."
+   "where": "Rooftops, the Spire in the CBD",
+   "now": "recorded",
+   "text": "High on a city tower rooftop: a soft wide hum of traffic far below, a steady breeze, a distant siren-free city murmur, the odd faint bird. Spacious and calm, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "truck_idle",
+   "seconds": 10,
+   "loop": true,
+   "where": "Concrete truck waiting at the hopper",
+   "now": "recorded",
+   "text": "Concrete agitator truck idling close up: a big diesel ticking over while the steel mixing drum turns slowly, wet concrete churning and sloshing inside. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "truck_beeper",
+   "seconds": 6,
+   "loop": true,
+   "where": "Truck reversing to the hopper",
+   "now": "recorded",
+   "text": "A heavy truck's reversing alarm on a building site: a clean single-tone beep, beep, beep, exactly one beep a second, quiet diesel idle underneath. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "pump_engine",
+   "seconds": 10,
+   "loop": true,
+   "where": "The concrete pump running",
+   "now": "recorded",
+   "text": "A trailer-mounted concrete line pump running under load close up: deep steady diesel rumble, hydraulic whine, the rhythmic double knock of the pistons swapping. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "boom_hydraulics",
+   "seconds": 6,
+   "loop": true,
+   "where": "Placing boom moving",
+   "now": "recorded",
+   "text": "A concrete placing boom swinging slowly: smooth low hydraulic hum and gentle fluid whine at an even level. No peaks, no bangs, no clanks, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "crane_slew",
+   "seconds": 6,
+   "loop": true,
+   "where": "Tower crane slewing",
+   "now": "recorded",
+   "text": "A tower crane slewing high overhead: electric slew motor hum and gearbox whir, a faint creak of steel. Even level, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "hoist",
+   "seconds": 6,
+   "loop": true,
+   "where": "Builder's hoist riding up and down",
+   "now": "recorded",
+   "text": "A construction hoist cage riding up the outside of a tower: smooth low electric motor hum, soft rack-and-pinion gear rumble, constant and even. No clicks or bangs, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "concrete_pour",
+   "seconds": 6,
+   "loop": true,
+   "where": "Concrete coming out of the hose",
+   "now": "recorded",
+   "text": "Wet concrete pumping out of a thick rubber end hose onto a slab: heavy wet slapping and gloop, pulsing slightly with each pump stroke. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "poker",
+   "seconds": 6,
+   "loop": true,
+   "where": "Vibrator poker in the concrete",
+   "now": "recorded",
+   "text": "An electric concrete vibrator poker running in wet concrete: high steady buzz of the head, motor drone, air bubbles rising and popping. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "screed",
+   "seconds": 4,
+   "loop": true,
+   "where": "Screeding the slab",
+   "now": "recorded",
+   "text": "Wet concrete being levelled by hand with a long aluminium straight edge: slow heavy wet swish and slop, back and forth. No motor, no machinery, seamless loop. No voices, no music."
   },
   {
    "folder": "loop",
    "name": "citycat",
    "seconds": 10,
    "loop": true,
-   "text": "Fast catamaran river ferry cruising: steady muffled diesel engines and water jets humming, the wake rushing and hissing along the twin hulls, heard from the back deck. Steady. No horn, no voices."
+   "where": "The CityCat in the river flights",
+   "now": "recorded",
+   "text": "A fast river catamaran ferry cruising past: muffled twin diesels and water jets humming, the wake rushing and hissing along the hulls. Steady, no horn, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "clamp_rattle",
+   "seconds": 4,
+   "loop": true,
+   "where": "A worn pipe clamp shaking before it bursts",
+   "now": "made up in code",
+   "text": "A worn steel pipe clamp on a concrete pump line shaking and rattling hard with each pump surge, metal chattering on metal. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_engine",
+   "seconds": 6,
+   "loop": true,
+   "where": "Driving the ute in free roam (pitched up and down with the revs)",
+   "now": "made up in code",
+   "text": "A four-cylinder turbo diesel ute engine idling steadily, recorded from outside near the bonnet. One constant pitch, no revving, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "tyre_squeal",
+   "seconds": 3,
+   "loop": true,
+   "where": "The ute sliding in free roam",
+   "now": "made up in code",
+   "text": "Car tyres squealing on asphalt in a long steady slide. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_motor_whine",
+   "seconds": 4,
+   "loop": true,
+   "where": "The Shark (plug-in hybrid ute) driving in free roam",
+   "now": "made up in code",
+   "text": "An electric car's drive motor whining smoothly at a steady speed, a clean rising-pitch electric hum, heard from inside. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_winch",
+   "seconds": 4,
+   "loop": true,
+   "where": "The ute's winch pulling the rope in",
+   "now": "made up in code",
+   "text": "An electric 4x4 recovery winch pulling a steel cable in under load: motor grinding and gears whirring, the cable creaking. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_mud",
+   "seconds": 4,
+   "loop": true,
+   "where": "The ute ploughing through mud",
+   "now": "made up in code",
+   "text": "A four-wheel-drive ute's tyres churning through thick mud: lumpy slaps of mud hitting the wheel arches and underbody. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_scrape",
+   "seconds": 3,
+   "loop": true,
+   "where": "The ute's underbody scraping on rock",
+   "now": "made up in code",
+   "text": "The steel underbody of a ute scraping and grinding over rocks, a harsh metal-on-stone scrape. Steady, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "loop",
+   "name": "ute_air_hiss",
+   "seconds": 3,
+   "loop": true,
+   "where": "Air hissing out of a ute's tyre valves",
+   "now": "made up in code",
+   "text": "Air hissing steadily out of a car tyre valve while letting the tyre down. Constant, seamless loop. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "air_brake",
+   "seconds": 1.5,
+   "loop": false,
+   "where": "Truck parks at the hopper",
+   "now": "recorded",
+   "text": "A heavy truck's air brake setting: a short sharp hiss of air with a small click. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "chute_rattle",
+   "seconds": 1.5,
+   "loop": false,
+   "where": "Truck chute swung onto the hopper",
+   "now": "recorded",
+   "text": "A steel concrete truck chute swung down and clanking into place, a rattle of metal on metal. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "bang",
+   "seconds": 2.0,
+   "loop": false,
+   "where": "A pipe clamp bursts (alert)",
+   "now": "recorded",
+   "text": "A steel pipe clamp blowing apart under high pressure on a concrete pump line: one loud metallic bang followed by a short spray hiss. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "thunk",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Big button presses: E-stop, pump on, levers",
+   "now": "recorded",
+   "text": "A heavy industrial push button slapped hard, a solid plastic and metal thunk. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "clank",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Clamps closing, pins, fittings (one of the most used sounds)",
+   "now": "recorded",
+   "text": "A heavy steel pipe clamp snapped shut and locked, a short solid metallic clank. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "clang",
+   "seconds": 1.2,
+   "loop": false,
+   "where": "A pipe or tool dropped",
+   "now": "recorded",
+   "text": "A steel pipe dropped onto a concrete slab, a ringing clang. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "tink",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Small taps, pins, picking things up (the most used sound)",
+   "now": "recorded",
+   "text": "A tiny bright metal tink, a steel pin tapped once with a small hammer. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "ding",
+   "seconds": 1.2,
+   "loop": false,
+   "where": "A job done well",
+   "now": "recorded",
+   "text": "A clean bright bell ding, short and pleasant, a reward sound in a game. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "chime",
+   "seconds": 1.4,
+   "loop": false,
+   "where": "A bigger win: pour done, level up",
+   "now": "recorded",
+   "text": "A warm soft two-note rising chime, a reward sound in a game. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "shovel_scrape",
+   "seconds": 1.2,
+   "loop": false,
+   "where": "Shovelling spilt concrete",
+   "now": "recorded",
+   "text": "A steel shovel scraping along concrete and scooping wet concrete, one scoop. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "poker_glug",
+   "seconds": 1.2,
+   "loop": false,
+   "where": "Poker plunged into the concrete",
+   "now": "recorded",
+   "text": "A concrete vibrator plunged into wet concrete, one deep glug and a burst of bubbles. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "hiss",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Pressure let out of the line, wash down",
+   "now": "made up in code",
+   "text": "A short hiss of compressed air and water escaping from a steel concrete pump pipe. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "knock",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Hammer tapping the line to find a blockage",
+   "now": "made up in code",
+   "text": "Two loud sharp metallic knocks, a steel hammer hitting a steel pipe twice, close up. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "ring",
+   "seconds": 1.0,
+   "loop": false,
+   "where": "Hammer on a clamp",
+   "now": "made up in code",
+   "text": "A heavy steel pipe clamp struck once with a hammer, a clang with a short bright ring. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "thud",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Something heavy put down on the deck",
+   "now": "made up in code",
+   "text": "A heavy bag dropped onto a plywood formwork deck, one dull thud. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "whip",
+   "seconds": 0.9,
+   "loop": false,
+   "where": "The end hose whips",
+   "now": "made up in code",
+   "text": "A thick rubber concrete hose whipping through the air and slapping down on a slab with a wet splatter. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "scrape",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "One stroke of the screed board",
+   "now": "made up in code",
+   "text": "A long aluminium screed board dragged across wet concrete, one short stroke. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "plop",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "A dollop of concrete lands",
+   "now": "made up in code",
+   "text": "A loud wet splat, a big dollop of wet concrete landing on a steel plate, close up. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "buzz",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Wrong move, slump test fail",
+   "now": "made up in code",
+   "text": "A short low buzzer, an error sound in a game, firm but not harsh. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "beep",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Pump and truck panel beeps",
+   "now": "made up in code",
+   "text": "One short beep from an industrial machine control panel. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "horn",
+   "seconds": 1.4,
+   "loop": false,
+   "where": "Tower crane warning horn on crane days",
+   "now": "made up in code",
+   "text": "One loud blast of a tower crane's warning horn high above a building site. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "radio",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Two-way radio click before a call",
+   "now": "made up in code",
+   "text": "A handheld two-way radio keyed: a short squelch click and a burst of static. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "birds",
+   "seconds": 1.6,
+   "loop": false,
+   "where": "Lorikeets fly past at handover",
+   "now": "made up in code",
+   "text": "A small flock of rainbow lorikeets chattering as they fly fast past overhead. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "bleep",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "TV censor bleep over the leading hand",
+   "now": "made up in code",
+   "text": "A TV censor bleep, a pure 1 kHz tone about four tenths of a second long. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "bleep_s",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Short censor bleep",
+   "now": "made up in code",
+   "text": "A very short TV censor bleep, a pure 1 kHz tone about a fifth of a second long. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "pump_stroke",
+   "seconds": 0.7,
+   "loop": false,
+   "where": "Each pump stroke thump (the pump's heartbeat, on the beat)",
+   "now": "made up in code",
+   "text": "One deep heavy thump of a concrete pump piston stroke, felt more than heard, a low boom with a hard knock. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "sign_chat",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Hand sign: chat (on it, not yet)",
+   "now": "made up in code",
+   "text": "A tiny soft blip, a friendly chat notification in a game. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "sign_call",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Hand sign: a call to a job (up, pump, stop)",
+   "now": "made up in code",
+   "text": "A clear two-tone call blip, someone calling for attention in a game. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "sign_alarm",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Hand sign: alarm (hopper empty) (alert)",
+   "now": "made up in code",
+   "text": "A short urgent triple alarm beep in a game, warning but not painful. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "sign_gold",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Hand sign: gold (concrete on, lightning kill)",
+   "now": "made up in code",
+   "text": "A bright sparkly rising shimmer, a gold reward sound in a game. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "sign_thanks",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Hand sign: thanks (thumbs up)",
+   "now": "made up in code",
+   "text": "A warm soft upward pop, a thumbs up sound in a game. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "sign_slip",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Hand sign: a bot switched off",
+   "now": "made up in code",
+   "text": "A soft falling wobble, a slipping away sound in a game. One sound only, then silence. No voices, no music."
+  },
+  {
+   "folder": "sfx",
+   "name": "ute_crash",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "The ute hits something in free roam",
+   "now": "made up in code",
+   "text": "A ute bumping hard into a fence post: a heavy dull body thud with a short metal rattle. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
    "name": "whistle_short_1",
    "seconds": 0.5,
    "loop": false,
-   "text": "One single short sharp blast on a metal pea whistle, blown hard by a crane signaller on a building site, outdoors. Just one blast, about a quarter of a second long, then silence."
+   "where": "Dogman whistle codes (crane lifts)",
+   "now": "recorded",
+   "text": "One single short sharp blast on a metal pea whistle blown by a crane dogman on an outdoor building site, about a quarter of a second. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
    "name": "whistle_short_2",
    "seconds": 0.5,
    "loop": false,
-   "text": "One single short sharp blast on a metal pea whistle, blown hard by a crane signaller on a building site, outdoors. Just one blast, about a quarter of a second long, then silence."
+   "where": "Dogman whistle codes, second take",
+   "now": "recorded",
+   "text": "One single short sharp blast on a metal pea whistle blown by a crane dogman on an outdoor building site, about a quarter of a second. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
    "name": "whistle_short_3",
    "seconds": 0.5,
    "loop": false,
-   "text": "One single short sharp blast on a metal pea whistle, blown hard by a crane signaller on a building site, outdoors. Just one blast, about a quarter of a second long, then silence."
+   "where": "Dogman whistle codes, third take",
+   "now": "recorded",
+   "text": "One single short sharp blast on a metal pea whistle blown by a crane dogman on an outdoor building site, about a quarter of a second. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
    "name": "whistle_long",
    "seconds": 2.0,
    "loop": false,
-   "text": "One long continuous loud blast on a metal pea whistle with its rattling trill, blown hard for about one and a half seconds by a construction worker outdoors as an emergency stop signal. Just one blast, then silence."
+   "where": "Slew long blast, emergency stop",
+   "now": "recorded",
+   "text": "One long continuous loud blast with the pea rattling on a metal pea whistle blown by a crane dogman on an outdoor building site, about one and a half seconds. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
    "name": "whistle_trail",
    "seconds": 2.0,
    "loop": false,
-   "text": "One long blast on a metal pea whistle that starts strong and then trails off, the pitch and volume falling away as the breath runs out, about one and a half seconds, blown by a crane signaller on a building site outdoors. Just one blast, then silence."
+   "where": "Hoist down (long, trailing off)",
+   "now": "recorded",
+   "text": "One long blast on a metal pea whistle blown by a crane dogman on an outdoor building site that starts strong and trails off as the breath runs out, about one and a half seconds. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
    "name": "whistle_double_1",
    "seconds": 0.8,
    "loop": false,
-   "text": "One pea whistle blast with two quick peaks in a single breath, a fast twee-tweet with no silence between the two peaks, about half a second, blown by a crane signaller on a building site outdoors. Just this one blast, then silence."
+   "where": "Trolley out (double-peak blasts)",
+   "now": "recorded",
+   "text": "One blast on a metal pea whistle blown by a crane dogman on an outdoor building site with two quick peaks in a single breath, a fast twee-tweet with no gap, about half a second. One sound only, then silence. No voices, no music."
   },
   {
    "folder": "sfx",
    "name": "whistle_double_2",
    "seconds": 0.8,
    "loop": false,
-   "text": "One pea whistle blast with two quick peaks in a single breath, a fast twee-tweet with no silence between the two peaks, about half a second, blown by a crane signaller on a building site outdoors. Just this one blast, then silence."
+   "where": "Trolley out, second take",
+   "now": "recorded",
+   "text": "One blast on a metal pea whistle blown by a crane dogman on an outdoor building site with two quick peaks in a single breath, a fast twee-tweet with no gap, about half a second. One sound only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "hiss",
-   "text": "Short hiss of compressed air and water escaping from a steel concrete pump pipe clamp, outdoors, close.",
-   "seconds": 0.6
+   "folder": "step",
+   "name": "ply_1",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on plywood formwork deck",
+   "now": "missing (too quiet last time)",
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "knock",
-   "text": "Two sharp knocks of a steel hammer tapping a steel concrete pump pipe to find a blockage, outdoors.",
-   "seconds": 0.5
+   "folder": "step",
+   "name": "ply_2",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on plywood formwork deck",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "ring",
-   "text": "A heavy steel pipe clamp ringing as it is struck with a hammer, metallic clang with a short ring, outdoors.",
-   "seconds": 0.8
+   "folder": "step",
+   "name": "ply_3",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on plywood formwork deck",
+   "now": "missing (too quiet last time)",
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "thud",
-   "text": "A heavy bag of wet concrete slapping down onto a plywood deck, dull thud, outdoors.",
-   "seconds": 0.5
+   "folder": "step",
+   "name": "ply_4",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on plywood formwork deck",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on plywood formwork deck, a hollow wooden knock, close up and clear. One step only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "whip",
-   "text": "A thick rubber concrete hose whipping through the air and slapping the ground, with wet concrete splatter.",
-   "seconds": 0.8
+   "folder": "step",
+   "name": "mesh_1",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel reinforcing mesh on bar chairs",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "scrape",
-   "text": "A long aluminium screed board scraping across wet concrete, one short stroke, outdoors.",
-   "seconds": 0.5
+   "folder": "step",
+   "name": "mesh_2",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel reinforcing mesh on bar chairs",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "plop",
-   "text": "A dollop of wet concrete plopping onto a steel plate, short and wet.",
-   "seconds": 0.5
+   "folder": "step",
+   "name": "mesh_3",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel reinforcing mesh on bar chairs",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
   },
   {
-   "folder": "sfx",
-   "name": "birds",
-   "text": "A small flock of Australian rainbow lorikeets chattering as they fly past overhead, short, outdoors.",
-   "seconds": 1.5
+   "folder": "step",
+   "name": "mesh_4",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel reinforcing mesh on bar chairs",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on steel reinforcing mesh on bar chairs, a small metallic clink and flex, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "grate_1",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel scaffold grating walkway",
+   "now": "missing (too quiet last time)",
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "grate_2",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel scaffold grating walkway",
+   "now": "missing (too quiet last time)",
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "grate_3",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel scaffold grating walkway",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "grate_4",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on steel scaffold grating walkway",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on steel scaffold grating walkway, ringing metal, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "gravel_1",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on gravel and dust on a building site road",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "gravel_2",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on gravel and dust on a building site road",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "gravel_3",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on gravel and dust on a building site road",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "gravel_4",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Footsteps on gravel and dust on a building site road",
+   "now": "recorded",
+   "text": "A single loud work boot footstep on gravel and dust on a building site road, a gritty crunch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "wet_1",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Footsteps on wet fresh concrete",
+   "now": "recorded",
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "wet_2",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Footsteps on wet fresh concrete",
+   "now": "recorded",
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "wet_3",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Footsteps on wet fresh concrete",
+   "now": "recorded",
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "step",
+   "name": "wet_4",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Footsteps on wet fresh concrete",
+   "now": "recorded",
+   "text": "A single loud rubber gumboot footstep on wet fresh concrete, a thick sucking squelch, close up and clear. One step only, then silence. No voices, no music."
+  },
+  {
+   "folder": "band",
+   "name": "pump",
+   "seconds": 0.8,
+   "loop": false,
+   "where": "Site Band: the pump's kick drum",
+   "now": "made up in code",
+   "text": "A punchy kick drum made from a concrete pump's piston thump, deep and tight. One hit only, then silence. No voices."
+  },
+  {
+   "folder": "band",
+   "name": "hose",
+   "seconds": 0.6,
+   "loop": false,
+   "where": "Site Band: the hose's snare on 2 and 4",
+   "now": "made up in code",
+   "text": "A loud crisp snare drum hit with a wet slap in it, close up. One hit only, then silence. No voices."
+  },
+  {
+   "folder": "band",
+   "name": "poker",
+   "seconds": 1.0,
+   "loop": false,
+   "where": "Site Band: the poker's bass line (pitched to each note)",
+   "now": "made up in code",
+   "text": "One deep plucked bass note at A1, gritty like a vibrating motor, short sustain. One hit only, then silence. No voices."
+  },
+  {
+   "folder": "band",
+   "name": "screed",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Site Band: the screed board's hi-hat",
+   "now": "made up in code",
+   "text": "A closed hi-hat tick made from an aluminium board scraping concrete, short and crisp. One hit only, then silence. No voices."
+  },
+  {
+   "folder": "band",
+   "name": "line",
+   "seconds": 0.5,
+   "loop": false,
+   "where": "Site Band: the truck beeper's hook (pitched to each note)",
+   "now": "made up in code",
+   "text": "One clean electronic beep note at A5 like a truck reversing beeper, short and musical. One hit only, then silence. No voices."
+  },
+  {
+   "folder": "band",
+   "name": "boom",
+   "seconds": 1.6,
+   "loop": false,
+   "where": "Site Band: the boom's chord pad (pitched to each chord)",
+   "now": "made up in code",
+   "text": "A soft warm synth pad chord in A minor with a hint of hydraulic hum, swelling then fading. One hit only, then silence. No voices."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_short_1",
+   "seconds": 1.0,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. Two or three quick syllables, like a short call."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_short_2",
+   "seconds": 1.0,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. Two or three quick syllables, like a short call."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_short_3",
+   "seconds": 1.0,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. Two or three quick syllables, like a short call."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_medium_1",
+   "seconds": 1.6,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One short sentence."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_medium_2",
+   "seconds": 1.6,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One short sentence."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_medium_3",
+   "seconds": 1.6,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One short sentence."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_long_1",
+   "seconds": 2.4,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One sentence, calm and steady."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_long_2",
+   "seconds": 2.4,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One sentence, calm and steady."
+  },
+  {
+   "folder": "radio",
+   "name": "chatter_long_3",
+   "seconds": 2.4,
+   "loop": false,
+   "where": "Every radio call (dogger, crane op, truck hand, hose hand), the words stay on screen",
+   "now": "words on screen only",
+   "text": "A muffled, garbled voice of a man talking over a cheap two-way radio on a building site: tinny and crackly, squelch click at the start and end, the words completely unintelligible, just the rhythm and tone of speech. No clear words. One sentence, calm and steady."
   }
  ]
 }

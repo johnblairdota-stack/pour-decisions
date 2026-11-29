@@ -53,6 +53,8 @@ Total: **8 of 24.** The core-loop month aims for 16.
 
 **Still open.** The slump call still marks the right answer as urgent, Gold assist on or off: `line.gd:4264-4271` passes `urgent = (right == "use")`, `(right == "water")`, `(right == "reject")`. An urgent cue pulses faster and bigger on the TV and the phone. That's the one answer leak left that I found.
 
+**29 Nov, Riverlight's crane.** On Riverlight's climb day the tower crane used to drive itself on the dogman's calls. The cab is now a seat (`lattice_cab.gd`): the dogman calls, and the crane only moves when the person in the cab moves it. Score unchanged; the number doesn't count it.
+
 **The number.** Answer leaks: decision prompts (slump call, docket check, test-or-skip, the poker's spot, the dogman's call) where the right option is drawn differently from the wrong ones while Gold assist is off. Today **1**.
 **To reach 3.** 0 leaks, and a first-timer on the truck makes the call from the tape on a TV playtest.
 **Next PR that moves it.** Pass the same `urgent` to all three slump buttons (review 4, F1). Size S.

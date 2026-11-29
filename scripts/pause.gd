@@ -7,6 +7,7 @@
 extends CanvasLayer
 
 const UI := preload("res://scripts/ui.gd")
+const CabSeat := preload("res://scripts/cab_seat.gd")
 const QR := preload("res://scripts/qr.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Look := preload("res://scripts/look.gd")
@@ -198,7 +199,7 @@ func _build_page(page: String) -> void:
 			rows.append(["Back", "back"])
 			for role in game.crew.ROLES:
 				rows.append(["", "role:" + role])
-			# (Spire's climb day: the tower crane's cab is a seat too)
+			# (a climb day: the tower crane's cab is a seat too)
 			if _cab_open():
 				rows.append(["", "cab"])
 	for it in rows:
@@ -319,7 +320,7 @@ func _refresh() -> void:
 				var full: bool = game.crew.humans().size() >= game.crew.MAX_PEOPLE
 				l.text = "Add a player" + ("  (crew's full)" if full else "")
 			"cab":
-				var in_cab = game.mast.cab
+				var in_cab = CabSeat.holder(game)
 				l.text = "Crane op · in the cab" if in_cab == null else ("Crane op · P%d (A: climb down)" % in_cab.index if in_cab == game.crew.human(_who) else "Crane op · P%d" % in_cab.index)
 			_:
 				if a.begins_with("role:"):
@@ -389,6 +390,10 @@ func _build_right() -> void:
 	_right.add_child(grid)
 	var compact: bool = people.size() > 2
 	for p in people.slice(0, 4):
+		if CabSeat.holder(game) == p:
+			# (in the crane cab: that's their job now, not the pour job their chibi's left to a bot)
+			grid.add_child(CabSeat.ticket(p, 400 if people.size() == 1 else 300))
+			continue
 		grid.add_child(UI.job_ticket(p.role, p.char_name, 0 if p.bot else p.index, compact, climb, 400 if people.size() == 1 else 300, p.key_names()))
 	if people.size() > 4:
 		_right.add_child(UI.label("+%d more on the crew" % (people.size() - 4), 14, UI.DIM, 0))
@@ -503,7 +508,7 @@ func _note_for(action: String) -> String:
 		"vol_band":
 			return "The Site Band's tune."
 		"vol_alerts":
-			return "Bursts, alarms and the emergency whistle. They dip everything else for a moment so you hear them."
+			return "Bursts, alarms and the emergency stop call. They dip everything else for a moment so you hear them."
 		"band":
 			return "On: while the concrete's going in, every job that's working plays its part of a tune made from the site's own noises. A job that stops drops out of the band."
 		"shake":
@@ -513,7 +518,7 @@ func _note_for(action: String) -> String:
 		"back":
 			return ""
 	if action == "cab":
-		return "The crane op's seat. You can't see the load: X hoists, A lowers, the stick slews, on the doggers' radio calls. A bot does your own job."
+		return "The crane op's seat. X hoists, A lowers, the stick slews and trolleys, on the doggers' radio calls: follow the gold arrow. A bot does your own job."
 	if action.begins_with("role:"):
 		var role := action.substr(5)
 		var p = game.crew.crew[role]
@@ -522,9 +527,9 @@ func _note_for(action: String) -> String:
 		return "A swaps P%d onto it. A bot takes over your job where you left it." % _who
 	return ""
 
-## The crane cab's a seat on Spire's column climb day (mast_climb.gd).
+## The crane cab's a seat on Spire's column climb day and Riverlight's climb (cab_seat.gd).
 func _cab_open() -> bool:
-	return game.phase == "mastclimb" and game.mast != null and game.mast.has_method("take_cab") and bool(game.mast.active)
+	return CabSeat.host(game) != null
 
 # ------------------------------------------------------------------ doing
 
@@ -534,10 +539,11 @@ func _do(action: String) -> void:
 		return
 	if action == "cab":
 		var me = game.crew.human(_who)
-		if game.mast.cab == me:
-			game.mast.leave_cab()
+		var cab_host = CabSeat.host(game)
+		if cab_host.cab == me:
+			cab_host.leave_cab()
 		else:
-			game.mast.take_cab(me)
+			cab_host.take_cab(me)
 		close()
 		return
 	match action:

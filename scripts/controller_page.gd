@@ -25,7 +25,7 @@ static var _icon_uris := {}
 ## mask), the same ones the TV draws on the hats.
 static func _icons() -> Dictionary:
 	if _icon_uris.is_empty():
-		for role in Icons.ROLES:
+		for role in Icons.ROLES + ["rigger", "dogger", "crane"]:   # (and the climb-day trades' hats)
 			var png: PackedByteArray = Icons.texture(role, 96).get_image().save_png_to_buffer()
 			_icon_uris[role] = "data:image/png;base64," + Marshalls.raw_to_base64(png)
 	return _icon_uris
@@ -175,6 +175,8 @@ body.boomsp #B{left:22%;top:12%}
 .st .k{min-width:5.6vmin;height:5.6vmin;padding:0 1vmin;border-radius:99px;display:flex;align-items:center;justify-content:center;font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:3.4vmin;flex-shrink:0}
 .st.now{background:#fff6d6;border-color:var(--gold);font-weight:700;animation:nowpulse 1.4s ease-in-out infinite}
 .st.past{color:#8c887d}
+.st.arw{font-size:5vmin;font-weight:800;align-items:center;gap:3vmin}
+.st.arw b{font-size:11vmin;line-height:1}
 .st.go{background:color-mix(in srgb,var(--job) 22%,#fff);border-color:var(--job);font-weight:800;font-size:4vmin;align-items:center}
 .st.go svg{width:5.6vmin;height:5.6vmin;flex-shrink:0}
 .st.brief{flex-direction:column;align-items:stretch;gap:1.4vmin}
@@ -244,6 +246,7 @@ body.boomsp #B{left:22%;top:12%}
 #B .verb{left:auto;right:-2vmin;transform:translate(0,-1.5vmin) scale(.85)}
 #B.cue .verb{transform:translate(0,0) scale(1)}
 #X .verb{left:0;transform:translate(0,-1.5vmin) scale(.85)}
+#X.cue{z-index:6}
 #X.cue .verb{transform:translate(0,0) scale(1)}
 /* a hint of a thumb, tapping the button the game's waiting on */
 #ghost{position:fixed;width:16vmin;height:16vmin;pointer-events:none;z-index:26;display:none}
@@ -707,7 +710,7 @@ function drawTicket() {
   if (!card) return;
   const col = '#' + card.col;
   document.documentElement.style.setProperty('--job', col);
-  if ($('thhat').dataset.role !== card.role) { $('thhat').dataset.role = card.role; $('thhat').innerHTML = hatInner(card.role, col, false); }
+  if ($('thhat').dataset.role !== (card.icon || card.role)) { $('thhat').dataset.role = card.icon || card.role; $('thhat').innerHTML = hatInner(card.icon || card.role, col, false); }
   const t = $('ticket');
   let name = card.name, goal = card.goal, foot = '';
   t.classList.toggle('pump', card.role === 'pump' && screen === 'play' && !now.climb);
@@ -732,15 +735,15 @@ function drawSteps() {
   steps.forEach((s, i) => {
     const on = i === now.i;
     if (pump && now.i >= 0 && !on && i !== now.i + 1) return;
-    html += '<div class="st' + (on ? ' now' : '') + '">' + chip(s[0]) + '<span>' + esc(s[1]) + (on && now.verb ? '<span class="v">Now: ' + esc(now.verb) + '</span>' : '') + '</span></div>';
+    html += '<div class="st' + (on ? ' now' : '') + (s[2] ? ' past' : '') + '">' + chip(s[0]) + '<span>' + esc(s[1]) + (on && now.verb ? '<span class="v">Now: ' + esc(now.verb) + '</span>' : '') + '</span></div>';
   });
-  if (now.i < 0 && now.verb) html = '<div class="st now">' + chip(now.btn || 'A') + '<span>' + esc(now.verb) + '</span></div>' + (pump ? '' : html);
+  if (now.i < 0 && now.verb) html = '<div class="st now' + (now.arrow ? ' arw' : '') + '">' + (now.arrow ? '<b>' + now.arrow + '</b>' : chip(now.btn || 'A')) + '<span>' + esc(now.verb) + '</span></div>' + (pump ? '' : html);
   // Nothing to press yet, but the job wants you somewhere: say where
   if (now.go) html = '<div class="st go">' + PIN + '<span>' + esc(now.go) + '</span></div>' + html;
   // The toolbox talk's up on the TV: hold A here to start, the same as there
   if (now.brief >= 0) html = '<div class="st now brief"><div style="display:flex;gap:1.8vmin;align-items:center">' + chip('A') + '<span>Hold A to start the pour</span></div><div class="bar"><i style="width:' + Math.round(now.brief * 100) + '%"></i></div><span class="v" style="color:#5f5a4c">Toolbox talk on the TV. Anyone holding A starts it.</span></div>';
   el.innerHTML = html;
-  if (now.go && now.go !== lastGo) buzz(BUZZ.turn);
+  if (now.go && now.go !== lastGo && (!now.climb || now.go.startsWith('YOUR TURN'))) buzz(BUZZ.turn);
   lastGo = now.go || '';
   if (now.i !== lastStep && now.i >= 0) buzz(BUZZ.press);
   lastStep = now.i;
@@ -1152,9 +1155,9 @@ function closeSwap() { swapOpen = false; $('swap').classList.remove('on'); $('zo
 function drawSwap() {
   if (!swapOpen) return;
   $('jobs').innerHTML = roster.map(r => {
-    if (r.p === me.p) return '<div class="job mine" style="--c:#' + r.col + '"><span class="n">' + hat(r.id, '#' + r.col, true) + esc(r.name) + '</span><span class="w">you, P' + r.p + '</span></div>';
+    if (r.p === me.p) return '<div class="job mine" style="--c:#' + r.col + '"><span class="n">' + hat(r.icon || r.id, '#' + r.col, true) + esc(r.name) + '</span><span class="w">you, P' + r.p + '</span></div>';
     if (r.p > 0) return '<div class="job taken" style="--c:#' + r.col + '"><span class="n">' + LOCK + esc(r.name) + '<span class="ptag" style="background:#' + r.pc + '">P' + r.p + '</span></span><span class="w">' + esc(r.who) + '</span></div>';
-    return '<button class="job' + (r.id === swapPick ? ' pick' : '') + '" data-id="' + r.id + '" style="--c:#' + r.col + '"><span class="n">' + hat(r.id, '#' + r.col, true) + esc(r.name) + '</span><span class="w">bot ' + esc(r.who) + ' · ' + esc(r.line) + '</span></button>';
+    return '<button class="job' + (r.id === swapPick ? ' pick' : '') + '" data-id="' + r.id + '" style="--c:#' + r.col + '"><span class="n">' + hat(r.icon || r.id, '#' + r.col, true) + esc(r.name) + '</span><span class="w">bot ' + esc(r.who) + ' · ' + esc(r.line) + '</span></button>';
   }).join('');
   const free = roster.filter(r => !r.p).length;
   $('swapgo').disabled = !swapPick;

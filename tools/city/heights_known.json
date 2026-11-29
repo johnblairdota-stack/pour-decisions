@@ -1,0 +1,59 @@
+{
+ "note": "Real heights for buildings the 2019 LiDAR could not measure (built or topped out since), looked up one by one. Keyed by OSM way id. height_m is above ground; source says where the number came from. \"keep\": true means the measured height was checked and stands, whatever the map tags say. tools/sites/heights_known.py applies this list.",
+ "heights": {
+  "500024360": {
+   "name": "Upper House",
+   "height_m": 119.7,
+   "floors": 34,
+   "source": "CTBUH Skyscraper Center, 66 Hope Street, completed 2023"
+  },
+  "141295964": {
+   "name": "Heritage Lanes (80 Ann Street)",
+   "height_m": 139.0,
+   "floors": 32,
+   "source": "CTBUH Skyscraper Center, 80 Ann Street, completed 2022"
+  },
+  "836996467": {
+   "name": "The Standard",
+   "height_m": 108.4,
+   "floors": 30,
+   "source": "CTBUH Skyscraper Center, Manning Street Apartments, 15 Manning Street"
+  },
+  "1227322381": {
+   "name": "The One Residences (Brisbane Quarter)",
+   "height_m": 274.0,
+   "floors": 82,
+   "source": "Wikipedia, List of tallest buildings in Brisbane; topped out December 2020"
+  },
+  "724562726": {
+   "name": "Tree House, 111 Jane Street",
+   "height_m": 52.0,
+   "floors": 12,
+   "source": "apartments.com.au building page, completed 2021"
+  },
+  "1153189756": {
+   "name": "Riverlight North",
+   "height_m": 35.2,
+   "floors": 11,
+   "source": "Frasers Property press release May 2020: 11 levels (x 3.2 m)"
+  },
+  "140834462": {
+   "name": "360 Queen Street",
+   "height_m": 157.0,
+   "floors": 37,
+   "source": "Wikipedia, List of tallest buildings in Brisbane; completed 2025"
+  },
+  "1568527390": {
+   "name": "443 Queen Street",
+   "height_m": 183.7,
+   "floors": 47,
+   "source": "Wikipedia, List of tallest buildings in Brisbane; completed 2023. Footprint matched by position beside Customs House"
+  },
+  "1554383917": {
+   "name": "185 Wharf Street",
+   "height_m": 96.0,
+   "floors": 30,
+   "source": "OpenStreetMap: 30 levels (x 3.2 m), under construction"
+  }
+ }
+}

@@ -32,6 +32,8 @@ const LineScript := preload("res://scripts/line.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
 const UI := preload("res://scripts/ui.gd")
 const Trades := preload("res://scripts/trades.gd")
+const ClimbPhone := preload("res://scripts/climb_phone.gd")
+const CabSignal := preload("res://scripts/cab_signal.gd")
 
 const PIPES := 5
 const HOIST_V := 0.32       # m/s the crane lifts the column
@@ -91,6 +93,7 @@ var _radio_ok := false      # the top dogger's called this crane lift (the crane
 ## see the load; they go on the doggers' radio calls: X hoists, A lowers, the stick slews, left and
 ## right as the op sees it, sat facing out along the jib.
 var cab = null
+var signal_fx              # the crane op's arrow on the hook (cab_signal.gd)
 var _cab_idle := 0.0        # s the cab's had a call and no hand on the controls
 var _cab_call := ""         # the call the op's on now (for the radio line when it changes)
 const CAB_IDLE := 20.0      # s before the crane's own driver takes back an idle cab
@@ -117,6 +120,9 @@ func _ready() -> void:
 	_tag.visible = false
 	_tag.no_depth_test = true
 	add_child(_tag)
+	signal_fx = CabSignal.new()
+	add_child(signal_fx)
+	signal_fx.setup(self)
 
 ## Today's a climb day: the column stands where it was for the last three levels.
 func start() -> void:
@@ -140,6 +146,12 @@ func start() -> void:
 	# (dev: `--cab` puts the first person in the crane cab, driven by cab_ai())
 	if g.autotest and OS.get_cmdline_user_args().has("--cab") and cab == null and not g.crew.humans().is_empty():
 		take_cab(g.crew.humans()[0])
+	# (the riggers start the day up on the deck, by the column: John, 28 Nov)
+	for role in g.crew.crew:
+		var rp = g.crew.crew[role]
+		if Trades.climb_trade(role, "spire") == "rigger" and rp != cab and rp.busy == "" and rp.held == null:
+			rp.zone = "deck"
+			rp.position = _deck_wait(role)
 	from_head = g.spire_mast_head(k - 1)
 	to_head = g.spire_mast_head(k)
 	rise = to_head - from_head
@@ -164,8 +176,8 @@ func start() -> void:
 	var lines: Array = []
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
-			lines.append("%s · %s" % [who_text(role), CLIMB_JOB[role]])
-	g.hud.job_intro("CLIMB DAY · WHO DOES WHAT", "\n".join(lines), UI.GOLD, 14.0)
+			lines.append(ClimbPhone.roll_line(g, role, "spire"))
+	g.hud.job_intro("CLIMB DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.TV_FOOT, UI.GOLD, 8.0)
 
 func _place_column() -> void:
 	var g = game
@@ -374,8 +386,10 @@ func update(delta: float) -> void:
 	if not active:
 		return
 	step_t += delta
-	if cab != null and is_instance_valid(cab) and cab.ai:
+	# (a test run only: a phone's person is `ai` too, and their hands are their own)
+	if game.autotest and OS.get_cmdline_user_args().has("--nophones") and cab != null and is_instance_valid(cab) and cab.ai:
 		cab_ai(cab)
+	_cab_ride()
 	if _shot_next != "" and step_t > 8.0:
 		game.mast_shot = _shot_next
 		_shot_next = ""
@@ -588,8 +602,9 @@ func handle_player(p, delta: float) -> bool:
 func _call_lift(p) -> void:
 	_radio_ok = true
 	_jobs_done[step] = p
-	game.sfx.hit("tink")
 	var r: Array = RADIO.get(step, ["Take it up", "Coming up"])
+	game.sfx.say(r[0])
+	game.sfx.say(r[1], game.sfx.radio.length(r[0]) + 0.35)
 	game.hud.toast("Radio · %s: \"%s\" · Crane: \"%s\"" % [p.char_name, r[0], r[1]], 2.0)
 	game.score.award(p, 5, "Climb day")
 
@@ -794,6 +809,7 @@ func _draw(_delta: float) -> void:
 		_tag.text = "%s\n%s" % [String(j["verb"]).trim_prefix("hold: ").to_upper(), who_text(String(j["role"]))]
 		_tag.position = ja + Vector3(0, 1.6 + 0.08 * sin(step_t * 3.0), 0)
 	_draw_who(j)
+	signal_fx.update(step_t)
 	# The dogman's mark: how far the column's foot is off the pipe length
 	_mark.visible = step == "lift"
 	if _mark.visible:
@@ -862,7 +878,31 @@ func take_cab(p) -> void:
 		print("[autotest]   P%d (%s) takes the crane cab" % [p.index, p.role])
 	game.hud.toast("P%d's in the crane cab. You can't see the load: go on the doggers' radio calls" % p.index, 3.0)
 
+## The person in the cab isn't on the ground any more: their chibi's out of sight up in the cab, and
+## their P tag and buttons ride on the crane's hook, which is what the camera's on and what they're
+## driving. Back where they stood when they leave the cab.
+var _cab_was: Array = []      # [position, zone] before they went up
+
+func _cab_ride() -> void:
+	if cab == null or not is_instance_valid(cab):
+		return
+	if _cab_was.is_empty():
+		_cab_was = [cab.position, cab.zone]
+	if cab.model != null:
+		cab.model.visible = false
+	cab.position = hook_pos + Vector3(0, 0.4, 0)
+
+func _cab_down(p) -> void:
+	if p != null and is_instance_valid(p):
+		if p.model != null:
+			p.model.visible = true
+		if not _cab_was.is_empty():
+			p.position = _cab_was[0]
+			p.zone = _cab_was[1]
+	_cab_was = []
+
 func leave_cab() -> void:
+	_cab_down(cab)
 	if game.autotest and cab != null:
 		print("[autotest]   P%d leaves the crane cab (step %s)" % [cab.index, step])
 	if cab != null and is_instance_valid(cab):
@@ -1082,10 +1122,40 @@ func next_role() -> String:
 			return STEP_ROLE[STEP_ORDER[n]]
 	return ""
 
-## Over each person: it's their turn and where to go, or who everyone's waiting on (and "you're next").
-func _draw_who(j: Dictionary) -> void:
+## Whose turn it is, said to person `p`: [text, is it theirs]. Over their head on the TV, and on their phone.
+func turn_text(p, j: Dictionary) -> Array:
+	if p == cab:
+		return ["", true]   # (in the cab: the arrow on the hook says it)
 	var now := String(STEP_ROLE.get(step, ""))
 	var nxt := next_role()
+	var text := ""
+	var mine: bool = p.role == now      # (theirs even while the leading hand's covering them)
+	if mine:
+		if j.is_empty():
+			text = ""
+		elif _at(p, j):
+			text = ""
+		elif String(j["zone"]) == "ladder":
+			var up: bool = float(j["y"]) > p.position.y
+			text = "YOUR TURN\n%s THE LADDER" % ("UP" if up else "DOWN")
+		elif String(j["zone"]) == "ground":
+			text = "YOUR TURN\nDOWN TO THE HAUL ROPE"
+		elif j.get("radio", false):
+			text = "YOUR TURN\nTO THE RADIO SPOT ON THE DECK"
+		else:
+			text = "YOUR TURN\nOFF THE LADDER: USE THE REMOTE"
+	else:
+		var on := "THE CRANE'S MOVE" if now == "" else "WAITING ON %s" % who_text(now).get_slice(" · ", 0)
+		if p.role == nxt:
+			text = "%s\nYOU'RE NEXT" % on
+		elif not STEP_ROLE.values().has(p.role):
+			text = "%s\nNO JOB TODAY · STAND CLEAR" % on
+		else:
+			text = on
+	return [text, mine]
+
+## Over each person: it's their turn and where to go, or who everyone's waiting on (and "you're next").
+func _draw_who(j: Dictionary) -> void:
 	for p in game.crew.humans():
 		var l: Label3D = _who.get(p)
 		if l == null or not is_instance_valid(l):
@@ -1093,28 +1163,9 @@ func _draw_who(j: Dictionary) -> void:
 			l.no_depth_test = true
 			add_child(l)
 			_who[p] = l
-		var text := ""
-		var mine: bool = p.role == now and not p.covering
-		if mine:
-			if j.is_empty():
-				text = ""
-			elif _at(p, j):
-				text = ""
-			elif String(j["zone"]) == "ladder":
-				var up: bool = float(j["y"]) > p.position.y
-				text = "YOUR TURN\n%s THE LADDER" % ("UP" if up else "DOWN")
-			elif String(j["zone"]) == "ground":
-				text = "YOUR TURN\nDOWN TO THE HAUL ROPE"
-			else:
-				text = "YOUR TURN\nOFF THE LADDER: USE THE REMOTE"
-		else:
-			var on := "THE CRANE'S MOVE" if now == "" else "WAITING ON %s" % who_text(now).get_slice(" · ", 0)
-			if p.role == nxt:
-				text = "%s\nYOU'RE NEXT" % on
-			elif not STEP_ROLE.values().has(p.role):
-				text = "%s\nNO JOB TODAY · STAND CLEAR" % on
-			else:
-				text = on
+		var tt := turn_text(p, j)
+		var text := String(tt[0])
+		var mine: bool = tt[1]
 		l.visible = text != ""
 		l.text = text
 		l.modulate = Color("ffc72c") if mine else Color("e9e4d6")

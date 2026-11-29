@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.join(REPO, "tools", "blender", "spire"))
 sys.path.insert(0, HERE)
 import layout as L  # noqa: E402
 import clean_ext as CE  # noqa: E402
+import heights_known as HK  # noqa: E402
 import lidar_houses as LH  # noqa: E402
 import prep_clean as PC  # noqa: E402
 import river_shape as RS  # noqa: E402
@@ -365,6 +366,7 @@ def main():
 
     osm_only = osm_buildings(data, cand, nodes, ox, oy, covered, keep_tags)
     out += osm_only
+    newer = HK.apply(out)                                   # built or topped out since the 2019 survey
     os.makedirs(OUT, exist_ok=True)
     with L.wopen(os.path.join(OUT, "buildings_wide.json.gz")) as f:
         json.dump({"note": "Every OSM building over the 2019 LiDAR download (tools/sites/clean_wide.py), Spire local metres.",
@@ -426,7 +428,7 @@ def main():
     meta = {"box_local": [round(v, 2) for v in box], "lidar_tiles": len(tiles), "lidar_boxes": lidar_boxes(tiles), "buildings": len(out), "osm_only": len(osm_only),
             "osm_boxes": [[round(v, 1) for v in RS.box_local(RS.AREAS[k])] for k in RW.OSM_AREAS],
             "lidar_outlines": traced,
-            "already_in_scene": built + len(have), "skipped": skipped, "families": fams, "height_sources": srcs,
+            "already_in_scene": built + len(have), "skipped": skipped, "families": fams, "height_sources": srcs, "newer_than_lidar": newer,
             "gables": sum(1 for b in out if b["gable"]), "multi_tier": sum(1 for b in out if len(b["tiers"]) > 1),
             "spires": sum(len(b["spires"]) for b in out), "trees": len(trees), "trees_from_aerial": len(trees) - lidar_trees,
             "features": {k: len(v) for k, v in feats.items()},

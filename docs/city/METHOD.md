@@ -31,6 +31,11 @@ Every 1 km tile of the MGA zone 56 grid has a grade. A grade says how real the t
 - **Observed before dealt.** A building is dressed by rule only when nothing real exists for it.
 - **No guessed colours.** A colour is measured from a photo (`tools/spire_area/calib_probe.py` style) or left
   alone. Guessed hex values swung back and forth for sixteen rounds.
+- **Built since the LiDAR.** The survey is from 2019. A real height that was looked up goes in
+  `tools/city/heights_known.json` with its source, and wins. Otherwise, where the map says a building is
+  12 m or taller and the LiDAR measured under 55 % of that (a building site in 2019), the map's height or
+  levels are used (`tools/sites/heights_known.py`). A tower the LiDAR caught at least half built keeps its
+  measured podium and only its top goes up. `wide.json` counts both under `newer_than_lidar`.
 - **Landmarks: one file each**, with a fact sheet (sources, key sizes) and three photo views it has to match.
   `area_hero.py` and `hsw_hero.py` are too long: move a landmark out when you next touch it.
 - **Every model PR** runs `python3 tools/city/coverage.py` and `python3 tools/city/check.py`, and says which

@@ -480,6 +480,11 @@ func bin_progress() -> float:
 func wants_bin() -> bool:
 	return stage in ["slurry_out", "push"]
 
+## The bin's next: from starting the pump till the slurry's out, and from the water going in till the
+## last of the line's pushed out. A good hand has the hose over the bin and waiting by then.
+func bin_soon() -> bool:
+	return stage in ["start", "air", "slurry_in", "slurry_go", "slurry_out", "water_in", "ball_in", "push"]
+
 func bin_world() -> Vector3:
 	return bin.global_position + Vector3(0, 0.9, 0)
 
@@ -544,6 +549,7 @@ func radio(p) -> bool:
 	p.gold(not p.bot and since <= ON_THE_DOT)
 	if p.action_pressed():
 		p.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)
+		game.sfx.say("The dragon's breathing!" if stage == "air" else "Concrete's on!")
 		if since <= ON_THE_DOT:
 			game.score.award(p, 15, "Called it on the dot")
 			game.sfx.hit("chime")

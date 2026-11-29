@@ -2,7 +2,7 @@
 ##   1. JACK   the rigger pumps the frame's rams; each stroke lifts the boom ~0.46 m
 ##             and the locking bars catch it, until there's a gap for a new section
 ##   2. FLY    the tower crane brings a lattice section over on its hook
-##   3. GUIDE  the load is out of the crane driver's sight: the dogman whistles it
+##   3. GUIDE  the load is out of the crane driver's sight: the dogman radios it
 ##             onto the frame's runway beam while the tag-line hand stops it spinning
 ##   4. ROLL   the rigger rolls the section along the runway into the gap
 ##   5. PIN    the rigger inches the frame till the holes line up, drifts each
@@ -17,6 +17,7 @@ signal finished
 
 const F := preload("res://scripts/factory.gd")
 const SmokoRun := preload("res://scripts/smoko_run.gd")
+const LatticeCab := preload("res://scripts/lattice_cab.gd")
 const Settings := preload("res://scripts/settings.gd")
 ## The dogman's ghost: see-through and dashed (bands round it), so it never
 ## reads as the real load.
@@ -54,7 +55,7 @@ var MAST := Vector3(11.0, 0.0, -23.0)   # off the south side of the link, betwee
 var CRANE_H := 66.0
 const JIB := 52.0
 const SLING := 2.4
-const OP_DELAY := 0.35      # crane driver's reaction time to a whistle, s
+const OP_DELAY := 0.35      # crane driver's reaction time to a radio call, s
 const WRECK_V := 0.8        # m/s: a knock harder than this wrecks the section
 const REFETCH_T := 9.0      # s for the crane to rig and bring another section
 const PLATFORM_DROP := 0.85 # work platform this far below the joint: the pins sit at a chibi's chest
@@ -127,7 +128,7 @@ var _pending := "STOP"
 var _pending_code := "stop"
 var _pending_t := 0.0
 var _call_since := 0.0
-var _last_whistle := -10.0
+var _last_call := -10.0
 var _stick := Vector2.ZERO        # the current call's direction as the stick pushes it
 var _call := ""                   # the horizontal call being held ("TROLLEY OUT", ...; "" none)
 var _zone_hit := false
@@ -214,6 +215,7 @@ const HANDS_R := 1.3        # m: ...if it's this close in over it (the tag lines
 var hands := false          # the platform crew have their hands on the load
 var _steady_t := 0.0        # s both lines have been on this lift
 var _steady_said := false
+var cab_seat                 # a person in the tower crane's cab (scripts/lattice_cab.gd)
 var smoko: Node3D            # the screeder's coffee run (scripts/smoko_run.gd)
 # Packing the placing boom away before the crane lifts over it: the boom
 # operator swings it round to its parking side, folds it up tight and steep
@@ -430,6 +432,9 @@ func build(owner_game) -> void:
 		tag_segs.append(segs)
 
 	_build_pin_props()
+	cab_seat = LatticeCab.new()
+	add_child(cab_seat)
+	cab_seat.setup(self)
 	smoko = SmokoRun.new()
 	add_child(smoko)
 	smoko.setup(self)
@@ -794,7 +799,10 @@ func _fly_step(delta: float) -> Vector2:
 	if load_state == "lift":
 		# Straight up off the laydown, all the way to its flying height, then
 		# over: nothing on the way can catch it
-		_command(Vector2.ZERO, 1.0)
+		if cab_seat != null and cab_seat.flying():
+			_fly_by_op(cab_seat.fly(Vector2.ZERO, 0.0, true, delta))
+		else:
+			_command(Vector2.ZERO, 1.0)
 		var acc0 := _operate(delta)
 		if _load_bottom() > maxf(game.work_y + 1.5, gap_bottom() + 1.6):
 			load_state = ""
@@ -805,10 +813,21 @@ func _fly_step(delta: float) -> Vector2:
 	var want_bottom := gap_bottom() + 2.0
 	var bottom := CRANE_H - cable_len - SLING - LS
 	var vert := clampf((want_bottom - bottom) * 0.6, -1.0, 1.0)
-	_command(dir, vert)
+	if cab_seat != null and cab_seat.flying():
+		_fly_by_op(cab_seat.fly(to, want_bottom - bottom, false, delta))
+	else:
+		_command(dir, vert)
 	var acc := _operate(delta)
 	_fly_arrived = to.length() < 0.5 and absf(want_bottom - bottom) < 0.4
 	return acc
+
+## A person in the cab's flying it over (lattice_cab.fly): the crane does what their hands say, now.
+func _fly_by_op(mine: Array) -> void:
+	_cmds.clear()
+	_op_dir = mine[0]
+	_op_vert = mine[1]
+	_op_slow = false
+	_op_dog = false
 
 ## Over to the dogman: the driver can't see it from here, so it arrives
 ## swinging and turned.
@@ -824,7 +843,7 @@ func _to_guide() -> void:
 	var kick := Vector2.from_angle(randf() * TAU) * randf_range(0.35, 0.8) * tame
 	swing_v += kick
 	spin_v += randf_range(-0.35, 0.35)
-	game.sfx.hit("whistle:stop")
+	game.sfx.say(RADIO["STOP"])
 
 ## The crane has a load on the hook and is flying or being guided.
 func crane_busy() -> bool:
@@ -842,7 +861,7 @@ func _land() -> void:
 	for s in slings:
 		s.visible = false
 	game.sfx.hit("thunk")
-	game.sfx.hit("whistle:stop")
+	game.sfx.say(RADIO["STOP"])
 	game.pop("Landed!", load.position + Vector3(0, LS + 0.9, 0), Color("7cd992"))
 	var dogger = _dogman if _dogman != null else dog_bot
 	if dogger != null:
@@ -924,7 +943,9 @@ func update(delta: float) -> void:
 	_t += delta
 	smoko.update(delta)
 	var bo = game.crew.crew.get("boom") if game.crew != null else null
-	if not boom_parked() and (bo == null or bo.bot):
+	# (a bot's, or a person's the leading hand's covering or who's up in the crane cab: it still
+	# has to be packed away, or the crane never takes the section)
+	if not boom_parked() and (bo == null or bo.bot or (bo.covering and bo.busy != "parkboom")):
 		_park_step(delta, true, true)
 	stage_t += delta
 	cool = maxf(0.0, cool - delta)
@@ -1020,6 +1041,7 @@ func update(delta: float) -> void:
 	_draw_crane()
 	_place_frame()
 	_update_guides(delta)
+	cab_seat.update(_t)
 	_update_pins(delta)
 	if stage != "fly" and stage != "guide":
 		tag_on = [false, false]
@@ -1148,6 +1170,12 @@ func _operate(delta: float) -> Vector2:
 		_op_vert = _cmds[0][2]
 		_op_slow = _cmds[0][3] if _cmds[0].size() > 3 else false
 		_op_dog = _cmds[0][4] if _cmds[0].size() > 4 else false
+	if cab_seat != null and cab_seat.driving():
+		# (a person's in the cab: the crane goes where they take it, the dogman only calls)
+		var mine: Array = cab_seat.drive(delta)
+		_op_dir = mine[0]
+		_op_vert = mine[1]
+		_op_slow = mine[2]
 	# Over the wind limit the dogman should call "dog everything". If they
 	# don't, the driver holds anyway after a moment, and it's noted.
 	if wind_gust >= WIND_STOP:
@@ -1186,7 +1214,7 @@ func _operate(delta: float) -> Vector2:
 	var dv := (drive * sp - trolley_v).limit_length((1.0 if auto_fly else 0.7) * delta)
 	trolley_v += dv
 	trolley_xz += trolley_v * delta
-	# The crane's zoning: under the dogman's whistle the hook can't be taken
+	# The crane's zoning: on the dogman's radio calls the hook can't be taken
 	# further than ZONE_R from the landing, so the load never wanders off
 	if stage == "guide":
 		var out := trolley_xz - Vector2(LAT_X, RUNWAY_Z)
@@ -1216,7 +1244,7 @@ func _operate(delta: float) -> Vector2:
 	cable_len = clampf(cable_len - hoist_v * delta, 4.0, CRANE_H - SLING - LS - floor_y)
 	return dv / maxf(delta, 0.0001)
 
-## How long the driver takes to act on a whistle. A First Day dogman gets a
+## How long the driver takes to act on a radio call. A First Day dogman gets a
 ## sharp driver.
 func _op_delay() -> float:
 	return OP_DELAY * (0.5 if stage == "guide" and help() == 0 else 1.0)
@@ -1230,7 +1258,7 @@ func _drive_speed() -> float:
 	# Close in, the driver creeps it anyway
 	var near_ghost := stage == "guide" and load != null and (Vector2(load.position.x, load.position.z) - Vector2(LAT_X, RUNWAY_Z)).length() < 1.5
 	# Flying it in on their own (before the dogman takes it) the driver goes
-	# at a working pace; under the dogman's whistle it's slower and careful
+	# at a working pace; on the dogman's radio calls it's slower and careful
 	var auto_fly := stage != "guide"
 	return (0.35 if _op_slow or near_ghost else (1.6 if auto_fly else 0.8)) * _speed_k
 
@@ -1781,7 +1809,7 @@ func sling(p, delta: float) -> void:
 	if sling_prog >= 1.0:
 		load_state = "lift"
 		game.score.award(p, 15, "Slinging")
-		game.sfx.hit("whistle:hoist")
+		game.sfx.say(RADIO["HOIST"])
 		game.haptic(p, "60")
 		p.bark("Take it up!")
 		p.bounce()
@@ -2968,15 +2996,16 @@ func predict_pose() -> Array:
 	var at := txz + sw
 	return [Vector3(at.x, CRANE_H - cl - SLING - LS, at.y), yaw]
 
+## What goes with each call (John, 28 Nov: doggers use the radio, never a whistle).
 const CALL_INFO := {
-	"STOP": "one short",
-	"HOIST": "two short",
-	"LOWER": "one long, trailing off",
-	"TROLLEY OUT": "four short, in two pairs",
-	"TROLLEY IN": "three short",
-	"SLEW LEFT": "long, short",
-	"SLEW RIGHT": "long, short, short",
-	"EMERGENCY STOP": "one long blast",
+	"STOP": "radio",
+	"HOIST": "radio",
+	"LOWER": "radio",
+	"TROLLEY OUT": "radio",
+	"TROLLEY IN": "radio",
+	"SLEW LEFT": "radio",
+	"SLEW RIGHT": "radio",
+	"EMERGENCY STOP": "radio",
 	"DOG EVERYTHING": "hands clasped",
 }
 
@@ -3003,8 +3032,9 @@ func _emergency() -> void:
 	_estop_t = 1.2
 	call_now = "EMERGENCY STOP"
 	_pending = "EMERGENCY STOP"
-	game.sfx.hit("whistle:emergency")
-	_last_whistle = _t
+	game.sfx.say(RADIO["EMERGENCY STOP"])
+	game.sfx.hit("sign_alarm")
+	_last_call = _t
 	_ring_t = 0.0
 	game.hud.toast("EMERGENCY STOP", 1.2)
 
@@ -3033,27 +3063,27 @@ func _signal(p, dir: Vector2, vert: float, delta: float, slow := false, dog_all 
 			call_name = "TROLLEY OUT" if cr > 0.0 else "TROLLEY IN"
 		else:
 			call_name = "SLEW RIGHT" if ct > 0.0 else "SLEW LEFT"
-		# (each way has its own whistle: sfx.gd CODES)
+		# (each way is its own radio call: RADIO)
 		code = call_name.to_lower().replace(" ", "_")
-	# Debounce: a call has to be held a moment before the whistle goes, and
-	# whistles never stack, so quick corrections don't turn into a racket
+	# Debounce: a call has to be held a moment before the radio keys, and
+	# calls never stack, so quick corrections don't turn into a racket
 	if call_name != _pending:
 		_pending = call_name
 		_pending_code = code
 		_pending_t = 0.0
 	_pending_t += delta
-	if _pending != call_now and _pending_t >= 0.15 and _t - _last_whistle >= 0.35:
+	if _pending != call_now and _pending_t >= 0.15 and _t - _last_call >= 0.35:
 		var was_long := _t - _call_since >= 0.6
 		call_now = _pending
 		_call_since = _t
 		if _pending_code != "" and (call_now != "STOP" or was_long):
-			game.sfx.hit("whistle:" + _pending_code)
-			_last_whistle = _t
+			game.sfx.say(RADIO.get(call_now, ""))
+			_last_call = _t
 			_ring_t = 0.0
 	var col := Color("ffc72c") if call_now != "STOP" else Color.WHITE
 	if call_now == "EMERGENCY STOP":
 		col = Color("ff4d4d")
-	var text := "%s   (%s)" % [call_now, CALL_INFO.get(call_now, "")]
+	var text := "RADIO · %s" % String(RADIO.get(call_now, call_now)).to_upper().trim_suffix("…").trim_suffix(".") if CALL_INFO.get(call_now, "") == "radio" else "%s   (%s)" % [call_now, CALL_INFO.get(call_now, "")]
 	if call_now == "STOP" and p != null and not p.bot:
 		# Nothing being signalled: say what to do next, not "stop"
 		var lp := load.position if load else Vector3.ZERO
@@ -3202,12 +3232,15 @@ func _update_ring(show: bool, gb: float) -> void:
 	var c := Vector2(load.position.x, load.position.z)
 	ring_root.position = Vector3(c.x, gb + 0.08, c.y)
 	var read := Vector3(-PI * 0.5, game.cam_yaw, 0)   # (flat words turned to read from the camera)
+	# (for the op in the cab the lit arrow's the dogman's call: the one to push toward)
+	var for_op: bool = cab_seat != null and cab_seat.driving()
+	var lit_call: String = call_now if for_op else _call
 	var cd := call_dirs()
 	var keys := cd.keys()
 	for i in 4:
 		var w: Vector2 = cd[keys[i]]
 		var d := Vector3(w.x, 0, w.y)
-		var lit: bool = _call == keys[i]
+		var lit: bool = lit_call == keys[i]
 		var a := ring_arrows[i]
 		a.position = d * (RING_OUT - 0.2)
 		_point(a, d)
@@ -3229,7 +3262,10 @@ func _update_ring(show: bool, gb: float) -> void:
 		ring_leg_nums[i].text = str(leg_spot(i) + 1)
 		ring_leg_nums[i].position = Vector3(off.x, 0.05, off.y)
 		ring_leg_nums[i].rotation = read
-	ring_vert.text = "HOIST" if _vert > 0.0 else ("LOWER" if _vert < 0.0 else "")
+	if for_op:
+		ring_vert.text = call_now if call_now in ["HOIST", "LOWER"] else ""
+	else:
+		ring_vert.text = "HOIST" if _vert > 0.0 else ("LOWER" if _vert < 0.0 else "")
 	ring_vert.rotation = read
 	ring_vert.modulate = Color(1.0, 0.82, 0.25)
 
@@ -3249,7 +3285,7 @@ func near_level(d: float) -> int:
 	var tol := leg_tol()
 	return 3 if d < tol else (2 if d < tol + 0.7 else (1 if d < tol + 1.5 else 0))
 
-## Arrows, the ghost, the leg spots and whistle rings for the dogman.
+## Arrows, the ghost, the leg spots and radio rings for the dogman.
 func _update_guides(delta: float) -> void:
 	var guiding := active and stage == "guide" and load != null
 	var crane_on := active and crane_busy()
@@ -3272,7 +3308,8 @@ func _update_guides(delta: float) -> void:
 		call_labels[i].visible = false
 	motion_arrow.visible = false
 	# (a bot dogman's ring shows only in a test run, for its screenshots)
-	_update_ring(guiding and (_dogman != null or (game.autotest and dog_bot != null)), gb)
+	# (and the crane op's, when a person's in the cab: it's what they steer by)
+	_update_ring(guiding and (_dogman != null or (cab_seat != null and cab_seat.driving()) or (game.autotest and dog_bot != null)), gb)
 
 	# The ghost, always on while it's dogged: the section, white and
 	# see-through, where it'll be in a moment if the call's STOP now (its
@@ -3352,7 +3389,7 @@ func _update_guides(delta: float) -> void:
 		zone_mat.albedo_color = Color(1, 0.82, 0.25, 0.18).lerp(Color(1, 0.23, 0.18, 0.8), hot)
 
 	# The dogman's own call, above their head (the radio words), with
-	# whistle rings
+	# radio rings
 	var dm = _dogman
 	var show_dog: bool = guiding and dm != null
 	dog_arrow.visible = show_dog and call_now != "STOP" and call_now != "EMERGENCY STOP" and call_now != "DOG EVERYTHING"
@@ -3417,7 +3454,7 @@ func hud_meter() -> void:
 
 # ------------------------------------------------------------------ autotest bot
 
-## A crew bot on the whistle: parks the trolley upwind of the stops by the
+## A crew bot on the radio: parks the trolley upwind of the stops by the
 ## wind's steady push, lets the tag line kill the swing, then lowers once it's
 ## settled. It signals with the bot chibi's own arms. (The rigger and tag line
 ## bots work through the normal buttons.)
@@ -3479,6 +3516,10 @@ func bot(delta: float) -> void:
 	if dog:
 		dir = Vector2.ZERO
 		vert = 0.0
+	if cab_seat != null and cab_seat.driving() and dir.length() > 0.04 and dir.length() < 0.35:
+		# (a person's driving: a nudge has to be a real call they can hear, said "slowly")
+		dir = dir.normalized() * 0.35
+		slow = true
 	_command(dir, vert, slow, dog)
 	# (the call it's nearest to, for the arrows and the radio)
 	_call = pick_call(stick_of(dir)) if dir.length() >= 0.3 else ""
