@@ -41,6 +41,8 @@ class Phone:
         self.colour = ""
         self.last = {}             # message kind -> newest (JSON dicts, and "c" cues as a list)
         self.log = []              # (time, "in"/"out", text) for the report
+        self.ute_set = None        # the wallet's turning ute set being sent ({key, n, got, t0, t1, bytes})
+        self.ute_sets = []
         self.raw = []              # non-JSON texts received ("code", "full", "t ...", ...)
         self.toasts = []
         self.cue_text = ""
@@ -162,8 +164,20 @@ class Phone:
 
     # ------------------------------------------------------------ what the game sends
     def _on_text(self, d):
-        if d.startswith("I "):
-            self.last["ute_frame"] = True     # (the wallet's turning ute: not logged)
+        if d.startswith("U "):
+            # (the wallet's turning ute: a set of angles, sent once, that the phone spins through)
+            parts = d.split(" ")
+            self.ute_set = {"key": parts[1], "n": int(parts[2]), "got": set(), "t0": time.time(), "t1": None}
+            self.ute_sets.append(self.ute_set)
+            self.log.append((round(time.time() - self.t0, 2), "in", d))
+            return
+        if d.startswith("u "):
+            st = self.ute_set
+            if st is not None:
+                st["got"].add(int(d.split(" ", 2)[1]))
+                if len(st["got"]) == st["n"] and st["t1"] is None:
+                    st["t1"] = time.time()
+                st["bytes"] = st.get("bytes", 0) + len(d)
             return
         self.log.append((round(time.time() - self.t0, 2), "in", d if len(d) < 2000 else d[:2000] + "..."))
         if d.startswith("J "):
