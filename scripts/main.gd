@@ -63,6 +63,7 @@ const ZBoom := preload("res://scripts/zboom.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const SoundPlace := preload("res://scripts/sound_place.gd")
 const FlyFilm := preload("res://scripts/fly_film.gd")
 const RoofSet := preload("res://scripts/roof_set.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
@@ -5468,7 +5469,7 @@ func _process(delta: float) -> void:
 		if phase != "sign" and phase != "changeover":
 			p.walk(delta, Callable(self, "_walkable").bind(p), cam_yaw)
 			if p.stepped:
-				sfx.step(_underfoot(p), 0.3 if p.bot else 1.0)
+				sfx.step(_underfoot(p), 0.3 if p.bot else 1.0, p.global_position)
 		if tutorial and p.zone == "deck" and p.busy == "" and not _walkable(p.position, "deck"):
 			# Never left standing off the edge of the round deck
 			var flat := Vector2(p.position.x, p.position.z)
@@ -6101,6 +6102,7 @@ var _hoist_y := 0.0
 ## The machines (sounds/loop/, when it's there): each one runs while it's
 ## working, so you hear the site the way the crew does.
 func _update_machines(delta: float) -> void:
+	SoundPlace.update(self)       # (where each one is: they play from there, the camera listening)
 	var on := phase == "pour"
 	var idle := 0.0
 	var backing := false
@@ -6142,10 +6144,11 @@ func _update_machines(delta: float) -> void:
 ## it, wind as it lifts up the tower, the city's hum far below on the roof.
 ## The handover: a quiet garden morning. (Knock off has its own: explore.gd.)
 func _update_places() -> void:
-	var up := clampf(work_y / 30.0, 0.0, 1.0)
+	# (by where the camera is, not the deck: the tour down at the truck hears the street, up the riser the wind)
+	var up := SoundPlace.height_k(self)
 	var amb := {"morning": (1.0 - 0.6 * up) * (0.0 if is_dawn() and phase == "pour" else 1.0),
 		"dawn": 1.0 if is_dawn() else 0.0, "wind": 0.25 + 0.75 * up, "rain": 1.0 if rain.emitting else 0.0,
-		"river": 0.0, "city": 0.0, "park": 0.0, "traffic": 0.0}
+		"river": 0.0, "city": 0.5 * up, "park": 0.0, "traffic": 0.6 * SoundPlace.street_k(self)}
 	var boat := 0.0
 	var boat_pitch := 1.0
 	var lull := 0.0

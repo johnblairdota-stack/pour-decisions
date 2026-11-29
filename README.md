@@ -381,6 +381,8 @@ The parts are recorded sounds in `sounds/band/<part>.ogg` (`pump`, `hose`, `poke
 
 Every sound in the game was made with ElevenLabs: the place (birds, river, traffic, wind, rain), each machine, every hit and footstep, the Site Band and the crew's radio calls. There are no voices (the people on the couch do the talking): a radio call is the muffled sound of someone talking over a crackly two-way radio, and its words show on screen. `tools/sounds/sound_list.json` lists every sound with where it plays and the prompt it was made from; `tools/sounds/generate_sounds.ps1` makes them on a PC with an ElevenLabs key in the `ELEVENLABS_API_KEY` setting, and `tools/sounds/tidy_sounds.sh` trims and levels them into `sounds/`. A sound with no recording falls back to the made-up one in `scripts/sfx.gd`.
 
+The site's sounds come from where they happen, with the camera listening (`scripts/sound_place.gd`): the truck in the bay, the pump, the boom, the hose end, the poker and screed hands, the crane's trolley, the hoist cage, each footstep and the line's bangs and hisses. Further away is quieter and duller, and left or right follows the screen. The place's sound follows the camera too: the street and traffic down low, the wind and the city's hum as it climbs, so the equipment tour and the flights change as they go. The score's dings, the hand sign bleeps and the radio play the same everywhere: they're for the players.
+
 ## The tower's story
 
 Each floor is a named day, so the eleven slabs read as the story of the building going up. The site page lists them, the day's name pops up as the level starts, and the toolbox talk opens with its line. Each day sets its own weather and light (`scripts/story.gd`). **Heavy rain doesn't stop the pour:** the crew works through a shower and everything earned while it's coming down pays double (the briefing says SHOWER DUE · DOUBLE PAY when one's on the way):
@@ -440,6 +442,7 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | `scripts/sfx.gd` | The mix: recorded sounds, with made-up ones for any gaps |
 | `scripts/radio_voice.gd` | Radio calls: muffled radio chatter, no words |
 | `scripts/ute_sound.gd` | The ute's recorded sounds in free roam |
+| `scripts/sound_place.gd` | Where each site sound comes from |
 | `scripts/terrain.gd` | The real ground round Riverlight and the hills out to the horizon (QldDem: the 2019 LiDAR at 2 m to 800 m, then grids at 5 m to 2.6 km and 40 m to 16 km; `data/terrain*.bin` from `tools/terrain_to_game.py`): its height anywhere, and `drape`, which puts what's built on flat ground onto it. The site pad stays at 0, the river stays put, streets are level across, buildings sit on level pads. `python3 tools/terrain_check.py` says if anything leans, floats or sinks; `tools/terrain_views.gd` takes pictures of it from round the site |
 | `shaders/` | Toon shading, outlines, windows, button glyphs, and the concrete surface (wet, going off, cold joints, honeycomb, bleed water) |
 
