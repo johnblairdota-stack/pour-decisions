@@ -248,6 +248,7 @@ func start() -> void:
 	hook_pos = Vector3(g.climb.trolley_xz.x, g.climb.CRANE_H - g.climb.cable_len, g.climb.trolley_xz.y)
 	_way = []
 	_build_steps(lens)
+	_link_sides()
 	si = -1
 	_next()
 	g.hud.toast("Erection day: the X base, %.0f m of column and the boom go up on the crane" % length, 3.5)
@@ -341,6 +342,7 @@ func _start_pen(length: float) -> void:
 	hook_pos = Vector3(g.climb.trolley_xz.x, g.climb.CRANE_H - g.climb.cable_len, g.climb.trolley_xz.y)
 	_way = []
 	_build_steps_pen(lens, length)
+	_link_sides()
 	si = -1
 	_next()
 	g.hud.toast("Install day: %.0f m of column goes down into the penetration, then the boom" % length, 3.5)
@@ -371,7 +373,7 @@ func _build_steps_pen(lens: Array, length: float) -> void:
 		steps.append(_job("strop_joint%d" % j, 0, "line", "sling the next length", 2, 0.6, "Joint %d of %d: sling the next length" % [j + 1, _joint_at.size()], spot + Vector3(1.6, 0, 0)))
 		steps.append(_job("hold_joint%d" % j, 0, "screed", "hold: radio the crane to take the weight", 1, 2.4, "Dogger: crane holds the weight at the joint", _on_deck(Vector3(at.x - 1.2, foot, at.z + 2.2))))
 		steps.append(_job("pin_joint%d" % j, 0, "pump", "drive a joint pin", 4, 0.5, "Joint %d of %d: pins in, on the roof" % [j + 1, _joint_at.size()], spot))
-		steps.append(_job("pipe_joint%d" % j, 0, "hose", "clamp the pipe and ladder", 2, 0.7, "Clamp pipe and ladder over the joint", spot + Vector3(0.9, 0, 0)))
+		steps.append(_side(_job("pipe_joint%d" % j, 0, "hose", "clamp the pipe and ladder", 2, 0.7, "Clamp pipe and ladder over the joint", spot + Vector3(0.9, 0, 0)), "pin_joint%d" % j))
 	# 2. stood up and lowered in
 	var seat := Vector3(m.x, top, m.z)
 	var drop := (foot - col_foot) + 1.0
@@ -414,6 +416,56 @@ func _job(id: String, stage: int, role: String, verb: String, n: int, t: float, 
 		d["at"] = at
 	return d
 
+## Side by side (John, 29 Nov: "run some steps side by side"): a step that opens once the day reaches
+## step `with`, so its trade can get on with it while that one's still going, as a real crew does (the
+## line hand clamps the pipe over a joint while the rigger's pinning it; plugs in at the foot while
+## the rigger's up pinning the boom). It keeps its place in the list: done early, the day goes
+## straight past it when it gets there; not done yet, the day waits on it there as on any step.
+func _side(d: Dictionary, with: String) -> Dictionary:
+	d["with"] = with
+	return d
+
+## Each side step's opening step, by index, once the list is built.
+func _link_sides() -> void:
+	for s in steps:
+		if s.has("with"):
+			s["open_i"] = _step_i(String(s["with"]))
+			s["done"] = false
+			s["prog"] = 0.0
+			s["count"] = 0
+
+## Whether step `i`'s an open side step: the day's reached its opening step, it isn't the day's own
+## step yet, and it isn't done.
+func side_open(i: int) -> bool:
+	var s: Dictionary = steps[i]
+	return i > si and s.has("open_i") and si >= int(s["open_i"]) and not bool(s["done"])
+
+## The jobs open now: the day's own step first, then any side steps.
+func open_jobs() -> Array:
+	var out: Array = []
+	var j := job()
+	if not j.is_empty():
+		out.append(j)
+	if active and si >= 0:
+		for i in range(si + 1, steps.size()):
+			if side_open(i):
+				out.append(steps[i])
+	return out
+
+## `role`'s own job open now (the day's step, or a side step), or {}.
+func job_for(role: String) -> Dictionary:
+	for j in open_jobs():
+		if String(j.get("role", "")) == role:
+			return j
+	return {}
+
+## For the phone's list: step `i` done, and on now.
+func step_done(i: int) -> bool:
+	return i < si or bool(steps[i].get("done", false))
+
+func step_on(i: int) -> bool:
+	return i == si or side_open(i)
+
 ## The day, a row a step. kind "job": a hand job (n goes of t seconds); "fly": the crane brings `load` to
 ## hover over `seat`; "land": the dogger holds to radio it down onto `seat`; "test": the boom on the remote.
 func _build_steps(lens: Array) -> void:
@@ -444,8 +496,8 @@ func _build_steps(lens: Array) -> void:
 		if i == 0:
 			steps.append(_job("fix_sec0", st, "pump", "bolt the flange (M30)", 8, 0.5, "Bolt the flange to the base", _base_spot(1)))
 		else:
-			steps.append(_job("fix_sec%d" % i, st, "pump", "drive a joint pin", 8, 0.5, "8 joint pins, hand tight", null, foot + cum - 0.6))
-			steps.append(_job("pipe_sec%d" % i, st, "hose", "clamp the pipe and ladder", 2, 0.7, "Clamp pipe and ladder", null, foot + cum - 0.6))
+			steps.append(_job("fix_sec%d" % i, st, "pump", "drive a joint pin", 8, 0.5, "8 joint pins driven home and keepered", null, foot + cum - 0.6))
+			steps.append(_side(_job("pipe_sec%d" % i, st, "hose", "clamp the pipe and ladder", 2, 0.7, "Clamp pipe and ladder", null, foot + cum - 0.6), "fix_sec%d" % i))
 		steps.append(_job("unsling_sec%d" % i, st, "poker", "let the hook go", 2, 0.6, "Up the ladder: hook off", null, foot + cum + l - 0.9))
 		cum += l
 	var top := foot + cum
@@ -471,8 +523,10 @@ func _steps_top(st2: int, m: Vector3, top: float) -> void:
 	steps.append(_job("pin_boom", st2 + 1, "pump", "pin the boom", 4, 0.5, "4 boom pins", null, top - 1.13))
 	steps.append(_job("unchain", st2 + 1, "pump", "unchain the boom", 4, 0.6, "Clip on, chains off", null, top - 1.13))
 	# 5. plug in
-	steps.append(_job("bend", st2 + 2, "hose", "clamp the bend on", 2, 0.8, "Bend onto the line's foot", _base_spot(0)))
-	steps.append(_job("power", st2 + 2, "hose", "plug in the power lead", 1, 1.2, "Plug in the power lead", _base_spot(2)))
+	# (side by side, down at the foot: the line hand puts the bend on and plugs the power in while the
+	# rigger's up on the boom pinning it. Not while a load's flying: that's over the foot)
+	steps.append(_side(_job("bend", st2 + 2, "hose", "clamp the bend on", 2, 0.8, "Bend onto the line's foot", _base_spot(0)), "harness"))
+	steps.append(_side(_job("power", st2 + 2, "hose", "plug in the power lead", 1, 1.2, "Plug in the power lead", _base_spot(2)), "harness"))
 	# 6. the mobilisation test
 	steps.append({"id": "test_unfold", "kind": "test", "stage": st2 + 3, "role": "boom", "zone": zn, "at": _remote_spot(), "verb": "hold: unfold it, arm by arm", "n": 1, "t": 5.0, "say": "Test: unfold on the remote"})
 	steps.append({"id": "test_slew", "kind": "test", "stage": st2 + 3, "role": "boom", "zone": zn, "at": _remote_spot(), "verb": "hold: swing it round", "n": 1, "t": 4.0, "say": "Test: swing it round"})
@@ -491,20 +545,34 @@ func job() -> Dictionary:
 
 func _next() -> void:
 	si += 1
+	# (side steps already done alongside: what they do happens now, in its place, and on past them)
+	while si < steps.size() and bool(steps[si].get("done", false)):
+		if game.autotest:
+			print("[autotest]   mast erect: %s done side by side, already" % steps[si]["id"])
+		_effects(steps[si])
+		si += 1
 	if si >= steps.size():
 		_finish()
 		return
 	var s: Dictionary = steps[si]
 	step = s["id"]
 	step_t = 0.0
-	prog = 0.0
-	count = 0
+	prog = float(s.get("prog", 0.0))   # (a side step that's been started carries on where it was)
+	count = int(s.get("count", 0))
 	var who := ""
 	if s.has("role"):
 		var p = game.crew.crew.get(s["role"])
 		if p != null:
 			who = " · " + p.char_name
-	game.hud.toast("Erect · %s%s" % [s["say"], who], 2.4)
+	var also := ""
+	for i in range(si + 1, steps.size()):
+		if side_open(i) and int(steps[i]["open_i"]) == si:
+			var q = game.crew.crew.get(steps[i]["role"])
+			also = "\nSame time: %s%s" % [steps[i]["say"], (" · " + q.char_name) if q != null else ""]
+			if game.autotest:
+				print("[autotest]   mast erect: side by side, %s opens with %s" % [steps[i]["id"], step])
+			break
+	game.hud.toast("Erect · %s%s%s" % [s["say"], who, also], 2.4)
 	if game.autotest:
 		print("[autotest]   mast erect: %s (stood %.1f m) at %.0fs" % [step, stood, game.phase_t])
 	game.line.extra_stops = [s["y"]] if s.get("zone", "") == "ladder" else []
@@ -528,6 +596,11 @@ func _next() -> void:
 		var up := maxf(clear, hook_pos.y + lift)
 		_way = [Vector3(hook_pos.x, up, hook_pos.z), Vector3(seat.x, up, seat.z), _seat_hook(load, seat) + Vector3(0, float(s.get("hover", HOVER)), 0)]
 
+## Whether what's on the hook is hanging (flying in, or coming down onto its seat), not sat on its seat
+## with the slings still on (drop_zone.gd only marks a hanging load).
+func load_up() -> bool:
+	return _load != null and si >= 0 and si < steps.size() and String(steps[si]["kind"]) in ["fly", "land"]
+
 ## Where the hook hangs over `load` as it lies.
 func _hook_on(load: Node3D) -> Vector3:
 	return load.global_position + Vector3(0, 2.2, 0)
@@ -537,7 +610,12 @@ func _seat_hook(_load_n: Node3D, seat: Vector3) -> Vector3:
 	return seat - _load_off
 
 func _done() -> void:
-	var s: Dictionary = steps[si]
+	steps[si]["done"] = true
+	_effects(steps[si])
+	_next()
+
+## What finishing step `s` does to the column, the hook and the crane (with steps[si] being `s`).
+func _effects(s: Dictionary) -> void:
 	var id: String = s["id"]
 	var g = game
 	if id.begins_with("sling_"):
@@ -617,7 +695,6 @@ func _done() -> void:
 		g.sfx.hit("clank")
 	elif id == "test_estop":
 		g.pop("E-STOP OK", g.head.global_position + Vector3(0, 1.5, 0), Color("7cd992"))
-	_next()
 
 ## Section `i`'s fixed: it's column now (its ladder and pipe with it), the hook still on its top.
 func _stand(i: int) -> void:
@@ -706,13 +783,24 @@ func _step_i(id: String) -> int:
 func handle_player(p, delta: float) -> bool:
 	if not active:
 		return false
-	var j := job()
-	if j.is_empty() or not _at(p, j):
+	# (their own trade's job first, where two share a spot: the pins and the pipe clamps at one rung)
+	var j := {}
+	var mine := job_for(p.role)
+	if not mine.is_empty() and _at(p, mine):
+		j = mine
+	else:
+		for o in open_jobs():
+			if _at(p, o):
+				j = o
+				break
+	if j.is_empty():
 		return false
 	if p.zone == "ladder":
 		game.line._ladder(p, delta)
 		if absf(p.position.y - float(j["y"])) > 0.35:
 			return true
+	if not is_same(j, job()):
+		return _side_go(p, j, delta)
 	var kind: String = j["kind"]
 	var n: int = j["n"]
 	var verb: String = j["verb"]
@@ -739,6 +827,29 @@ func handle_player(p, delta: float) -> bool:
 				_done()
 	return true
 
+## Person `p` on side step `j` (a hand job: holds A, n goes), while the day's own step goes on.
+func _side_go(p, j: Dictionary, delta: float) -> bool:
+	var n: int = j["n"]
+	var c: int = j["count"]
+	var verb: String = j["verb"]
+	if n > 1:
+		verb = "%s %d/%d" % [verb, c + 1, n]
+	p.cue("action", verb, float(j["prog"]), true)
+	if p.action_held():
+		j["prog"] = float(j["prog"]) + delta / maxf(0.05, float(j["t"]))
+		p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
+		if float(j["prog"]) >= 1.0:
+			j["prog"] = 0.0
+			j["count"] = c + 1
+			game.sfx.hit("thunk")
+			if c + 1 >= n:
+				j["done"] = true
+				game.score.award(p, 5 * n, "Erection day")
+				game.pop("DONE", p.global_position + Vector3(0, 2.4, 0), Color("7cd992"))
+				if game.autotest:
+					print("[autotest]   mast erect: %s done side by side by %s, while %s goes on" % [j["id"], p.char_name, step])
+	return true
+
 func _at(p, j: Dictionary) -> bool:
 	if String(j["zone"]) == "ladder":
 		return p.zone == "ladder" and absf(p.position.y - float(j["y"])) < 1.2
@@ -759,6 +870,12 @@ func bot(p, role: String, delta: float) -> bool:
 		return true
 	var j := job()
 	var mine: bool = not j.is_empty() and j["role"] == role
+	if not mine:
+		# (a side step of theirs open alongside: they get on with it)
+		var sj := job_for(role)
+		if not sj.is_empty():
+			j = sj
+			mine = true
 	if not j.is_empty() and not mine and step_t > (6.0 if _absent.has(j["role"]) else HELP_T):
 		# (a person's job, and they haven't got to it: a bot steps in for them)
 		var owner = game.crew.crew.get(j["role"])
@@ -794,7 +911,7 @@ func bot(p, role: String, delta: float) -> bool:
 ## The zone of `role`'s next job from here on ("" if they've none left).
 func _next_zone(role: String) -> String:
 	for i in range(si, steps.size()):
-		if steps[i].get("role", "") == role:
+		if steps[i].get("role", "") == role and not bool(steps[i].get("done", false)):
 			return String(steps[i]["zone"])
 	return ""
 
@@ -874,12 +991,15 @@ func who_text(role: String) -> String:
 
 func next_role() -> String:
 	for i in range(si + 1, steps.size()):
-		if steps[i].has("role"):
+		if steps[i].has("role") and not side_open(i) and not bool(steps[i].get("done", false)):
 			return steps[i]["role"]
 	return ""
 
 ## Whose turn it is, said to person `p`: [text, is it theirs]. Over their head on the TV, and on their phone.
 func turn_text(p, j: Dictionary) -> Array:
+	var own := job_for(String(p.role))
+	if not own.is_empty():
+		j = own   # (a side step of theirs is open: that's their turn, alongside the day's step)
 	var now := String(j.get("role", ""))
 	var nxt := next_role()
 	var text := ""

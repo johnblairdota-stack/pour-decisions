@@ -5,7 +5,7 @@
 ##   2. BOOM OFF  the pump operator, up on the column's platform, knocks out its 4 pins, and the crane
 ##                lifts the boom off onto the deck
 ##   3. ADAPTOR   4 more pins, and the adaptor plate comes off on the crane too
-##   4. LUGS      the hook's shackled onto the two red lugs on the column's top
+##   4. LUGS      the hook's shackled onto the two lifting lugs (1 and 2) on the column's top
 ##   5. WEDGES    the hose hand, down the ladder, knocks the wedges and corner plates out of the slab
 ##                it's wedged at, and pulls the feet in off the pads
 ##   6. LIFT x5   the crane lifts the column a pipe length; the bottom dogger, stood at the column's
@@ -18,7 +18,7 @@
 ##   9. CHECK     the mobilisation check: the boom operator unfolds it and swings it on the remote
 ## Bots do any job nobody's doing (bots.gd hands them to bot()).
 ##
-## The crew work the real trades on a climb day (trades.gd CLIMB_SEAT "spire"): the boom op (a pumpy)
+## The crew work the real trades on a climb day (trades.gd CLIMB_SEAT "spire"): the boom op (a pumpy, always a bot: CLIMB_BOT)
 ## parks the boom and does the check; the top rigger, harnessed on the boom, knocks the 4 boom pins and
 ## climbs off to do the adaptor's 4; the lug rigger the shackles; the opening rigger the wedges, feet and pipes down the ladder; the BOTTOM
 ## dogger, at the column's foot with the opening rigger, radios the column to its mark in mm; the TOP dogger,
@@ -1089,7 +1089,7 @@ const STEP_ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "a
 const STEP_SAY := {
 	"park": "fold the boom on the remote", "harness": "top rigger: harness on, onto the boom", "harness2": "top rigger: harness on, onto the boom", "boom_hook": "crane takes the boom's weight", "boom_pins": "4 boom pins out", "boom_off": "crane lifts the boom off",
 	"adaptor_pins": "4 adaptor pins out", "adaptor_off": "crane lifts the adaptor off", "hook_down": "hook down to the column",
-	"shackle": "shackle the 2 red lugs", "wedges_out": "wedges and corner plates out", "feet_in": "feet in off the pads",
+	"shackle": "shackle lifting lugs 1 and 2", "wedges_out": "wedges and corner plates out", "feet_in": "feet in off the pads",
 	"lift": "crane lifts the column: radio STOP at the mark", "send_pipe": "a pipe up the rope", "fit_pipe": "pipe in under the column",
 	"feet_out": "feet out onto the pads", "wedges_in": "wedges and corner plates in", "unshackle": "shackles off",
 	"adaptor_on": "crane brings the adaptor back", "adaptor_in": "4 adaptor pins in", "boom_on": "crane brings the boom back",
@@ -1103,7 +1103,7 @@ const STEP_ROLE := {"park": "boom", "harness": "pump", "harness2": "pump", "boom
 const CLIMB_JOB := {
 	"boom": "on the remote, from the ground: folds the boom, and unfolds it for the check at the end",
 	"pump": "up top, harnessed on the boom: the 4 boom pins, then off the boom for the adaptor's 4, out and back in",
-	"poker": "up on the column: shackles on and off the red lugs",
+	"poker": "up on the column: shackles on and off lifting lugs 1 and 2",
 	"hose": "down the ladder in the openings: wedges, feet, and each pipe under the column",
 	"line": "at the column's foot, beside the opening rigger: radios the crane up or down in mm to each mark",
 	"screed": "on the deck: radios the crane onto the boom to take its weight, then the boom and adaptor lifts"}
@@ -1219,8 +1219,14 @@ func hud_task() -> Array:
 ## Where the current job is, for a floating tag over it (Vector3.INF if it's the crane's).
 func job_at() -> Vector3:
 	var j := job()
-	if j.is_empty() or step == "lift":
+	if j.is_empty():
 		return Vector3.INF
+	if step == "lift":
+		# (the bottom dogger's spot on the ladder, till they're at it: a person had no sign, no
+		# "go" on their phone and no cover, and the column never went up)
+		var dg = game.crew.crew.get("line")
+		if dg == null or dg.bot or _at(dg, j):
+			return Vector3.INF
 	if String(j["zone"]) == "ladder":
 		return Vector3(LineScript.LADDER.x, float(j["y"]) + 1.0, LineScript.LADDER.z)
 	return (j["at"] as Vector3) + Vector3(0, 0.2, 0)
@@ -1236,6 +1242,15 @@ func cut_points() -> Array:
 	if step in ["lift", "send_pipe", "fit_pipe", "feet_in", "feet_out"]:
 		out.append(Vector4(m.x, foot0 + lifted + 0.6, m.y, 4.5))
 	return out
+
+## For the camera when the only person playing is up in the cab: the hook and what's on it, with the
+## column's top, the way the doggers see it (not Nev on the ladder: the blind climb-day critique).
+func cab_focus() -> Array:
+	var top := _col_top()
+	if step in ["lift", "send_pipe", "fit_pipe"]:
+		return [top + Vector3(0, 1.0, 0), 26.0, false]
+	var mid := (hook_pos + top) * 0.5
+	return [mid, clampf(hook_pos.distance_to(top) * 1.3 + 14.0, 16.0, 40.0), false]
 
 ## For the camera: [what to look at, how far back, is it inside the building (the section view)].
 func focus() -> Array:
