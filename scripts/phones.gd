@@ -595,7 +595,8 @@ func _send_state(c: Dictionary) -> void:
 	_json(c, "state", st)
 	_json(c, "roster", roster())
 	_json(c, "card", card(p.role, p))
-	var climb_day: bool = game.climb != null and game.climb.active
+	# (any climb or erection day, Riverlight or Spire or the water tower: no pour-day kit on the phone)
+	var climb_day: bool = _climb_kind() != ""
 	var now := {"t": "now", "i": -1, "verb": "", "btn": "", "climb": climb_day,
 		"go": game.where_to(p) if game.has_method("where_to") and scr == "play" else "",
 		"brief": game.brief_hold() if game.has_method("brief_hold") and scr == "play" else -1.0,
@@ -623,14 +624,14 @@ func _send_state(c: Dictionary) -> void:
 	# The truck hand's docket: the paper in their hand, big, whenever a
 	# truck's at the bay (line.phone_docket)
 	var dk := {"t": "docket", "on": false}
-	if p.role == "line" and game.line != null and scr == "play" and not (game.climb != null and game.climb.active):
+	if p.role == "line" and game.line != null and scr == "play" and not climb_day:
 		var d: Dictionary = game.line.phone_docket(p)
 		if not d.is_empty():
 			dk = d
 			dk["t"] = "docket"
 			dk["on"] = true
 	_json(c, "docket", dk)
-	if p.role == "pump" and game.line != null and scr == "play":
+	if p.role == "pump" and game.line != null and scr == "play" and not climb_day:
 		var ln = game.line
 		_json(c, "gauge", {"t": "gauge", "bar": int(ln.pressure / 5.0) * 5, "spike": bool(ln.spike_on), "warn": bool(ln.spike_warn), "tripped": bool(ln.tripped)})
 	# The dogman's calls round the phone's stick, each the way the stick
@@ -716,8 +717,11 @@ func roster() -> Dictionary:
 			if Trades.COL.has(tr):
 				e["col"] = (Trades.COL[tr] as Color).to_html(false)
 			var does := String(MastClimb.CLIMB_JOB.get(role, "")) if kind == "spire" else String(UI.ROLE_CLIMB.get(role, "")).trim_prefix("Climb days: ")
-			if does != "":
-				e["line"] = does
+			if kind in ["pen", "erect"] and game.get("erect") != null:
+				# (install and erection days: that day's own jobs, not Riverlight's)
+				does = String((game.erect.JOBS_PEN if kind == "pen" else game.erect.JOBS).get(role, ""))
+			# (never the pour-day line under a climb seat: "Calling dogger · drag a board...")
+			e["line"] = (does.left(1).to_upper() + does.substr(1)) if does != "" else "Today: " + String(e["seat"]).to_lower()
 		e.merge({
 			"p": 0 if q.bot else q.index, "pc": q.tag_color.to_html(false), "who": q.char_name,
 			"lock": (not q.bot) and sel != null and bool(sel._ready_p.get(q.index, false))})
@@ -780,6 +784,8 @@ func _climb_kind() -> String:
 		return "spire"
 	if game.climb != null and game.climb.active:
 		return "lattice"
+	if ClimbHats.on != "" and game.phase in ["climb", "mastclimb"]:
+		return ClimbHats.on   # (between a day's start and its first step)
 	return ""
 
 ## A job's ticket: its goal, its steps, what to watch for, climb days.

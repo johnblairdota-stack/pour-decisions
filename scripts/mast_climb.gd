@@ -97,9 +97,9 @@ var signal_fx              # the crane op's arrow on the hook (cab_signal.gd)
 var _cab_idle := 0.0        # s the cab's had a call and no hand on the controls
 var _cab_call := ""         # the call the op's on now (for the radio line when it changes)
 const CAB_IDLE := 20.0      # s before the crane's own driver takes back an idle cab
-const CRANE_STEPS := ["boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on"]
+const CRANE_STEPS := ["boom_hook", "boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on"]
 ## What the top dogger radios for each crane lift, and the crane op's answer.
-const RADIO := {"boom_off": ["Take the boom up", "Boom's coming up"], "adaptor_off": ["Adaptor's free, take it up", "Adaptor up"],
+const RADIO := {"boom_hook": ["Hook on the boom, take the weight", "Taking the weight"], "boom_off": ["Take the boom up", "Boom's coming up"], "adaptor_off": ["Adaptor's free, take it up", "Adaptor up"],
 	"hook_down": ["Hook down to the lugs", "Hook coming down"], "adaptor_on": ["Bring the adaptor back", "Adaptor coming in"],
 	"boom_on": ["Bring the boom back on", "Boom coming in"]}
 
@@ -236,7 +236,7 @@ func job() -> Dictionary:
 		"lift":
 			# (the bottom dogger's on the ladder beside the opening rigger, where the column's foot stops)
 			return {"role": "line", "zone": "ladder", "y": _dog_y(), "verb": "", "n": 0, "t": 0.0}
-		"boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on":
+		"boom_hook", "boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on":
 			if not _radio_ok:
 				return {"role": "screed", "zone": "deck", "at": _dog_spot(), "verb": "radio: " + String(RADIO[step][0]).to_lower(), "n": 1, "t": 0.0, "radio": true}
 	return {}
@@ -255,7 +255,8 @@ func _go(s: String) -> void:
 			who = " · " + p.char_name
 	var say := {
 		"park": "Fold the boom on the remote", "harness": "Top rigger: harness on, onto the boom", "harness2": "Top rigger: harness on, onto the boom",
-		"boom_pins": "Boom pins out, harnessed on the boom", "boom_off": "Top dogger: call the boom off",
+		"boom_hook": "Top dogger: hook on the boom, crane takes the weight",
+		"boom_pins": "Crane's got the weight: boom pins out, harnessed on the boom", "boom_off": "Top dogger: boom's free, take it up",
 		"adaptor_pins": "Off the boom: adaptor pins out", "adaptor_off": "Top dogger: call the adaptor off", "hook_down": "Top dogger: hook down to the lugs",
 		"shackle": "Shackle the lugs", "wedges_out": "Wedges out", "feet_in": "Feet in off the pads",
 		"lift": "Lift %d of %d: bottom dogger, at the column's foot, radio it to the mark" % [lift_i + 1, PIPES], "send_pipe": "Pipe up the rope",
@@ -272,8 +273,11 @@ func _go(s: String) -> void:
 	# (the ladder catches whoever's climbing at the job's height)
 	game.line.extra_stops = [j["y"]] if j.get("zone", "") == "ladder" else []
 	match s:
+		"boom_hook":
+			# (John, 29 Nov: the crane takes the boom's weight before a pin comes out)
+			_hook_on(game.head, game.head.global_position + Vector3(0, 2.4, 0))
 		"boom_off":
-			_fly_to(game.head, game.head.global_position + Vector3(0, 2.4, 0), _boom_rest + Vector3(0, 2.4, 0))
+			_fly_off(_boom_rest + Vector3(0, 2.4, 0))
 		"adaptor_off":
 			_adaptor = game.spire_adaptor()
 			_fly_to(_adaptor, _adaptor.global_position + Vector3(0, 1.4, 0), _adaptor_rest + Vector3(0, 1.4, 0))
@@ -294,7 +298,8 @@ func _go(s: String) -> void:
 func _done_step() -> void:
 	match step:
 		"park": _go("harness")
-		"harness": _go("boom_pins")
+		"harness": _go("boom_hook")
+		"boom_hook": _go("boom_pins")
 		"harness2": _go("boom_in")
 		"boom_pins": _go("boom_off")
 		"boom_off": _go("adaptor_pins")
@@ -400,7 +405,7 @@ func update(delta: float) -> void:
 		"check":
 			if prog >= 1.0:
 				_done_step()
-		"boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on":
+		"boom_hook", "boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on":
 			if _radio_ok and _way.is_empty():
 				if step in ["boom_off", "adaptor_off"]:
 					# (set down: off the hook)
@@ -771,6 +776,16 @@ func _crane(delta: float) -> bool:
 	return true
 
 ## Up from where `load` is, over the jump form and the boom's column, and down to `to` (the hook's spot).
+## Just the first half: the hook down to `load` at `pick`, slung on, and it holds the weight there.
+func _hook_on(load: Node3D, pick: Vector3) -> void:
+	var clear: float = maxf(game.spire_head_y(game.k), maxf(from_head, to_head)) + 5.0
+	_way = [Vector3(pick.x, maxf(hook_pos.y, clear), pick.z), pick, {"sling": load}]
+
+## The second half: what's already on the hook, up clear, across and down to `to`.
+func _fly_off(to: Vector3) -> void:
+	var clear: float = maxf(game.spire_head_y(game.k), maxf(from_head, to_head)) + 5.0
+	_way = [Vector3(hook_pos.x, clear, hook_pos.z), Vector3(to.x, clear, to.z), to]
+
 func _fly_to(load: Node3D, pick: Vector3, to: Vector3) -> void:
 	var clear: float = maxf(game.spire_head_y(game.k), maxf(from_head, to_head)) + 5.0
 	_way = [Vector3(pick.x, maxf(hook_pos.y, clear), pick.z), pick]
@@ -805,8 +820,15 @@ func _draw(_delta: float) -> void:
 	var holder = game.crew.crew.get(j.get("role", "")) if not j.is_empty() else null
 	# (once they're at it their own button says what to do: the tag would only sit on their name)
 	_tag.visible = ja != Vector3.INF and not (holder != null and _at(holder, j))
+	if _tag.visible and holder != null and not holder.bot and Vector2(holder.global_position.x - ja.x, holder.global_position.z - ja.z).length() < 4.0:
+		_tag.visible = false   # (they're nearly there: their own "YOUR TURN" is enough, not two piled up)
 	if _tag.visible:
-		_tag.text = "%s\n%s" % [String(j["verb"]).trim_prefix("hold: ").to_upper(), who_text(String(j["role"]))]
+		if holder != null and not holder.bot and _who.has(holder):
+			# (a person's job: the step's words are already over their own head, "YOUR TURN ...".
+			# Here it only marks the spot, so the same words aren't printed twice on top of each other)
+			_tag.text = "HERE · %s" % who_text(String(j["role"])).get_slice(" · ", 0)
+		else:
+			_tag.text = "%s\n%s" % [String(j["verb"]).trim_prefix("hold: ").to_upper(), who_text(String(j["role"]))]
 		_tag.position = ja + Vector3(0, 1.6 + 0.08 * sin(step_t * 3.0), 0)
 	_draw_who(j)
 	signal_fx.update(step_t)
@@ -929,7 +951,7 @@ func _cab_need(to: Vector3, dxz: Vector2, dy: float) -> Array:
 
 ## 0 or 1: the op's holding what the call wants. (The radio line goes out as the call changes.)
 func _cab_move(to: Vector3, dxz: Vector2, dy: float) -> float:
-	if step in ["boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on"] and not _radio_ok:
+	if step in CRANE_STEPS and not _radio_ok:
 		return 0.0
 	# (up before across, across before down, as the crane's own driver does it)
 	var ddy := dy
@@ -984,7 +1006,7 @@ func _cab_cues(p) -> void:
 			_:
 				p.cue("alt", "waiting on the dogger", -1.0)
 		return
-	if step in ["boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on"]:
+	if step in CRANE_STEPS:
 		if not _radio_ok:
 			p.cue("alt", "waiting on the top dogger's call", -1.0)
 			return
@@ -1062,10 +1084,10 @@ func _make_pipe() -> Node3D:
 	add_child(n)
 	return n
 
-const STEP_ORDER := ["park", "harness", "boom_pins", "boom_off", "adaptor_pins", "adaptor_off", "hook_down", "shackle", "wedges_out", "feet_in",
+const STEP_ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "adaptor_pins", "adaptor_off", "hook_down", "shackle", "wedges_out", "feet_in",
 	"lift", "send_pipe", "fit_pipe", "feet_out", "wedges_in", "unshackle", "adaptor_on", "adaptor_in", "boom_on", "harness2", "boom_in", "check"]
 const STEP_SAY := {
-	"park": "fold the boom on the remote", "harness": "top rigger: harness on, onto the boom", "harness2": "top rigger: harness on, onto the boom", "boom_pins": "4 boom pins out", "boom_off": "crane lifts the boom off",
+	"park": "fold the boom on the remote", "harness": "top rigger: harness on, onto the boom", "harness2": "top rigger: harness on, onto the boom", "boom_hook": "crane takes the boom's weight", "boom_pins": "4 boom pins out", "boom_off": "crane lifts the boom off",
 	"adaptor_pins": "4 adaptor pins out", "adaptor_off": "crane lifts the adaptor off", "hook_down": "hook down to the column",
 	"shackle": "shackle the 2 red lugs", "wedges_out": "wedges and corner plates out", "feet_in": "feet in off the pads",
 	"lift": "crane lifts the column: radio STOP at the mark", "send_pipe": "a pipe up the rope", "fit_pipe": "pipe in under the column",
@@ -1074,7 +1096,7 @@ const STEP_SAY := {
 	"boom_in": "4 boom pins in", "check": "mobilisation check on the remote"}
 
 ## Which job each step is (the rest are the tower crane's), and what each job does on a climb day.
-const STEP_ROLE := {"park": "boom", "harness": "pump", "harness2": "pump", "boom_pins": "pump", "boom_off": "screed", "adaptor_pins": "pump", "adaptor_off": "screed",
+const STEP_ROLE := {"park": "boom", "harness": "pump", "harness2": "pump", "boom_hook": "screed", "boom_pins": "pump", "boom_off": "screed", "adaptor_pins": "pump", "adaptor_off": "screed",
 	"hook_down": "screed", "shackle": "poker", "wedges_out": "hose", "feet_in": "hose", "lift": "line", "send_pipe": "line",
 	"fit_pipe": "hose", "feet_out": "hose", "wedges_in": "hose", "unshackle": "poker", "adaptor_on": "screed", "adaptor_in": "pump",
 	"boom_on": "screed", "boom_in": "pump", "check": "boom"}
@@ -1084,10 +1106,10 @@ const CLIMB_JOB := {
 	"poker": "up on the column: shackles on and off the red lugs",
 	"hose": "down the ladder in the openings: wedges, feet, and each pipe under the column",
 	"line": "at the column's foot, beside the opening rigger: radios the crane up or down in mm to each mark",
-	"screed": "on the deck: radios the crane for the boom and adaptor lifts"}
+	"screed": "on the deck: radios the crane onto the boom to take its weight, then the boom and adaptor lifts"}
 ## The day in eight stages, for the strip on the HUD.
 const STAGES := ["BOOM OFF", "ADAPTOR OFF", "HOOK ON", "WEDGES OUT", "LIFT + PIPES", "FEET + WEDGES", "BOOM ON", "CHECK"]
-const STAGE_OF := {"park": 0, "harness": 0, "boom_pins": 0, "boom_off": 0, "adaptor_pins": 1, "adaptor_off": 1, "hook_down": 2, "shackle": 2,
+const STAGE_OF := {"park": 0, "harness": 0, "boom_hook": 0, "boom_pins": 0, "boom_off": 0, "adaptor_pins": 1, "adaptor_off": 1, "hook_down": 2, "shackle": 2,
 	"wedges_out": 3, "feet_in": 3, "lift": 4, "send_pipe": 4, "fit_pipe": 4, "feet_out": 5, "wedges_in": 5, "unshackle": 5,
 	"adaptor_on": 6, "adaptor_in": 6, "boom_on": 6, "harness2": 6, "boom_in": 6, "check": 7}
 
@@ -1103,7 +1125,7 @@ func stage_i() -> int:
 ## "P2 TASH" for a person, "JULES (bot)" for a bot, on `role`.
 func who_text(role: String) -> String:
 	var p = game.crew.crew.get(role)
-	var job_name := Trades.climb_full(role, "spire", " ").to_upper()
+	var job_name := Trades.climb_seat(role, "spire").to_upper()
 	if p == null:
 		return job_name
 	if p.bot:
@@ -1220,7 +1242,7 @@ func focus() -> Array:
 	var m := SpireSite.mast_xz()
 	var top := _col_top()
 	match step:
-		"boom_off", "adaptor_off", "adaptor_on", "boom_on", "hook_down":
+		"boom_hook", "boom_off", "adaptor_off", "adaptor_on", "boom_on", "hook_down":
 			# (the hook and what's on it, with the column's top)
 			var mid := (hook_pos + top) * 0.5
 			return [mid, clampf(hook_pos.distance_to(top) * 1.3 + 14.0, 16.0, 40.0), false]

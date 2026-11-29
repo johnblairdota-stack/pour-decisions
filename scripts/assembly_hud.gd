@@ -239,6 +239,18 @@ func _text(at: Vector2, s: String, fs: int, col: Color, outline := 0, f: Font = 
 		_c.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, outline, Color(INK, 0.9))
 	_c.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
+## `s` cut at a word with "..." to fit `room` px at size `fs` (as it is if it fits).
+func _clip(s: String, fs: int, room: float) -> String:
+	if _tw(s, fs) <= room:
+		return s
+	var words := s.split(" ")
+	while words.size() > 1:
+		words.remove_at(words.size() - 1)
+		var cut := " ".join(words).trim_suffix(":").trim_suffix(",") + "..."
+		if _tw(cut, fs) <= room:
+			return cut
+	return s
+
 ## The biggest size from `fs` down to `least` at which `s` fits in `room`.
 func _fit(s: String, fs: int, room: float, least := 24) -> int:
 	while fs > least and _tw(s, fs) > room:
@@ -501,6 +513,8 @@ func _draw_boom_live() -> void:
 			_title_was = _job_key(title)
 			_title_at = _t
 		var te := _since(_title_at)
+		# (too long even at its smallest: cut short, so it never runs under the NOW chip)
+		title = _clip(title, fs, room - cw2)
 		_text(Vector2(x, ARM_MID + fs * 0.36 - (1.0 - te) * 12.0), title, fs, Color(INK, te))
 		x += minf(_tw(title, fs), room - cw2 - bar_w) + 16.0
 		if bar_w > 0.0 and x + bar_w + cw2 <= xm - 22.0:
@@ -528,6 +542,7 @@ func _draw_boom_live() -> void:
 			_next_was = _job_key(next)
 			_next_at = _t
 		var ne := _since(_next_at)
+		next = _clip(next, fs2, end - nx)
 		_text(Vector2(nx + (1.0 - ne) * 22.0, ARM_MID + 1.0 + fs2 * 0.36), next, fs2, Color(INK, ne))
 
 # ------------------------------------------------------------------ the pump

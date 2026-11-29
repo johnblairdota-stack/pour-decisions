@@ -122,6 +122,11 @@ static func climb_full(role: String, kind := "spire", sep := " · ") -> String:
 	var s: Array = (CLIMB_SEAT.get(kind, {}) as Dictionary).get(role, ["", role])
 	return String(s[1]) if String(s[0]) == "" else trade_name(String(s[0])) + sep + String(s[1])
 
+## A chibi's seat on a climb day of `kind`, alone ("Bottom dogger", "Top rigger"): the seat already
+## says the trade, so the HUD never reads "DOGGER BOTTOM DOGGER".
+static func climb_seat(role: String, kind := "spire") -> String:
+	return String(((CLIMB_SEAT.get(kind, {}) as Dictionary).get(role, ["", role]) as Array)[1])
+
 ## The trade a job (crew.gd role key) belongs to, "" if none.
 static func of_role(role: String) -> String:
 	return String(ROLE_TRADE.get(role, ""))

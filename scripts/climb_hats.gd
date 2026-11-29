@@ -18,6 +18,15 @@ static func color_of(role: String) -> Color:
 static func icon_of(role: String) -> String:
 	return _look[role][1] if _look.has(role) else role
 
+## What a job's called today: its climb seat ("Bottom dogger") while a climb day's hats are on,
+## else its pour-day name ("Pump op").
+static func job_name(role: String) -> String:
+	if on != "":
+		var seat = (Trades.CLIMB_SEAT.get(on, {}) as Dictionary).get(role)
+		if seat != null:
+			return String(seat[1])
+	return String(UI.ROLE_NAME.get(role, role))
+
 ## Everyone into the hats of a `kind` climb day ("spire", "pen", "erect", "lattice"). `cab`: the
 ## person who's taken the crane cab, or null.
 static func apply(game, kind: String, cab = null) -> void:
