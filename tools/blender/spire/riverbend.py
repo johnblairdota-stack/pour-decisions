@@ -96,7 +96,7 @@ def build():
         gtop = np.convolve(np.concatenate([gtop[-6:], gtop, gtop[:6]]), ker, "valid")
         top = np.clip(gtop - 0.2, lvl + 2.7, lvl + 6.0)                       # the park wall: at least 3 m AHD
         gr = np.asarray(G.z(inner[:, 0], inner[:, 1]), "f8")
-        gin = np.where(park, np.maximum(gr + 0.08, top), np.maximum(gr - 0.15, lvl + 0.8))
+        gin = np.where(park, np.maximum(gr + 0.08, top), np.maximum(gr + 0.05, lvl + 0.8))
         for i in range(n):
             j = (i + 1) % n
             if not (inside[i] and inside[j]):

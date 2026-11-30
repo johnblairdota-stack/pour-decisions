@@ -170,12 +170,37 @@ def drop_far_suburbs(box, bpy, names=("far_suburbs", "far_suburbs_terracotta", "
     return out
 
 
+def riverbank_mask(reach=40.0):
+    """True within `reach` m of the river inside riverbend.BEND_BOX (the Tannery drone critics, rounds 1-3:
+    the bank trees and the Orleigh Park figs read as small separate crowns where the photo has one canopy)."""
+    import numpy as np
+    from scipy.ndimage import binary_dilation
+    import cbd_ext as CE
+    import riverbend as RB
+    m, water, _ = CE.river_data()
+    x0, y0, x1, y1 = m["box_local"]
+    st = m["step_m"]
+    bx0, by0, bx1, by1 = RB.BEND_BOX
+    c0, c1 = int((bx0 - x0) / st), int((bx1 - x0) / st)
+    r0, r1 = int((y1 - by1) / st), int((y1 - by0) / st)
+    k = int(reach / st)
+    sub = binary_dilation(water[r0:r1, c0:c1] > 0, iterations=k)
+
+    def near(x, y):
+        if not (bx0 < x < bx1 and by0 < y < by1):
+            return False
+        r, c = int((y1 - y) / st) - r0, int((x - x0) / st) - c0
+        return 0 <= r < sub.shape[0] and 0 <= c < sub.shape[1] and bool(sub[r, c])
+    return near
+
+
 def build_trees(col):
     import trees as T
     import far_roads as FR
     import southbank as SB
     trunks, crowns = C.MeshBuf(), C.MeshBuf()
     n = 0
+    bank = riverbank_mask()
     with L.ropen(os.path.join(WIDE, "tree_points_wide.csv.gz")) as f:
         for r in csv.DictReader(f):
             x, y, h, g = float(r["x_local"]), float(r["y_local"]), float(r["height_m"]), float(r["ground_ahd"])
@@ -184,6 +209,8 @@ def build_trees(col):
             if SB.in_zone(x, y):                          # South Bank plants its own (southbank.py)
                 continue
             rr = min(0.32 * h, 7.0) * (0.85 + 0.3 * ((int(x * 3 + y * 7) % 10) / 10))
+            if bank(x, y) and h > 9.0:                    # riverside figs and casuarinas round the bend: wide crowns
+                rr = min(0.45 * h, 11.0) * (0.85 + 0.3 * ((int(x * 3 + y * 7) % 10) / 10))
             if FR.over_deck(x, y, rr):
                 continue
             if not (NEAR[0] < x < NEAR[2] and NEAR[1] < y < NEAR[3]):     # far suburbs: one crown, no trunk
