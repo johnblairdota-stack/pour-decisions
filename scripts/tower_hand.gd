@@ -50,6 +50,10 @@ const TOWERS := [
 		"kind": "RIVERSIDE", "name": "QUEEN'S WHARF", "place": "On the river, Brisbane CBD",
 		"chips": ["THE ARC", "ON THE RIVER"], "art": "res://assets/cards/art_queenswharf.jpg", "roof": "res://assets/cards/roof_queenswharf.jpg",
 		"caption": "QUEEN'S WHARF · BRISBANE CBD"},
+	{"id": "tannery", "site": "spire", "kit": "tower", "soon": true, "look": [0.5, 0.45], "code": "TN", "suit": "spire", "suit_col": Color("b5553a"),
+		"kind": "WEST END", "name": "THE TANNERY", "place": "439 Montague Rd, West End · building now",
+		"chips": ["10 LEVELS", "HERITAGE TANNERY"], "art": "res://assets/cards/art_tannery.jpg", "roof": "res://assets/cards/roof_tannery.jpg",
+		"caption": "THE TANNERY · WEST END · ON THE RIVER BEND"},
 ]
 
 ## The card being played, carried over the reload to the other site: main.gd flies there, then the
