@@ -26,7 +26,7 @@ def edge_row(a):
     void = (lum < 0.22) & (a[:, :, 2] > a[:, :, 0] * 1.15)
     # (only the run of void rows down from the top of the frame: a dark glass tower lower down is not the void,
     # and counting it put the whole of a fly-in under cloud)
-    solid = np.nonzero(void.mean(axis=1) <= 0.25)[0]
+    solid = np.nonzero(void.mean(axis=1) <= 0.5)[0]      # (the void is most of a row's width; towers against the sky are not)
     return (solid.min() if len(solid) else a.shape[0]) / a.shape[0]
 
 
