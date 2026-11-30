@@ -27,6 +27,12 @@ uniform float strip_rel[32];
 // waiting for the bull float (glints gold for a new screeder: float_view)
 uniform sampler2D fin_tex : filter_nearest, repeat_disable;
 uniform float float_view : hint_range(0.0, 1.0) = 0.0;
+// fin a: 1 broomed (fine grooves), 0.5 floated and firm, waiting for the broom.
+// A concreter on the deck sees what each patch wants next, in the real order
+// (finish_crew.gd): purple dots POKE, green bands SCREED, blue hatching FLOAT,
+// straw lines BROOM. Each has its own pattern as well as its colour.
+uniform float float_need_view : hint_range(0.0, 1.0) = 0.0;
+uniform float broom_view : hint_range(0.0, 1.0) = 0.0;
 uniform float strip_cols = 6.0;
 uniform float grid_nx = 48.0;
 // The wet edge glows: green while it's fresh, amber as it ages, red and
@@ -139,6 +145,10 @@ void fragment() {
 	float floated = fn.g * (1.0 - cured);
 	c = mix(c, c * 0.86 + vec3(0.0, 0.01, 0.03), shine * 0.55);
 	c = mix(c, c * 1.07 + vec3(0.03), floated * 0.5);
+	// Broomed: fine grooves dragged across it
+	float broomed = step(0.75, fn.a);
+	float groove = smoothstep(0.35, 0.0, abs(fract(lp.y * 22.0 + 0.3 * vnoise(lp * vec2(2.0, 40.0))) - 0.5));
+	c = mix(c, c * 0.88, broomed * groove * 0.7 * (1.0 - cured * 0.5));
 
 	// Honeycomb on thick concrete that went off unvibrated
 	float honey = (1.0 - vib) * depth * going * step(0.6, hash(floor(nuv * vec2(620.0, 465.0))));
@@ -155,7 +165,9 @@ void fragment() {
 	// (a strong, saturated violet: it has to read as PURPLE on a TV across
 	// the room, not as grey concrete with a lilac tinge)
 	vec3 vcol = mix(vec3(0.6, 0.14, 1.0), vec3(1.0, 0.22, 0.4), hurry);
-	float vp = (0.66 + 0.1 * sin(TIME * 4.0 + nuv.x * 20.0)) * todo_v;
+	// (dots in it too, so it isn't colour alone)
+	float pdot = 1.0 - smoothstep(0.17, 0.24, length(fract(lp * 1.6) - 0.5));
+	float vp = (0.5 + 0.1 * sin(TIME * 4.0 + nuv.x * 20.0) + 0.3 * pdot) * todo_v;
 	// (and the vibrated concrete beside it goes a touch darker,
 	// so the edge between done and not done reads in any light)
 	col = mix(col, col * 0.84, (1.0 - todo_v) * step(0.1, vh) * poker_view * (1.0 - cured) * 0.6);
@@ -163,8 +175,22 @@ void fragment() {
 	int strip_i = clamp(int(floor(UV.x * grid_nx / strip_cols)), 0, 31);
 	float todo_s = smoothstep(0.5, 0.8, vib) * (1.0 - smoothstep(0.3, 0.7, scr)) * step(0.18, vh) * (1.0 - step(0.999, st.r)) * screed_view * strip_rel[strip_i];
 	// (strong enough to read from the couch, past the boom tower's cut-away)
-	float sp = (0.55 + 0.15 * sin(TIME * 4.0 + nuv.y * 20.0)) * todo_s;
+	// (in bands across the slab, the board's own stroke)
+	float sband = step(0.5, fract(lp.y * 0.9 - TIME * 0.25));
+	float sp = (0.42 + 0.12 * sin(TIME * 4.0 + nuv.y * 20.0) + 0.2 * sband) * todo_s;
 	col = mix(col, vec3(0.72, 1.0, 0.86), sp);   // cool green-white: gold is kept for the assist
+	// Waiting for the bull float: sky-blue diagonal hatching
+	float todo_f = fn.b * float_need_view * (1.0 - cured);
+	float hatch = step(0.62, fract((lp.x + lp.y) * 1.3));
+	vec3 fcol = vec3(0.3, 0.68, 1.0);
+	float fp = (0.22 + 0.45 * hatch) * todo_f;
+	col = mix(col, fcol, fp);
+	// Waiting for the broom: straw-coloured lines along the slab
+	float todo_b = step(0.3, fn.a) * (1.0 - step(0.75, fn.a)) * broom_view * (1.0 - cured);
+	float bline = step(0.7, fract(lp.y * 2.6));
+	vec3 bcol = vec3(0.96, 0.55, 0.16);
+	float bp = (0.2 + 0.5 * bline) * todo_b;
+	col = mix(col, bcol, bp);
 	// The wet edge reads on the concrete itself: glossy while it's fresh,
 	// dull and crazed as it ages toward going off. New to the boom, a thin
 	// gold line still marks it (edge_view fades with the gold assist).
@@ -181,7 +207,7 @@ void fragment() {
 	float wash = fn.b * float_view * (1.0 - cured) * (0.28 + 0.08 * sin(TIME * 3.0 + nuv.x * 16.0));
 	col = mix(col, vec3(1.0, 0.82, 0.25), wash);
 	col = mix(col, vec3(1.0, 0.82, 0.25), glint * 0.9);
-	EMISSION = vcol * vp * mix(0.85, 1.5, low_light) + vec3(0.72, 1.0, 0.86) * sp * mix(0.7, 1.2, low_light) + ecol * ep * 0.6 + vec3(1.0, 0.82, 0.25) * (glint * 0.8 + wash * 0.5);
+	EMISSION = vcol * vp * mix(0.85, 1.5, low_light) + vec3(0.72, 1.0, 0.86) * sp * mix(0.7, 1.2, low_light) + fcol * fp * mix(0.6, 1.1, low_light) + bcol * bp * mix(0.6, 1.1, low_light) + ecol * ep * 0.6 + vec3(1.0, 0.82, 0.25) * (glint * 0.8 + wash * 0.5);
 	ALBEDO = col;
 	float rough = mix(0.06, 0.22, depth) + 0.06 * grit + 0.5 * going;
 	rough = mix(rough, 0.55, raw * 0.8);

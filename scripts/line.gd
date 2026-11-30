@@ -3787,9 +3787,10 @@ func _ladder(p, delta: float) -> void:
 		return
 	if blocked and not block_found and not climbing:
 		var here := _tap_section(p.position.y + 1.0)
-		p.cue("action", "knock the pipe", -1.0, not tap_marks.has(here))
+		Motion.ask(p, Motion.STRIKE)
+		p.cue("action", "knock the pipe" + Motion.how(p, Motion.STRIKE), -1.0, not tap_marks.has(here))
 		p.gold(not p.bot and here == tap_next())
-		if p.action_pressed():
+		if Motion.hit(p) > 0.0:
 			_worker = p
 			_tap(p.position.y + 1.0)
 			p.pose_arms(Vector3(-2.5, 0, -0.3), Vector3(-1.9, 0, 0.9))
@@ -3975,9 +3976,12 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				grout_spray.emitting = true
 		"open", "close":
 			var go_open := op == "open"
-			p.cue("action", "open" if go_open else "close", fix_prog)
-			if p.action_held():
-				fix_prog = minf(1.0, fix_prog + delta / 0.7)
+			# (the clamp's wing nut: TWIST it, or hold A)
+			Motion.ask(p, Motion.TWIST, -1 if go_open else 1)
+			p.cue("action", ("open" if go_open else "close") + Motion.how(p, Motion.TWIST), fix_prog)
+			var turned: float = Motion.work(p, Motion.TWIST, delta, 0.7)
+			if turned > 0.0:
+				fix_prog = minf(1.0, fix_prog + turned)
 				p.pose_arms(Vector3(-1.7, 0, -0.2), Vector3(-1.7 + 0.5 * fix_prog, 0, 0.2))
 				_set_open(c, fix_prog if go_open else 1.0 - fix_prog)
 				if fix_prog >= 1.0:
@@ -3997,13 +4001,17 @@ func _joint_work(p, j: int, delta: float) -> bool:
 						grout_spray.restart()
 						grout_spray.emitting = true
 					_advance()
-			else:
+			elif not Motion.busy(p):
 				fix_prog = maxf(0.0, fix_prog - delta)
 				_set_open(c, fix_prog if go_open else 1.0 - fix_prog)
 		"clean":
-			p.cue("action", "knock grout", 1.0 - float(c["crust_amt"]), true)
-			if p.action_pressed():
-				c["crust_amt"] = maxf(0.0, c["crust_amt"] - 0.25)
+			Motion.ask(p, Motion.STRIKE)
+			p.cue("action", "knock grout" + Motion.how(p, Motion.STRIKE), 1.0 - float(c["crust_amt"]), true)
+			if not p.bot:
+				p.gold(Motion.ring_closed(p))
+			var blow: float = Motion.hit(p)
+			if blow > 0.0:
+				c["crust_amt"] = maxf(0.0, c["crust_amt"] - 0.25 * blow)
 				var cr: Node3D = c["crust"]
 				cr.scale = Vector3(1.0, maxf(0.05, c["crust_amt"]), 1.0)
 				cr.position = c["pos"]

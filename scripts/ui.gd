@@ -187,12 +187,12 @@ const JOB_CARD := {
 		"steps": [["A", "Pick up the poker", ["take poker", "pick up"]],
 			["A", "Hold in the purple until the bubbles stop", ["plunge", "poke", "hold", "lift"]],
 			["Y", "Call the boom over here", ["call", "boom over"]],
-			["B", "Put it down", ["put down"]]]},
+			["B", "Next tool, in the real order: board, bull float, broom", ["screed board", "bull float", "broom", "poker", "grab the", "put down"]]]},
 	"screed": {"goal": "Strike the slab flat behind the pokers.", "watch": "the green: vibrated concrete, ready for the board. Float it once it goes matt.",
 		"steps": [["A", "Pick up the board", ["take screed", "pick up"]],
 			["A", "Hold and walk back over the green", ["screed", "stroke"]],
-			["X", "Bull float: swap to it once a strip goes matt", ["bull float", "back to the board"]],
-			["A", "Hold to float under the blade", ["float"]]]},
+			["B", "Next tool: bull float on the blue, broom on the orange, poker on the purple", ["bull float", "broom", "poker", "screed board", "grab the"]],
+			["A", "Hold to float under the blade, or pull the broom back across", ["float", "keep floating", "keep pulling"]]]},
 }
 
 ## What each button does in each job, for the pause menu's "Your job" card and

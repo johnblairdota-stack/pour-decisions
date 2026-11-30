@@ -241,6 +241,15 @@ body.boomsp #B{left:22%;top:12%}
 #X{width:17vmin;height:17vmin;left:2%;top:36%;--face:#9b6bff;--lip:#5a35b0;--ink:#1b0d3a}
 #A{width:27vmin;height:27vmin;left:30%;top:43%;--face:#3fe0c5;--lip:#1b8a6e;--ink:#04281f}
 #A .face span{font-size:13vmin}
+/* --- the move pad (motion.gd): a job that's a real move, not a press, swaps A for this */
+#mpad{position:absolute;left:4%;top:40%;width:46vmin;height:46vmin;border-radius:50%;background:#15171d;display:none;touch-action:none;z-index:3}
+#mpad canvas{position:absolute;inset:0;width:100%;height:100%}
+#mpad .lbl{position:absolute;left:0;right:0;top:-6.5vmin;text-align:center;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:5vmin;color:var(--gold);pointer-events:none}
+#mswap{position:absolute;left:4%;bottom:2%;display:none;z-index:4;background:#1a1d24;color:var(--bone);border-radius:99px;padding:1.6vmin 3vmin;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:3.6vmin}
+body.mvask #mswap{display:block}
+body.mv #mpad{display:block}
+body.mv #A{display:none}
+body.mv #X:not(.cue),body.mv #Y:not(.cue){display:none}
 #Y .verb{top:50%;left:auto;right:100%;margin:0 3vmin 0 0;transform:translate(0,-50%) scale(.85)}
 #Y.cue .verb{transform:translate(0,-50%) scale(1)}
 #B .verb{left:auto;right:-2vmin;transform:translate(0,-1.5vmin) scale(.85)}
@@ -452,6 +461,8 @@ body.boomsp #B{left:22%;top:12%}
     <div class="btn" id="B"><div class="ring"></div><div class="face"><div class="wet"></div><span>B</span></div><div class="verb"><i></i><b></b></div></div>
     <div class="btn" id="X"><div class="ring"></div><div class="face"><div class="wet"></div><span>X</span></div><div class="verb"><i></i><b></b></div></div>
     <div class="btn" id="A"><div class="ring"></div><div class="face"><div class="wet"></div><span>A</span></div><div class="verb"><i></i><b></b></div></div>
+    <div id="mpad"><canvas id="mcv"></canvas><div class="lbl" id="mlbl"></div></div>
+    <button id="mswap">USE A INSTEAD</button>
   </div>
   <div id="swap">
     <div class="top"><div class="t hd">Swap to a free job</div><button class="x" id="swapx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -615,7 +626,7 @@ function onJson(j) {
     if (j.s === 'lobby') { if (!!j.locked !== locked) { locked = !!j.locked; showScreen(); if (locked) buzz(BUZZ.done); } setCount(j.count, !!j.first); }
   } else if (j.t === 'roster') { roster = j.r; drawLobby(); drawSwap(); }
   else if (j.t === 'card') { card = j; drawTicket(); drawLobby(); }
-  else if (j.t === 'now') { now = j; document.body.classList.toggle('boomsp', !!j.boom); drawSteps(); }
+  else if (j.t === 'now') { now = j; document.body.classList.toggle('boomsp', !!j.boom); drawSteps(); moveAsk(); }
   else if (j.t === 'gauge') drawGauge(j);
   else if (j.t === 'docket') drawDocket(j);
   else if (j.t === 'nudge') { setNudge(j.lvl); setSpray(j); }
@@ -906,6 +917,108 @@ requestAnimationFrame(frame);
   el.addEventListener('lostpointercapture', up);
   el.addEventListener('animationend', (e) => { if (e.animationName === 'boing') el.classList.remove('boing'); });
 });
+// ---------------------------------------------------------------- the move pad (motion.gd)
+// A job that's a real move asks for it here instead of A: STRIKE (tap or flick
+// down on the pin once the gold ring has closed) or TWIST (circle your thumb,
+// clockwise to do up). USE A INSTEAD keeps plain A, which always works.
+const RING_MS = 420;
+const mpad = $('mpad'), mcv = $('mcv'), mlbl = $('mlbl'), mswap = $('mswap');
+const mg = mcv.getContext('2d');
+let simpleA = false;
+try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
+let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
+function moveAsk() {
+  mkind = (now && now.move) || '';
+  mdir = (now && now.dir) || 1;
+  document.body.classList.toggle('mvask', !!mkind);
+  document.body.classList.toggle('mv', !!mkind && !simpleA);
+  mswap.textContent = simpleA ? 'USE MOVES' : 'USE A INSTEAD';
+  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : '');
+}
+mswap.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); simpleA = !simpleA;
+  try { localStorage.setItem('pd_simple', simpleA ? '1' : '0'); } catch (err) {}
+  buzz(BUZZ.press); moveAsk();
+});
+function mcenter() { const r = mpad.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; }
+function strike() {
+  const t = performance.now(), clean = t - lastHit >= RING_MS;
+  lastHit = t;
+  send('g strike ' + (clean ? 1 : 0));
+  buzz(clean ? BUZZ.gold : BUZZ.press);
+  if (clean) {
+    const [cx, cy, r] = mcenter();
+    for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx + Math.cos(a) * r * .3, y: cy + Math.sin(a) * r * .3, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160 - 60, life: 0, max: .5, size: 6, rot: 0}); }
+  }
+}
+function sendTwist(force) {
+  const t = performance.now();
+  if (twistAcc !== 0 && (force || t - twistSent > 50)) { send('g twist ' + twistAcc.toFixed(3)); twistAcc = 0; twistSent = t; }
+}
+mpad.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  try { mpad.setPointerCapture(e.pointerId); } catch (err) {}
+  mptr = e.pointerId;
+  const [cx, cy] = mcenter();
+  mang = Math.atan2(e.clientY - cy, e.clientX - cx);
+  if (mkind === 'strike') strike();
+});
+mpad.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== mptr || mkind !== 'twist') return;
+  const [cx, cy, r] = mcenter();
+  if (Math.hypot(e.clientX - cx, e.clientY - cy) < r * .2) return;
+  const a = Math.atan2(e.clientY - cy, e.clientX - cx);
+  let d = a - mang; mang = a;
+  if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+  twistAcc += d;
+  if (d * mdir > 0) { nutAng += d; tick += Math.abs(d); if (tick > Math.PI / 2) { tick = 0; buzz(BUZZ.press); } }
+  sendTwist(false);
+});
+const mup = (e) => { if (e.pointerId !== mptr) return; mptr = null; sendTwist(true); };
+mpad.addEventListener('pointerup', mup);
+mpad.addEventListener('pointercancel', mup);
+function drawMove() {
+  requestAnimationFrame(drawMove);
+  if (!document.body.classList.contains('mv')) return;
+  const w = mcv.clientWidth, h = mcv.clientHeight;
+  if (mcv.width !== Math.round(w * dpr)) { mcv.width = Math.round(w * dpr); mcv.height = Math.round(h * dpr); }
+  mg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mg.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, r = w / 2;
+  if (mkind === 'strike') {
+    const k = Math.min(1, (performance.now() - lastHit) / RING_MS);
+    const gold = k >= 1;
+    // the ring closes on the pin; gold once it's there
+    mg.lineWidth = r * .09;
+    mg.strokeStyle = gold ? '#ffd23f' : '#5d606b';
+    mg.beginPath(); mg.arc(cx, cy, r * (.36 + .5 * (1 - k)), 0, Math.PI * 2); mg.stroke();
+    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy, r * .3, 0, Math.PI * 2); mg.fill();
+    mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy, r * .16, 0, Math.PI * 2); mg.fill();
+    // ghost thumb: tap down on it
+    const bob = (performance.now() / 600) % 1;
+    mg.globalAlpha = .35 * (1 - bob); mg.fillStyle = '#f4f2ec';
+    mg.beginPath(); mg.arc(cx, cy - r * .55 + r * .4 * bob, r * .12, 0, Math.PI * 2); mg.fill();
+    mg.globalAlpha = 1;
+  } else if (mkind === 'twist') {
+    // a hex nut that turns with your thumb, and the way to go
+    mg.save(); mg.translate(cx, cy); mg.rotate(nutAng);
+    mg.fillStyle = '#9a978f'; mg.beginPath();
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; mg.lineTo(Math.cos(a) * r * .34, Math.sin(a) * r * .34); }
+    mg.closePath(); mg.fill();
+    mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(0, 0, r * .13, 0, Math.PI * 2); mg.fill();
+    mg.restore();
+    mg.lineWidth = r * .07; mg.strokeStyle = now && now.gold ? '#ffd23f' : '#f4f2ec'; mg.lineCap = 'round';
+    const a0 = -Math.PI * .8, a1 = Math.PI * .4;
+    mg.beginPath(); mg.arc(cx, cy, r * .72, a0, a1, false); mg.stroke();
+    const ae = mdir > 0 ? a1 : a0, tx = cx + Math.cos(ae) * r * .72, ty = cy + Math.sin(ae) * r * .72, dirA = ae + mdir * Math.PI / 2;
+    mg.fillStyle = mg.strokeStyle; mg.beginPath();
+    mg.moveTo(tx + Math.cos(dirA) * r * .14, ty + Math.sin(dirA) * r * .14);
+    mg.lineTo(tx + Math.cos(dirA + 2.3) * r * .12, ty + Math.sin(dirA + 2.3) * r * .12);
+    mg.lineTo(tx + Math.cos(dirA - 2.3) * r * .12, ty + Math.sin(dirA - 2.3) * r * .12);
+    mg.closePath(); mg.fill();
+  }
+}
+requestAnimationFrame(drawMove);
 document.querySelectorAll('.pausebtn').forEach(pb => {
   pb.addEventListener('pointerdown', (e) => { e.preventDefault(); pb.classList.add('down'); send('d MENU'); buzz(BUZZ.press); });
   pb.addEventListener('pointerup', () => pb.classList.remove('down'));
