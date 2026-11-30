@@ -41,6 +41,7 @@ const OpenFilm := preload("res://scripts/open_film.gd")
 const CrewScript := preload("res://scripts/crew.gd")
 const BotsScript := preload("res://scripts/bots.gd")
 const TradeSwap := preload("res://scripts/trade_swap.gd")
+const FinishCrew := preload("res://scripts/finish_crew.gd")
 const CraneDay := preload("res://scripts/crane_day.gd")
 const ScoreScript := preload("res://scripts/score.gd")
 const SignsScript := preload("res://scripts/signs.gd")
@@ -234,6 +235,7 @@ var screed
 var crew
 var bots
 var trade_swap               # trade_swap.gd: Y takes a trade-mate bot's task
+var finish                   # finish_crew.gd: every concreter does every finishing step
 var crane_day                # crane_day.gd: the tower crane lifting for the other trades while we pour
 var score
 var signs
@@ -3601,6 +3603,9 @@ func _apply_kit(which: String) -> void:
 	add_child(screed)
 	screed.build(self)
 	screed.rack_local = deck_pos("screed")
+	finish = FinishCrew.new()
+	add_child(finish)
+	finish.build(self)
 	ops = OpsScript.new()
 	add_child(ops)
 	ops.setup(self)
@@ -4989,6 +4994,7 @@ func _finish_pour() -> void:
 		if p.tool == "poker":
 			pokers += 1
 	pour.finish_vibration(minf(1.0, 0.4 * pokers))
+	finish.clear()
 	poker.clear()
 	screed.clear()
 	for p in players:
@@ -5118,6 +5124,9 @@ func _grade() -> void:
 		body.append("")
 		body.append("Quality knocked back by:")
 		body.append_array(rows)
+	var fin: Vector2 = pour.finish_shares()
+	if fin.x > 0.01:
+		body.append("Bull floated %d%% of the slab, broomed %d%%" % [int(fin.x * 100.0), int(fin.y * 100.0)])
 	var verdict := "Engineer's happy." if quality >= 85.0 else ("Passable." if quality >= 60.0 else "The builder's not impressed.")
 	var was_tier: int = score.bot_tier
 	var kit_key := "tutorial" if tutorial else ("truck" if kit == "truck" else "tower")
@@ -5482,7 +5491,7 @@ func _process(delta: float) -> void:
 		# shows with the `--weary` dev flag
 		var tired: float = 0.75 if _weary_all else 0.0
 		p.weary = move_toward(p.weary, tired, delta * 0.6)
-		p.speed = 6.0 * screed.speed_k(p) * poker.speed_k(p) * climb.smoko.speed_k() * (HOSE_WALK_K if p.busy == "hose" else 1.0)
+		p.speed = 6.0 * screed.speed_k(p) * poker.speed_k(p) * finish.speed_k(p) * climb.smoko.speed_k() * (HOSE_WALK_K if p.busy == "hose" else 1.0)
 		if phase != "sign" and phase != "changeover":
 			p.walk(delta, Callable(self, "_walkable").bind(p), cam_yaw)
 			if p.stepped:
@@ -5554,14 +5563,7 @@ func _process(delta: float) -> void:
 	screed.update(delta)
 	perf.mark("poker and screed")
 	_update_site_band(delta)
-	var see_p := false
-	var see_s := false
-	for h in humans():
-		if h.tool == "poker":
-			see_p = true
-		if h.tool == "screed":
-			see_s = true
-	pour.set_views(see_p and phase == "pour", see_s and phase == "pour", delta)
+	finish.update(delta)
 	var bop = _boom_operator()
 	# (the gold line on the wet edge, for a person new to the boom)
 	pour.set_edge_view(clampf(gold_level(bop), 0.0, 1.0) if bop != null and humans().has(bop) and gold_level(bop) > 0.06 else 0.0)
@@ -6791,6 +6793,8 @@ func _handle_player(p, delta: float) -> void:
 	# The washout: the truck hand hoses the hopper down
 	if p.role == "line" and line.wash.handle(p, delta):
 		return
+	if finish.handle_player(p, delta):
+		return
 	if poker.handle_player(p, delta):
 		return
 	if screed.handle_player(p, delta, near):
@@ -7123,7 +7127,8 @@ func _footprints(p) -> void:
 	_foot_toast_t = maxf(0.0, _foot_toast_t - get_process_delta_time())
 	# (the hose hand goes where the hose takes them: the boom drags them about)
 	# (nor the screeder with the board down: it takes their prints out behind them)
-	var screeding: bool = p.tool == "screed" and p.action_held()
+	# (nor a concreter working the bull float or the broom: they work their own marks out as they go)
+	var screeding: bool = String(p.tool) in ["screed", "float", "broom"] and p.action_held()
 	if p.bot or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
 		p.set_meta("foot_at", p.position)
 		return

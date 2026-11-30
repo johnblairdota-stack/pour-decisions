@@ -130,7 +130,12 @@ func tick(delta: float) -> void:
 			"boom": _boom(p, delta)
 			"line": _line(p, delta)
 			"pump": _pump(p, delta)
-			"poker": _poker(p, delta)
+			"poker":
+				# (the poker hand on the board a person left lying: finish_crew.gd)
+				if p.tool == "screed":
+					_screed(p, delta)
+				else:
+					_poker(p, delta)
 			"screed": _screed(p, delta)
 			"hose": _hose(p, delta)
 		_clear_reversing(p)
@@ -958,6 +963,24 @@ func _poker(p, _delta: float) -> void:
 		return
 	var poker = g.poker
 	var pour = g.pour
+	# (finish_crew.gd: Spire's pour B crew runs these same bots without it)
+	var _fin = g.get("finish")
+	if _fin != null and String(p.tool) in ["float", "broom"]:
+		# (on the later steps while there's no purple: back on the poker the moment there is)
+		if pour.needs_vibrating(Vector3.ZERO).x != INF or not _fin.bot_work(p, _delta, self):
+			_fin.set_tool(p, "poker")
+		return
+	if _fin != null and p.tool == "screed":
+		_fin.drop(p)
+		return
+	# The board's been left lying with concrete waiting for it, and nothing's
+	# close to going off raw: pick it up (and back to the poker when purple's urgent)
+	if _fin != null and _fin.board_up_for_grabs() and p.tool in ["", "poker"] and (p.tool == "" or String(poker._state(p)["state"]) == ""):
+		var hot0: Array = pour.raw_spots(1, 0.0)
+		if hot0.is_empty() or float(hot0[0][1]) < 0.3:
+			_fin.set_tool(p, "screed")
+			p.bark("I'll grab the board!", 1.4)
+			return
 	if p.tool != "poker":
 		var at: Vector3 = g.rig.position + poker.station_local()
 		if walk(p, Vector3(at.x, wy, at.z), 0.6):
@@ -1005,6 +1028,9 @@ func _poker(p, _delta: float) -> void:
 		p.face(pour.position + _pk_target)
 	var tgt: Vector3 = _pk_target
 	if tgt.x == INF:
+		# Nothing left to vibrate: the poker hand helps with the float and the broom (finish_crew.gd)
+		if _fin != null and st["state"] == "" and g.pour_clock > 30.0 and pour.needs_vibrating(local).x == INF:
+			_fin.bot_work(p, _delta, self)
 		return
 	var to: Vector3 = pour.position + tgt
 	to.y = wy
@@ -1047,8 +1073,30 @@ func _screed_inner(p, delta: float) -> void:
 		return
 	var scr = g.screed
 	var pour = g.pour
-	if p.tool != "screed":
+	var _fin = g.get("finish")
+	if _fin != null and p.role == "poker" and p.tool == "screed":
+		# (the poker hand on a board a person left: purple close to going off
+		# comes first, and it's left lying for them again)
+		var hot: Array = pour.raw_spots(1, 0.0)
+		if not hot.is_empty() and float(hot[0][1]) > 0.45:
+			p.ai_action = false
+			_fin.drop(p)
+			return
+	if p.tool != "screed" and _fin == null:
 		return   # (the board's handed over automatically)
+	if p.tool != "screed":
+		# (the board's handed over automatically. While a concreter has it, the
+		# screeder does the later steps: the bull float and the broom)
+		var bh = scr.holder
+		if bh == null or not is_instance_valid(bh):
+			_fin.bot_stop(p)
+			if p.tool != "":
+				_fin.drop(p)
+		elif not _fin.bot_work(p, delta, self):
+			_fin.bot_stop(p)
+			var wait: Vector3 = _deck("screed") + Vector3(3.2, 0, 8.2)
+			walk(p, Vector3(wait.x, wy, wait.z), 0.8)
+		return
 	var local: Vector3 = p.position - pour.position
 	local.y = 0.0
 	var hose: Vector3 = g._pour_local(g.discharge())

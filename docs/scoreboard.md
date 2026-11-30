@@ -86,6 +86,8 @@ Total: **8 of 24.** The core-loop month aims for 16.
 **29 Nov, climb days (blind climb-day critique; John: "run some steps side by side").** On the install and erection days some steps now open alongside the one that's on, as a real crew works: the line hand clamps the pipe and ladder over a joint while the rigger drives its pins, and plugs in the bend and power at the foot while the rigger's up on the boom pinning it. Done early, the day goes straight past them. John also made the boom op a bot's seat on climb days (it packs the boom), so nobody sits on the remote waiting. Not measured yet, so the score stays at 1.
 **30 Nov, idle seats (round 2 recordings, blind critics).** A person who puts the controller down no longer holds the room up or earns from it: an idle screeder is nudged and then covered once vibrated concrete piles up unscreeded (it was never covered, and the slab went off), the Riverlight climb no longer freezes when an idle slinger's cover ends with the lifting gear in hand, a covered person's report card shows their own pay ("Macca made $X on the seat"), and a seat covered for most of the slab no longer adds medal time or moves the bots' pace. Score stays at 1 (that's stopping idle seats from stalling the pour, not giving seats more to do).
 
+**30 Nov, concreters share the finishing (John: "all the concreters should do all the steps together").** Every concreter on the deck can do every step in the real order (poke, screed, bull float, broom) and changes tool with B (`finish_crew.gd`). The bull float used to be the screeder's alone and the broom is new, so a poker hand with no purple left, or a screeder waiting on vibrated concrete, now has real work on the slab, and the poker and screeder bots do the float and broom too. Pay only for concrete that needed the step. Not measured yet, so the score stays at 1.
+
 ## 5. Text too small for a TV: 1 Partly
 
 **What the critics said.** All three 13 Nov critics, both October reviews; the docket was the smallest text on screen (review 4, F7 and F23).
@@ -114,6 +116,7 @@ Total: **8 of 24.** The core-loop month aims for 16.
 - [ ] Trade highlight on pour day (orange vs green): needs an icon or word
 - [ ] Gold cue vs normal cue: gold also has a ring and pulse? check on the TV
 - [ ] Slump spec band on the tape: check
+- [x] What the slab needs next (30 Nov, `finish_crew.gd`): each step has a pattern as well as a colour (purple dots poke, green bands screed, blue hatching float, orange lines broom) and its word over the patch (1 POKE ... 4 BROOM). Before, the purple and green were colour only.
 **To reach 3.** Every item ticked, and the colour-blind screenshot still tells every mark apart.
 
 ## 7. The empty-hopper spiral: 0 Open
