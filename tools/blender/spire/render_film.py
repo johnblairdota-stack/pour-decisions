@@ -71,6 +71,10 @@ TOWERS = {
     # Brisbane Skytower: 277 m, the City Botanic Gardens to its south-east: in from over the gardens.
     "skytower": {"t": (-207.0, -978.0, 125.0), "hdir": (0.50, -0.866), "s": (3000.0, 430.0), "el": (36.0, 22.0),
                  "end_at": (160.0, 65.0, 60.0), "over": (200.0, 215.0)},
+    # The Tannery (West End, mid-build, tannery.py): 48 m when done, in among 8 to 12 storey blocks on the river
+    # bend. In from over the Hill End reach, the way the developer's drone photo looks at it (south-west).
+    "tannery": {"t": (-3065.5, -2648.7, 22.0), "hdir": (-0.81, -0.58), "s": (2800.0, 300.0), "el": (36.0, 22.0),
+                "end_at": (110.0, 45.0, 22.0), "over": (120.0, 90.0)},
 }
 TOWER = "spire"
 

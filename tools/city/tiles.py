@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "blender", "spire"))
 import layout as L  # noqa: E402
 
 E0, N0 = L.ORIGIN_MGA56
-FAR_FROM = 1500.0            # tiles whose nearest corner is farther than this from the camera load as `far`
+FAR_FROM = float(os.environ.get("TILES_FAR_FROM", "1500"))   # env: a wide view can ask for more near tiles; tiles whose nearest corner is farther than this from the camera load as `far`
 BIG_FACE = 400.0             # an object with a face wider than this is not cut up: it goes in the global file
 ALWAYS_R = 400.0             # tiles this close to the camera always load (their shadows reach the view)
 FOV_PAD = math.radians(8.0)  # extra angle each side of the frame
