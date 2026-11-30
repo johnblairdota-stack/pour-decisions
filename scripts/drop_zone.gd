@@ -142,8 +142,9 @@ func update(delta: float) -> void:
 	_word.position = Vector3(0, 0.02, _r - 0.45)
 	var someone_in := false
 	for p in game.players:
-		if p.bot or not is_instance_valid(p) or p.busy != "" or CabSeat.holder(game) == p:
-			continue   # (a bot, someone working a job there, a tag line, the dogging, or up in the cab)
+		if p.bot or not is_instance_valid(p) or p.busy != "" or CabSeat.holder(game) == p or p.covering:
+			continue   # (a bot, someone working a job there, a tag line, the dogging, up in the cab, or a seat
+			# the leading hand's walking for them: his path, not theirs, 30 Nov critics)
 		var d := Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length()
 		if d > _r or absf(p.global_position.y - fy) > 1.5:
 			_in_t.erase(p)
