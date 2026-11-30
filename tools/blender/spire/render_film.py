@@ -67,7 +67,7 @@ TOWERS = {
                  "end_at": (150.0, 60.0, 55.0), "over": (190.0, 200.0)},
     # Queen's Wharf: beside it, the same bank: in from over the river and the Neville Bonner Bridge.
     "queenswharf": {"t": (-533.0, -1168.0, 70.0), "hdir": (-0.80, -0.60), "s": (3000.0, 380.0), "el": (36.0, 22.0),
-                    "end_at": (170.0, 55.0, 45.0), "over": (200.0, 170.0)},
+                    "end_at": (240.0, 75.0, 60.0), "over": (200.0, 170.0)},
     # Brisbane Skytower: 277 m, the City Botanic Gardens to its south-east: in from over the gardens.
     "skytower": {"t": (-207.0, -978.0, 125.0), "hdir": (0.50, -0.866), "s": (3000.0, 430.0), "el": (36.0, 22.0),
                  "end_at": (160.0, 65.0, 60.0), "over": (200.0, 215.0)},

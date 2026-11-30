@@ -21,11 +21,13 @@ SOLID, FADE = 0.035, 0.24      # of the height: solid haze this far under the mo
 
 
 def edge_row(a):
-    """The lowest row that is still the void past the model (dark, and bluer than it is red), 0..1."""
+    """The bottom of the void past the model at the top of the frame (dark, and bluer than it is red), 0..1."""
     lum = a.mean(axis=2)
     void = (lum < 0.22) & (a[:, :, 2] > a[:, :, 0] * 1.15)
-    rows = np.nonzero(void.mean(axis=1) > 0.25)[0]
-    return (rows.max() + 1) / a.shape[0] if len(rows) else 0.0
+    # (only the run of void rows down from the top of the frame: a dark glass tower lower down is not the void,
+    # and counting it put the whole of a fly-in under cloud)
+    solid = np.nonzero(void.mean(axis=1) <= 0.25)[0]
+    return (solid.min() if len(solid) else a.shape[0]) / a.shape[0]
 
 
 CODE_BITS, CODE_BLOCK = 9, 16   # every frame's number, in black or white squares down its top left corner (the game reads it: fly_film.gd `clock`)
@@ -39,6 +41,7 @@ def stamp(im, i):
     return Image.fromarray(a)
 
 
+SOON_CLOUD_T = 1.5   # s: a coming-soon film is clear of the cloud by here
 HOLD = 1.5   # s: the last frame held on the end of the film, while the game fades up over it
 
 
@@ -78,6 +81,9 @@ def main():
         # (the haze is for the far edge of the model seen from high up: gone by the time it's down at the tower)
         tt = (i / float(cams["fps"]) - hz_end) / 1.6      # (and before the wide frames, which have none)
         w = w * (1.0 - min(1.0, max(0.0, tt)))
+        if "--soon" in sys.argv:                          # (a coming-soon film has no game cloud over its start, fly_film.gd:
+            c = min(1.0, max(0.0, (i / float(cams["fps"]) - 0.3) / (SOON_CLOUD_T - 0.3)))   # it comes down through the cloud base itself, briefly)
+            w = np.maximum(w, 1.0 - c * c * (3.0 - 2.0 * c))
         a = a * (1.0 - w[:, None, None]) + HAZE * w[:, None, None]
         im = Image.fromarray((a * 255.0 + 0.5).astype(np.uint8))
         if wfrom >= 0:
