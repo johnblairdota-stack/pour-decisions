@@ -115,6 +115,16 @@ var fin_img: Image
 var fin_tex: ImageTexture
 var _fin := PackedByteArray()
 var float_ready_n := 0                # cells matt and waiting for the float
+# The broom (finish_crew.gd): floated concrete stiffens a while, then the
+# broom drags a fine non-slip texture across it. Too soon and it tears up
+# the cream; too late and the bristles skate over it.
+var flt_t := PackedFloat32Array()     # _t when it was floated, -1 not yet
+var brm := PackedByteArray()          # 1 once it's been broomed
+var broom_ready_n := 0                # cells floated, firm enough and waiting for the broom
+func broom_t0() -> float:
+	return open_time * 0.3
+func broom_win() -> float:
+	return open_time * 1.2
 func matt_t() -> float:
 	return open_time * 0.6
 func float_win() -> float:
@@ -144,6 +154,10 @@ func build(width: float, depth: float, columns: Array) -> void:
 	scr_t.fill(-1.0)
 	flt.resize(NX * NZ)
 	flt.fill(0)
+	flt_t.resize(NX * NZ)
+	flt_t.fill(-1.0)
+	brm.resize(NX * NZ)
+	brm.fill(0)
 	_fin.resize(NX * NZ * 4)
 	reach.fill(1)
 	mask.resize(NX * NZ)
@@ -521,6 +535,10 @@ func reset() -> void:
 	_push_strips()
 	scr_t.fill(-1.0)
 	flt.fill(0)
+	flt_t.fill(-1.0)
+	brm.fill(0)
+	float_ready_n = 0
+	broom_ready_n = 0
 	front_flow.fill(0.0)
 	poured = 0.0
 	spilled = 0.0
@@ -637,6 +655,8 @@ func deposit(local: Vector3, volume: float, fresh := true) -> void:
 			scr[c] = 0.0
 			scr_t[c] = -1.0
 			flt[c] = 0
+			flt_t[c] = -1.0
+			brm[c] = 0
 		h[c] = old + add
 
 ## Is this cell past the slab's open front edge (where concrete really can go over)?
@@ -862,22 +882,34 @@ func _upload_state() -> void:
 func _upload_finish() -> void:
 	var mt := matt_t()
 	var win := float_win()
+	var b0 := broom_t0()
+	var bw_ := broom_win()
 	var ready_n := 0
+	var bready_n := 0
 	for i in h.size():
 		var k := i * 4
 		var sh := 0.0
 		var ready := 0
+		var b := 0
 		if scr_t[i] >= 0.0:
 			var el := _t - scr_t[i]
 			sh = 1.0 - clampf(el / mt, 0.0, 1.0)
-			if flt[i] == 0 and el >= mt * 0.7 and el <= mt + win:
+			if flt[i] == 0 and el >= mt * 0.7 and el <= mt + win and set_h[i] < 0.0:
 				ready = 255
 				ready_n += 1
+		if brm[i] == 1:
+			b = 255
+		elif flt_t[i] >= 0.0:
+			var ef := _t - flt_t[i]
+			if ef >= b0 and ef <= b0 + bw_:
+				b = 128
+				bready_n += 1
 		_fin[k] = int(sh * 255.0)
 		_fin[k + 1] = 255 * flt[i]
 		_fin[k + 2] = ready
-		_fin[k + 3] = 255
+		_fin[k + 3] = b
 	float_ready_n = ready_n
+	broom_ready_n = bready_n
 	fin_img.set_data(NX, NZ, false, Image.FORMAT_RGBA8, _fin)
 	fin_tex.update(fin_img)
 
@@ -1604,7 +1636,8 @@ func screed_strip(a: Vector3, b: Vector3, dt: float, carry: float) -> Dictionary
 
 ## The bull float's blade over the line a..b (pour-local) this frame.
 ## Returns Vector3i(floated right, dragged water up, too late to close).
-func float_line(a: Vector3, b: Vector3) -> Vector3i:
+## `careful` (the bots): still-shiny concrete under the blade is left alone.
+func float_line(a: Vector3, b: Vector3, careful := false) -> Vector3i:
 	var good := 0
 	var early := 0
 	var late := 0
@@ -1621,6 +1654,8 @@ func float_line(a: Vector3, b: Vector3) -> Vector3i:
 			continue
 		var el := _t - scr_t[i]
 		if el < mt * 0.7:
+			if careful:
+				continue
 			# Still shiny: the float pulls the bleed water up into the top
 			flt[i] = 1
 			bleed[i] = 1
@@ -1629,8 +1664,102 @@ func float_line(a: Vector3, b: Vector3) -> Vector3i:
 			late += 1
 		else:
 			flt[i] = 1
+			flt_t[i] = _t
 			good += 1
 	return Vector3i(good, early, late)
+
+## The broom drawn over the line a..b (pour-local) this frame. Only floated
+## concrete takes it. Returns Vector3i(broomed right, too soft yet, too hard).
+func broom_line(a: Vector3, b: Vector3) -> Vector3i:
+	var good := 0
+	var early := 0
+	var late := 0
+	var mid := (a + b) * 0.5
+	var ab := b - a
+	var abl := maxf(0.001, ab.length_squared())
+	var b0 := broom_t0()
+	for i in _cells_in(mid, a.distance_to(b) * 0.5 + 0.3):
+		if flt_t[i] < 0.0 or brm[i] == 1:
+			continue
+		var c := cell_center(i)
+		var u := clampf((c - a).dot(ab) / abl, 0.0, 1.0)
+		if c.distance_to(a + ab * u) > 0.35:
+			continue
+		var ef := _t - flt_t[i]
+		if ef < b0:
+			early += 1
+		elif ef > b0 + broom_win():
+			late += 1
+		else:
+			brm[i] = 1
+			good += 1
+	return Vector3i(good, early, late)
+
+## The finishing step each cell is waiting on, for the crew's markers and the
+## bots: "poke" (raw), "screed" (vibrated, not struck off), "float" (matt,
+## not floated) or "broom" (floated and firm). "" for none.
+func step_at(i: int) -> String:
+	if h[i] < 0.1 or mask[i] == 0:
+		return ""
+	if set_h[i] < 0.0 and vib[i] < 0.6 and h[i] > 0.1:
+		return "poke"
+	if set_h[i] < 0.0 and h[i] > SLAB * 0.8 and scr[i] < 0.5 and screed_ready(i):
+		return "screed"
+	var k := i * 4
+	if _fin.size() > k + 3:
+		if _fin[k + 2] == 255:
+			return "float"
+		if _fin[k + 3] == 128:
+			return "broom"
+	return ""
+
+## For each finishing step: how many cells want it now and where its most
+## urgent patch is (pour-local; the cell that's been waiting longest, nearest
+## `from` on a tie). {step: [count, Vector3]}.
+func step_needs(from: Vector3) -> Dictionary:
+	var out := {}
+	var best := {}
+	for i in h.size():
+		var st := step_at(i)
+		if st == "":
+			continue
+		var c := cell_center(i)
+		var wait := age[i] if st in ["poke", "screed"] else ((_t - scr_t[i]) if st == "float" else (_t - flt_t[i]))
+		var sc := wait - c.distance_to(from) * 0.5
+		if not out.has(st):
+			out[st] = [0, c]
+			best[st] = sc
+		out[st][0] = int(out[st][0]) + 1
+		if sc > float(best[st]):
+			best[st] = sc
+			out[st][1] = c
+	return out
+
+## The nearest cell to `from` (pour-local) that wants `step`, INF if none.
+func nearest_step(step: String, from: Vector3, max_r := 1e9) -> Vector3:
+	var best := max_r
+	var out := Vector3(INF, 0, 0)
+	for i in h.size():
+		if step_at(i) != step:
+			continue
+		var c := cell_center(i)
+		var d := Vector2(c.x - from.x, c.z - from.z).length()
+		if d < best:
+			best = d
+			out = c
+	return out
+
+## How much of the screeded slab got the bull float, and the broom.
+func finish_shares() -> Vector2:
+	var n := 0
+	var f := 0
+	var b := 0
+	for i in h.size():
+		if scr_t[i] >= 0.0 or scr[i] >= 0.5:
+			n += 1
+			f += flt[i]
+			b += brm[i]
+	return Vector2(float(f) / maxf(1.0, n), float(b) / maxf(1.0, n))
 
 ## Vibrated enough to screed: this cell, or most of the cells round it.
 func vib_ok(i: int) -> bool:
@@ -1788,6 +1917,17 @@ func set_edge_view(v: float) -> void:
 func set_float_view(v: float) -> void:
 	if smat:
 		smat.set_shader_parameter("float_view", v)
+
+var _fviews := Vector2.ZERO
+
+## The later steps' marks (finish_crew.gd): x = waiting for the bull float,
+## y = waiting for the broom.
+func set_finish_views(float_on: bool, broom_on: bool, dt: float) -> void:
+	if smat == null:
+		return
+	_fviews = _fviews.move_toward(Vector2(1.0 if float_on else 0.0, 1.0 if broom_on else 0.0), dt * 3.0)
+	smat.set_shader_parameter("float_need_view", _fviews.x)
+	smat.set_shader_parameter("broom_view", _fviews.y)
 
 func set_views(poker: bool, screed: bool, dt: float) -> void:
 	var want := Vector2(1.0 if poker else 0.0, 1.0 if screed else 0.0)

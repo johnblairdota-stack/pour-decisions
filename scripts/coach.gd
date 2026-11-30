@@ -214,15 +214,21 @@ func _tip(p) -> String:
 			if not line.pumping:
 				return "Hold A to pump. Steer with the stick."
 			return "Keep it on the wet edge."
-		"poker":
-			if p.tool != "poker":
+		"poker", "screed":
+			# (any concreter does any step: the tip follows the tool in hand)
+			match String(p.tool):
+				"float":
+					return "Hold A: float the blue (matt) strips. B: next tool."
+				"broom":
+					return "Hold A and pull the broom over the orange. B: next tool."
+				"screed":
+					if g.pour.float_ready_n > 20:
+						return "Strips gone matt (blue): B for the bull float."
+					return "Hold A, walk back over the green."
+				"poker":
+					return "Hold A in purple till the bubbles stop."
+			if p.role == "poker":
 				return "Pick up the POKER: A."
-			return "Hold A in purple till the bubbles stop."
-		"screed":
-			if g.screed.floating:
-				return "Hold A: float the matt strips. X: back to the board."
-			if g.pour.float_ready_n > 20:
-				return "Strips gone matt: X for the bull float."
 			return "Hold A, walk back over the green."
 		"pump":
 			if line.spike_on:
