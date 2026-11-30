@@ -1713,12 +1713,15 @@ func step_at(i: int) -> String:
 			return "broom"
 	return ""
 
-## For each finishing step: how many cells want it now and where its most
+## For each finishing step: how many cells want it now, where its most
 ## urgent patch is (pour-local; the cell that's been waiting longest, nearest
-## `from` on a tie). {step: [count, Vector3]}.
+## `from` on a tie), and a few more patches, most urgent first and a block
+## (about 4 m) apart, for the word tags to choose from.
+## {step: [cells, Vector3, [Vector3, ...]]}.
 func step_needs(from: Vector3) -> Dictionary:
+	const BLOCK := 4.0
 	var out := {}
-	var best := {}
+	var blocks := {}    # step -> {block key: [score, spot]}
 	for i in h.size():
 		var st := step_at(i)
 		if st == "":
@@ -1727,12 +1730,23 @@ func step_needs(from: Vector3) -> Dictionary:
 		var wait := age[i] if st in ["poke", "screed"] else ((_t - scr_t[i]) if st == "float" else (_t - flt_t[i]))
 		var sc := wait - c.distance_to(from) * 0.5
 		if not out.has(st):
-			out[st] = [0, c]
-			best[st] = sc
+			out[st] = [0, c, []]
+			blocks[st] = {}
 		out[st][0] = int(out[st][0]) + 1
-		if sc > float(best[st]):
-			best[st] = sc
-			out[st][1] = c
+		var key := Vector2i(int(floor(c.x / BLOCK)), int(floor(c.z / BLOCK)))
+		var b: Dictionary = blocks[st]
+		if not b.has(key) or sc > float(b[key][0]):
+			b[key] = [sc, c]
+	for st in out:
+		var list: Array = (blocks[st] as Dictionary).values()
+		list.sort_custom(func(x, y): return float(x[0]) > float(y[0]))
+		var spots: Array = []
+		for e in list:
+			spots.append(e[1])
+			if spots.size() >= 8:
+				break
+		out[st][1] = spots[0]
+		out[st][2] = spots
 	return out
 
 ## The nearest cell to `from` (pour-local) that wants `step`, INF if none.
@@ -1748,6 +1762,45 @@ func nearest_step(step: String, from: Vector3, max_r := 1e9) -> Vector3:
 			best = d
 			out = c
 	return out
+
+## Share of the screeded slab whose moment for the bull float came and went
+## with nobody on it (x), and of the floated slab the broom missed (y).
+func finish_missed() -> Vector2:
+	var n := 0
+	var mf := 0
+	var mb := 0
+	var mt := matt_t()
+	for i in h.size():
+		if scr_t[i] < 0.0:
+			continue
+		n += 1
+		if flt[i] == 0 and _t - scr_t[i] > mt + float_win():
+			mf += 1
+		elif flt_t[i] >= 0.0 and brm[i] == 0 and _t - flt_t[i] > broom_t0() + broom_win():
+			mb += 1
+	return Vector2(float(mf) / maxf(1.0, n), float(mb) / maxf(1.0, n))
+
+## After the last load the crew carries on: whatever's screeded and still
+## workable gets the bull float and the broom (what already went too hard
+## stays as it is). Returns the cells finished.
+func crew_finish() -> int:
+	var n := 0
+	var mt := matt_t()
+	for i in h.size():
+		if scr_t[i] < 0.0 or mask[i] == 0:
+			continue
+		var did := false
+		if flt[i] == 0 and _t - scr_t[i] <= mt + float_win():
+			flt[i] = 1
+			flt_t[i] = _t
+			did = true
+		if flt[i] == 1 and brm[i] == 0 and (flt_t[i] < 0.0 or _t - flt_t[i] <= broom_t0() + broom_win()):
+			brm[i] = 1
+			did = true
+		if did:
+			n += 1
+	_upload()
+	return n
 
 ## How much of the screeded slab got the bull float, and the broom.
 func finish_shares() -> Vector2:

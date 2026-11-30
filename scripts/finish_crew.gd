@@ -37,6 +37,8 @@ const TOOL_NAME := {"poker": "poker", "screed": "screed board", "float": "bull f
 const COL := {"poke": Color("b48cff"), "screed": Color("c4ffe0"), "float": Color("4dadff"), "broom": Color("f58c29")}
 ## A patch has to be this many cells (a third of a metre each) to get its word.
 const TAG_MIN := 6
+## Two words are never closer than this (m), so they don't stack.
+const TAG_GAP := 4.5
 
 const FLOAT_REACH := 4.4    # m out from the hands to the float's blade
 const FLOAT_W := 1.2        # blade length, m
@@ -54,6 +56,8 @@ var _props := {}            # person instance id -> the tool in their hands
 var _st := {}               # person instance id -> {slide, told, gold}
 var _bot := {}              # bot instance id -> {step, at, t, quiet}
 var views_on := false       # a concreter's on the deck: the slab shows what it wants
+var missed := Vector2.ZERO  # the last slab: share the bull float (x) and the broom (y) missed
+var crew_done := 0          # the last slab: cells the crew floated and broomed after the last load
 var _free_t := 0.0          # s the screed board's lain free with screeding waiting
 const BOARD_FREE_T := 4.0   # then a concreter bot with nothing urgent picks it up
 const BOARD_WORK := 30      # cells waiting for the screed that make it worth picking up
@@ -100,6 +104,9 @@ func can_swap(p) -> bool:
 func next_tool(p) -> String:
 	var cur: String = step_of(p)
 	var i: int = STEPS.find(cur)
+	if i < 0 and String(p.role) == "screed":
+		# (empty-handed, the screeder's own board comes first)
+		i = STEPS.find("poke")
 	for k in range(1, STEPS.size() + 1):
 		var step: String = STEPS[(i + k) % STEPS.size()] if i >= 0 else STEPS[k - 1]
 		var t: String = TOOL[step]
@@ -190,16 +197,30 @@ func handle_player(p, delta: float) -> bool:
 				set_tool(p, nt)
 				game.hud.toast("P%d's on the %s" % [p.index, TOOL_NAME[nt]], 1.2)
 				return true
-			if t in ["poker", "screed"]:
-				p.cue("leave", TOOL_NAME[nt])
-			elif t == "":
+			# (the button's offered when it helps: nothing left for this
+			# tool and something waiting for another. B works any time)
+			if t == "":
 				p.cue("leave", "grab the " + TOOL_NAME[nt])
+			elif t in ["poker", "screed"] and _idle_tool(p) and _other_work(p):
+				p.cue("leave", TOOL_NAME[nt])
 	match t:
 		"float":
 			_float(p, delta)
 			return true
 		"broom":
 			_broom_work(p, delta)
+			return true
+	return false
+
+## Nothing on the slab wants `p`'s tool's step right now.
+func _idle_tool(p) -> bool:
+	return int((_need.get(step_of(p), [0]) as Array)[0]) < TAG_MIN
+
+## Something on the slab wants a step other than `p`'s tool's.
+func _other_work(p) -> bool:
+	var mine: String = step_of(p)
+	for st in STEPS:
+		if st != mine and int((_need.get(st, [0]) as Array)[0]) >= TAG_MIN:
 			return true
 	return false
 
@@ -468,13 +489,28 @@ func update(delta: float) -> void:
 		_free_t += delta
 	else:
 		_free_t = 0.0
+	# One word per patch: each step takes its most urgent patch that's clear
+	# of the words already up (in the real order), so they never stack
+	var placed: Array = []
 	for step in STEPS:
 		var l: Label3D = _tags[step]
-		var n: Array = _need.get(step, [0, Vector3.ZERO])
-		var show: bool = on and int(n[0]) >= TAG_MIN
+		var n: Array = _need.get(step, [0, Vector3.ZERO, []])
+		var spot := Vector3(INF, 0, 0)
+		if on and int(n[0]) >= TAG_MIN:
+			for c in (n[2] if n.size() > 2 else [n[1]]):
+				var clear := true
+				for q in placed:
+					if Vector2(c.x - q.x, c.z - q.z).length() < TAG_GAP:
+						clear = false
+						break
+				if clear:
+					spot = c
+					break
+		var show: bool = spot.x != INF
 		if show:
-			var to: Vector3 = (n[1] as Vector3) + Vector3(0, 1.1 + 0.08 * sin(game.phase_t * 3.0 + STEPS.find(step)), 0)
-			to.y += maxf(0.0, pour.height_at(n[1]))
+			placed.append(spot)
+			var to: Vector3 = spot + Vector3(0, 1.1 + 0.08 * sin(game.phase_t * 3.0 + STEPS.find(step)), 0)
+			to.y += maxf(0.0, pour.height_at(spot))
 			if not l.visible or l.position.distance_to(to) > 6.0:
 				l.position = to
 			else:
@@ -563,8 +599,17 @@ func clear() -> void:
 	for p in game.players:
 		if String(p.tool) in ["float", "broom"]:
 			drop(p)
+	# What the float and the broom missed (it went too hard first) goes on the
+	# report; the rest the crew finishes after the last load
+	missed = pour.finish_missed()
+	crew_done = pour.crew_finish()
+	if game.autotest:
+		print("[autotest]   finishing: missed the float on %d%%, the broom on %d%%; the crew finished %d cells after the last load" % [int(missed.x * 100.0), int(missed.y * 100.0), crew_done])
 	_bot.clear()
+	_need = {}
 	for step in STEPS:
 		(_tags[step] as Label3D).visible = false
 	views_on = false
 	pour.set_finish_views(false, false, 1.0)
+	pour.set_views(false, false, 1.0)
+	pour.set_float_view(0.0)

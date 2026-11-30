@@ -186,7 +186,9 @@ func handle_player(p, delta: float, near := "") -> bool:
 		return false
 	var hold: bool = p.action_held()
 	# At a station that wants A for something else, A is for that
-	if not _working and near != "" and not (near in ["screed", "poker", "boom"]):
+	# (but not the hoist: the board's in both hands, and A there rode a new
+	# screeder off the deck, round 3 critics)
+	if not _working and near != "" and not (near in ["screed", "poker", "boom", "hoist"]):
 		return false
 	_want_down = hold
 	if hold and not _working and _down > 0.7:
