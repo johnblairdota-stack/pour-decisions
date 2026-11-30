@@ -1,0 +1,219 @@
+## Real moves instead of plain "press A" (the Motion Kit, thread "Rethink every
+## press-A action", canvas https://claude.ai/artifact/S6YVT33DfscLn27VW95cQN).
+## John picked thumb moves on the phone pad and right-stick moves on a gamepad
+## (30 Nov 2026). No tilt: the game has to work on every phone with no setup.
+##
+##   STRIKE  hammer blows (pins, wedges, knock the pipe, knock the grout off).
+##           Pad: flick the right stick up then down. Phone: tap or flick down
+##           on the pin. A ring closes after each blow; hit once it has closed
+##           (gold) for a clean blow, rush it and the blow glances.
+##   TWIST   nuts, bolts, clamps, shackle pins. Pad: circle the right stick,
+##           clockwise to do up, anticlockwise to undo. Phone: circle a thumb.
+##
+## Plain A (or the phone's SIMPLE switch) still works everywhere at today's
+## speed, so keyboards and anyone who'd rather press A are never stuck or paid
+## less. Moves are a bit quicker and earn the gold; spamming them is not.
+## PAY RULE: nothing here pays. Jobs pay when they finish, as before.
+##
+## A job that read `if p.action_held(): prog += delta / t` now reads
+## `prog += Motion.work(p, kind, delta, t)`; a job that read
+## `if p.action_pressed():` reads `var k := Motion.hit(p, kind)` / `if k > 0.0:`.
+extends RefCounted
+class_name Motion
+
+const STRIKE := "strike"
+const TWIST := "twist"
+
+const RING_T := 0.42        # s: the ring closes this long after a blow
+const CLEAN := 1.35         # a clean blow, against a plain A press (1.0)
+const GLANCE := 0.45        # a rushed one
+const STRIKE_WORK := 0.65   # s of held-A work one clean blow is worth on a hold job
+const TURN_WORK := 0.6      # s of held-A work one full turn is worth
+const MAX_TURNS := 2.5      # turns a second that count (faster is just spinning)
+const FLICK_T := 0.3        # s: up then down within this is one blow
+const STICK_ON := 0.55      # stick past this counts
+
+## Per person: {frame, prev, up_t, last_hit, hits [quality], turn, ang, phone_hits, phone_turn, ask, ask_frame, dir}
+static var _st := {}
+
+## Which move a job's verb is (or "" for a plain button job). The real-site
+## rule: if it's a button on site it's a button here; if it's a move, it's a move.
+static func kind_for(verb: String) -> String:
+	var v := verb.to_lower()
+	if v.contains("check"):
+		return ""
+	for w in ["pin", "wedge", "knock", "podger", "drive", "tap"]:
+		if v.contains(w):
+			return STRIKE
+	for w in ["nut", "bolt", "clamp", "shackle", "unbolt"]:
+		if v.contains(w):
+			return TWIST
+	return ""
+
+## Turning which way: -1 undoes (anticlockwise), 1 does up.
+static func dir_for(verb: String) -> int:
+	var v := verb.to_lower()
+	for w in ["undo", "unbolt", "unshackle", "open", "off"]:
+		if v.contains(w):
+			return -1
+	return 1
+
+static func _s(p) -> Dictionary:
+	var id: int = p.get_instance_id()
+	if not _st.has(id):
+		_st[id] = {"frame": -1, "prev": Vector2.ZERO, "up_t": -10.0, "last_hit": -10.0, "hits": [], "turn": 0.0, "ang": INF,
+			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0}
+	return _st[id]
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+## The gamepad behind this person, -1 when it's a keyboard, a phone or a bot.
+static func pad_of(p) -> int:
+	if p.bot or p.ai or p.remote_id > 0 or not String(p.prefix).begins_with("p"):
+		return -1
+	var dev := String(p.prefix).substr(1, 1).to_int() - 1
+	return dev if Input.get_connected_joypads().has(dev) else -1
+
+static func right_stick(p) -> Vector2:
+	var dev := pad_of(p)
+	if dev < 0:
+		return Vector2.ZERO
+	return Vector2(Input.get_joy_axis(dev, JOY_AXIS_RIGHT_X), Input.get_joy_axis(dev, JOY_AXIS_RIGHT_Y))
+
+## Read this frame's moves once (the stick and anything the phone sent).
+static func _sample(p, kind: String) -> Dictionary:
+	var s := _s(p)
+	var f := Engine.get_process_frames()
+	if s["frame"] == f:
+		return s
+	s["frame"] = f
+	s["hits"] = s["phone_hits"]
+	s["phone_hits"] = []
+	s["turn"] = s["phone_turn"]
+	s["phone_turn"] = 0.0
+	var t := _now()
+	var rs := right_stick(p)
+	var dev := pad_of(p)
+	if dev >= 0:
+		# STRIKE: up (wind up), then down (the blow) inside FLICK_T
+		if rs.y < -STICK_ON:
+			s["up_t"] = t
+		if rs.y > STICK_ON and (s["prev"] as Vector2).y <= STICK_ON and t - float(s["up_t"]) < FLICK_T:
+			s["hits"].append(1.0 if t - float(s["last_hit"]) >= RING_T else 0.0)
+			s["up_t"] = -10.0
+		# TWIST: the angle the stick swept round, while it's pushed out
+		if rs.length() > STICK_ON:
+			var a := rs.angle()
+			if s["ang"] != INF:
+				s["turn"] = float(s["turn"]) + wrapf(a - float(s["ang"]), -PI, PI)
+			s["ang"] = a
+		else:
+			s["ang"] = INF
+		s["prev"] = rs
+	if not (s["hits"] as Array).is_empty():
+		s["last_hit"] = t
+	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON:
+		s["moved"] = t
+	s["ring"] = clampf((t - float(s["last_hit"])) / RING_T, 0.0, 1.0)
+	return s
+
+## A phone's move pad: `g strike 1` (clean) / `g strike 0` (rushed), `g twist <radians>`.
+static func phone_event(p, kind: String, value: float) -> void:
+	var s := _s(p)
+	if kind == STRIKE:
+		(s["phone_hits"] as Array).append(clampf(value, 0.0, 1.0))
+	elif kind == TWIST:
+		s["phone_turn"] = float(s["phone_turn"]) + clampf(value, -PI, PI)
+
+## The job wants this move from `p` this frame: the phone shows its move pad
+## and the TV prompt says the move. Call it next to the job's p.cue(...).
+static func ask(p, kind: String, dir := 1) -> void:
+	if kind == "":
+		return
+	var s := _s(p)
+	s["ask"] = kind
+	s["dir"] = dir
+	s["ask_frame"] = Engine.get_process_frames()
+
+## The move being asked of `p` right now ("" for none): phones.gd puts it on the phone.
+static func asked(p) -> Dictionary:
+	var s := _s(p)
+	if Engine.get_process_frames() - int(s["ask_frame"]) > 2 or p.bot:
+		return {}
+	return {"move": s["ask"], "dir": s["dir"]}
+
+## Is the strike ring closed (the moment for a clean blow)? For p.gold().
+static func ring_closed(p) -> bool:
+	return float(_sample(p, STRIKE)["ring"]) >= 1.0
+
+## A press-type job (knock the pipe, knock the grout): 0 when nothing happened
+## this frame, 1 for a plain A press, more for a clean blow, less for a rushed one.
+static func hit(p, kind := STRIKE) -> float:
+	var s := _sample(p, kind)
+	var k := 0.0
+	for q in s["hits"]:
+		k = maxf(k, CLEAN if float(q) >= 1.0 else GLANCE)
+	if p.action_pressed():
+		k = maxf(k, 1.0)
+	if k > 0.0:
+		_woke(p)
+	return k
+
+## A hold-type job: how far `p` got it this frame, as a share of a job that
+## takes `t` seconds of held A. Bots (and a covered person) work at their tier's pace.
+static func work(p, kind: String, delta: float, t: float) -> float:
+	t = maxf(0.05, t)
+	var held: bool = p.action_held()
+	if p.bot or p.covering:
+		return delta / t * (clampf(p.pace, 0.85, 1.0) if p.bot else 1.0) if held else 0.0
+	var s := _sample(p, kind)
+	var got := 0.0
+	if kind == STRIKE:
+		for q in s["hits"]:
+			got += STRIKE_WORK * (1.0 if float(q) >= 1.0 else GLANCE / CLEAN)
+	elif kind == TWIST:
+		# (a phone's turns come in bursts, so what's over the cap this frame is
+		# banked for the next ones, up to a turn)
+		var turns: float = float(s["turn"]) / TAU * float(s["dir"]) + float(s["bank"])
+		var use := clampf(turns, 0.0, MAX_TURNS * delta)
+		s["bank"] = clampf(turns - use, 0.0, 1.0)
+		got += use * TURN_WORK
+	if got > 0.0:
+		_woke(p)
+	# (plain A: today's speed, never less)
+	if held:
+		got += delta
+	return got / t
+
+## Is `p` in the middle of a move (the stick out, or the phone pad going)? A
+## job that eases back when A's let go waits while they're still turning.
+static func busy(p) -> bool:
+	return _now() - float(_sample(p, "")["moved"]) < 0.35
+
+## A move counts as the person being there (no cover, no nudge).
+static func _woke(p) -> void:
+	p.idle_in = 0.0
+	p.touched = true
+
+## What the TV prompt adds after the job's verb, for this person's controller.
+static func how(p, kind: String) -> String:
+	if kind == "" or p.bot:
+		return ""
+	var dev := pad_of(p)
+	var s := _s(p)
+	if kind == STRIKE:
+		return " · R-stick: flick up, down on gold" if dev >= 0 else (" · tap the pin on gold" if p.remote_id > 0 else "")
+	if kind == TWIST:
+		var way := "clockwise" if int(s["dir"]) > 0 else "anticlockwise"
+		return (" · R-stick: circle " + way) if dev >= 0 else ((" · thumb: circle " + way) if p.remote_id > 0 else "")
+	return ""
+
+## One call for the common case: ask for the move, say it on the cue and gold
+## the moment. Returns the verb to show.
+static func prompt(p, verb: String) -> String:
+	var kind := kind_for(verb)
+	if kind == "":
+		return verb
+	ask(p, kind, dir_for(verb))
+	return verb + how(p, kind)

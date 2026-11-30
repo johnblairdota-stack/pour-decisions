@@ -582,9 +582,13 @@ func handle_player(p, delta: float) -> bool:
 	var verb: String = j["verb"]
 	if n > 1:
 		verb = "%s %d/%d" % [verb, count + 1, n]
-	p.cue("action", verb, prog, true)
-	if p.action_held():
-		prog += delta / maxf(0.05, float(j["t"]))
+	var mk := Motion.kind_for(String(j["verb"]))
+	p.cue("action", Motion.prompt(p, verb), prog, true)
+	if mk == Motion.STRIKE and not p.bot:
+		p.gold(Motion.ring_closed(p))
+	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
+	if got > 0.0:
+		prog += got
 		p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		if prog >= 1.0:
 			prog = 0.0

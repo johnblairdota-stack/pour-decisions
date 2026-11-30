@@ -534,6 +534,9 @@ func raw_active() -> bool:
 			return true
 	if InputMap.has_action(prefix + "left") and Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down") != Vector2.ZERO:
 		return true
+	# (the right stick does the moves: motion.gd)
+	if Motion.right_stick(self).length() > Motion.STICK_ON:
+		return true
 	return false
 
 ## They're back: hand the controls straight back.
