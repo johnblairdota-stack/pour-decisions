@@ -31,15 +31,36 @@ def edge_row(a):
 
 
 SKY_TOP, SKY_LOW = np.array((0.50, 0.59, 0.68)), np.array((0.70, 0.77, 0.84))   # (the render's own sky at the end of a flight)
-SOON_FADE = 0.035              # of the height: the painted sky is gone this far under the model's edge
 
 
-def sky_row(a):
-    """How far down the top of the frame is not the model (rows with no detail: the void, or plain sky), 0..0.3."""
+SKY_Z = 290.0                  # m AHD: the camera is above every tower in the city
+
+
+def sky_mask(a):
+    """Which pixels are past the model at the top of the frame (the void, or the render's flat sky), 0..1 with a
+    soft edge. Pixel by pixel and frame by frame: down each column from the top until the first detail, so the
+    painted sky is only ever behind a building, never across it, and never lingers."""
     lum = a.mean(axis=2)
-    flat = np.abs(np.diff(lum, axis=1)).mean(axis=1) < 0.012     # (smooth along the row, whatever its shade: the model is all detail)
-    land = np.nonzero(~flat)[0]
-    return min((land.min() if len(land) else a.shape[0]) / a.shape[0], 0.3)
+    if np.abs(np.diff(lum[:4], axis=1)).mean() >= 0.012:          # (the top of the frame is all model: nothing to paint)
+        return np.zeros(lum.shape)
+    from PIL import ImageFilter
+    k = 9                                                            # (detail ALONG a row only: the model, or a building's side.
+    c = np.cumsum(np.pad(lum, ((0, 0), (k // 2 + 1, k // 2)), mode="edge"), axis=1)   # The render's level horizon line is not)
+    soft = (c[:, k:] - c[:, :-k]) / k
+    d = np.abs(lum - soft) > 0.02
+    c = np.cumsum(np.pad(lum, ((k // 2 + 1, k // 2), (0, 0)), mode="edge"), axis=0)
+    dv = np.abs(lum - (c[k:] - c[:-k]) / k) > 0.03                   # (and a level edge that is not most of the frame's width:
+    wide = dv.mean(axis=1)                                           # a roof, not the horizon, which may tilt over a few rows)
+    hz = np.convolve(wide, np.ones(9), mode="same") > 0.5
+    dv[np.convolve(hz.astype(float), np.ones(9), mode="same") > 0] = False
+    d |= dv
+    land = np.nonzero(np.abs(lum - soft).__gt__(0.02).mean(axis=1) > 0.35)[0]   # (never below where the model fills the row)
+    if len(land):
+        d[land.min():] = True
+    d |= lum < 0.16                                                  # (black glass is not the void)
+    d = np.asarray(Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
+    m = (np.cumsum(d, axis=0) == 0).astype(float)
+    return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), float) / 255.0 * m
 
 
 CODE_BITS, CODE_BLOCK = 9, 16   # every frame's number, in black or white squares down its top left corner (the game reads it: fly_film.gd `clock`)
@@ -72,7 +93,7 @@ def main():
     wide = cams.get("wide") or {}
     wfrom = int(wide.get("from", -1))
     hz_end = float(cams.get("run_in", 1e9)) - (1.6 if wfrom >= 0 else 0.0)
-    yv = ys = 0.0
+    yv = 0.0
     for i in range(n):
         j = min(have, key=lambda k: abs(k - i))
         if 0 <= wfrom <= i:
@@ -97,13 +118,12 @@ def main():
             # (a coming-soon film: no white band. What is past the model's far edge at the top of the frame, the
             # dark void or the render's flat sky, is painted as far-off sky, and the film comes down through the
             # cloud base in its first moments, as it has no game cloud over its start, fly_film.gd)
-            es = sky_row(a)
-            ys = es if i == 0 else ys * 0.6 + es * 0.4
-            g = np.clip(y / max(ys, 1e-3), 0.0, 1.0)[:, None]
-            sky = SKY_TOP * (1.0 - g) + SKY_LOW * g
-            ws = (1.0 - np.clip((y - ys) / SOON_FADE, 0.0, 1.0)) if ys > 0.004 else np.zeros_like(y)
-            ws = ws * ws * (3.0 - 2.0 * ws)
-            a = a * (1.0 - ws[:, None, None]) + sky[:, None, :] * ws[:, None, None]
+            # (the painted sky is for the high part of the flight. Down among the towers the horizon is the render's own)
+            m = sky_mask(a) * min(1.0, max(0.0, (float(cams["cams"][i][2]) - SKY_Z) / 60.0))
+            if m.any():
+                g = np.clip(y / max(float(np.nonzero(m.any(axis=1))[0].max() + 1) / a.shape[0], 1e-3), 0.0, 1.0)[:, None]
+                sky = SKY_TOP * (1.0 - g) + SKY_LOW * g
+                a = a * (1.0 - m[:, :, None]) + sky[:, None, :] * m[:, :, None]
             c = min(1.0, max(0.0, (i / float(cams["fps"]) - 0.3) / (SOON_CLOUD_T - 0.3)))
             w = np.full_like(y, 1.0 - c * c * (3.0 - 2.0 * c))
         a = a * (1.0 - w[:, None, None]) + HAZE * w[:, None, None]
