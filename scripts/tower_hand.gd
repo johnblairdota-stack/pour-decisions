@@ -444,7 +444,6 @@ func _window(i: int) -> Array:
 
 func _layout(delta: float) -> void:
 	_f = lerpf(_f, float(focus), minf(1.0, delta * 9.0)) if delta > 0.0 else _f
-	var deal := clampf(_deal_t / 1.2, 0.0, 1.0)
 	for i in _cards.size():
 		var c: Dictionary = _cards[i]
 		var n: Node3D = c["node"]
@@ -455,7 +454,8 @@ func _layout(delta: float) -> void:
 		p.y += on * 0.42
 		p.z += on * 0.25
 		# the deal: each card up from below in turn, face down, then it flips
-		var di := clampf(deal * 1.6 - i * 0.25, 0.0, 1.0)
+		# (timed per card, not capped for the hand: a capped deal left card 4 on sitting low)
+		var di := clampf(_deal_t / 0.75 - i * 0.25, 0.0, 1.0)
 		p.y -= (1.0 - ease(di, -2.0)) * 3.5
 		var flip := clampf(_deal_t - 1.2 - i * 0.18, 0.0, 0.45) / 0.45
 		var spin := PI * (1.0 - ease(flip, -2.0))
