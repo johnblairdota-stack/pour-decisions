@@ -806,9 +806,13 @@ func handle_player(p, delta: float) -> bool:
 	var verb: String = j["verb"]
 	if n > 1:
 		verb = "%s %d/%d" % [verb, count + 1, n]
-	p.cue("action", verb, prog, true)
-	if p.action_held():
-		prog += delta / maxf(0.05, float(j["t"]))
+	var mk := Motion.kind_for(String(j["verb"])) if kind == "job" else ""
+	p.cue("action", Motion.prompt(p, verb) if mk != "" else verb, prog, true)
+	if mk == Motion.STRIKE and not p.bot:
+		p.gold(Motion.ring_closed(p))
+	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
+	if got > 0.0:
+		prog += got
 		if kind == "job":
 			p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		elif kind == "test":
@@ -834,9 +838,13 @@ func _side_go(p, j: Dictionary, delta: float) -> bool:
 	var verb: String = j["verb"]
 	if n > 1:
 		verb = "%s %d/%d" % [verb, c + 1, n]
-	p.cue("action", verb, float(j["prog"]), true)
-	if p.action_held():
-		j["prog"] = float(j["prog"]) + delta / maxf(0.05, float(j["t"]))
+	var mk := Motion.kind_for(String(j["verb"]))
+	p.cue("action", Motion.prompt(p, verb), float(j["prog"]), true)
+	if mk == Motion.STRIKE and not p.bot:
+		p.gold(Motion.ring_closed(p))
+	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
+	if got > 0.0:
+		j["prog"] = float(j["prog"]) + got
 		p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		if float(j["prog"]) >= 1.0:
 			j["prog"] = 0.0

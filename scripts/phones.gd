@@ -436,6 +436,14 @@ func _on_message(c: Dictionary, msg: String) -> void:
 			var p = c["player"]
 			if p != null and parts.size() >= 3:
 				p.pedal = Vector2(clampf(parts[1].to_float(), 0.0, 1.0), clampf(parts[2].to_float(), 0.0, 1.0))
+		"g":
+			# The phone's move pad (motion.gd): "g strike 1|0" or "g twist <radians>"
+			var p = c["player"]
+			if p != null and parts.size() >= 3 and not p.cover_firm:
+				if p.covering:
+					_uncover(c, p)
+				p.idle_in = 0.0
+				Motion.phone_event(p, parts[1], parts[2].to_float())
 		"dash":
 			# knocked off, in a ute: a tap on the phone's dash (drive, lock, air)
 			if c["player"] != null and parts.size() >= 2 and game.explore != null:
@@ -622,6 +630,12 @@ func _send_state(c: Dictionary) -> void:
 		now["verb"] = str(cu[1])
 		if not climb_day and cday.is_empty():
 			now["i"] = UI.step_for(p.role, cu[0], str(cu[1]))
+		# The job wants a move, not a press: the phone shows its move pad (motion.gd)
+		var mv: Dictionary = Motion.asked(p)
+		if not mv.is_empty() and cu[0] == "A":
+			now["move"] = mv["move"]
+			now["dir"] = mv["dir"]
+			now["gold"] = p.is_gold(cu)
 	# In the crane cab: the dogger's call as an arrow, the way to push (cab_signal.gd)
 	if scr == "play" and CabSeat.holder(game) == p and CabSeat.host(game).signal_fx != null:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
