@@ -30,6 +30,39 @@ def edge_row(a):
     return (solid.min() if len(solid) else a.shape[0]) / a.shape[0]
 
 
+SKY_TOP, SKY_LOW = np.array((0.50, 0.59, 0.68)), np.array((0.70, 0.77, 0.84))   # (the render's own sky at the end of a flight)
+
+
+SKY_Z = 290.0                  # m AHD: the camera is above every tower in the city
+
+
+def sky_mask(a):
+    """Which pixels are past the model at the top of the frame (the void, or the render's flat sky), 0..1 with a
+    soft edge. Pixel by pixel and frame by frame: down each column from the top until the first detail, so the
+    painted sky is only ever behind a building, never across it, and never lingers."""
+    lum = a.mean(axis=2)
+    if np.abs(np.diff(lum[:4], axis=1)).mean() >= 0.012:          # (the top of the frame is all model: nothing to paint)
+        return np.zeros(lum.shape)
+    from PIL import ImageFilter
+    k = 9                                                            # (detail ALONG a row only: the model, or a building's side.
+    c = np.cumsum(np.pad(lum, ((0, 0), (k // 2 + 1, k // 2)), mode="edge"), axis=1)   # The render's level horizon line is not)
+    soft = (c[:, k:] - c[:, :-k]) / k
+    d = np.abs(lum - soft) > 0.02
+    c = np.cumsum(np.pad(lum, ((k // 2 + 1, k // 2), (0, 0)), mode="edge"), axis=0)
+    dv = np.abs(lum - (c[k:] - c[:-k]) / k) > 0.03                   # (and a level edge that is not most of the frame's width:
+    wide = dv.mean(axis=1)                                           # a roof, not the horizon, which may tilt over a few rows)
+    hz = np.convolve(wide, np.ones(9), mode="same") > 0.5
+    dv[np.convolve(hz.astype(float), np.ones(9), mode="same") > 0] = False
+    d |= dv
+    land = np.nonzero(np.abs(lum - soft).__gt__(0.02).mean(axis=1) > 0.35)[0]   # (never below where the model fills the row)
+    if len(land):
+        d[land.min():] = True
+    d |= lum < 0.16                                                  # (black glass is not the void)
+    d = np.asarray(Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
+    m = (np.cumsum(d, axis=0) == 0).astype(float)
+    return np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), float) / 255.0 * m
+
+
 CODE_BITS, CODE_BLOCK = 9, 16   # every frame's number, in black or white squares down its top left corner (the game reads it: fly_film.gd `clock`)
 
 
@@ -81,9 +114,18 @@ def main():
         # (the haze is for the far edge of the model seen from high up: gone by the time it's down at the tower)
         tt = (i / float(cams["fps"]) - hz_end) / 1.6      # (and before the wide frames, which have none)
         w = w * (1.0 - min(1.0, max(0.0, tt)))
-        if "--soon" in sys.argv:                          # (a coming-soon film has no game cloud over its start, fly_film.gd:
-            c = min(1.0, max(0.0, (i / float(cams["fps"]) - 0.3) / (SOON_CLOUD_T - 0.3)))   # it comes down through the cloud base itself, briefly)
-            w = np.maximum(w, 1.0 - c * c * (3.0 - 2.0 * c))
+        if "--soon" in sys.argv:
+            # (a coming-soon film: no white band. What is past the model's far edge at the top of the frame, the
+            # dark void or the render's flat sky, is painted as far-off sky, and the film comes down through the
+            # cloud base in its first moments, as it has no game cloud over its start, fly_film.gd)
+            # (the painted sky is for the high part of the flight. Down among the towers the horizon is the render's own)
+            m = sky_mask(a) * min(1.0, max(0.0, (float(cams["cams"][i][2]) - SKY_Z) / 60.0))
+            if m.any():
+                g = np.clip(y / max(float(np.nonzero(m.any(axis=1))[0].max() + 1) / a.shape[0], 1e-3), 0.0, 1.0)[:, None]
+                sky = SKY_TOP * (1.0 - g) + SKY_LOW * g
+                a = a * (1.0 - m[:, :, None]) + sky[:, None, :] * m[:, :, None]
+            c = min(1.0, max(0.0, (i / float(cams["fps"]) - 0.3) / (SOON_CLOUD_T - 0.3)))
+            w = np.full_like(y, 1.0 - c * c * (3.0 - 2.0 * c))
         a = a * (1.0 - w[:, None, None]) + HAZE * w[:, None, None]
         im = Image.fromarray((a * 255.0 + 0.5).astype(np.uint8))
         if wfrom >= 0:
