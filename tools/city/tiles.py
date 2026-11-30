@@ -97,7 +97,10 @@ def camera_xy(p):
 
 
 def tiles_for(index, cams, far_from=FAR_FROM):
-    """{tile name: 'near' | 'far'} for one or more cameras [(x, y, yaw, half_angle)]."""
+    """{tile name: 'near' | 'far'} for one or more cameras [(x, y, yaw, half_angle)].
+    TILES_MAX_R (env, metres): leave out tiles farther than this (a wide high view of the whole city runs the
+    cloud box out of memory: the Tannery drone view loads 183 tiles and needs over 14 GB)."""
+    max_r = float(os.environ.get("TILES_MAX_R", "0") or 0)
     want = {}
     for name, t in index["tiles"].items():
         e, n = (int(v) for v in name.split("_"))
@@ -105,6 +108,8 @@ def tiles_for(index, cams, far_from=FAR_FROM):
         for cx, cy, yaw, half in cams:
             px, py = min(max(cx, x0), x1), min(max(cy, y0), y1)         # nearest point of the tile
             d = math.hypot(px - cx, py - cy)
+            if max_r and d > max_r:
+                continue
             seen = d <= ALWAYS_R
             if not seen:
                 for qx, qy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1), (px, py), ((x0 + x1) / 2, (y0 + y1) / 2)):

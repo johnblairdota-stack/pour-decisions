@@ -19,7 +19,8 @@ import common as C
 import shapes as S
 
 WIDE = os.path.join(L.REF, "wide")
-NEAR = (-2046.57, -2279.05, 1953.43, 1720.95)               # the first LiDAR download: full trees inside it
+NEAR = (-4300.0, -3600.0, 1953.43, 1720.95)                # full trees inside it: the first LiDAR download, widened over the West End
+                                                            # river bend (Tannery drone critics 30 Nov: one-blob crowns read as lollipops)
 RECS = None                                                 # the records as built (city_detail dresses them)
 HOUSE = {"house", "detached", "semidetached_house", "terrace", "bungalow", "residential", "yes", "garage", "shed", "roof"}
 
@@ -239,6 +240,17 @@ def bridge_outline(b):
     return bool(b["tiers"])
 
 
+def real_spire(b, sp):
+    """Tannery drone critics (30 Nov): white cones stood on plain apartment roofs (Reflections, Symphony, West End)
+    where the photo has none. A short point on a low building that is no church is a tree over the roof, a lift
+    overrun or plant in the LiDAR, not a spire: city_detail's roof plant dresses those roofs."""
+    tags = b.get("tags", {})
+    if tags.get("amenity") == "place_of_worship" or "church" in (b.get("name") or "").lower() or "cathedral" in (b.get("name") or "").lower():
+        return True
+    roof = max(t["top_ahd"] for t in b["tiers"]) - b["base_ahd"]
+    return not (sp["top_ahd"] - sp["base_ahd"] <= 15.0 and roof < 40.0)
+
+
 def build():
     import bpy
     if L.GAME_EXPORT or getattr(L, "ACTIVE_STAGE", None) or not os.path.exists(os.path.join(WIDE, "wide.json")):
@@ -254,7 +266,7 @@ def build():
     for b in recs:                                          # thin points over 30 m tall are tower cranes in the 2019 LiDAR, not spires
         keep = [sp for sp in b["spires"] if sp["top_ahd"] - sp["base_ahd"] <= 30.0]
         cranes += len(b["spires"]) - len(keep)
-        b["spires"] = keep
+        b["spires"] = [sp for sp in keep if real_spire(b, sp)]
     box = tuple(m["box_local"])
     import buildings as B
     looks, look_count = assign_looks(recs)

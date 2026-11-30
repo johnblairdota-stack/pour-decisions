@@ -54,6 +54,12 @@
    "height_m": 96.0,
    "floors": 30,
    "source": "OpenStreetMap: 30 levels (x 3.2 m), under construction"
+  },
+  "347799059": {
+   "name": "South Brisbane Sailing Club (Hill End)",
+   "height_m": 6.0,
+   "floors": 1,
+   "source": "Developer drone photo 2026 (thetannerywestend.com.au): a single-storey gabled shed; the 2019 LiDAR read 13 m (fig canopy over it). Tannery drone critics 30 Nov."
   }
  }
 }
