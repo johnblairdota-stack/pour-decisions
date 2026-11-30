@@ -1,0 +1,29 @@
+# Records game runs with Godot's Movie Maker on John's PC, for the record-and-critique loop.
+# Usage (from a CLONE of the repo, never the play folder):
+#   powershell -ExecutionPolicy Bypass -File tools\record\record.ps1 -Godot <console exe> -Out <folder> -List <runs.txt>
+# runs.txt: one run per line, "name fps maxframes args...", e.g.
+#   spire-l8_boom-op 15 4500 --site=spire --startlevel=8 --human=boom
+# Runs two at a time. Each run gets a throwaway user folder (APPDATA), so saved progress never
+# leaks in. Only the Godot processes this script starts are ever stopped.
+param([string]$Godot, [string]$Out, [string]$List, [int]$Parallel = 2)
+$ErrorActionPreference = "Stop"
+$repo = (Resolve-Path "$PSScriptRoot\..\..").Path
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+$runs = Get-Content $List | Where-Object { $_.Trim() -ne "" -and -not $_.StartsWith("#") }
+$live = @()
+foreach ($line in $runs) {
+  $p = $line.Trim() -split "\s+"
+  $name = $p[0]; $fps = $p[1]; $max = $p[2]; $rest = $p[3..($p.Length - 1)]
+  while (($live | Where-Object { -not $_.HasExited }).Count -ge $Parallel) { Start-Sleep 5 }
+  $ud = Join-Path $env:TEMP ("pdrec_" + $name)
+  New-Item -ItemType Directory -Force -Path $ud | Out-Null
+  $gargs = @("--path", $repo, "--resolution", "1280x720", "--fixed-fps", $fps, "--write-movie", (Join-Path $Out "$name.avi"),
+    "--quit-after", $max, "-s", "res://tools/record/rec_wrap.gd", "--", "--autotest", "--nophones", "--graphics=lite") + $rest
+  $env:APPDATA = $ud
+  $proc = Start-Process -FilePath $Godot -ArgumentList $gargs -PassThru -WindowStyle Minimized `
+    -RedirectStandardOutput (Join-Path $Out "$name.log") -RedirectStandardError (Join-Path $Out "$name.err")
+  "$(Get-Date -Format HH:mm:ss) started $name pid $($proc.Id)" | Tee-Object -Append (Join-Path $Out "record.log")
+  $live += $proc
+}
+$live | ForEach-Object { $_.WaitForExit() }
+"$(Get-Date -Format HH:mm:ss) all done" | Tee-Object -Append (Join-Path $Out "record.log")

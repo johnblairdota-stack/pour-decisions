@@ -945,6 +945,8 @@ func show_slab(d: Dictionary, seconds := 6.0) -> void:
 		for w in wrong:
 			var role := String(w["role"])
 			var who := String(UI.ROLE_NAME.get(role, "Whole crew"))
+			if int(w.get("cover", 0)) * 2 > int(w["n"]):
+				who += " (%s covering)" % lead_name   # (mostly his, not the person's)
 			var t := float(w["t"])
 			var line := "%s%s  ·  %s  ·  %s  ·  -$%s" % [String(w["why"]), (" ×%d" % int(w["n"])) if int(w["n"]) > 1 else "",
 				who, ("first at %d:%02d" % [int(t) / 60, int(t) % 60]) if t > 0.0 else "before the pour", _thousands(-int(w["pts"]))]
@@ -1131,8 +1133,16 @@ func _hat_card(r: Dictionary, star: bool) -> PanelContainer:
 	jn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(jn)
 	var pts := int(r["pts"])
-	v.add_child(UI.head(("+$" if pts >= 0 else "-$") + _thousands(pts), 26, UI.GOLD if star else UI.BONE))
-	if r.has("wallet"):
+	# (a person the leading hand covered: the big number is what they earned themselves, not what
+	# he made on their seat. An idle seat's card read +$3,600, more than an all-bot run, 30 Nov critics)
+	var covered_seat: bool = r.has("wallet") and int(r.get("covered", 0)) > 0 and not bool(r["bot"])
+	var big := int(r["wallet"]) if covered_seat else pts
+	v.add_child(UI.head(("+$" if big >= 0 else "-$") + _thousands(absi(big)), 26, UI.GOLD if star else UI.BONE))
+	if covered_seat:
+		var sl := UI.label("%s made %s$%s" % [String(r.get("lh", "Macca")), "" if pts >= 0 else "-", _thousands(absi(pts))], 12, UI.DIM, 0)
+		sl.clip_text = true
+		v.add_child(sl)
+	elif r.has("wallet"):
 		# (a person's own share, banked in their wallet)
 		var wl := UI.label("%s in %s's wallet" % [("$" + _thousands(int(r["wallet"]))), String(r["name"])], 12, UI.GREEN, 0)
 		wl.clip_text = true

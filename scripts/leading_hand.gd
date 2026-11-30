@@ -15,6 +15,8 @@ const WALK := 5.5          # m/s, storming
 const SIDE := 1.25         # m off their shoulder
 const LINE_EVERY := 2.7    # s between lines
 const LINE_LIFE := 2.3     # s a shout stays up
+const SPRAY_BURST := 8.0   # s of covering he keeps up the LINE_EVERY pace
+const LINE_LATER := 14.0   # s between lines after that
 const SHOUT_SIZE := 30
 const SHOUT_WRAP := 360.0  # px of text before a shout wraps
 const CUSS := ["#@%&", "$#!@", "%&#@", "@#$%!", "#%@&"]
@@ -249,7 +251,9 @@ func update(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, atan2(look.x, look.z), minf(1.0, delta * 10.0))
 			_line_t -= delta
 			if _line_t <= 0.0:
-				_line_t = LINE_EVERY + randf_range(-0.3, 0.5)
+				# (a burst when he gets there, then the odd line: a shout every 3 s over a long cover
+				# hid the job he was doing and read as the same lines over and over, 30 Nov critics)
+				_line_t = (LINE_EVERY if on_t < SPRAY_BURST else LINE_LATER) + randf_range(-0.3, 0.5)
 				_say(SPRAY)
 	elif _leave_t > 0.0:
 		_leave_t -= delta

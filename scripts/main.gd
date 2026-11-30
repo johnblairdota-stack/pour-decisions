@@ -5121,8 +5121,8 @@ func _grade() -> void:
 	var verdict := "Engineer's happy." if quality >= 85.0 else ("Passable." if quality >= 60.0 else "The builder's not impressed.")
 	var was_tier: int = score.bot_tier
 	var kit_key := "tutorial" if tutorial else ("truck" if kit == "truck" else "tower")
-	var medal: int = score.finish_slab(kit_key, k, crew.humans().size(), quality, pour_clock, _fault_slack)
-	var tg: Vector2 = score.targets(kit_key, k, crew.humans().size(), _fault_slack)
+	var medal: int = score.finish_slab(kit_key, k, score.active_people(), quality, pour_clock, _fault_slack)
+	var tg: Vector2 = score.targets(kit_key, k, score.active_people(), _fault_slack)
 	var note := "poured in %s  ·  silver: %d%% in %s  ·  gold: %d%% in %s" % [_mmss(pour_clock), int(score.SILVER_Q), _mmss(tg.x), int(score.GOLD_Q), _mmss(tg.y)]
 	if score.bot_tier != was_tier:
 		note += "\nThe bots are working at %s pace now" % score.MEDALS[score.bot_tier].to_lower()
@@ -7011,7 +7011,10 @@ func _jobs() -> Array:
 		if climb.needs_sling() and climb.needs_gear():
 			add.call("pins", st_pos.call("pins") + up, 1, "line", "LIFTING GEAR")
 		elif climb.needs_sling() and climb.sling_prog <= 0.0:
-			add.call("sling", st_pos.call("sling") + up + Vector3(0, 1.0, 0), 1 if climb.hook_ready() and climb.gear_out else 0, "line", "SLING IT" if climb.gear_out else "GEAR TO THE LAYDOWN")
+			# (the hook's down and waiting either way: carrying the gear over is the job holding it up too.
+			# At 0 a covered slinger with the gear in hand was handed back and stood there, and the
+			# Riverlight L10 climb froze at "Crane's flying it in", 30 Nov critics)
+			add.call("sling", st_pos.call("sling") + up + Vector3(0, 1.0, 0), 1 if climb.hook_ready() else 0, "line", "SLING IT" if climb.gear_out else "GEAR TO THE LAYDOWN")
 		if climb.needs_pins() and not climb.pins_coming():
 			add.call("pins", st_pos.call("pins") + up, 2 if climb.pin_sub == "wait" and climb.stage == "pin" else (1 if climb.stage in ["roll", "pin"] else 0), "line", "PIN BAG")
 		elif climb.needs_pins() and crew.crew["line"].held_kind == "pins":
@@ -7058,6 +7061,14 @@ func _jobs() -> Array:
 	if screed.holder == null and pour.poured > 6.0:
 		var lv := 1 if pour.edge_left < pour.open_time * 0.35 else 0
 		add.call("screed", rig.position + screed.rack_local + Vector3(0, 2.0, 0), lv, "screed")
+	elif screed.holder != null and not screed.holder.bot and not screed.holder.covering and phase == "pour" and pour.poured > 6.0:
+		# A person with the board and concrete piling up behind the poker that nobody's screeding
+		# (or the wet edge nearly gone) is waited on, like anyone else: nudged, then covered. An idle
+		# screeder stood at the hoist all pour while the slab went off, 30 Nov critics.
+		if fmod(phase_t, 0.5) < get_process_delta_time() or _rough_left < 0.0:
+			_rough_left = pour.work_left().y
+		if pour.edge_left < pour.open_time * 0.35 or _rough_left > SCREED_WAITING:
+			add.call("screed", screed.holder.global_position + Vector3(0, 2.2, 0), 1, "screed", "SCREED")
 	# The bay and the pump panel
 	var t = line.needs_check()
 	var hop: float = line.hopper / line.HOPPER_CAP
@@ -7351,6 +7362,8 @@ func _cover(p, delta: float) -> void:
 		waiting = true   # (once he's on the hose he stays on it till they're back)
 	if p.covering and p.role == "boom" and phase == "pour" and p.busy == "boom" and ops.primed:
 		waiting = true   # (and once he's on the boom, the same: the pour goes nowhere without it)
+	if p.covering and p.role == "screed" and phase == "pour" and screed.holder == p:
+		waiting = true   # (and the screed board: he keeps it going till they press something)
 	if p.covering:
 		# (and a step that's flagged again a moment later is the same job)
 		p.cover_gap = 0.0 if waiting else p.cover_gap + delta
@@ -7404,6 +7417,8 @@ func _start_cover(p, firm: bool) -> void:
 ## they are.
 const COVER_LOST := 40.0
 var _jobs_now: Array = []   # this frame's jobs (_update_signs)
+const SCREED_WAITING := 0.08   # share of the slab vibrated and waiting on the board that flags the screeder
+var _rough_left := -1.0        # pour.work_left().y, twice a second
 const LOST_FAR := 6.0       # m from the job that counts as not at it
 func _lost_check(p, delta: float) -> void:
 	if p.covering or phase not in ["pour", "climb"]:

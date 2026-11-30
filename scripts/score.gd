@@ -235,8 +235,12 @@ func award(who, pts: int, why: String, at := Vector3.INF) -> void:
 	var role: String = who.role if who != null else "crew"
 	if pts < 0:
 		var owner: String = role if who != null else String(COST_OWNER.get(base, "crew"))
+		# (and whether the leading hand was doing that job at the time: the report shouldn't pin
+		# his slips on the person whose seat he was covering, 30 Nov critics)
+		var seat = who if who != null else (game.crew.crew.get(owner) if game != null and game.crew != null else null)
 		costs.append({"why": base, "pts": pts, "role": owner, "trade": Trades.of_role(owner),
-			"t": float(game.pour_clock) if game != null and "pour_clock" in game else 0.0})
+			"t": float(game.pour_clock) if game != null and "pour_clock" in game else 0.0,
+			"cover": seat != null and is_instance_valid(seat) and bool(seat.get("covering"))})
 	by_role[role] = int(by_role.get(role, 0)) + pts
 	var trade: String = String(who.trade) if who != null and "trade" in who and String(who.trade) != "" else "crew"
 	by_trade[trade] = int(by_trade.get(trade, 0)) + pts
@@ -255,10 +259,10 @@ func award(who, pts: int, why: String, at := Vector3.INF) -> void:
 		# Crew-wide money (the quality bonus, finishing early, a burst) is
 		# shared out evenly between the people playing
 		var people: Array = game.crew.humans()
-		if pts > 0:
-			# (PAY RULE: none of it to a seat the leading hand's doing the job for, now or for
-			# most of this slab: an idle person banked thousands of the crew's money, 29 Nov)
-			people = people.filter(func(q): return not q.get("covering") and not _mostly_covered(q))
+		# (PAY RULE: none of it to a seat the leading hand's doing the job for, now or for
+		# most of this slab: an idle person banked thousands of the crew's money, 29 Nov. Nor the
+		# crew's costs: an idle boom op was docked the whole -$600 "Finished by hand", 30 Nov)
+		people = people.filter(func(q): return not q.get("covering") and not _mostly_covered(q))
 		for q in people:
 			var share := int(pts / people.size())
 			Wallet.pay(q.char_id, share)
@@ -273,6 +277,13 @@ func award(who, pts: int, why: String, at := Vector3.INF) -> void:
 	while rank_i < RANKS.size() - 1 and total >= RANKS[rank_i + 1][0]:
 		rank_i += 1
 		_rank_up()
+
+## People who really played this slab: not on a seat the leading hand covered for most of it.
+## (An idle seat earned the crew extra medal time and moved the bots' pace, 30 Nov critics.)
+func active_people() -> int:
+	if game == null or game.crew == null:
+		return 0
+	return game.crew.humans().filter(func(q): return not _mostly_covered(q)).size()
 
 ## Whether the leading hand has covered this person's seat for more than half the pour so far.
 func _mostly_covered(q) -> bool:
@@ -402,8 +413,9 @@ func worst(n := 3) -> Array:
 	for c in costs:
 		var key: String = c["why"]
 		if not by.has(key):
-			by[key] = {"why": key, "pts": 0, "n": 0, "role": c["role"], "t": c["t"], "hint": String(COST_HINT.get(key, ""))}
+			by[key] = {"why": key, "pts": 0, "n": 0, "role": c["role"], "t": c["t"], "hint": String(COST_HINT.get(key, "")), "cover": 0}
 		by[key]["pts"] += int(c["pts"])
+		by[key]["cover"] += 1 if bool(c.get("cover", false)) else 0
 		by[key]["n"] += 1
 	var out: Array = by.values()
 	out.sort_custom(func(a, b): return int(a["pts"]) < int(b["pts"]))
