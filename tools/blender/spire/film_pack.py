@@ -26,8 +26,20 @@ def edge_row(a):
     void = (lum < 0.22) & (a[:, :, 2] > a[:, :, 0] * 1.15)
     # (only the run of void rows down from the top of the frame: a dark glass tower lower down is not the void,
     # and counting it put the whole of a fly-in under cloud)
-    solid = np.nonzero(void.mean(axis=1) <= 0.25)[0]
+    solid = np.nonzero(void.mean(axis=1) <= 0.5)[0]      # (the void is most of a row's width; towers against the sky are not)
     return (solid.min() if len(solid) else a.shape[0]) / a.shape[0]
+
+
+SKY_TOP, SKY_LOW = np.array((0.50, 0.59, 0.68)), np.array((0.70, 0.77, 0.84))   # (the render's own sky at the end of a flight)
+SOON_FADE = 0.035              # of the height: the painted sky is gone this far under the model's edge
+
+
+def sky_row(a):
+    """How far down the top of the frame is not the model (rows with no detail: the void, or plain sky), 0..0.3."""
+    lum = a.mean(axis=2)
+    flat = np.abs(np.diff(lum, axis=1)).mean(axis=1) < 0.012     # (smooth along the row, whatever its shade: the model is all detail)
+    land = np.nonzero(~flat)[0]
+    return min((land.min() if len(land) else a.shape[0]) / a.shape[0], 0.3)
 
 
 CODE_BITS, CODE_BLOCK = 9, 16   # every frame's number, in black or white squares down its top left corner (the game reads it: fly_film.gd `clock`)
@@ -60,7 +72,7 @@ def main():
     wide = cams.get("wide") or {}
     wfrom = int(wide.get("from", -1))
     hz_end = float(cams.get("run_in", 1e9)) - (1.6 if wfrom >= 0 else 0.0)
-    yv = 0.0
+    yv = ys = 0.0
     for i in range(n):
         j = min(have, key=lambda k: abs(k - i))
         if 0 <= wfrom <= i:
@@ -81,9 +93,19 @@ def main():
         # (the haze is for the far edge of the model seen from high up: gone by the time it's down at the tower)
         tt = (i / float(cams["fps"]) - hz_end) / 1.6      # (and before the wide frames, which have none)
         w = w * (1.0 - min(1.0, max(0.0, tt)))
-        if "--soon" in sys.argv:                          # (a coming-soon film has no game cloud over its start, fly_film.gd:
-            c = min(1.0, max(0.0, (i / float(cams["fps"]) - 0.3) / (SOON_CLOUD_T - 0.3)))   # it comes down through the cloud base itself, briefly)
-            w = np.maximum(w, 1.0 - c * c * (3.0 - 2.0 * c))
+        if "--soon" in sys.argv:
+            # (a coming-soon film: no white band. What is past the model's far edge at the top of the frame, the
+            # dark void or the render's flat sky, is painted as far-off sky, and the film comes down through the
+            # cloud base in its first moments, as it has no game cloud over its start, fly_film.gd)
+            es = sky_row(a)
+            ys = es if i == 0 else ys * 0.6 + es * 0.4
+            g = np.clip(y / max(ys, 1e-3), 0.0, 1.0)[:, None]
+            sky = SKY_TOP * (1.0 - g) + SKY_LOW * g
+            ws = (1.0 - np.clip((y - ys) / SOON_FADE, 0.0, 1.0)) if ys > 0.004 else np.zeros_like(y)
+            ws = ws * ws * (3.0 - 2.0 * ws)
+            a = a * (1.0 - ws[:, None, None]) + sky[:, None, :] * ws[:, None, None]
+            c = min(1.0, max(0.0, (i / float(cams["fps"]) - 0.3) / (SOON_CLOUD_T - 0.3)))
+            w = np.full_like(y, 1.0 - c * c * (3.0 - 2.0 * c))
         a = a * (1.0 - w[:, None, None]) + HAZE * w[:, None, None]
         im = Image.fromarray((a * 255.0 + 0.5).astype(np.uint8))
         if wfrom >= 0:
