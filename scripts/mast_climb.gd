@@ -8,11 +8,12 @@
 ##   4. LUGS      the hook's shackled onto the two lifting lugs (1 and 2) on the column's top
 ##   5. WEDGES    the hose hand, down the ladder, knocks the wedges and corner plates out of the slab
 ##                it's wedged at, and pulls the feet in off the pads
-##   6. LIFT x5   the crane lifts the column a pipe length; the bottom dogger, stood at the column's
-##                foot beside the opening rigger, radios the stop and then how many mm up or down to
-##                the mark (the driver reacts a moment later). The winch hand sends a pipe up the rope
-##                and the opening rigger fits it into the gap under the column's line, with a ladder
-##                length every other lift
+##   6. LIFT x5   the crane lifts the column a little over a pipe length; the bottom dogger, stood on
+##                the slab beside the opening (off the ladder), radios the stop and then how many mm up
+##                or down to the mark (the driver reacts a moment later). The pipes came up the rope
+##                while the boom came off and wait on the slabs; the opening rigger swings one into
+##                the gap, the dogger calls the column down onto it, the rigger clamps both joints,
+##                with a ladder length every other lift (scripts/pipe_install.gd)
 ##   7. SEAT      feet out onto the pads two floors under the new deck, wedges and plates in up top
 ##   8. BOOM ON   shackles off, the adaptor and the boom back on, 4 + 4 pins
 ##   9. CHECK     the mobilisation check: the boom operator unfolds it and swings it on the remote
@@ -34,12 +35,13 @@ const UI := preload("res://scripts/ui.gd")
 const Trades := preload("res://scripts/trades.gd")
 const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const CabSignal := preload("res://scripts/cab_signal.gd")
+const PipeInstall := preload("res://scripts/pipe_install.gd")
 
 const PIPES := 5
 const HOIST_V := 0.32       # m/s the crane lifts the column
 const CREEP_V := 0.1        # m/s inching it up or down on a held call
 const OP_DELAY := 0.35      # s: the driver's reaction to the radio call
-const STOP_TOL := 0.06      # m either side of the mark the pipe still goes in
+const STOP_TOL := 0.02      # m either side of the mark: the dogman calls it to within 20 mm (John, 30 Nov)
 const NO_CALL := 0.6        # m past the mark: the driver stops it himself
 const PIN_T := 0.5          # s a pin takes to knock out or drive home
 const HELP_T := 25.0        # s before a bot takes over a job a person's left
@@ -75,8 +77,6 @@ var _load: Node3D           # what's on the hook (the boom's head, the adaptor, 
 var _load_off := Vector3.ZERO
 var _on_column := false     # shackled to the column's lugs
 var _slings: Array[MeshInstance3D] = []
-var _pipe: Node3D           # the pipe on its way up the haul rope
-var _pipe_y := 0.0
 var _rope: MeshInstance3D
 var _boom_rest := Vector3.ZERO
 var _adaptor: Node3D
@@ -89,6 +89,7 @@ var _who: Dictionary = {}     # player -> the label over them: their turn, or wh
 var open_air := false       # (the erection day's is out on the roof: mast_erect.gd)
 var _shot_next := ""        # (dev: shoot this step a few seconds in, once things are moving)
 var _radio_ok := false      # the top dogger's called this crane lift (the crane waits for the call)
+var pi                      # each pipe's install: pipe_install.gd
 ## The crane op's seat: a person in the tower crane's cab (null: the crane drives itself). They can't
 ## see the load; they go on the doggers' radio calls: X hoists, A lowers, the stick slews, left and
 ## right as the op sees it, sat facing out along the jib.
@@ -123,6 +124,9 @@ func _ready() -> void:
 	signal_fx = CabSignal.new()
 	add_child(signal_fx)
 	signal_fx.setup(self)
+	pi = PipeInstall.new()
+	add_child(pi)
+	pi.setup(self)
 
 ## Today's a climb day: the column stands where it was for the last three levels.
 func start() -> void:
@@ -159,6 +163,7 @@ func start() -> void:
 	wedge0 = g.spire_wedge_y(k - 1)
 	foot1 = g.spire_foot_y(k)
 	wedge1 = g.spire_wedge_y(k)
+	pi.start_day()
 	_place_column()
 	_saved_borrow = g.climb.borrow
 	g.climb.borrow = Callable(self, "_crane")
@@ -219,8 +224,7 @@ func job() -> Dictionary:
 		"send_pipe":
 			return {"role": "line", "zone": "ground", "at": _haul_spot(), "verb": "send a pipe up", "n": 1, "t": 1.0}
 		"fit_pipe":
-			var what := "fit pipe + ladder" if lift_i % 2 == 0 else "fit the pipe"
-			return {"role": "hose", "zone": "ladder", "y": maxf(0.0, bottom - 0.4), "verb": what, "n": 1, "t": 1.6}
+			return pi.job()
 		"feet_out":
 			return {"role": "hose", "zone": "ladder", "y": foot1 + 0.1, "verb": "feet out on the pads", "n": 1, "t": 1.4}
 		"wedges_in":
@@ -234,7 +238,7 @@ func job() -> Dictionary:
 		"check":
 			return {"role": "boom", "zone": "any", "at": _remote_at(), "verb": "hold: mobilisation check on the remote", "n": 1, "t": 0.0}
 		"lift":
-			# (the bottom dogger's on the ladder beside the opening rigger, where the column's foot stops)
+			# (the bottom dogger's on the slab beside the opening, off the ladder, where the column's foot stops)
 			return {"role": "line", "zone": "ladder", "y": _dog_y(), "verb": "", "n": 0, "t": 0.0}
 		"boom_hook", "boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on":
 			if not _radio_ok:
@@ -259,7 +263,7 @@ func _go(s: String) -> void:
 		"boom_pins": "Crane's got the weight: boom pins out, harnessed on the boom", "boom_off": "Top dogger: boom's free, take it up",
 		"adaptor_pins": "Off the boom: adaptor pins out", "adaptor_off": "Top dogger: call the adaptor off", "hook_down": "Top dogger: hook down to the lugs",
 		"shackle": "Shackle the lugs", "wedges_out": "Wedges out", "feet_in": "Feet in off the pads",
-		"lift": "Lift %d of %d: bottom dogger, at the column's foot, radio it to the mark" % [lift_i + 1, PIPES], "send_pipe": "Pipe up the rope",
+		"lift": "Lift %d of %d: bottom dogger, on the slab by the opening, radio it to the mark" % [lift_i + 1, PIPES], "send_pipe": "Pipe up the rope",
 		"fit_pipe": "Pipe in under the column", "feet_out": "Feet out onto the pads", "wedges_in": "Wedges in",
 		"unshackle": "Shackles off", "adaptor_on": "Top dogger: adaptor back on", "adaptor_in": "Pin the adaptor",
 		"boom_on": "Top dogger: boom back on", "boom_in": "Pin the boom", "check": "Mobilisation check: unfold it and swing it"}
@@ -318,12 +322,19 @@ func _done_step() -> void:
 			_place_column()
 			_go("lift")
 		"lift":
-			# (the winch hand sends the next pipe up the rope: nobody on the crew leaves the opening)
-			_pipe = _make_pipe()
-			_pipe_y = 0.6
+			# (the pipe's waiting on the slab: it came up the rope while the boom came off)
+			pi.begin()
 			_go("fit_pipe")
 		"send_pipe": _go("fit_pipe")
 		"fit_pipe":
+			if not pi.advance():
+				# (the next part of this pipe: take, swing, lower, clamps, ladder)
+				prog = 0.0
+				count = 0
+				step_t = 0.0
+				var pj: Dictionary = pi.job()
+				game.line.extra_stops = [pj["y"]] if pj.get("zone", "") == "ladder" else []
+				return
 			lift_i += 1
 			game.line.rebuild_riser()
 			game.sfx.hit("clank")
@@ -363,6 +374,11 @@ func _done_step() -> void:
 
 func _finish() -> void:
 	active = false
+	pi.end_day()
+	for role in ["line", "screed"]:
+		var dp = game.crew.crew.get(role)
+		if dp != null:
+			pi.step_on(dp)
 	if cab != null:
 		leave_cab()
 	step = ""
@@ -417,14 +433,13 @@ func update(delta: float) -> void:
 			_lift(delta)
 			if game.autotest and fmod(step_t, 5.0) < delta:
 				print("[autotest]     lift %d: %s lifted %.2f target %.2f t %.0f" % [lift_i, hoist, lifted, rise * float(lift_i + 1) / float(PIPES), step_t])
-		"send_pipe", "fit_pipe":
-			_update_pipe(delta)
+	pi.update(delta)
 	_draw(delta)
 
 ## The column going up on the hook: the bottom dogger's radio call stops it (a moment later), short or long of
 ## the mark they inch it with held calls.
 func _lift(delta: float) -> void:
-	var target := rise * float(lift_i + 1) / float(PIPES)
+	var target := lift_target()
 	var dog = game.crew.crew.get("line")
 	var drive := 1.0
 	if cab != null:
@@ -467,17 +482,32 @@ func _lift(delta: float) -> void:
 	if hoist == "held" and absf(lifted - target) <= STOP_TOL and step_t > 0.3:
 		_done_step()
 
-## Where the bottom dogger stands for this lift: on the ladder just over where the column's foot will
-## stop, beside the opening rigger who fits the pipe under it.
+## Where the column stops for this lift: a pipe length up, and a little over so the pipe swings in.
+func lift_target() -> float:
+	return rise * float(lift_i + 1) / float(PIPES) + PipeInstall.CLEAR
+
+## Where the bottom dogger stands for this lift: on the slab beside the opening nearest the gap, off
+## the ladder (John, 30 Nov), looking in at the column's foot and the rigger fitting the pipe.
 func _dog_y() -> float:
-	return foot0 + rise * float(lift_i + 1) / float(PIPES) + 1.3
+	return pi.slab_y()
 
 func _dog_there() -> bool:
 	for role in ["line", "screed"]:
 		var p = game.crew.crew.get(role)
-		if p != null and p != cab and p.zone == "ladder" and absf(p.position.y - _dog_y()) < 1.2 and (role == "line" or _absent.has("line")):
+		if p != null and p != cab and p.zone == "ladder" and p.get_meta("on_slab", false) and absf(p.position.y - _dog_y()) < 0.3 and (role == "line" or _absent.has("line")):
 			return true
 	return false
+
+## The dogman: off the ladder onto the slab at their spot (true while they're stood there).
+func _dog_slab(p, delta: float) -> bool:
+	if pi.on_slab(p, pi.dog_spot(), delta):
+		return true
+	game.line._ladder(p, delta)
+	return false
+
+## The column's down on the pipe (pipe_install.gd): on to the clamps.
+func lower_done() -> void:
+	_done_step()
 
 ## "Up 120 mm": how far the crane has to move, called in millimetres to the nearest ten.
 func _mm(err: float) -> String:
@@ -488,7 +518,7 @@ var _dog_said := ""
 ## The bottom dogger's radio calls, from beside the opening rigger at the column's foot (a bot: bot()).
 ## The crane op can't see the column's foot down here: he goes on what the dogger says.
 func _dog(p, delta: float) -> void:
-	var target := rise * float(lift_i + 1) / float(PIPES)
+	var target := lift_target()
 	var err := lifted - target
 	match hoist:
 		"up":
@@ -512,14 +542,6 @@ func _dog(p, delta: float) -> void:
 			else:
 				hoist = "held"
 
-func _update_pipe(delta: float) -> void:
-	if _pipe == null:
-		return
-	var want := maxf(0.6, foot0 + lifted - 1.0)
-	if step == "fit_pipe" and _pipe_y < want:
-		_pipe_y = minf(want, _pipe_y + 3.0 * game.line.tall_k() * delta)
-	_pipe.position = Vector3(LineScript.HAUL.x, _pipe_y, LineScript.HAUL.z)
-
 ## A hand job's going (any player at the spot with A held): true when it's done.
 func handle_player(p, delta: float) -> bool:
 	if not active:
@@ -527,13 +549,30 @@ func handle_player(p, delta: float) -> bool:
 	if p == cab:
 		_cab_cues(p)
 		return true
-	if step == "lift" and (p == game.crew.crew.get("line") or (p.bot and p.role == "screed" and _absent.has("line"))):
+	var is_dog: bool = p == game.crew.crew.get("line") or (p.bot and p.role == "screed" and _absent.has("line"))
+	if p.get_meta("on_slab", false) and not step in ["lift", "fit_pipe"]:
+		pi.step_on(p)   # (the day at the opening is done: back onto the ladder)
+	if is_dog and (step == "lift" or (step == "fit_pipe" and pi.stage == "lower")):
 		if not _at(p, job()):
 			return false
-		game.line._ladder(p, delta)
-		_dog(p, delta)
+		if _dog_slab(p, delta):
+			if step == "lift":
+				_dog(p, delta)
+			else:
+				pi.lower(p, delta)
+		else:
+			p.cue("action", "step off onto the slab: let go of the stick", -1.0)
 		return true
 	var j := job()
+	var my_turn: bool = not j.is_empty() and _may(p, j) and int(j.get("n", 0)) > 0
+	if not my_turn and p.get_meta("on_slab", false):
+		# (stood on the slab while the other one works: the stick takes them back onto the ladder)
+		if pi.idle_on_slab(p, delta):
+			if is_dog:
+				p.cue("action", "watch the rigger: you call it down next", -1.0)
+			else:
+				p.cue("action", "the dogman's calling the crane", -1.0)
+			return true
 	if not j.is_empty() and not _may(p, j):
 		return false
 	if j.get("radio", false):
@@ -548,7 +587,16 @@ func handle_player(p, delta: float) -> bool:
 	if not _at(p, j):
 		return false
 	var at_ladder: bool = p.zone == "ladder"
-	if at_ladder:
+	if at_ladder and step == "fit_pipe":
+		# (the rigger works from the slab, off the ladder, where the pipes are)
+		if not pi.on_slab(p, pi.rig_spot(), delta):
+			game.line._ladder(p, delta)
+			if absf(p.position.y - float(j["y"])) <= 1.0:
+				p.cue("action", "step off onto the slab: let go of the stick", -1.0)
+				return true
+		elif not p.get_meta("on_slab", false):
+			return true
+	elif at_ladder:
 		game.line._ladder(p, delta)
 		# (anywhere within reach of the job on the ladder will do: it used to want the exact rung, and
 		# the button did nothing a hand's breadth off it)
@@ -571,12 +619,10 @@ func handle_player(p, delta: float) -> bool:
 				game.climb.park_fold = 1.0 - clampf(prog * 2.0, 0.0, 1.0)
 				game.climb.park_slew = 1.0 - clampf(prog * 2.0 - 1.0, 0.0, 1.0)
 			return true
-		"send_pipe":
-			if _pipe != null:
-				return true
 		"fit_pipe":
-			if _pipe != null and _pipe_y < maxf(0.6, foot0 + lifted - 1.0) - 0.05:
-				p.cue("action", "wait: pipe's coming up the rope", clampf(_pipe_y / maxf(0.6, foot0 + lifted - 1.0), 0.0, 1.0))
+			var w: String = pi.waiting()
+			if w != "":
+				p.cue("action", w, -1.0)
 				return true
 	var n: int = j["n"]
 	var verb: String = j["verb"]
@@ -589,6 +635,8 @@ func handle_player(p, delta: float) -> bool:
 	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
 	if got > 0.0:
 		prog += got
+		if step == "fit_pipe" and pi.stage == "swing":
+			pi.set_swing(prog)
 		p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		if prog >= 1.0:
 			prog = 0.0
@@ -597,17 +645,7 @@ func handle_player(p, delta: float) -> bool:
 			if count >= n:
 				_jobs_done[step] = p
 				game.score.award(p, 5 * n, "Climb day")
-				if step == "send_pipe":
-					_pipe = _make_pipe()
-					_pipe_y = 0.6
-					_done_step()
-				elif step == "fit_pipe":
-					if _pipe != null:
-						_pipe.queue_free()
-						_pipe = null
-					_done_step()
-				else:
-					_done_step()
+				_done_step()
 	return true
 
 ## The top dogger's call on the radio, and the crane op's answer: the lift goes.
@@ -677,17 +715,20 @@ func bot(p, role: String, delta: float) -> bool:
 		if owner != null and not owner.bot and (not owner.covering or owner == cab) and back.get(j["role"], "") == role:
 			_absent[j["role"]] = true
 			j["role"] = role
-			if step == "lift":
+			if step == "lift" or (step == "fit_pipe" and pi.stage == "lower"):
 				role = "line"
-	if step == "lift" and role == "line":
+	if role == "line" and (step == "lift" or (step == "fit_pipe" and pi.stage == "lower")):
 		# (up the ladder to the column's foot, beside the opening rigger)
 		if p.zone != "ladder":
 			if b.walk(p, b._deck("ladder") if p.zone == "deck" else b._gnd("ladder_g"), 0.5):
 				p.ai_action = b._tap()
 			return true
-		if not b._ladder_to(p, _dog_y(), false):
+		if not p.get_meta("on_slab", false) and not b._ladder_to(p, _dog_y(), false):
 			return true
-		var target := rise * float(lift_i + 1) / float(PIPES)
+		if step == "fit_pipe":
+			pi.bot_lower(p)
+			return true
+		var target := lift_target()
 		var err := lifted - target
 		var prev: bool = p._ai_prev["action"]
 		match hoist:
@@ -705,8 +746,16 @@ func bot(p, role: String, delta: float) -> bool:
 			b._ladder_to(p, game.work_y if game.work_y > p.position.y - 6.0 else 0.0, true)
 		elif role in ["pump", "poker", "hose"] and p.zone == "deck":
 			b.walk(p, _deck_wait(role), 0.6)
-		elif role == "line" and p.zone == "ladder" and step in ["fit_pipe", "send_pipe"]:
-			return true       # (stays at the foot while the pipe goes in)
+		elif role in ["line", "hose"] and step in ["lift", "fit_pipe"] and (p.zone == "ladder" or p.zone == "deck"):
+			# (the dogman and the rigger stay on the work slab while the pipes go in)
+			if p.get_meta("on_slab", false):
+				return true
+			if p.zone == "deck":
+				if b.walk(p, b._deck("ladder"), 0.5):
+					p.ai_action = b._tap()
+				return true
+			b._ladder_to(p, pi.slab_y(), false)
+			return true
 		elif role == "line":
 			b.go(p, "ground", _haul_spot() + Vector3(0, 0, 1.2), 0.6)
 		elif role == "screed":
@@ -716,8 +765,6 @@ func bot(p, role: String, delta: float) -> bool:
 			b.go(p, "ground", _haul_spot() + Vector3(1.6, 0, 1.6), 0.6)
 		else:
 			b.go(p, "deck", _deck_wait(role), 0.6)
-		return true
-	if step == "send_pipe" and _pipe != null:
 		return true
 	match String(j["zone"]):
 		"ladder":
@@ -817,10 +864,11 @@ func _draw(_delta: float) -> void:
 		if att.size() == 2:
 			F.stretch(_slings[i], hook_pos, att[i])
 	# The pipe on the haul rope
-	_rope.visible = _pipe != null
-	if _pipe != null:
-		var top := Vector3(LineScript.HAUL.x, from_head + lifted, LineScript.HAUL.z)
-		F.stretch(_rope, top, _pipe.position + Vector3(0, 1.1, 0))
+	var rp: Node3D = pi.rope_pipe()
+	_rope.visible = rp != null
+	if rp != null:
+		var top := Vector3(LineScript.HAUL.x, maxf(game.work_y + 3.0, rp.position.y + 2.0), LineScript.HAUL.z)
+		F.stretch(_rope, top, rp.position + Vector3(0, pi.each() * 0.5, 0))
 	_draw_riser()
 	var ja := job_at()
 	var j := job()
@@ -840,17 +888,23 @@ func _draw(_delta: float) -> void:
 	_draw_who(j)
 	signal_fx.update(step_t)
 	# The dogman's mark: how far the column's foot is off the pipe length
-	_mark.visible = step == "lift"
-	if _mark.visible:
-		var target := rise * float(lift_i + 1) / float(PIPES)
+	_mark.visible = step == "lift" or (step == "fit_pipe" and pi.stage == "lower")
+	var hang := LineScript.riser_at(pi.hang_y()) + Vector3(0.6, 0.3, 0.5)
+	if _mark.visible and step == "fit_pipe":
+		var gp := lifted - rise * float(lift_i + 1) / float(PIPES)
+		_mark.text = "GAP %d mm" % maxi(0, int(round(gp * 1000.0)))
+		_mark.modulate = Color("7cd992") if gp <= PipeInstall.EASE else Color("ffc72c")
+		_mark.position = hang
+	elif _mark.visible:
+		var target := lift_target()
 		var togo := target - lifted
-		_mark.text = "ON THE MARK" if absf(togo) <= STOP_TOL else _mm(-togo)
+		_mark.text = ("ON THE MARK · %d mm CLEAR" % int(PipeInstall.CLEAR * 1000.0)) if absf(togo) <= STOP_TOL else _mm(-togo)
 		_mark.modulate = Color("7cd992") if absf(togo) <= STOP_TOL else (Color("ffc72c") if togo > 0.0 else Color("ff5a4a"))
-		_mark.position = Vector3(LineScript.RISER.x + 0.6, foot0 + lifted + 0.3, LineScript.RISER.z + 0.5)
+		_mark.position = hang
 
-## The delivery line on a climb day. The pipes clamped to the column ride up with it, so each lift
-## opens a one-pipe gap between the fixed stack below and the column's foot, and the pipe the rigger
-## fits closes it. (line.gd's own riser from the foot up is hidden for the day; rebuild_riser puts it
+## The delivery line on a climb day. The line hangs from the column's foot and rides up with it, so each
+## lift opens a one-pipe gap between the old riser's top on the work slab and the hanging line's bottom,
+## and the pipe the rigger stands in closes it (pipe_install.gd). (line.gd's own riser from the foot up is hidden for the day; rebuild_riser puts it
 ## back, and that makes fresh nodes, so they're hidden again here every frame.)
 var _stack: MeshInstance3D       # the fixed pipes under the column's foot, as many as are in
 var _carried: MeshInstance3D     # the line on the column, from its foot to its head
@@ -880,18 +934,19 @@ func _draw_riser() -> void:
 			(c["node"] as Node3D).visible = false
 	var on := active and cut < INF
 	var each := rise / float(PIPES)
-	var stack_top := foot0 + each * lift_i
+	var stack_top := foot0
 	var foot := foot0 + lifted
+	var hang := foot - each * lift_i
 	_stack.visible = on and stack_top > cut + 0.05
 	if _stack.visible:
 		game.line._line(_stack, LineScript.riser_at(cut), LineScript.riser_at(stack_top), 0.16)
 	_carried.visible = on
 	if on:
-		game.line._line(_carried, LineScript.riser_at(foot), LineScript.riser_at(maxf(foot + 1.0, game.riser_top_y())), 0.16)
-	# (a flange at the column's foot, and one at the top of each pipe that's in)
+		game.line._line(_carried, LineScript.riser_at(hang), LineScript.riser_at(maxf(foot + 1.0, game.riser_top_y())), 0.16)
+	# (the old riser's top flange, and a joint at the bottom of the hanging line and each pipe in it)
 	for i in _joints.size():
-		_joints[i].visible = on
-		_joints[i].position = LineScript.riser_at(foot if i == PIPES else minf(foot0 + each * i, stack_top))
+		_joints[i].visible = on and i <= lift_i + 1
+		_joints[i].position = LineScript.riser_at(stack_top if i == 0 else hang + each * float(i - 1))
 
 # ------------------------------------------------------------------ the crane cab
 
@@ -999,8 +1054,15 @@ func _cab_seen(working: bool) -> void:
 
 ## The cab's buttons: what the doggers are asking for now.
 func _cab_cues(p) -> void:
+	if step == "fit_pipe" and pi.stage == "lower":
+		if hoist == "lowering":
+			p.cue("action", "hold: down slow (dogger's call)", -1.0, true)
+		else:
+			p.cue("alt", "waiting on the dogger", -1.0)
+		_cab_seen(hoist == "lowering" and p.action_held() or hoist != "lowering")
+		return
 	if step == "lift":
-		var target := rise * float(lift_i + 1) / float(PIPES)
+		var target := lift_target()
 		match hoist:
 			"up":
 				p.cue("alt", "hold: HOIST (\"take it up\")", clampf(lifted / maxf(target, 0.01), 0.0, 1.0), true)
@@ -1029,8 +1091,11 @@ func cab_ai(p) -> void:
 	p.ai_alt = false
 	p.ai_action = false
 	p.ai_move = Vector2.ZERO
+	if step == "fit_pipe":
+		p.ai_action = hoist == "lowering"
+		return
 	if step == "lift":
-		var target := rise * float(lift_i + 1) / float(PIPES)
+		var target := lift_target()
 		p.ai_alt = hoist in ["up", "creep_up"] or (hoist == "stopping" and lifted < target - 0.02)
 		p.ai_action = hoist == "creep_down"
 		return
@@ -1085,12 +1150,6 @@ func _laydown(i: int) -> Vector3:
 	var p := _on_deck(Vector3(m.x + 6.0 + 2.5 * i, 0, m.y + 4.0))
 	return Vector3(p.x, game.work_y + 0.1, p.z)
 
-func _make_pipe() -> Node3D:
-	var n := Node3D.new()
-	n.add_child(F.cylinder(0.07, 1.9, F.mat("steel"), Vector3(0, 0, 0), 8))
-	add_child(n)
-	return n
-
 const STEP_ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "adaptor_pins", "adaptor_off", "hook_down", "shackle", "wedges_out", "feet_in",
 	"lift", "send_pipe", "fit_pipe", "feet_out", "wedges_in", "unshackle", "adaptor_on", "adaptor_in", "boom_on", "harness2", "boom_in", "check"]
 const STEP_SAY := {
@@ -1112,7 +1171,7 @@ const CLIMB_JOB := {
 	"pump": "up top, harnessed on the boom: the 4 boom pins, then off the boom for the adaptor's 4, out and back in",
 	"poker": "up on the column: shackles on and off lifting lugs 1 and 2",
 	"hose": "down the ladder in the openings: wedges, feet, and each pipe under the column",
-	"line": "at the column's foot, beside the opening rigger: radios the crane up or down in mm to each mark",
+	"line": "on the slab beside the opening: radios the column up to each mark, then down onto each pipe",
 	"screed": "on the deck: radios the crane onto the boom to take its weight, then the boom and adaptor lifts"}
 ## The day in eight stages, for the strip on the HUD.
 const STAGES := ["BOOM OFF", "ADAPTOR OFF", "HOOK ON", "WEDGES OUT", "LIFT + PIPES", "FEET + WEDGES", "BOOM ON", "CHECK"]
@@ -1247,7 +1306,7 @@ func cut_points() -> Array:
 	if not j.is_empty() and String(j["zone"]) == "ladder" and float(j["y"]) < game.work_y - 1.0:
 		out.append(Vector4(m.x, float(j["y"]) + 0.8, m.y, 4.5))
 	if step in ["lift", "send_pipe", "fit_pipe", "feet_in", "feet_out"]:
-		out.append(Vector4(m.x, foot0 + lifted + 0.6, m.y, 4.5))
+		out.append(Vector4(m.x, (foot0 + 1.2) if step in ["lift", "fit_pipe"] else (foot0 + lifted + 0.6), m.y, 4.5))
 	return out
 
 ## For the camera when the only person playing is up in the cab: the hook and what's on it, with the
@@ -1270,7 +1329,8 @@ func focus() -> Array:
 			return [mid, clampf(hook_pos.distance_to(top) * 1.3 + 14.0, 16.0, 40.0), false]
 		"lift", "send_pipe", "fit_pipe":
 			# (the column's foot, where the mark and the pipe are)
-			return [Vector3(m.x, foot0 + lifted + 1.5, m.y), 22.0, true]
+			# (the work slab: the old riser's top, the pipe going in and the hanging line's bottom)
+			return [Vector3(m.x, foot0 + 1.6, m.y), 18.0, true]
 	var j := job()
 	if not j.is_empty() and String(j["zone"]) == "ladder":
 		var inside: bool = float(j["y"]) < game.work_y - 1.0

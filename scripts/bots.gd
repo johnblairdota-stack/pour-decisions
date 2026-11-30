@@ -325,7 +325,10 @@ func _ladder_to(p, want_y: float, step_off: bool) -> bool:
 		top = maxf(top, game.work_y)
 	want_y = clampf(want_y, 0.0, top)
 	var dy: float = want_y - p.position.y
-	if absf(dy) > 0.06 and absf(dy) < 0.3 and p.zone == "ladder":
+	# (one frame's climb at full speed: up a tall ladder at 15 fps that's 0.75 m, and a bot that only
+	# snapped inside 0.3 m hunted past its rung for ever: the 15 fps "feet in" stall)
+	var frame_climb: float = game.line.CLIMB_SPEED * game.line.tall_k() * game.get_process_delta_time()
+	if absf(dy) > 0.06 and absf(dy) < maxf(0.3, frame_climb * 1.1) and p.zone == "ladder":
 		# (the last hand's breadth, they just step to the rung: at a low frame rate or up a tall ladder
 		# one frame's climb is longer than this, and they'd hunt up and down past it for ever)
 		p.position.y = want_y
@@ -761,8 +764,9 @@ func _repair(p, delta: float) -> bool:
 				want_y = line.clamps[maxi(0, target_j)]["pos"].y - 1.0
 			want_y = clampf(want_y, 0.0, maxf(0.0, line.riser_top - 1.6))
 			var dy: float = want_y - p.position.y
-			if absf(dy) > 0.06 and absf(dy) < 0.3 and p.zone == "ladder":
-				p.position.y = want_y     # (as _ladder_to: step to the rung)
+			var frame_climb: float = line.CLIMB_SPEED * line.tall_k() * g.get_process_delta_time()
+			if absf(dy) > 0.06 and absf(dy) < maxf(0.3, frame_climb * 1.1) and p.zone == "ladder":
+				p.position.y = want_y     # (as _ladder_to: step to the rung, a frame's climb at 15 fps too)
 				dy = 0.0
 			if absf(dy) > 0.06:
 				p.ai_move = Vector2(0, -signf(dy) * clampf(absf(dy) * 4.0, 0.35, 1.0))
