@@ -1139,7 +1139,7 @@ func _hat_card(r: Dictionary, star: bool) -> PanelContainer:
 	var big := int(r["wallet"]) if covered_seat else pts
 	v.add_child(UI.head(("+$" if big >= 0 else "-$") + _thousands(absi(big)), 26, UI.GOLD if star else UI.BONE))
 	if covered_seat:
-		var sl := UI.label("%s made %s$%s on the seat" % [String(r.get("lh", "Macca")), "" if pts >= 0 else "-", _thousands(absi(pts))], 12, UI.DIM, 0)
+		var sl := UI.label("%s made %s$%s" % [String(r.get("lh", "Macca")), "" if pts >= 0 else "-", _thousands(absi(pts))], 12, UI.DIM, 0)
 		sl.clip_text = true
 		v.add_child(sl)
 	elif r.has("wallet"):

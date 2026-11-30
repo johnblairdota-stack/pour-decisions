@@ -259,10 +259,10 @@ func award(who, pts: int, why: String, at := Vector3.INF) -> void:
 		# Crew-wide money (the quality bonus, finishing early, a burst) is
 		# shared out evenly between the people playing
 		var people: Array = game.crew.humans()
-		if pts > 0:
-			# (PAY RULE: none of it to a seat the leading hand's doing the job for, now or for
-			# most of this slab: an idle person banked thousands of the crew's money, 29 Nov)
-			people = people.filter(func(q): return not q.get("covering") and not _mostly_covered(q))
+		# (PAY RULE: none of it to a seat the leading hand's doing the job for, now or for
+		# most of this slab: an idle person banked thousands of the crew's money, 29 Nov. Nor the
+		# crew's costs: an idle boom op was docked the whole -$600 "Finished by hand", 30 Nov)
+		people = people.filter(func(q): return not q.get("covering") and not _mostly_covered(q))
 		for q in people:
 			var share := int(pts / people.size())
 			Wallet.pay(q.char_id, share)
