@@ -920,20 +920,38 @@ requestAnimationFrame(frame);
 // ---------------------------------------------------------------- the move pad (motion.gd)
 // A job that's a real move asks for it here instead of A: STRIKE (tap or flick
 // down on the pin once the gold ring has closed) or TWIST (circle your thumb,
-// clockwise to do up). USE A INSTEAD keeps plain A, which always works.
+// clockwise to do up), STEADY (the poker: hold the pad still), PULL (the
+// screed board, the broom: drag down and keep your thumb there) or SWEEP (the
+// bull float: swipe up and down). USE A INSTEAD keeps plain A, which always works.
 const RING_MS = 420;
 const mpad = $('mpad'), mcv = $('mcv'), mlbl = $('mlbl'), mswap = $('mswap');
 const mg = mcv.getContext('2d');
 let simpleA = false;
 try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
+let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
+const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK'};
+function holdOn() {
+  if (!mdown || !HOLDS[mkind]) return false;
+  const r = mpad.getBoundingClientRect().height / 2;
+  if (mkind === 'pull') return myNow - my0 > r * 0.25;
+  if (mkind === 'sweep') return performance.now() - mmoved < 300;
+  return true;
+}
+// (while the move's going the game hears it every 0.15 s; letting go stops it at once)
+setInterval(() => {
+  const on = holdOn();
+  if (on) send('g on 1'); else if (mon) send('g on 0');
+  if (on && !mon) buzz(BUZZ.press);
+  mon = on;
+}, 150);
 function moveAsk() {
   mkind = (now && now.move) || '';
   mdir = (now && now.dir) || 1;
   document.body.classList.toggle('mvask', !!mkind);
   document.body.classList.toggle('mv', !!mkind && !simpleA);
   mswap.textContent = simpleA ? 'USE MOVES' : 'USE A INSTEAD';
-  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : '');
+  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : (HOLDS[mkind] || ''));
 }
 mswap.addEventListener('pointerdown', (e) => {
   e.preventDefault(); simpleA = !simpleA;
@@ -961,10 +979,14 @@ mpad.addEventListener('pointerdown', (e) => {
   mptr = e.pointerId;
   const [cx, cy] = mcenter();
   mang = Math.atan2(e.clientY - cy, e.clientX - cx);
+  mdown = true; my0 = myNow = e.clientY;
   if (mkind === 'strike') strike();
 });
 mpad.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== mptr || mkind !== 'twist') return;
+  if (e.pointerId !== mptr) return;
+  if (Math.abs(e.clientY - myNow) > 2) mmoved = performance.now();
+  myNow = e.clientY;
+  if (mkind !== 'twist') return;
   const [cx, cy, r] = mcenter();
   if (Math.hypot(e.clientX - cx, e.clientY - cy) < r * .2) return;
   const a = Math.atan2(e.clientY - cy, e.clientX - cx);
@@ -974,7 +996,11 @@ mpad.addEventListener('pointermove', (e) => {
   if (d * mdir > 0) { nutAng += d; tick += Math.abs(d); if (tick > Math.PI / 2) { tick = 0; buzz(BUZZ.press); } }
   sendTwist(false);
 });
-const mup = (e) => { if (e.pointerId !== mptr) return; mptr = null; sendTwist(true); };
+const mup = (e) => {
+  if (e.pointerId !== mptr) return;
+  mptr = null; mdown = false; sendTwist(true);
+  if (mon) { send('g on 0'); mon = false; }
+};
 mpad.addEventListener('pointerup', mup);
 mpad.addEventListener('pointercancel', mup);
 function drawMove() {
@@ -1016,6 +1042,29 @@ function drawMove() {
     mg.lineTo(tx + Math.cos(dirA + 2.3) * r * .12, ty + Math.sin(dirA + 2.3) * r * .12);
     mg.lineTo(tx + Math.cos(dirA - 2.3) * r * .12, ty + Math.sin(dirA - 2.3) * r * .12);
     mg.closePath(); mg.fill();
+  } else if (HOLDS[mkind]) {
+    const on = holdOn(), pr = mpad.getBoundingClientRect();
+    const fy = mdown ? Math.max(-r * .8, Math.min(r * .8, myNow - pr.top - h / 2)) : 0;
+    mg.strokeStyle = on ? '#ffd23f' : '#f4f2ec'; mg.fillStyle = mg.strokeStyle; mg.lineCap = 'round';
+    if (mkind === 'steady') {
+      // the poker: a rod going into the concrete, bubbles while it's in
+      const dip = on ? r * .25 : 0;
+      mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .6, cy + r * .2, r * 1.2, r * .5);
+      mg.lineWidth = r * .1; mg.strokeStyle = on ? '#ffd23f' : '#f4f2ec';
+      mg.beginPath(); mg.moveTo(cx, cy - r * .7 + dip); mg.lineTo(cx, cy + r * .1 + dip); mg.stroke();
+      if (on) { mg.fillStyle = '#f4f2ec'; for (let i = 0; i < 5; i++) { const ph = ((performance.now() / 700) + i / 5) % 1; mg.globalAlpha = 1 - ph; mg.beginPath(); mg.arc(cx + Math.sin(i * 2.1) * r * .4, cy + r * .6 - ph * r * .5, r * .05, 0, Math.PI * 2); mg.fill(); } mg.globalAlpha = 1; }
+    } else {
+      // the screed board, the broom or the float blade, where your thumb has it
+      mg.lineWidth = r * .14;
+      const y = cy + (mdown ? fy : -r * .35);
+      mg.beginPath(); mg.moveTo(cx - r * .6, y); mg.lineTo(cx + r * .6, y); mg.stroke();
+      if (!mdown) {
+        const bob = (performance.now() / 900) % 1;
+        mg.globalAlpha = .35 * (1 - bob); mg.fillStyle = '#f4f2ec';
+        const gy = mkind === 'sweep' ? cy + Math.sin(bob * Math.PI * 2) * r * .4 : cy - r * .3 + r * .7 * bob;
+        mg.beginPath(); mg.arc(cx, gy, r * .12, 0, Math.PI * 2); mg.fill(); mg.globalAlpha = 1;
+      }
+    }
   }
 }
 requestAnimationFrame(drawMove);
