@@ -5157,7 +5157,12 @@ func _grade() -> void:
 func _slab_report(quality: float, verdict: String, medal: int, note: String, losses: Array) -> Dictionary:
 	var crew_rows: Array = []
 	var star := ""
-	var star_pts := 0
+	# (the star's earned: at least the crew's average take. A lone person used to be the
+	# star every pour, even after the worst one: round 4 critics, 2 Dec)
+	var avg := 0.0
+	for role in UI.PICK_ORDER:
+		avg += float(score.by_role.get(role, 0)) / UI.PICK_ORDER.size()
+	var star_pts := maxi(0, int(ceil(avg)) - 1)
 	for role in UI.PICK_ORDER:
 		var p = crew.crew[role]
 		var pts := int(score.by_role.get(role, 0))
@@ -5990,6 +5995,8 @@ func _update_pour(delta: float) -> void:
 		want = op.action_held()
 	if wind_park or not (_filled_ratio() < 1.0 or ops.wants_bin()):
 		want = false
+	if op == null and ops.primed and not ops.busy() and not tutorial and not bowen:
+		want = false   # (nobody on the boom remote, nobody to keep the hose over the bay: no concrete. Round 4 veteran, 2 Dec)
 	if _filled_ratio() >= 1.0 and ops.stage == "pour":
 		ops.start_washout()
 	# High or low output is the pump operator's call (X on their belt remote).
@@ -6707,6 +6714,10 @@ func _handle_player(p, delta: float) -> void:
 			# (the bots steer it the way they always have)
 			tip_target += Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw) * 7.0 * delta * p.pace
 			v = Vector2.ZERO
+			if spire and not _spire_core.is_empty() and head != null:
+				# (and work round Spire's jump form, as they do their own mast: a bot boom op
+				# clanged it dozens of times a pour, -$4,000 to -$7,000, round 4 critics 2 Dec)
+				tip_target = rig_clear(tip_target, head.global_position, l1, l2)[0]
 		var mag := clampf((v.length() - BOOM_DEAD) / (1.0 - BOOM_DEAD), 0.0, 1.0)
 		var dir := _pad_dir(v) if mag > 0.0 else Vector3.ZERO
 		var wind_up := 1.0
@@ -8467,8 +8478,9 @@ func _update_hud() -> void:
 			hud.set_progress(clampf(phase_t / 3.0, 0.0, 1.0) if defect_fixed else 0.0)
 		"pour":
 			var sub := ""
-			if _boom_operator() == null:
-				sub = "Nobody's on the boom remote"
+			if _boom_operator() == null and not (line.tripped or line.repair_pending()):
+				# (and the pump waits for them. While the line's down, the fault's the news)
+				sub = "Pump's waiting: nobody on the boom remote"
 			if _filled_ratio() >= 1.0:
 				var parts := []
 				if _left.x > 0.01:
