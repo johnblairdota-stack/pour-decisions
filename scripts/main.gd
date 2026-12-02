@@ -38,6 +38,7 @@ const PhoneTest := preload("res://scripts/phone_test.gd")
 const PhonesScript := preload("res://scripts/phones.gd")
 const SelectScript := preload("res://scripts/select.gd")
 const OpenFilm := preload("res://scripts/open_film.gd")
+const Bowen := preload("res://scripts/bowen.gd")
 const CrewScript := preload("res://scripts/crew.gd")
 const BotsScript := preload("res://scripts/bots.gd")
 const TradeSwap := preload("res://scripts/trade_swap.gd")
@@ -176,7 +177,7 @@ static func _pick_site() -> String:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--site=spire"):
 		return "spire"
-	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial"):
+	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial") or args.has("--boomtruck"):
 		return "riverlight"
 	return "spire" if Settings.value("site") == "spire" else "riverlight"
 
@@ -186,7 +187,7 @@ func medal_key() -> String:
 
 ## The folder this tower's pour photos are kept in.
 func photo_tower() -> String:
-	return "water" if tutorial else ("spire" if spire else "riverlight")
+	return "bowen" if bowen else ("water" if tutorial else ("spire" if spire else "riverlight"))
 
 ## The site page's floor label for level i (0-based).
 func level_label(i: int) -> String:
@@ -375,6 +376,8 @@ func _ready() -> void:
 	if tutorial or args.has("--oldslab"):
 		# (dev `--oldslab`: the old 16 x 12 slab, to compare against)
 		_use_tut_frame()
+	if bowen:
+		Bowen.frame(self)
 	if spire:
 		_use_spire_frame()
 	_use_street()
@@ -1488,6 +1491,9 @@ func _build_rain() -> void:
 ## jump forms; the crew pumps the tank floor at the top, climbs the boom one
 ## section, and pumps the roof slab over the tank walls.
 var tutorial := OS.get_cmdline_user_args().has("--tutorial")
+## The boom truck tutorial: a small footing poured off an SCP truck boom at the Showgrounds, Bowen
+## Hills (John was on it, 1 Dec 2026). One pour at ground level; scripts/bowen.gd builds it.
+var bowen := OS.get_cmdline_user_args().has("--boomtruck")
 const TUT_FIRST := 2          # the shaft's first lifts are already up; this level's the cone and tank floor
 const TUT_LAST := 3           # the tank wall and its roof slab
 const TUT_R := 5.8            # radius of the tank floor and roof slabs
@@ -1526,6 +1532,8 @@ func deck_pos(key: String) -> Vector3:
 	return DECK_STATIONS[key]["pos"]
 
 func floors() -> int:
+	if bowen:
+		return 1
 	if spire:
 		return SpireSite.levels().size()
 	return TUT_LAST + 1 if tutorial else FLOORS
@@ -3556,6 +3564,10 @@ func _apply_kit(which: String) -> void:
 		_use_tut_frame()
 		which = "tower"
 		LineScript.use_column(Vector2(LAT_X, 0))
+	if which == "bowen":
+		bowen = true
+		Bowen.frame(self)
+		which = "truck"
 	kit = which
 	if is_instance_valid(selector) and not tutorial and _start_level <= 1:
 		_start_level = selector.start_level
@@ -3570,9 +3582,13 @@ func _apply_kit(which: String) -> void:
 		for d in head_deco:
 			d.visible = false
 		climb.visible = false
-		head.position = Vector3(17.6, 3.2, 6.0)
-		_build_boom(19.0, 19.0)
-		hud.toast("Truck boom it is. Mind the reach up top.", 2.4)
+		# (on the truck's pedestal, behind the cab: boom_truck.gd)
+		head.position = LineScript.pf(-1.6, 0.0, 3.25)
+		if bowen:
+			_build_boom(18.0, 18.0, true)    # (SCP's white Putzmeister, folded in a Z)
+		else:
+			_build_boom(19.0, 19.0)
+			hud.toast("Truck boom it is. Mind the reach up top.", 2.4)
 	elif tutorial:
 		# The water tower's is SCP's free-standing set-up (John, 25 Nov): the square column on its X base,
 		# the four-arm boom on top
@@ -3611,6 +3627,8 @@ func _apply_kit(which: String) -> void:
 	ops.setup(self)
 	if kit == "truck":
 		line.add_truck_boom_body()
+	if bowen:
+		Bowen.site(self)
 	crew.place_start()
 	if is_instance_valid(selector):
 		selector.queue_free()
@@ -4402,7 +4420,7 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 			if LineScript.STACK and p.x >= LineScript.LADDER_FOOT.x - 0.25 and p.x <= LineScript.LADDER_FOOT.x + 6.5 \
 					and p.z >= mz + 0.85 and p.z <= mz + 6.6:
 				ok = true    # (and the ground floor's store room beside it: the winch and the parts racking)
-		elif not tutorial:
+		elif not tutorial and not bowen:
 			# Riverlight's two wings come right up to the street: the west wing
 			# east of x 14.3 and the east wing round the slab, with the boom
 			# tower in the notch between them
@@ -4523,7 +4541,7 @@ func _level_cfg(level: int) -> Dictionary:
 	c["gust_at"] = randf_range(12.0, 30.0)
 	c["dawn"] = level == DAWN_LEVEL or (_dawn_flag and level == maxi(0, _start_level - 1))
 	# The day in the tower's story sets the weather to match its light
-	if not tutorial:
+	if not tutorial and not bowen:
 		var dawn: bool = c["dawn"]
 		for key in Story.day(story_k(level))[3]:
 			c[key] = Story.day(story_k(level))[3][key]
@@ -4539,7 +4557,7 @@ func _level_cfg(level: int) -> Dictionary:
 		c["late"] = 0.0
 		c["temp"] = mini(temp, 22)
 		c["open"] = 44.0 - (c["temp"] - 21) * 1.0
-	if tutorial:
+	if tutorial or bowen:
 		# A mild, still day with nothing extra going on
 		c["temp"] = 22
 		c["open"] = 50.0
@@ -4667,7 +4685,7 @@ func _start_floor() -> void:
 		# (Spire: the core and the slabs are spire_site.gd's; the columns and the deck's props go up
 		# stage by stage, spire_floor_cycle.gd)
 		SpireFloorCycle.begin(f, FH, k)
-	else:
+	elif not bowen:
 		for c in _column_xz():
 			frame.add_child(F.box(Vector3(0.6, FH - 0.3, 0.6), col, Vector3(SC.x + c.x, (FH - 0.3) * 0.5, SC.z + c.y)))
 		var core := _core_xz()
@@ -4681,6 +4699,8 @@ func _start_floor() -> void:
 	if spire:
 		hud.toast(spire_title(k), 3.5)
 		_spire_level()
+	elif bowen:
+		hud.toast(Bowen.TITLE, 3.5)
 	elif not tutorial:
 		hud.toast("LEVEL %d · %s" % [k + 1, Story.title(k).to_upper()], 3.5)
 		if west == null:
@@ -5129,7 +5149,7 @@ func _grade() -> void:
 		body.append("Bull floated %d%% of the slab, broomed %d%%" % [int(fin.x * 100.0), int(fin.y * 100.0)])
 	var verdict := "Engineer's happy." if quality >= 85.0 else ("Passable." if quality >= 60.0 else "The builder's not impressed.")
 	var was_tier: int = score.bot_tier
-	var kit_key := "tutorial" if tutorial else ("truck" if kit == "truck" else "tower")
+	var kit_key := "tutorial" if tutorial or bowen else ("truck" if kit == "truck" else "tower")
 	var medal: int = score.finish_slab(kit_key, k, score.active_people(), quality, pour_clock, _fault_slack)
 	var tg: Vector2 = score.targets(kit_key, k, score.active_people(), _fault_slack)
 	var note := "poured in %s  ·  silver: %d%% in %s  ·  gold: %d%% in %s" % [_mmss(pour_clock), int(score.SILVER_Q), _mmss(tg.x), int(score.GOLD_Q), _mmss(tg.y)]
@@ -5184,7 +5204,7 @@ func _slab_report(quality: float, verdict: String, medal: int, note: String, los
 	else:
 		nxt = ("Level %s" % level_label(k + 1).trim_prefix("L") if spire else "Level %d" % (k + 2)) + (" · climb day first" if (k + 1) in climb_levels() else "")
 	var lvl_title := ("%s · POUR %d OF %d" % [level_label(k), k + 1, floors()]) if spire else "LEVEL %d" % (k + 1)
-	return {"title": ("WATER TOWER" if tutorial else lvl_title) + " · SLAB REPORT", "points": score.level,
+	return {"title": (Bowen.LABEL if bowen else ("WATER TOWER" if tutorial else lvl_title)) + " · SLAB REPORT", "points": score.level,
 		"quality": quality, "verdict": verdict, "medal": medal, "medal_note": note, "crew": crew_rows,
 		"trades": _trade_totals(crew_rows),
 		"star": star, "losses": losses, "wrong": score.worst(3), "next": nxt, "last": k + 1 >= floors()}
@@ -5214,7 +5234,9 @@ func first_day() -> bool:
 func _save_medal(medal: int) -> void:
 	if tutorial and not autotest and not bool(Settings.value("tut_done")):
 		Settings.put("tut_done", true)
-	if tutorial or autotest:
+	if bowen and not autotest:
+		Settings.put("bowen_done", true)
+	if tutorial or bowen or autotest:
 		return
 	var m = Settings.value(medal_key())
 	var arr: Array = (m as Array).duplicate() if m is Array else []
@@ -5238,6 +5260,9 @@ func _lock_slab(level: int, instant := false) -> void:
 		disc.material_override = F.color_mat(Color("b5b6b3"))
 		disc.position.y = FH - 0.15
 		floor_nodes[level].add_child(disc)
+		return
+	if bowen:
+		Bowen.lock(self, floor_nodes[level])
 		return
 	if spire:
 		var lv: Dictionary = SpireSite.levels()[clampi(level, 0, SpireSite.levels().size() - 1)]
@@ -5321,7 +5346,7 @@ func _top_out() -> void:
 	confetti.position = SC + Vector3(0, level_y(floors()) + 2.0, 0)
 	confetti.restart()
 	confetti.emitting = true
-	if not tutorial:
+	if not tutorial and not bowen:
 		for i in floor_nodes.size():
 			_glaze(i, true)
 		if _other_stacks != null:
@@ -5333,6 +5358,9 @@ func _top_out() -> void:
 	for m in score.medals:
 		tally[m] += 1
 	var medal_line := "Medals: %d gold · %d silver · %d bronze\n" % [tally[2], tally[1], tally[0]]
+	if bowen:
+		hud.show_topout(Bowen.done_text(self, medal_line))
+		return
 	if tutorial:
 		flag.position = Vector3(0, level_y(floors()), 0)
 		hud.show_topout(
@@ -5462,7 +5490,7 @@ func _process(delta: float) -> void:
 			if shot_dir != "" and (not _shots_taken.has("select") or ("selectlate" in _shot_only and not _shots_taken.has("selectlate"))):
 				_maybe_shot()
 			else:
-				selector.pick(2 if tutorial else (0 if _auto_kit == "tower" else 1))
+				selector.pick(3 if bowen else (2 if tutorial else (0 if _auto_kit == "tower" else 1)))
 				_auto_kit = ""
 		# (golden hour on the hand of cards; the flight wears its floor's own light from the first frame.
 		# It used to keep whatever was showing: golden after the hand, plain day after a change of site)
@@ -5646,7 +5674,7 @@ func _process(delta: float) -> void:
 				pour.screed(1.0, delta)
 				pour.set_cured(clampf((phase_t - 1.6) / 0.7, 0.0, 1.0))
 			if phase_t > 2.4:
-				if k == floors() - 1 and not tutorial:
+				if k == floors() - 1 and not tutorial and not bowen:
 					_start_sign()
 				else:
 					_finish_screed()
@@ -8385,7 +8413,9 @@ func _update_hud() -> void:
 	hud.set_tickets(_tickets(), phase_t)
 	# (no docket card: the slump test and its reading are in the close-up)
 	hud.show_docket({})
-	if tutorial:
+	if bowen:
+		hud.level_label.text = Bowen.LABEL
+	elif tutorial:
 		hud.level_label.text = "WATER TOWER · " + ("TANK FLOOR" if k <= TUT_FIRST else "ROOF")
 	else:
 		hud.set_floor(k if phase != "topout" else floors() - 1, floors())
@@ -9060,12 +9090,14 @@ var _card_view := ""           # `--cardview=<file.jpg>`: saves the whole view f
 
 func _card_shoot(delta: float) -> void:
 	if not is_instance_valid(selector):
-		if not tutorial:
+		if not tutorial and not bowen:
 			return
 	elif phase == "roles":
 		if phase_t > 0.5:
 			selector.go_site()
-			if tutorial:
+			if bowen:
+				selector.pick(3)
+			elif tutorial:
 				selector.pick(2)
 			elif _card_floor >= 0:
 				selector.show_floor(_card_floor)
@@ -9771,7 +9803,7 @@ func _maybe_shot() -> void:
 		key = "every_start%d_%03d" % [k, int(phase_t)]
 	elif "binevery" in _shot_only and ops != null and ops.wants_bin() and not _shots_taken.has("every_bin%d_%03d" % [k, int(phase_t / 1.5)]):
 		key = "every_bin%d_%03d" % [k, int(phase_t / 1.5)]
-	elif "every" in _shot_only and phase in ["pour", "climb", "mastclimb"] and not _shots_taken.has("every_%s_%03d" % [phase, int(phase_t / 6.0)]):
+	elif "every" in _shot_only and phase in ["setup", "pour", "climb", "mastclimb"] and not _shots_taken.has("every_%s_%03d" % [phase, int(phase_t / 6.0)]):
 		key = "every_%s_%03d" % [phase, int(phase_t / 6.0)]
 	elif "spike" in _shot_only and line != null and line.spike_on and line.spike_t > 0.25 and not _shots_taken.has("spike"):
 		key = "spike"

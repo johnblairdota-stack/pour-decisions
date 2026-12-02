@@ -30,6 +30,7 @@ const KITS := [
 	{"id": "tower", "name": "Tower boom", "sub": "Pump on the street, boom up a lattice tower", "ok": true, "tag": "WHAT SCP RAN HERE"},
 	{"id": "truck", "name": "Truck boom", "sub": "Boom on the pump truck. Runs out of reach up top", "ok": true, "tag": "REACH RUNS OUT UP TOP"},
 	{"id": "tutorial", "name": "Water tower", "sub": "A short guided job on a round water tower", "ok": true, "tag": "NEW? START HERE"},
+	{"id": "bowen", "name": "Boom truck", "sub": "A small footing off an SCP truck boom, Bowen Hills", "ok": true, "tag": "TRUCK BOOM TUTORIAL"},
 	{"id": "line", "name": "Line pump", "sub": "Trailer pump, pipe run across the deck", "ok": false, "tag": "LATER CHAPTER"},
 	{"id": "mast", "name": "Mast boom", "sub": "Placing boom on a floor-climbing mast", "ok": false, "tag": "LATER CHAPTER"},
 ]
@@ -173,7 +174,7 @@ var arriving := false
 func arrive_site(c: Dictionary) -> void:
 	arriving = true
 	_tower_picked(c)
-	if _pp_floor >= 0 and c["kit"] != "tutorial":
+	if _pp_floor >= 0 and not (c["kit"] in ["tutorial", "bowen"]):
 		show_floor(_pp_floor)
 	_site_page.modulate.a = 0.0
 	_shade.modulate.a = 0.0
@@ -200,7 +201,7 @@ func wants_tower_page() -> bool:
 	if args.has("--towerpick"):
 		return true
 	for a in args:
-		if a.begins_with("--site=") or a in ["--autotest", "--uitest", "--tutorial", "--nopick"]:
+		if a.begins_with("--site=") or a in ["--autotest", "--uitest", "--tutorial", "--boomtruck", "--nopick"]:
 			return false
 	return true
 
@@ -208,8 +209,8 @@ func wants_tower_page() -> bool:
 ## crew page and then the floor pick as before.
 func _tower_picked(c: Dictionary) -> void:
 	go_site()
-	if c["kit"] == "tutorial":
-		index = 2
+	if c["kit"] in ["tutorial", "bowen"]:
+		index = 2 if c["kit"] == "tutorial" else 3
 		_floor_pick = -1
 		_induction = true
 	else:
@@ -845,7 +846,7 @@ func _floors() -> int:
 	return game.floors() if game != null and game.spire else FLOORS
 
 func floor_pick() -> int:
-	return -1 if KITS[index]["id"] == "tutorial" else _floor_pick
+	return -1 if KITS[index]["id"] in ["tutorial", "bowen"] else _floor_pick
 
 ## How long they've dawdled on the site page, 0..1 (1: it starts itself).
 ## The boom's been pouring the whole time: main.gd grows the mound on it.
@@ -899,7 +900,7 @@ func _floor_photo(i: int) -> Texture2D:
 func _refresh_site() -> void:
 	var m := _medals()
 	var done := _floors_done()
-	var tut: bool = KITS[index]["id"] == "tutorial"
+	var tut: bool = KITS[index]["id"] in ["tutorial", "bowen"]
 	for e in _floor_rows:
 		var n: int = e["n"]
 		var i := n - 1
@@ -1017,7 +1018,7 @@ func pick(i: int) -> void:
 	var k: Dictionary = KITS[i]
 	if not k["ok"]:
 		return
-	if k["id"] == "tutorial":
+	if k["id"] in ["tutorial", "bowen"]:
 		start_level = 1
 	elif _floor_pick < 0:
 		_floor_pick = 0

@@ -1,6 +1,6 @@
 # Pour Decisions — Godot prototype
 
-Chapter 1, Riverlight at Hamilton Reach: 11 levels, plus a short water tower tutorial, built by a chibi crew of six. Pick who you are and your job, pick the kit, and run the pour day the way it really runs: trucks to the hopper, the pump up a clamped riser, the placing boom over the deck, pokers and a screed board in the concrete, and the boom tower climbing with the building. Each person takes one job and bots work the rest, so it plays solo or with up to six people. Phones work as controllers, like a TV party game.
+Chapter 1, Riverlight at Hamilton Reach: 11 levels, plus two short tutorials (a water tower, and a boom truck pour at Bowen Hills), built by a chibi crew of six. Pick who you are and your job, pick the kit, and run the pour day the way it really runs: trucks to the hopper, the pump up a clamped riser, the placing boom over the deck, pokers and a screed board in the concrete, and the boom tower climbing with the building. Each person takes one job and bots work the rest, so it plays solo or with up to six people. Phones work as controllers, like a TV party game.
 
 ![Swapping a weeping clamp on the riser](docs/screenshots/ladder.png)
 
@@ -205,6 +205,7 @@ Howard Smith Wharves, 1 William St and Queen's Wharf are in the hand of tower ca
 - **Stationary pump + placing boom on a lattice tower.** What SCP ran on Riverlight.
 - **Truck-mounted boom pump.** Outriggers before every pour, no climbing, and on the top floors the far corners are out of reach.
 - **Water tower (tutorial).** A short guided job, below.
+- **Boom truck (tutorial).** A small footing poured off an SCP truck boom at Bowen Hills, below. It has its own card in the hand of towers, after Spire.
 - **Line pump** and **floor-climbing mast**: coming in later chapters.
 
 ## The water tower tutorial
@@ -214,6 +215,12 @@ Howard Smith Wharves, 1 William St and Queen's Wharf are in the hand of tower ca
 A concrete water tower's pedestal is a round shaft, cast in lifts a couple of metres high with jump forms (pour a lift, climb the forms, pour the next), or slipformed day and night. At the top it flares out in a cone to carry the tank; the tank floor, its wall and the roof are cast on top ([jumpform and slipform](https://www.designingbuildings.co.uk/wiki/Jumpform_v_slipform), [a pedestal tower's construction](https://patents.google.com/patent/US8261510)).
 
 The tutorial starts with the shaft already up. The crew pumps the round tank floor, climbs the boom one section (slinging it on the laydown, hauling up the pin sets, dogging it in and pinning it), then pumps the roof slab over the tank wall, with one weeping clamp for the gate hand. A coach panel down the left says what's going on and, for each person playing, the next thing their job needs, with its icon. It's a mild, still day: no rain, no traffic, no defects, and load call help is on.
+
+## The boom truck tutorial
+
+A small footing at the Showgrounds, 574 Gregory Tce, Bowen Hills, as John watched it poured on 1 December 2026: an excavated basement with shored walls and red and white barriers along the top, and in it a strip footing with a pile cap off one end, between black formply forms braced with timber. Starter bars stand up out of it with yellow safety caps, and a pink nail on the forms marks how high the concrete goes. It's one pour, at ground level, off an SCP truck-mounted boom pump.
+
+The truck is white with SCP's red down its side, behind an orange mesh exclusion fence with a DANGER sign. Before the boom goes up, each of its four outriggers goes out (the pump operator holds A at each one): the leg's box slides out, a black pad goes down on the pink square sprayed on the ground (on timber dunnage on the side the boom pours to), then the red and white leg comes down onto it. Then the pour runs as the truck kit does, with load call help on and nothing extra going wrong. Dev: `--boomtruck` starts on it.
 
 ## The jobs
 
@@ -445,6 +452,8 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | `scripts/settings.gd` | Settings kept between sessions |
 | `scripts/icons.gd` | The job icons, drawn in code |
 | `scripts/coach.gd` | The water tower tutorial's coach panel |
+| `scripts/bowen.gd` | The boom truck tutorial's site: the dig at Bowen Hills, the footing's forms, the exclusion fence |
+| `scripts/boom_truck.gd` | The truck boom's truck: body, outriggers, pads and dunnage |
 | `scripts/cue_badge.gd` | The button cue drawn in a close-up camera's corner |
 | `scripts/select.gd` | The front end: pick your crew (character and job), then the job and the kit |
 | `scripts/sfx.gd` | The mix: recorded sounds, with made-up ones for any gaps |
@@ -485,6 +494,7 @@ Each slab prints its points and report, and the run ends with `TOPPED OUT with N
 | `--cam=boom,pump` | The camera treats those bots as the people playing (to see the split screen in a test) |
 | `--midclamp` | The clamp that fails is the one halfway up |
 | `--tutorial` | Plays the water tower tutorial |
+| `--boomtruck` | Plays the boom truck tutorial (the Bowen Hills footing) |
 | `--incidents=N` | Incidents 0 (none) to 3 (chaos); autotest defaults to 1 |
 | `--bots=bronze` / `silver` / `gold` | Pins the bots' level |
 | `--noslips` | Bots never slip (to time a clean bot run) |

@@ -3,7 +3,7 @@
 John designs this game and plays it. He is not a programmer. He works from his phone through a project chat, and parallel Claude threads build the game in PRs. This file holds the rules every session needs, including sessions that can't see the project memory.
 
 ## The game in one paragraph
-Godot 4.7 (Forward+, standard build, GDScript only), couch co-op concrete pours. A crew of six, with bots filling any job nobody takes, and phones that join as controllers (web server on :8080/:8081). Riverlight (11 levels, Hamilton, Brisbane) and Spire (34 pours) are both towers, plus a water tower tutorial. The README is the player-facing guide, so keep it true.
+Godot 4.7 (Forward+, standard build, GDScript only), couch co-op concrete pours. A crew of six, with bots filling any job nobody takes, and phones that join as controllers (web server on :8080/:8081). Riverlight (11 levels, Hamilton, Brisbane) and Spire (34 pours) are both towers, plus two tutorials: the water tower and the boom truck (a small footing at Bowen Hills, scripts/bowen.gd). The README is the player-facing guide, so keep it true.
 
 ## Design rules (John's, keep them)
 - Anyone can play any job with no experience, have a good time at it, and learn the real physical steps.
@@ -39,12 +39,12 @@ Godot 4.7 (Forward+, standard build, GDScript only), couch co-op concrete pours.
 - Role keys stay "line" and "pump" in code, even where the display names changed.
 
 ## Testing
-- Quick check (about 10 min, what CI runs): `GODOT=/path/to/godot tools/ci/smoke.sh`. It imports, then runs short all-bot autotests (Riverlight top floor, tutorial, Spire top floor). Each run must finish with no script errors and no stalls. Each run uses a throwaway user folder, so saved progress never affects a test.
+- Quick check (about 10 min, what CI runs): `GODOT=/path/to/godot tools/ci/smoke.sh`. It imports, then runs short all-bot autotests (Riverlight top floor, tutorial, boom truck tutorial, Spire top floor). Each run must finish with no script errors and no stalls. Each run uses a throwaway user folder, so saved progress never affects a test.
 - Full run: `godot --headless --path . --fixed-fps 60 -- --autotest --nophones`. All 11 levels take 25–60 min. Don't run more than 2 at once or they time out.
 - Getting Godot in the cloud: download `Godot_v4.7.2-stable_linux.x86_64.zip` from the godotengine GitHub releases, then `--headless --path . --import`.
 - Syntax only: `pip install gdtoolkit && gdparse scripts/*.gd`.
 - Phones in test runs: `python3 tools/phone/audit.py --godot <godot> quick` (CI runs it). Simulated phones join a `--phonetest` game and check joining, the crew page, every button, Smoko, swaps and climb-day cards, then play each job from the phone alone. `--page --video` adds the real controller page in Chromium, recorded. See `tools/phone/README.md`.
-- Other dev flags live in main.gd (`--startlevel=N`, `--site=spire`, `--tutorial`, `--shots=DIR --only=...`, `--trucktest`, `--human=<role>`). `--human` people are bots underneath, so drive them with ai_slow/ai_move, not Input.action_press.
+- Other dev flags live in main.gd (`--startlevel=N`, `--site=spire`, `--tutorial`, `--boomtruck`, `--shots=DIR --only=...`, `--trucktest`, `--human=<role>`). `--human` people are bots underneath, so drive them with ai_slow/ai_move, not Input.action_press.
 - **Cloud renders are washed out** (software GL). Don't "fix" colour or exposure from a cloud shot. Check colour and fps on John's PC.
 - Godot 4.7 can crash (AudioServer race) if `volume_db` is set every frame. Only set it when it changes.
 
