@@ -8,6 +8,7 @@ extends RefCounted
 
 const Yard := preload("res://scripts/yard.gd")
 const F := preload("res://scripts/factory.gd")
+const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 
 const OUT := 0.25     # m outside the walkway's rail line
 
@@ -32,30 +33,10 @@ static func build(rig: Node3D, outline: PackedVector2Array, street_z: float, gap
 			nin = -nin
 		var spans := [[a, b]]
 		if absf(b.y - a.y) < 0.05 and absf(mid.y - (street_z + OUT)) < 0.6:
-			spans = _open(a, b, gaps)
+			spans = RiverlightDeck._open(a, b, gaps)
 		for s in spans:
 			var p: Vector2 = s[0]
 			var q: Vector2 = s[1]
 			Yard.screen_line(node, Vector3(p.x, 0, p.y), Vector3(q.x, 0, q.y), Vector3(nin.x, 0, nin.y))
 	F.bake(node)
 	return node
-
-## a-b (running along x) less the `gaps`.
-static func _open(a: Vector2, b: Vector2, gaps: Array) -> Array:
-	var lo := minf(a.x, b.x)
-	var hi := maxf(a.x, b.x)
-	var cuts: Array = gaps.duplicate()
-	cuts.sort_custom(func(g, h): return g[0] < h[0])
-	var out: Array = []
-	var x := lo
-	for g in cuts:
-		var g0: float = maxf(g[0], lo)
-		var g1: float = minf(g[1], hi)
-		if g1 <= g0:
-			continue
-		if g0 > x:
-			out.append([Vector2(x, a.y), Vector2(g0, a.y)])
-		x = maxf(x, g1)
-	if hi > x:
-		out.append([Vector2(x, a.y), Vector2(hi, a.y)])
-	return out
