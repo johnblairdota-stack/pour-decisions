@@ -39,6 +39,14 @@
    "z_fixed": true
   },
   {
+   "name": "The Tannery",
+   "kind": "game",
+   "lat": -27.4870,
+   "lon": 152.9998,
+   "z": 50,
+   "z_fixed": true
+  },
+  {
    "name": "Portside Wharf",
    "kind": "game",
    "lat": -27.4418,

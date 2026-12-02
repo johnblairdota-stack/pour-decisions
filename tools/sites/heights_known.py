@@ -34,6 +34,14 @@ def apply(buildings, map_rule=True):
         tops = [t["top_ahd"] for t in b["tiers"]]
         now = max(tops) - b["base_ahd"]
         k = known.get(str(b["osm"]))
+        if k and k.get("gable"):                            # a researched pitched roof over part of the outline
+            g = dict(k["gable"])
+            eave, ridge = b["base_ahd"] + g.pop("eave_m"), b["base_ahd"] + g.pop("ridge_m")
+            b["tiers"] = [{"ring": b["tiers"][0]["ring"], "top_ahd": round(eave, 2)}]
+            b["gable"] = dict(g, eave_ahd=round(eave, 2), ridge_ahd=round(ridge, 2))
+            b["spires"], b["height_src"], b["height_ref"] = [], "researched roof", k["source"]
+            n["researched"] += 1
+            continue
         if k:
             if k.get("keep"):                               # checked: the measured height is right, the map tag is not
                 continue
