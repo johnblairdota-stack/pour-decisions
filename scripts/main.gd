@@ -95,6 +95,7 @@ const LAT_X := 12.0
 const HEAD_TARGET := 9.5
 const SHOULDER := 1.7
 const HOSE := 3.0
+const RL_STRETCH := 40.0 / 35.11   # Riverlight's four-arm boom: Spire's arms (zboom.gd) out to 40 m
 const COVERAGE_DONE := 0.985  # share of the slab at full depth that counts as poured
 const DAY_LIMIT := 220.0      # s on the pour clock before you're past the noise curfew
 const BOOM_WIND := 72.0       # km/h gust at which the placing boom has to be parked
@@ -2053,7 +2054,7 @@ func _build_site() -> void:
 	yaw_node = Node3D.new()
 	head.add_child(yaw_node)
 	# (Spire's is the Tannery's boom: white, not yellow)
-	yaw_node.add_child(F.prop("BoomTurret", ZBoom.white_kit() if spire else {}, F.TOWERS))
+	ZBoom.paint_turret(yaw_node, spire)
 	for side in [1.0, -1.0]:
 		var scp := Label3D.new()
 		scp.text = Settings.brand("pumper")
@@ -2364,9 +2365,10 @@ func on_pad(p: Vector3) -> bool:
 	return absf(p.x - SC.x) < BW * 0.5 - 0.2 and absf(p.z - SC.z) < BD * 0.5 - 0.2
 
 ## Builds the placing boom's two arms for the chosen kit.
-func _build_boom(a: float, b: float, z_fold := false) -> void:
+func _build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
 	l1 = a
 	l2 = b
+	ZBoom.paint_turret(yaw_node, z_fold or spire)
 	if zboom != null:
 		zboom.queue_free()
 		zboom = null
@@ -2381,9 +2383,9 @@ func _build_boom(a: float, b: float, z_fold := false) -> void:
 		zboom = ZBoom.new()
 		zboom.name = "ZBoom"
 		yaw_node.add_child(zboom)
-		zboom.build(SHOULDER, HOSE)
-		l1 = ZBoom.L[0] + ZBoom.L[1]
-		l2 = ZBoom.L[2] + ZBoom.L[3]
+		zboom.build(SHOULDER, HOSE, stretch)
+		l1 = zboom.lens[0] + zboom.lens[1]
+		l2 = zboom.lens[2] + zboom.lens[3]
 		arm1 = zboom.arms[0]
 		arm2 = zboom.arms[1]
 		tip = zboom.tip
@@ -3324,7 +3326,7 @@ func _menu_build() -> void:
 		var sec := F.lattice_section(LS, LW)
 		sec.position.y = n * LS
 		_menu_mast.add_child(sec)
-	_build_boom(20.0, 20.0)
+	_build_boom(18.0, 18.0, true, 1.0 if spire else RL_STRETCH)
 
 func _update_menu_floors(delta: float) -> void:
 	# (it stays up behind the hat rack if they go back to the crew page)
@@ -3601,9 +3603,9 @@ func _apply_kit(which: String) -> void:
 		_build_boom(18.0, 18.0, true)
 		hud.toast("Spire: your crew pours the Ann St side. The other crew's on pour B round the core with their own boom.", 3.0)
 	else:
-		# Long enough to reach the far corner of the east wing from the tower
-		# in the notch (an MX42 reaches about 38 m; this is a shade more)
-		_build_boom(20.0, 20.0)
+		# SCP's white four-arm Z boom (Spire's) on the Liebherr jacking tower (John, 2 Dec), its arms
+		# run out to the old boom's 40 m so it still reaches the east wing's far corner from the notch
+		_build_boom(18.0, 18.0, true, RL_STRETCH)
 		hud.toast(Settings.branded("Good call: that's the kit SCP ran on Riverlight."), 2.4)
 	line.build(self, kit)
 	if spire:
@@ -6383,13 +6385,7 @@ func _tut_free_mast() -> void:
 	lattice.visible = false
 	for d in head_deco:
 		d.visible = false
-	# (SCP's white, not the tower kit's yellow)
-	var old := yaw_node.get_child(0)
-	yaw_node.remove_child(old)
-	old.queue_free()
-	var turret := F.prop("BoomTurret", ZBoom.white_kit(), F.TOWERS)
-	yaw_node.add_child(turret)
-	yaw_node.move_child(turret, 0)
+	ZBoom.paint_turret(yaw_node, true)   # (SCP's white, not the tower kit's yellow)
 	_tut_column(TUT_COL, false, true)
 	head.position = Vector3(LAT_X, TUT_COL + 0.62, 0)
 
