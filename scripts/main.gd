@@ -54,6 +54,7 @@ const Street := preload("res://scripts/street.gd")
 const Wildlife := preload("res://scripts/wildlife.gd")
 const Yard := preload("res://scripts/yard.gd")
 const WestWing := preload("res://scripts/west_wing.gd")
+const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 const ExploreScript := preload("res://scripts/explore.gd")
 const Look := preload("res://scripts/look.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -2245,55 +2246,13 @@ func _build_walkway() -> void:
 			_cut_made[sm] = true
 			(sm as ShaderMaterial).set_shader_parameter("near_on", true)
 		return
-	var grate := F.mat("steel")
-	var rail := F.mat("orange")
 	var ox := BW * 0.5 + WALK_GAP + WALK_W     # outer edge
 	var oz := BD * 0.5 + WALK_GAP + WALK_W
-	var mx := BW * 0.5 + WALK_MID
-	var mz := BD * 0.5 + WALK_MID
-	var parts: Array = []
-	# Grating
-	parts.append(F.box(Vector3(ox * 2.0, 0.1, WALK_W), grate, Vector3(0, -0.05, -mz)))
-	parts.append(F.box(Vector3(ox * 2.0, 0.1, WALK_W), grate, Vector3(0, -0.05, mz)))
-	parts.append(F.box(Vector3(WALK_W, 0.1, (BD * 0.5 + WALK_GAP) * 2.0), grate, Vector3(-mx, -0.05, 0)))
-	parts.append(F.box(Vector3(WALK_W, 0.1, (BD * 0.5 + WALK_GAP) * 2.0), grate, Vector3(mx, -0.05, 0)))
-	# Toe boards on the outside edge, in safety yellow
-	var toe := F.mat("yellow_dark")
-	# Handrails: [from, to] along the outside, with gaps for the hoist and
-	# the walkway out to the boom
-	var runs := [
-		[Vector3(-ox, 0, -oz), Vector3(ox, 0, -oz)],
-		[Vector3(-ox, 0, oz), Vector3(hoist_x - SC.x - 1.0, 0, oz)],
-		[Vector3(hoist_x - SC.x + 1.0, 0, oz), Vector3(ox, 0, oz)],
-		[Vector3(-ox, 0, -oz), Vector3(-ox, 0, oz)],
-		[Vector3(ox, 0, -oz), Vector3(ox, 0, -SC.z - 1.3)],
-		[Vector3(ox, 0, -SC.z + 1.3), Vector3(ox, 0, oz)],
-	]
-	for r in runs:
-		var a: Vector3 = r[0]
-		var b: Vector3 = r[1]
-		var mid := (a + b) * 0.5
-		var ln := a.distance_to(b)
-		var along_x := absf(b.x - a.x) > absf(b.z - a.z)
-		for y in [0.55, 1.08]:
-			parts.append(F.box(Vector3(ln, 0.06, 0.06) if along_x else Vector3(0.06, 0.06, ln), rail, mid + Vector3(0, y, 0)))
-		parts.append(F.box(Vector3(ln, 0.15, 0.03) if along_x else Vector3(0.03, 0.15, ln), toe, mid + Vector3(0, 0.075, 0)))
-		var n := maxi(1, int(ln / 2.0))
-		for k in n + 1:
-			var p := a.lerp(b, float(k) / n)
-			parts.append(F.box(Vector3(0.07, 1.1, 0.07), rail, p + Vector3(0, 0.55, 0)))
-			# Scaffold standards down to the floor below
-			parts.append(F.box(Vector3(0.06, FH, 0.06), grate, p + Vector3(0, -FH * 0.5, 0)))
-	# (all of it stands still on the rig: merged into a few meshes, F.bake)
-	var scaf := Node3D.new()
-	scaf.name = "Scaffold"
-	rig.add_child(scaf)
-	_rect_rails.append(scaf)
-	for part in parts:
-		# (built round the slab's centre)
-		part.position += Vector3(SC.x, 0, SC.z)
-		scaf.add_child(part)
-	F.bake(scaf)
+	# The walkway runs right round both wings, and the boom tower's notch is decked over at
+	# deck height, so there's a lap round the tower and the building (riverlight_deck.gd)
+	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
+		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
+	_rect_rails.append(RiverlightDeck.build(rig, hoist_x, SC.z + oz, WALK_W, FH))
 	# Blue edge screens hung outside the walkway, from rail height down past
 	# the two floors under the deck, as on the real job (open at the hoist
 	# landing, the walkway out to the boom, and where the link joins the
@@ -2311,7 +2270,7 @@ func _build_walkway() -> void:
 	Yard.screen_line(_screens, Vector3(wx, 0, nz), Vector3(hoist_x - 1.9, 0, nz), Vector3(0, 0, -1))
 	Yard.screen_line(_screens, Vector3(hoist_x + 1.2, 0, nz), Vector3(ex, 0, nz), Vector3(0, 0, -1))
 	Yard.screen_line(_screens, Vector3(ex, 0, sz), Vector3(ex, 0, OTHER_WING[0].y), Vector3(-1, 0, 0))
-	Yard.screen_line(_screens, Vector3(ex, 0, 1.5), Vector3(ex, 0, nz), Vector3(-1, 0, 0))
+	# (none across the boom tower's notch: it's decked over, part of the lap round the tower)
 	F.bake(_screens)
 
 ## The walkway's centreline as a loop: a point `s` metres round it.
@@ -4471,6 +4430,9 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 		if absf(p.x - hoist_x) <= 0.95 and p.z <= HOIST_Z - 0.75 and p.z >= SpireSite.front_z(p.x):
 			return true
 		return false
+	elif RiverlightDeck.on and not bowen:
+		# (round both wings and the boom tower's notch, never through the tower)
+		return RiverlightDeck.walkable(p)
 	elif absf(p.x - SC.x) <= BW * 0.5 + WALK_GAP + WALK_W - 0.3 and absf(p.z - SC.z) <= BD * 0.5 + WALK_GAP + WALK_W - 0.3:
 		return true
 	if p.x >= 7.0 and p.x <= 11.0 and absf(p.z) <= 1.0:
@@ -4511,6 +4473,8 @@ func walk_bounds(zone: String) -> Rect2:
 	if zone == "deck" and spire:
 		# (Spire: the whole of pour A's deck and its walkway, both sides of the boom tower)
 		return Rect2(SC.x - BW * 0.5 - 2.0, SC.z - BD * 0.5 - 2.0, BW + 4.0, 2.6 - (SC.z - BD * 0.5 - 2.0))
+	if zone == "deck" and RiverlightDeck.on and not tutorial and not bowen:
+		return RiverlightDeck.bounds()
 	if zone == "deck":
 		var x0 := SC.x - BW * 0.5 - 2.0
 		return Rect2(x0, SC.z - BD * 0.5 - 2.0, LAT_X + 2.6 - x0, BD + 4.0)
@@ -5327,8 +5291,8 @@ func _other_crew_floor(level: int, instant: bool) -> void:
 		_other_stacks = Node3D.new()
 		building.add_child(_other_stacks)
 		# Their edge screens, all round except along the link and the
-		# boom tower's notch
-		Yard.screen_ring(_other_stacks, plan, 0.5, [0, 1, 8, 9, 10])
+		# boom tower's notch, outside the walkway that runs round them (riverlight_deck.gd)
+		Yard.screen_ring(_other_stacks, plan, WALK_GAP + WALK_W + 0.25, [0, 1, 8, 9, 10])
 	_other_stacks.position.y = level_y(level + 1)
 	_other_stacks.visible = phase != "topout"
 
