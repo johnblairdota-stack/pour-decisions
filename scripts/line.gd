@@ -29,6 +29,7 @@ extends Node3D
 signal whip
 
 const Trades := preload("res://scripts/trades.gd")
+const BoomTruck := preload("res://scripts/boom_truck.gd")
 const F := preload("res://scripts/factory.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
@@ -4490,41 +4491,16 @@ func _update_npc(delta: float, in_pour: bool) -> void:
 		npc_op.rotation.y = atan2(d.x, d.z)
 
 ## Truck kit: the boom rides on the pump truck, which has a cab and four
-## outriggers that have to go out onto pads before the boom unfolds.
+## outriggers that have to go out onto pads before the boom unfolds (boom_truck.gd).
 func add_truck_boom_body() -> void:
-	pump_unit.add_child(F.box(Vector3(2.0, 2.0, 2.3), F.mat("white", true), Vector3(-3.4, 1.9, 0)))
-	pump_unit.add_child(F.box(Vector3(0.08, 0.8, 2.0), F.color_mat(Color("5b7fa8")), Vector3(-4.42, 2.4, 0)))
-	pump_unit.add_child(F.box(Vector3(9.0, 0.5, 2.3), F.mat("navy"), Vector3(-0.2, 0.75, 0)))
-	for c in [Vector3(-3.4, 0, -1), Vector3(-3.4, 0, 1), Vector3(2.4, 0, -1), Vector3(2.4, 0, 1)]:
-		var leg := Node3D.new()
-		leg.position = Vector3(c.x, 0.9, c.z * 1.0)
-		var beam := F.box(Vector3(0.3, 0.3, 1.0), F.mat("yellow_dark"), Vector3(0, 0, 0.5 * c.z))
-		beam.name = "Beam"
-		leg.add_child(beam)
-		var foot := F.box(Vector3(0.25, 0.9, 0.25), F.mat("yellow_dark"), Vector3(0, -0.45, c.z))
-		foot.name = "Foot"
-		leg.add_child(foot)
-		var pad := F.box(Vector3(0.8, 0.08, 0.8), F.color_mat(Color("6b4a2b")), Vector3(0, -0.86, c.z))
-		pad.name = "Pad"
-		leg.add_child(pad)
-		leg.set_meta("side", c.z)
-		pump_unit.add_child(leg)
-		legs.append(leg)
+	# (the pads and dunnage go down on the side facing the slab)
+	var to_slab: Vector3 = game.SC - PUMP_POS
+	BoomTruck.build(pump_unit, legs, 1.0 if to_slab.dot(SIDE) >= 0.0 else -1.0)
 	set_outriggers([0.0, 0.0, 0.0, 0.0])
 
 func set_outriggers(v: Array) -> void:
 	for i in legs.size():
-		var u: float = clampf(v[i], 0.0, 1.0)
-		var side: float = legs[i].get_meta("side")
-		var beam: Node3D = legs[i].get_node("Beam")
-		beam.scale.z = 1.0 + 1.6 * u
-		beam.position.z = 0.5 * side * beam.scale.z
-		var foot: Node3D = legs[i].get_node("Foot")
-		foot.position.z = side * (0.6 + 1.6 * u)
-		foot.visible = u > 0.5
-		var pad: Node3D = legs[i].get_node("Pad")
-		pad.position.z = foot.position.z
-		pad.visible = u >= 1.0
+		BoomTruck.pose_leg(legs[i], clampf(v[i], 0.0, 1.0))
 
 
 ## What the HUD needs to show about the pump and trucks.

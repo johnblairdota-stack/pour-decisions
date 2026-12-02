@@ -868,7 +868,8 @@ func _pump(p, delta: float) -> void:
 	if g.phase == "setup":
 		for i in 4:
 			if g.outriggers[i] < 1.0:
-				if walk(p, g.GROUND_STATIONS["rig%d" % i]["pos"], 0.5):
+				# (inside the station's 1.25 m: the truck's body can keep a bot from getting closer)
+				if walk(p, g.GROUND_STATIONS["rig%d" % i]["pos"], 1.0):
 					p.ai_action = true
 				return
 		return
