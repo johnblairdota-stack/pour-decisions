@@ -165,7 +165,7 @@ func _tip(p) -> String:
 							"drive":
 								return "Hold A, let go in the gold."
 							"clip":
-								return "Hold A to clip the pin."
+								return "R-clip: push it through, then snap it over (or hold A)."
 		return ""
 	if g.phase == "inspect":
 		if p.role == "line":

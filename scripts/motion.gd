@@ -15,6 +15,10 @@
 ##           Phone: drag down on the pad and keep your thumb there.
 ##   SWEEP   the bull float: work the right stick up and down, push out and
 ##           draw back. Phone: swipe up and down on the pad.
+##   CLIP    an R-clip, in two parts like the real thing: push its straight leg
+##           through the hole in the pin, then snap the loop over. Pad: hold the
+##           right stick right till it's through, then flick it down. Phone:
+##           slide the clip across through the pin, then flick down.
 ##
 ## Plain A (or the phone's SIMPLE switch) still works everywhere at today's
 ## speed, so keyboards and anyone who'd rather press A are never stuck or paid
@@ -32,6 +36,8 @@ const TWIST := "twist"
 const STEADY := "steady"
 const PULL := "pull"
 const SWEEP := "sweep"
+const CLIP := "clip"
+const CLIP_THREAD_T := 0.3  # s of right stick held right to push an R-clip's leg through
 const PHONE_ON_T := 0.45    # s: a phone's "still on the pad" lasts this long between its pings
 const SWING_T := 0.45       # s: the float keeps working this long after the stick last moved
 
@@ -73,7 +79,8 @@ static func _s(p) -> Dictionary:
 	var id: int = p.get_instance_id()
 	if not _st.has(id):
 		_st[id] = {"frame": -1, "prev": Vector2.ZERO, "up_t": -10.0, "last_hit": -10.0, "hits": [], "turn": 0.0, "ang": INF,
-			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0, "rs": Vector2.ZERO, "swing": -10.0, "phone_on": -10.0}
+			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0, "rs": Vector2.ZERO, "swing": -10.0, "phone_on": -10.0,
+			"t": -1.0, "thread": 0.0, "snap": false}
 	return _st[id]
 
 static func _now() -> float:
@@ -121,11 +128,18 @@ static func _sample(p, kind: String) -> Dictionary:
 			s["ang"] = a
 		else:
 			s["ang"] = INF
+		# CLIP: held right pushes the leg through; once it's through, down snaps it over
+		var dt := clampf(t - float(s["t"]), 0.0, 0.1) if float(s["t"]) > 0.0 else 0.0
+		if rs.x > STICK_ON and absf(rs.y) < STICK_ON:
+			s["thread"] = minf(1.0, float(s["thread"]) + dt / CLIP_THREAD_T)
+		if rs.y > STICK_ON and (s["prev"] as Vector2).y <= STICK_ON and float(s["thread"]) >= 1.0:
+			s["snap"] = true
 		# SWEEP: the stick on the move, out of the middle
 		if rs.length() > 0.3 and rs.distance_to(s["prev"]) > 0.04:
 			s["swing"] = t
 		s["prev"] = rs
 	s["rs"] = rs
+	s["t"] = t
 	if not (s["hits"] as Array).is_empty():
 		s["last_hit"] = t
 	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON:
@@ -140,6 +154,13 @@ static func phone_event(p, kind: String, value: float) -> void:
 		(s["phone_hits"] as Array).append(clampf(value, 0.0, 1.0))
 	elif kind == TWIST:
 		s["phone_turn"] = float(s["phone_turn"]) + clampf(value, -PI, PI)
+	elif kind == CLIP:
+		# (`g clip 0..1`: how far the leg's through; `g clip 2`: the loop snapped over)
+		if value >= 2.0:
+			s["snap"] = float(s["thread"]) >= 1.0
+		else:
+			s["thread"] = maxf(float(s["thread"]), clampf(value, 0.0, 1.0))
+		s["moved"] = _now()
 	elif kind == "on":
 		# (a thumb on the pad doing the move: the phone says so every 0.2 s while it lasts)
 		s["phone_on"] = _now() if value > 0.0 else -10.0
@@ -234,6 +255,22 @@ static func held(p, kind: String) -> bool:
 static func reach(p) -> float:
 	return -float((_sample(p, SWEEP)["rs"] as Vector2).y) if pad_of(p) >= 0 else 0.0
 
+## An R-clip going on: {"thread": 0..1 how far its leg's through the pin,
+## "snap": true the frame the loop's snapped over}. Bots and plain A use a hold
+## instead (see climb.gd). Call clip_reset() once the clip's on.
+static func clip(p) -> Dictionary:
+	var s := _sample(p, CLIP)
+	var out := {"thread": float(s["thread"]), "snap": bool(s["snap"])}
+	s["snap"] = false
+	if out["thread"] > 0.0 or out["snap"]:
+		_woke(p)
+	return out
+
+static func clip_reset(p) -> void:
+	var s := _s(p)
+	s["thread"] = 0.0
+	s["snap"] = false
+
 ## A move counts as the person being there (no cover, no nudge).
 static func _woke(p) -> void:
 	p.idle_in = 0.0
@@ -256,6 +293,10 @@ static func how(p, kind: String) -> String:
 		return " · R-stick: pull back" if dev >= 0 else (" · drag down and hold" if p.remote_id > 0 else "")
 	if kind == SWEEP:
 		return " · R-stick: push, pull" if dev >= 0 else (" · swipe up and down" if p.remote_id > 0 else "")
+	if kind == CLIP:
+		if float(s["thread"]) >= 1.0:
+			return " · R-stick: flick down" if dev >= 0 else (" · flick down" if p.remote_id > 0 else "")
+		return " · R-stick: hold right, flick down" if dev >= 0 else (" · slide it through, flick down" if p.remote_id > 0 else "")
 	return ""
 
 ## One call for the common case: ask for the move, say it on the cue and gold

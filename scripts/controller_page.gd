@@ -922,7 +922,8 @@ requestAnimationFrame(frame);
 // down on the pin once the gold ring has closed) or TWIST (circle your thumb,
 // clockwise to do up), STEADY (the poker: hold the pad still), PULL (the
 // screed board, the broom: drag down and keep your thumb there) or SWEEP (the
-// bull float: swipe up and down). USE A INSTEAD keeps plain A, which always works.
+// bull float: swipe up and down) or CLIP (an R-clip: slide it across through the
+// pin, then flick down to snap the loop over). USE A INSTEAD keeps plain A, which always works.
 const RING_MS = 420;
 const mpad = $('mpad'), mcv = $('mcv'), mlbl = $('mlbl'), mswap = $('mswap');
 const mg = mcv.getContext('2d');
@@ -930,6 +931,7 @@ let simpleA = false;
 try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
+let cthread = 0, cx0 = 0, csent = 0, csnap = false;
 const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK'};
 function holdOn() {
   if (!mdown || !HOLDS[mkind]) return false;
@@ -946,12 +948,14 @@ setInterval(() => {
   mon = on;
 }, 150);
 function moveAsk() {
+  const was = mkind;
   mkind = (now && now.move) || '';
+  if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; }
   mdir = (now && now.dir) || 1;
   document.body.classList.toggle('mvask', !!mkind);
   document.body.classList.toggle('mv', !!mkind && !simpleA);
   mswap.textContent = simpleA ? 'USE MOVES' : 'USE A INSTEAD';
-  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : (HOLDS[mkind] || ''));
+  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : (mkind === 'clip' ? (cthread >= 1 ? 'FLICK DOWN: SNAP IT OVER' : 'R-CLIP: SLIDE IT THROUGH') : (HOLDS[mkind] || '')));
 }
 mswap.addEventListener('pointerdown', (e) => {
   e.preventDefault(); simpleA = !simpleA;
@@ -969,6 +973,26 @@ function strike() {
     for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx + Math.cos(a) * r * .3, y: cy + Math.sin(a) * r * .3, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160 - 60, life: 0, max: .5, size: 6, rot: 0}); }
   }
 }
+// The R-clip: the leg slides through the pin as the thumb goes right (half the
+// pad's width is all the way); once it's through, a flick down snaps it over.
+function clipMove(e) {
+  const [, , r] = mcenter();
+  if (cthread < 1) {
+    const k = Math.max(0, Math.min(1, (e.clientX - cx0) / r));
+    if (k > cthread) {
+      cthread = k;
+      const t = performance.now();
+      if (cthread >= 1 || t - csent > 60) { send('g clip ' + cthread.toFixed(2)); csent = t; }
+      if (cthread >= 1) { buzz(BUZZ.press); my0 = e.clientY; mlbl.textContent = 'FLICK DOWN: SNAP IT OVER'; }
+    }
+  } else if (!csnap && e.clientY - my0 > r * .35) {
+    csnap = true;
+    send('g clip 2');
+    buzz(BUZZ.gold);
+    const [cx, cy] = mcenter();
+    for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 50, life: 0, max: .45, size: 5, rot: 0}); }
+  }
+}
 function sendTwist(force) {
   const t = performance.now();
   if (twistAcc !== 0 && (force || t - twistSent > 50)) { send('g twist ' + twistAcc.toFixed(3)); twistAcc = 0; twistSent = t; }
@@ -979,13 +1003,14 @@ mpad.addEventListener('pointerdown', (e) => {
   mptr = e.pointerId;
   const [cx, cy] = mcenter();
   mang = Math.atan2(e.clientY - cy, e.clientX - cx);
-  mdown = true; my0 = myNow = e.clientY;
+  mdown = true; my0 = myNow = e.clientY; cx0 = e.clientX;
   if (mkind === 'strike') strike();
 });
 mpad.addEventListener('pointermove', (e) => {
   if (e.pointerId !== mptr) return;
   if (Math.abs(e.clientY - myNow) > 2) mmoved = performance.now();
   myNow = e.clientY;
+  if (mkind === 'clip') { clipMove(e); return; }
   if (mkind !== 'twist') return;
   const [cx, cy, r] = mcenter();
   if (Math.hypot(e.clientX - cx, e.clientY - cy) < r * .2) return;
@@ -1042,6 +1067,23 @@ function drawMove() {
     mg.lineTo(tx + Math.cos(dirA + 2.3) * r * .12, ty + Math.sin(dirA + 2.3) * r * .12);
     mg.lineTo(tx + Math.cos(dirA - 2.3) * r * .12, ty + Math.sin(dirA - 2.3) * r * .12);
     mg.closePath(); mg.fill();
+  } else if (mkind === 'clip') {
+    // the pin end (with its hole), and the R-clip: leg sliding through, then the loop coming down over it
+    mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .14, cy - r * .7, r * .28, r * 1.25);
+    mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(cx, cy, r * .07, 0, Math.PI * 2); mg.fill();
+    const gold = cthread >= 1 && !csnap, ink = csnap ? '#7cd992' : (gold ? '#ffd23f' : '#f4f2ec');
+    const lx = cx - r * .75 + r * .95 * Math.min(1, cthread);
+    mg.strokeStyle = ink; mg.lineWidth = r * .06; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(lx - r * .55, cy); mg.lineTo(lx, cy); mg.stroke();
+    // the springy loop: up while it's going in, down round the pin once snapped
+    const ly = csnap ? cy + r * .32 : cy - r * .32;
+    mg.beginPath(); mg.moveTo(lx - r * .55, cy); mg.quadraticCurveTo(lx - r * .55, ly, lx - r * .2, ly); mg.lineTo(lx + r * .05, ly); mg.stroke();
+    if (!mdown && !csnap) {
+      const bob = (performance.now() / 900) % 1;
+      mg.globalAlpha = .35 * (1 - bob); mg.fillStyle = '#f4f2ec';
+      const gx = cthread >= 1 ? cx : cx - r * .6 + r * 1.1 * bob, gy = cthread >= 1 ? cy - r * .3 + r * .7 * bob : cy + r * .55;
+      mg.beginPath(); mg.arc(gx, gy, r * .12, 0, Math.PI * 2); mg.fill(); mg.globalAlpha = 1;
+    }
   } else if (HOLDS[mkind]) {
     const on = holdOn(), pr = mpad.getBoundingClientRect();
     const fy = mdown ? Math.max(-r * .8, Math.min(r * .8, myNow - pr.top - h / 2)) : 0;
