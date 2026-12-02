@@ -325,14 +325,18 @@ func _ladder_to(p, want_y: float, step_off: bool) -> bool:
 		top = maxf(top, game.work_y)
 	want_y = clampf(want_y, 0.0, top)
 	var dy: float = want_y - p.position.y
-	if absf(dy) > 0.06 and absf(dy) < 0.3 and p.zone == "ladder":
+	# (one frame's climb at the push we'd give: up Spire's 107 m riser at 15 fps that's 0.75 m, so a
+	# rung 0.3 m off was overshot both ways for ever and the climb hung at "feet in", 30 Nov critics)
+	var push: float = clampf(absf(dy) * 4.0, 0.35, 1.0)
+	var stride: float = game.line.CLIMB_SPEED * game.line.tall_k() * push * get_process_delta_time()
+	if absf(dy) > 0.06 and absf(dy) < maxf(0.3, stride * 1.05) and p.zone == "ladder":
 		# (the last hand's breadth, they just step to the rung: at a low frame rate or up a tall ladder
 		# one frame's climb is longer than this, and they'd hunt up and down past it for ever)
 		p.position.y = want_y
 		dy = 0.0
 	if absf(dy) > 0.06:
 		# (never under 0.35: the ladder only counts a push past 0.3 as climbing)
-		p.ai_move = Vector2(0, -signf(dy) * clampf(absf(dy) * 4.0, 0.35, 1.0))
+		p.ai_move = Vector2(0, -signf(dy) * push)
 		return false
 	if step_off:
 		p.ai_leave = _tap()
@@ -760,12 +764,10 @@ func _repair(p, delta: float) -> bool:
 				_tap_y = -1.0
 				want_y = line.clamps[maxi(0, target_j)]["pos"].y - 1.0
 			want_y = clampf(want_y, 0.0, maxf(0.0, line.riser_top - 1.6))
-			var dy: float = want_y - p.position.y
-			if absf(dy) > 0.06 and absf(dy) < 0.3 and p.zone == "ladder":
-				p.position.y = want_y     # (as _ladder_to: step to the rung)
-				dy = 0.0
-			if absf(dy) > 0.06:
-				p.ai_move = Vector2(0, -signf(dy) * clampf(absf(dy) * 4.0, 0.35, 1.0))
+			# (_ladder_to steps them onto the rung: up Spire's riser at 15 fps the old 0.3 m window was
+			# smaller than one frame's climb, and a pump op hunted past a blocked joint for ever)
+			if not _ladder_to(p, want_y, false):
+				pass
 			elif not need_fetch and line.joint_near(p) >= 0:
 				_fix(p)
 			elif need_fetch:
@@ -866,7 +868,8 @@ func _pump(p, delta: float) -> void:
 	if g.phase == "setup":
 		for i in 4:
 			if g.outriggers[i] < 1.0:
-				if walk(p, g.GROUND_STATIONS["rig%d" % i]["pos"], 0.5):
+				# (inside the station's 1.25 m: the truck's body can keep a bot from getting closer)
+				if walk(p, g.GROUND_STATIONS["rig%d" % i]["pos"], 1.0):
 					p.ai_action = true
 				return
 		return

@@ -599,8 +599,9 @@ func set_reach(can_reach: Callable) -> void:
 		reach[i] = 1 if mask[i] == 1 and can_reach.call(cell_center(i)) else 0
 
 func reach_full() -> bool:
-	for r in reach:
-		if r == 0:
+	for i in reach.size():
+		# (cells off a shaped slab, outside its outline, don't count)
+		if reach[i] == 0 and mask[i] == 1:
 			return false
 	return true
 

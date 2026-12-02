@@ -247,9 +247,13 @@ func _head(p, reach: float, w: float) -> Array:
 ## matt concrete under it.
 func _float(p, delta: float) -> void:
 	var st := _state(p)
-	var hold: bool = p.action_held()
+	# (hold A, or work the right stick up and down / swipe the phone's pad: motion.gd)
+	var hold: bool = Motion.held(p, Motion.SWEEP)
 	st["slide"] = float(st["slide"]) + delta * 3.0 if hold else 0.0
-	var reach: float = FLOAT_REACH + (0.5 * sin(float(st["slide"])) if hold else 0.0)
+	var out: float = 0.5 * sin(float(st["slide"]))
+	if Motion.pad_of(p) >= 0 and not p.action_held():
+		out = 0.5 * Motion.reach(p)   # (on a pad, the blade goes where the stick puts it)
+	var reach: float = FLOAT_REACH + (out if hold else 0.0)
 	var hd: Array = _head(p, reach, FLOAT_W)
 	var head: Vector3 = hd[2]
 	var fwd: Vector3 = hd[3]
@@ -271,7 +275,8 @@ func _float(p, delta: float) -> void:
 	if r.x > 0:
 		st["gold"] = 0.35
 	var ready_here: bool = pour.float_ready_n > 0 and _wants(hd[0], hd[1], "float")
-	p.cue("action", "keep floating" if hold else "float", -1.0, on_slab and ready_here)
+	Motion.ask(p, Motion.SWEEP)
+	p.cue("action", ("keep floating" if hold else "float") + Motion.how(p, Motion.SWEEP), -1.0, on_slab and ready_here)
 	p.gold(not p.bot and (float(st["gold"]) > 0.0 or (not hold and ready_here)))
 
 ## One frame of the bull float over the blade's line a..b (pour-local), if
@@ -299,7 +304,8 @@ func _work_float(p, a: Vector3, b: Vector3, working: bool, delta: float) -> Vect
 ## The broom: hold A and pull it back toward you across the floated concrete.
 func _broom_work(p, delta: float) -> void:
 	var st := _state(p)
-	var hold: bool = p.action_held()
+	# (hold A, or pull the right stick back / drag down on the phone's pad: motion.gd)
+	var hold: bool = Motion.held(p, Motion.PULL)
 	var moving: bool = p.move_input().length() > 0.2
 	var hd: Array = _head(p, BROOM_REACH, BROOM_W)
 	var head: Vector3 = hd[2]
@@ -330,7 +336,8 @@ func _broom_work(p, delta: float) -> void:
 	if r.x > 0:
 		st["gold"] = 0.35
 	var ready_here: bool = pour.broom_ready_n > 0 and _wants(hd[0], hd[1], "broom")
-	p.cue("action", "keep pulling" if hold else "broom", -1.0, ready_here)
+	Motion.ask(p, Motion.PULL)
+	p.cue("action", ("keep pulling" if hold else "broom") + Motion.how(p, Motion.PULL), -1.0, ready_here)
 	p.gold(not p.bot and (float(st["gold"]) > 0.0 or (not hold and ready_here)))
 
 ## One frame of the broom over the line a..b (pour-local), if `working`. Pays
@@ -369,9 +376,9 @@ func speed_k(p) -> float:
 		return 1.0
 	match String(p.tool):
 		"float":
-			return FLOAT_K if p.action_held() else 1.0
+			return FLOAT_K if Motion.held(p, Motion.SWEEP) else 1.0
 		"broom":
-			return BROOM_K if p.action_held() else 1.0
+			return BROOM_K if Motion.held(p, Motion.PULL) else 1.0
 	return 1.0
 
 # ------------------------------------------------------------------ the bots

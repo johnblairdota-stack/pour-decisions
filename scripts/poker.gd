@@ -256,7 +256,8 @@ func handle_player(p, delta: float) -> bool:
 	var was: String = st["state"]
 	if st["state"] in ["", "in"]:
 		st["spot"] = local + Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y)) * 0.45
-	var busy_now := _work(p, st, p.action_held(), delta, COMPACT_T)
+	# (hold A, or push the right stick down / hold the phone's pad: motion.gd)
+	var busy_now := _work(p, st, Motion.held(p, Motion.STEADY), delta, COMPACT_T)
 	if was == "" and st["state"] == "in":
 		st["origin"] = local
 	p.busy = "plunge" if busy_now else ""
@@ -275,8 +276,10 @@ func handle_player(p, delta: float) -> bool:
 			# further on the leash: that still goes red.)
 			var tell: bool = p.bot or game.gold_level(p) > 0.35
 			if at_end and not done:
+				Motion.ask(p, Motion.STEADY)
 				p.cue("action", "let go", clampf(prog, 0.0, 1.0), true, Vector2(-1, -1), not p.bot)
 			else:
+				Motion.ask(p, Motion.STEADY)
 				p.cue("action", "bubbles stopped: lift slowly" if done and tell else "hold still till the bubbles stop", clampf(prog, 0.0, 1.0) if tell else -1.0, false)
 				p.gold(not p.bot and tell)
 			# Leaning on it with both hands; the whole chibi buzzes with it
@@ -299,7 +302,8 @@ func handle_player(p, delta: float) -> bool:
 				prop.position = Vector3.ZERO
 			var raw: int = pour.raw_count(st["spot"], R)
 			if raw > 0:
-				p.cue("action", "plunge", -1.0, true)
+				Motion.ask(p, Motion.STEADY)
+				p.cue("action", "plunge" + Motion.how(p, Motion.STEADY), -1.0, true)
 				# Gold: a good spot, the circle well into the purple
 				if not p.bot:
 					p.gold(pour.raw_share(st["spot"], R) >= GOOD_SHARE)

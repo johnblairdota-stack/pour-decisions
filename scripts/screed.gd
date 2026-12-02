@@ -184,7 +184,8 @@ func handle_player(p, delta: float, near := "") -> bool:
 			_working = false
 			_dump()
 		return false
-	var hold: bool = p.action_held()
+	# (hold A, or pull the right stick back / drag down on the phone's pad: motion.gd)
+	var hold: bool = Motion.held(p, Motion.PULL)
 	# At a station that wants A for something else, A is for that
 	# (but not the hoist: the board's in both hands, and A there rode a new
 	# screeder off the deck, round 3 critics)
@@ -261,7 +262,8 @@ func handle_player(p, delta: float, near := "") -> bool:
 				game.sfx.hit("scrape")
 			game.haptic(p, "18")
 		_gold_t = maxf(0.0, _gold_t - delta)
-		p.cue("action", "keep pulling" if _gold_t > 0.0 else "screed", 1.0, false)
+		Motion.ask(p, Motion.PULL)
+		p.cue("action", ("keep pulling" if _gold_t > 0.0 else "screed") + Motion.how(p, Motion.PULL), 1.0, false)
 		# Gold: the board's finishing concrete as it goes
 		p.gold(_gold_t > 0.0 and not p.bot)
 		p.say("")
@@ -270,7 +272,8 @@ func handle_player(p, delta: float, near := "") -> bool:
 	# Is there something worth screeding just ahead?
 	var ahead: Vector3 = p.global_position + fwd * 1.4 - pour.position
 	if pour.height_at(ahead) > pour.SLAB * 0.8:
-		p.cue("action", "screed", _down if hold else -1.0, true)
+		Motion.ask(p, Motion.PULL)
+		p.cue("action", "screed" + Motion.how(p, Motion.PULL), _down if hold else -1.0, true)
 		# Gold: vibrated, unscreeded concrete right where the board would land
 		var land: Vector3 = p.global_position + fwd * REACH - pour.position
 		p.gold(not p.bot and pour.unscreeded_at(land))

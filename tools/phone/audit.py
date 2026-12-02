@@ -865,6 +865,21 @@ def t_follow(g, rep, phones, secs):
 def t_climb(g, rep, phones, secs):
     ok = all(ph.wait_for(lambda q: q.screen == "play", 400, 0.5) for ph in phones)
     rep.check(ok, "play.on", "every phone reaches the play screen", [ph.screen for ph in phones])
+    # A bot-only seat (the boom op on Spire's climb and install days) is shown but can't be picked
+    # (John, 30 Nov: the swap list still offered the pumpy boom op on a climb day)
+    a = phones[0]
+    if rep.name.startswith("spire_"):
+        a.wait_for(lambda q: any(e.get("botseat") for e in q.last.get("roster", {}).get("r", [])), 60, 0.5)
+    seats = [e for e in a.last.get("roster", {}).get("r", []) if e.get("botseat")]
+    if rep.name.startswith("spire_"):
+        rep.check(bool(seats), "swap.botseat.shown", "the swap list marks the climb day's bot-only seat", [e["id"] for e in seats])
+    if seats:
+        was = a.dbg().get("role")
+        a.toasts.clear()
+        a.swap(seats[0]["id"])
+        time.sleep(0.8)
+        rep.check(a.dbg().get("role") == was and any("bot" in t for t in a.toasts), "swap.botseat.refused",
+                  "swapping onto the bot-only seat is refused with a toast", a.toasts[-1:] or "no toast")
     fs = follow(g, rep, phones, secs, "climb_done")
     summarise(rep, fs)
     climb_phases = {"climb", "mastclimb"}

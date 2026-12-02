@@ -9,6 +9,12 @@
 ##           (gold) for a clean blow, rush it and the blow glances.
 ##   TWIST   nuts, bolts, clamps, shackle pins. Pad: circle the right stick,
 ##           clockwise to do up, anticlockwise to undo. Phone: circle a thumb.
+##   STEADY  the poker: push the right stick down and hold it still while the
+##           bubbles come; let it come back up to lift. Phone: hold the pad.
+##   PULL    the screed board, the broom: hold the right stick pulled back.
+##           Phone: drag down on the pad and keep your thumb there.
+##   SWEEP   the bull float: work the right stick up and down, push out and
+##           draw back. Phone: swipe up and down on the pad.
 ##
 ## Plain A (or the phone's SIMPLE switch) still works everywhere at today's
 ## speed, so keyboards and anyone who'd rather press A are never stuck or paid
@@ -23,6 +29,11 @@ class_name Motion
 
 const STRIKE := "strike"
 const TWIST := "twist"
+const STEADY := "steady"
+const PULL := "pull"
+const SWEEP := "sweep"
+const PHONE_ON_T := 0.45    # s: a phone's "still on the pad" lasts this long between its pings
+const SWING_T := 0.45       # s: the float keeps working this long after the stick last moved
 
 const RING_T := 0.42        # s: the ring closes this long after a blow
 const CLEAN := 1.35         # a clean blow, against a plain A press (1.0)
@@ -62,7 +73,7 @@ static func _s(p) -> Dictionary:
 	var id: int = p.get_instance_id()
 	if not _st.has(id):
 		_st[id] = {"frame": -1, "prev": Vector2.ZERO, "up_t": -10.0, "last_hit": -10.0, "hits": [], "turn": 0.0, "ang": INF,
-			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0}
+			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0, "rs": Vector2.ZERO, "swing": -10.0, "phone_on": -10.0}
 	return _st[id]
 
 static func _now() -> float:
@@ -110,7 +121,11 @@ static func _sample(p, kind: String) -> Dictionary:
 			s["ang"] = a
 		else:
 			s["ang"] = INF
+		# SWEEP: the stick on the move, out of the middle
+		if rs.length() > 0.3 and rs.distance_to(s["prev"]) > 0.04:
+			s["swing"] = t
 		s["prev"] = rs
+	s["rs"] = rs
 	if not (s["hits"] as Array).is_empty():
 		s["last_hit"] = t
 	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON:
@@ -125,6 +140,9 @@ static func phone_event(p, kind: String, value: float) -> void:
 		(s["phone_hits"] as Array).append(clampf(value, 0.0, 1.0))
 	elif kind == TWIST:
 		s["phone_turn"] = float(s["phone_turn"]) + clampf(value, -PI, PI)
+	elif kind == "on":
+		# (a thumb on the pad doing the move: the phone says so every 0.2 s while it lasts)
+		s["phone_on"] = _now() if value > 0.0 else -10.0
 
 ## The job wants this move from `p` this frame: the phone shows its move pad
 ## and the TV prompt says the move. Call it next to the job's p.cue(...).
@@ -191,6 +209,31 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 static func busy(p) -> bool:
 	return _now() - float(_sample(p, "")["moved"]) < 0.35
 
+## A job that's a hold (the poker in, the board down, the float working):
+## true while A's held, or the move's going on the stick or the phone's pad.
+static func held(p, kind: String) -> bool:
+	if p.action_held():
+		return true
+	if p.bot or p.covering:
+		return false
+	var s := _sample(p, kind)
+	var t := _now()
+	var on: bool = t - float(s["phone_on"]) < PHONE_ON_T
+	var rs: Vector2 = s["rs"]
+	match kind:
+		STEADY, PULL:
+			on = on or rs.y > STICK_ON
+		SWEEP:
+			on = on or t - float(s["swing"]) < SWING_T
+	if on:
+		_woke(p)
+	return on
+
+## Where the right stick has the float's blade, -1 (drawn back) .. 1 (pushed
+## out); 0 with no stick. A phone's swipe is drawn on the phone instead.
+static func reach(p) -> float:
+	return -float((_sample(p, SWEEP)["rs"] as Vector2).y) if pad_of(p) >= 0 else 0.0
+
 ## A move counts as the person being there (no cover, no nudge).
 static func _woke(p) -> void:
 	p.idle_in = 0.0
@@ -207,6 +250,12 @@ static func how(p, kind: String) -> String:
 	if kind == TWIST:
 		var way := "clockwise" if int(s["dir"]) > 0 else "anticlockwise"
 		return (" · R-stick: circle " + way) if dev >= 0 else ((" · thumb: circle " + way) if p.remote_id > 0 else "")
+	if kind == STEADY:
+		return " · R-stick: push down, hold still" if dev >= 0 else (" · hold the pad still" if p.remote_id > 0 else "")
+	if kind == PULL:
+		return " · R-stick: pull back" if dev >= 0 else (" · drag down and hold" if p.remote_id > 0 else "")
+	if kind == SWEEP:
+		return " · R-stick: push, pull" if dev >= 0 else (" · swipe up and down" if p.remote_id > 0 else "")
 	return ""
 
 ## One call for the common case: ask for the move, say it on the cue and gold

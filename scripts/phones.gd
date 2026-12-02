@@ -751,9 +751,12 @@ func roster() -> Dictionary:
 			e["line"] = (does.left(1).to_upper() + does.substr(1)) if does != "" else "Today: " + String(e["seat"]).to_lower()
 			if Trades.bot_seat(role, kind):
 				e["line"] = "A bot's seat today: it packs the boom"
+				e["botseat"] = true   # (the swap list shows it, but not as a job to pick: John saw it offered, 30 Nov)
 		e.merge({
 			"p": 0 if q.bot else q.index, "pc": q.tag_color.to_html(false), "who": q.char_name,
 			"lock": (not q.bot) and sel != null and bool(sel._ready_p.get(q.index, false))})
+		if game.crew.bot_only(role):
+			e["botseat"] = true
 		if kind != "":
 			var ctr := Trades.climb_trade(role, kind)
 			e["icon"] = ctr if ctr in ["rigger", "dogger", "crane"] else role
@@ -907,6 +910,9 @@ func _on_pick(c: Dictionary, parts: PackedStringArray) -> void:
 						game.sfx.hit("tink")
 						return
 			if not crew.crew.has(role):
+				return
+			if crew.bot_only(role):
+				_toast(c, "A bot's seat today")
 				return
 			if not crew.crew[role].bot:
 				_toast(c, "%s's taken" % UI.job_full(role))
