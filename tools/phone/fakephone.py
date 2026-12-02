@@ -263,6 +263,10 @@ class Phone:
     def menu(self):
         self.send("d MENU")
 
+    def move(self, kind, value):
+        """The move pad (motion.gd): what the page sends while a thumb does a move."""
+        self.send("g %s %.3f" % (kind, value))
+
     def pick(self, role):
         self.send("pick " + role)
 
