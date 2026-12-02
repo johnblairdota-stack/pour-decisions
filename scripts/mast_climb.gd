@@ -177,7 +177,7 @@ func start() -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "spire"))
-	g.hud.job_intro("CLIMB DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.TV_FOOT, UI.GOLD, 8.0)
+	g.hud.job_intro("CLIMB DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 func _place_column() -> void:
 	var g = game

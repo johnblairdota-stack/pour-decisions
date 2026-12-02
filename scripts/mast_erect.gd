@@ -256,7 +256,7 @@ func start() -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "erect"))
-	g.hud.job_intro("ERECTION DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.TV_FOOT, UI.GOLD, 8.0)
+	g.hud.job_intro("ERECTION DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 # ------------------------------------------------------------------ Spire: into the penetration
 
@@ -350,7 +350,7 @@ func _start_pen(length: float) -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "pen"))
-	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.TV_FOOT, UI.GOLD, 8.0)
+	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 const JOBS_PEN := {
 	"boom": "tests the boom on the remote: unfold, swing, emergency stop",
