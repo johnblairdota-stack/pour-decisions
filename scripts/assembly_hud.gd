@@ -8,7 +8,7 @@ const PerfClock := preload("res://scripts/perf.gd")
 ##     its outer arm, what's coming next on the inner arm.
 ##   - The tower stands hard against the right edge, a section for each one
 ##     in the game (it fits the same space however tall it's climbed), with
-##     the riser beside it: a lever clamp and a red pin at every joint, and
+##     the riser beside it: a wedge clamp and a red pin at every joint, and
 ##     dashes that run while concrete's moving and stop dead when it isn't.
 ##   - The pump and its hopper sit at the foot of the tower: the gauge, the
 ##     fill level and the two keep-it-between lines.
@@ -428,7 +428,7 @@ func _draw_tower_live() -> void:
 		_box(r, ORANGE, 6.0, INK, 2.5)
 		var fs := _fit(tag, 26, r.size.x - 10.0, 14)
 		_text(Vector2(r.get_center().x - _tw(tag, fs) * 0.5, dy + fs * 0.36), tag, fs, INK)
-	# The riser: 3 m pipes, a lever clamp and a red pin at every joint
+	# The riser: 3 m pipes, a wedge clamp and a red pin at every joint
 	var rx := _riser_x()
 	var run := _line_run()
 	if st["down"]:
@@ -444,8 +444,9 @@ func _draw_tower_live() -> void:
 			_c.draw_circle(Vector2(rx, cy), 22.0 + 6.0 * a, Color(UI.ALARM, 0.25 + 0.25 * a), true, -1.0, true)
 			_c.draw_arc(Vector2(rx, cy), 22.0 + 6.0 * a, 0.0, TAU, 32, UI.ALARM, 3.0, true)
 		_box(Rect2(rx - 10.0, cy - 5.0, 20.0, 10.0), UI.ALARM if bad else STEEL, 3.0, INK, 2.0)
-		_c.draw_line(Vector2(rx + 10.0, cy), Vector2(rx + 17.0, cy - 5.0), INK, 2.5, true)   # the lever
-		_c.draw_circle(Vector2(rx + 12.0, cy + 3.0), 2.6, Color("e0352b"), true, -1.0, true)
+		# the wedge through the lugs, fat end up for the hammer, and its red safety pin
+		_c.draw_colored_polygon(PackedVector2Array([Vector2(rx + 11.0, cy - 10.0), Vector2(rx + 18.0, cy - 10.0), Vector2(rx + 16.0, cy + 9.0), Vector2(rx + 13.0, cy + 9.0)]), INK)
+		_c.draw_circle(Vector2(rx + 14.5, cy + 6.0), 2.6, Color("e0352b"), true, -1.0, true)
 
 ## The whole delivery line: out of the pump, up the riser, along under the
 ## boom and down the end hose.
