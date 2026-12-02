@@ -207,7 +207,7 @@ func _true(t: Dictionary) -> float:
 ## stop part way and it shears), and A to run the tape down and read it.
 func work(p, t: Dictionary, delta: float) -> bool:
 	var st := _st(t)
-	var auto: bool = p.bot or p.covering
+	var auto: bool = p.bot_hands()
 	var held: bool = p.action_held() if not auto else _bot_hold(st)
 	var pressed: bool = p.action_pressed() if not auto else _bot_press(t, st)
 	if st["step"] == "fetch":

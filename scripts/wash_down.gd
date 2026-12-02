@@ -74,7 +74,7 @@ func in_climb_gap() -> bool:
 
 ## The truck hand during the washout. True while they're on the hose.
 func handle(p, delta: float) -> bool:
-	if not wanted() or p.bot or p.covering or p.zone != "ground" or p.held != null:
+	if not wanted() or p.bot_hands() or p.zone != "ground" or p.held != null:
 		if _holder == p:
 			_put_away()
 		return false

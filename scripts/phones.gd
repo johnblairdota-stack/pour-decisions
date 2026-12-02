@@ -413,7 +413,7 @@ func _on_message(c: Dictionary, msg: String) -> void:
 			if p != null and parts.size() >= 3:
 				# (their thumb itself, for a seat that isn't their chibi: lattice_cab.gd)
 				p.set_meta("phone_stick", Vector2(parts[1].to_float(), parts[2].to_float()).limit_length(1.0))
-			if p != null and p.cover_firm:
+			if p != null and p.cover_firm and not game.firm_cover_done(p):
 				return   # (he's got this one till it's done)
 			if p != null and p.covering:
 				_uncover(c, p)
@@ -439,7 +439,7 @@ func _on_message(c: Dictionary, msg: String) -> void:
 		"g":
 			# The phone's move pad (motion.gd): "g strike 1|0" or "g twist <radians>"
 			var p = c["player"]
-			if p != null and parts.size() >= 3 and not p.cover_firm:
+			if p != null and parts.size() >= 3 and not (p.cover_firm and not game.firm_cover_done(p)):
 				if p.covering:
 					_uncover(c, p)
 				p.idle_in = 0.0
@@ -467,7 +467,7 @@ func _on_message(c: Dictionary, msg: String) -> void:
 					held.erase(parts[1])
 				if p != null:
 					p.set_meta("phone_held", held)
-			if p != null and p.cover_firm:
+			if p != null and p.cover_firm and not game.firm_cover_done(p):
 				return
 			if p != null and p.covering:
 				_uncover(c, p)

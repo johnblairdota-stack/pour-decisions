@@ -112,7 +112,7 @@ func tick(delta: float) -> void:
 		_plan_slips()
 	for role in crew:
 		var p = crew[role]
-		if not p.bot and not p.covering:
+		if not p.bot_hands():
 			continue
 		_clear(p)
 		# How sharp the bots are working matches the people playing: bronze to
@@ -122,7 +122,7 @@ func tick(delta: float) -> void:
 		p.hurry = int(game.urgent.get(role, 0)) >= (2 if tier == 0 else 1)
 		if p.zone == "hoist" or game.phase in ["select", "roles"]:
 			continue
-		if not p.covering and _slipping(p, role, delta):
+		if not p.covering and not p.autoplay and _slipping(p, role, delta):
 			continue
 		if game.phase == "mastclimb" and game.mast != null and game.mast.bot(p, role, delta):
 			continue
@@ -610,7 +610,7 @@ func _hose(p, delta: float) -> void:
 		why = "full"
 	if why != "" and g.autotest:
 		hose_stop_t[why] = float(hose_stop_t.get(why, 0.0)) + delta
-	if op != null and not op.bot and not op.covering:
+	if op != null and not op.bot_hands():
 		hose_bot.call_boom(g, p, delta)
 	p.ai_action = ok
 

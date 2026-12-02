@@ -621,7 +621,7 @@ func radio(p) -> bool:
 	if since < 0.0:
 		p.say("feel the hose kick…" if stage == "lift" else "watch the hose…")
 		# (a person jumping the gun hears it once in a while; bots never)
-		if p.action_pressed() and not p.bot and not p.covering and Time.get_ticks_msec() * 0.001 - _not_yet_at > 2.5:
+		if p.action_pressed() and not p.bot_hands() and Time.get_ticks_msec() * 0.001 - _not_yet_at > 2.5:
 			_not_yet_at = Time.get_ticks_msec() * 0.001
 			p.bark("Not yet…", 0.8)
 		return false
@@ -647,7 +647,7 @@ func _hose_hold(p) -> bool:
 	var delta := get_process_delta_time()
 	p.cue("action", HOSE_HOLDS[stage], hold, true)
 	p.gold(not p.bot)
-	if p.action_held() or p.bot or p.covering:
+	if p.action_held() or p.bot_hands():
 		hold = minf(1.0, hold + delta / HOLD_T)
 		p.pose_arms(Vector3(-1.5, 0, 0.6), Vector3(-1.3 + 0.2 * sin(step_t * 10.0), 0, -0.6))
 		if hold >= 1.0:
@@ -880,7 +880,7 @@ func update(delta: float) -> void:
 	# stands clear; a person has till it comes out to step back
 	if stage == "catch":
 		var hh = game.crew.crew.get("hose") if game.crew else null
-		var bot_hose: bool = hh == null or hh.bot or hh.covering
+		var bot_hose: bool = hh == null or hh.bot_hands()
 		if bot_hose and not _stood_clear and step_t > BALL_T * 0.5:
 			_stood_clear = true
 			if hh != null:
@@ -895,7 +895,7 @@ func update(delta: float) -> void:
 		# (listening at the hopper: a bot calls it a moment after the sound changes; a person who
 		# misses it, the sponge just knocks into the pin and stops there)
 		var op = game.crew.crew.get("pump") if game.crew else null
-		var bot_op: bool = op == null or op.bot or op.covering
+		var bot_op: bool = op == null or op.bot_hands()
 		if step_t > PIN_T + (RADIO_AUTO_T * 0.5 if bot_op else PERSON_AUTO):
 			if op != null and op.bot:
 				op.bark("Sponge is at the pin!", 1.4)
@@ -906,7 +906,7 @@ func update(delta: float) -> void:
 	if role() == "hose" and not HOSE_HOLDS.has(stage):
 		var h = game.crew.crew.get("hose")
 		var t0 := signal_t()
-		var bot_like: bool = h == null or h.bot or h.covering
+		var bot_like: bool = h == null or h.bot_hands()
 		if bot_like and step_t > t0 + RADIO_AUTO_T * 0.5:
 			if h != null and h.bot:
 				h.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)

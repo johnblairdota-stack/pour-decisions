@@ -888,7 +888,7 @@ func bot(p, role: String, delta: float) -> bool:
 		# (a person's job, and they haven't got to it: a bot steps in for them)
 		var owner = game.crew.crew.get(j["role"])
 		var back := {"pump": "poker", "poker": "pump", "hose": "boom", "boom": "hose", "line": "screed", "screed": "line"}
-		if owner != null and not owner.bot and not owner.covering and back.get(j["role"], "") == role:
+		if owner != null and not owner.bot_hands() and back.get(j["role"], "") == role:
 			_absent[j["role"]] = true
 			mine = true
 	if not mine:
