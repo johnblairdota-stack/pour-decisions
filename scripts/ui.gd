@@ -181,6 +181,7 @@ const JOB_CARD := {
 		"steps": [["A", "Grab the end hose under the boom", ["end hose", "take"]],
 			["stick", "Walk it to the empty spot", ["walk"]],
 			["A", "Hold to call the pump on, let go for off", ["pump on", "pump", "radio", "dragon", "concrete's on"]],
+			["B", "Heap on full slab? Let go of the hose, B for a shovel, hold A at the heap", ["shovel", "grab a shovel", "keep shovelling"]],
 			["A", "Washout: hose in the bin, stand clear of the sponge ball", ["stand clear", "clear"]],
 			["B", "Let go of the hose", ["put down", "let go of"]]]},
 	"poker": {"goal": "Shake the air out so it sets solid.", "watch": "the bubbles. When they stop, lift. Too long and water pools.",

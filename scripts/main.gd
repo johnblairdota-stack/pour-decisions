@@ -43,6 +43,7 @@ const CrewScript := preload("res://scripts/crew.gd")
 const BotsScript := preload("res://scripts/bots.gd")
 const TradeSwap := preload("res://scripts/trade_swap.gd")
 const FinishCrew := preload("res://scripts/finish_crew.gd")
+const ShovelCrew := preload("res://scripts/shovel_crew.gd")
 const CraneDay := preload("res://scripts/crane_day.gd")
 const ScoreScript := preload("res://scripts/score.gd")
 const SignsScript := preload("res://scripts/signs.gd")
@@ -238,6 +239,7 @@ var crew
 var bots
 var trade_swap               # trade_swap.gd: Y takes a trade-mate bot's task
 var finish                   # finish_crew.gd: every concreter does every finishing step
+var shovel                   # shovel_crew.gd: the pumpies shovel the extra
 var crane_day                # crane_day.gd: the tower crane lifting for the other trades while we pour
 var score
 var signs
@@ -3629,6 +3631,9 @@ func _apply_kit(which: String) -> void:
 	finish = FinishCrew.new()
 	add_child(finish)
 	finish.build(self)
+	shovel = ShovelCrew.new()
+	add_child(shovel)
+	shovel.build(self)
 	ops = OpsScript.new()
 	add_child(ops)
 	ops.setup(self)
@@ -5023,6 +5028,7 @@ func _finish_pour() -> void:
 			pokers += 1
 	pour.finish_vibration(minf(1.0, 0.4 * pokers))
 	finish.clear()
+	shovel.clear()
 	poker.clear()
 	screed.clear()
 	for p in players:
@@ -5530,7 +5536,7 @@ func _process(delta: float) -> void:
 		# shows with the `--weary` dev flag
 		var tired: float = 0.75 if _weary_all else 0.0
 		p.weary = move_toward(p.weary, tired, delta * 0.6)
-		p.speed = 6.0 * screed.speed_k(p) * poker.speed_k(p) * finish.speed_k(p) * climb.smoko.speed_k() * (HOSE_WALK_K if p.busy == "hose" else 1.0)
+		p.speed = 6.0 * screed.speed_k(p) * poker.speed_k(p) * finish.speed_k(p) * shovel.speed_k(p) * climb.smoko.speed_k() * (HOSE_WALK_K if p.busy == "hose" else 1.0)
 		if phase != "sign" and phase != "changeover":
 			p.walk(delta, Callable(self, "_walkable").bind(p), cam_yaw)
 			if p.stepped:
@@ -5603,6 +5609,7 @@ func _process(delta: float) -> void:
 	perf.mark("poker and screed")
 	_update_site_band(delta)
 	finish.update(delta)
+	shovel.update(delta)
 	var bop = _boom_operator()
 	# (the gold line on the wet edge, for a person new to the boom)
 	pour.set_edge_view(clampf(gold_level(bop), 0.0, 1.0) if bop != null and humans().has(bop) and gold_level(bop) > 0.06 else 0.0)
@@ -6830,6 +6837,8 @@ func _handle_player(p, delta: float) -> void:
 		return
 	if finish.handle_player(p, delta):
 		return
+	if shovel.handle_player(p, delta):
+		return
 	if poker.handle_player(p, delta):
 		return
 	if screed.handle_player(p, delta, near):
@@ -7168,8 +7177,8 @@ func _footprints(p) -> void:
 	_foot_toast_t = maxf(0.0, _foot_toast_t - get_process_delta_time())
 	# (the hose hand goes where the hose takes them: the boom drags them about)
 	# (nor the screeder with the board down: it takes their prints out behind them)
-	# (nor a concreter working the bull float or the broom: they work their own marks out as they go)
-	var screeding: bool = String(p.tool) in ["screed", "float", "broom"] and p.action_held()
+	# (nor a concreter working the bull float or the broom: they work their own marks out as they go; nor a pumpy with a shovel, wading out to a heap)
+	var screeding: bool = (String(p.tool) in ["screed", "float", "broom"] and p.action_held()) or String(p.tool) == "shovel"
 	# (nor a seat the leading hand's covering: he walks it like a bot does, and its prints went on the
 	# idle person's card, x63 -$1,280, 30 Nov critics)
 	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
