@@ -48,8 +48,8 @@ var _dead: Array = []       # [pour-local spot, s left]: heaps with nowhere low 
 var _ok_t := {}             # person instance id -> s since their last shovelful landed
 var _hold_t := 0.0          # s the pump's been held for a spread, this stretch
 var _rest_t := 0.0          # s the pump runs again before the next hold
-const HOLD_MAX := 12.0      # s the pump waits for the shovels at a time...
-const REST_T := 8.0         # ...then runs this long (a pour doesn't stop for a shovel for good)
+const HOLD_MAX := 8.0       # s the pump waits for the shovels at a time...
+const REST_T := 10.0        # ...then runs this long (a pour doesn't stop for a shovel for good)
 var moved := 0.0            # m³ shovelled this slab
 var shovels := 0            # shovelfuls this slab
 
@@ -80,10 +80,13 @@ func _spreading(local: Vector3) -> bool:
 	if heap_n < HEAP_MIN:
 		return false
 	# (not with the wet edge about to go off: a cold joint's worse than a heap the screed takes)
-	if pour.edge_left < pour.open_time * 0.4:
+	if pour.edge_left < pour.open_time * 0.6:
 		return false
+	# (only a person: a pumpy bot shovels while the pump's stopped for its own reasons and
+	# never holds it up. Spire L31, 2 Dec: the hose bot's shovelling held the boom off for
+	# 3-12 s of every 15 and the slab went cold)
 	for p in game.players:
-		if String(p.tool) != "shovel" or float(_ok_t.get(p.get_instance_id(), 0.0)) > 3.0:
+		if String(p.tool) != "shovel" or p.bot_hands() or float(_ok_t.get(p.get_instance_id(), 0.0)) > 3.0:
 			continue
 		var l: Vector3 = p.global_position - pour.global_position
 		if Vector2(l.x - local.x, l.z - local.z).length() < NEAR_HOSE + 2.0:
@@ -269,6 +272,12 @@ func bot_work(p, delta: float, bots) -> bool:
 		p.ai_action = true
 	return true
 
+## Concrete's ready to pump (a load in the hopper or one discharging): a pumpy bot
+## on a shovel goes back to the hose rather than hold the pour up.
+func concrete_ready() -> bool:
+	var line = game.line
+	return line.hopper > 0.3 or line.hud_info()["bay"] == "discharging"
+
 ## Bot `p` is done shovelling: the shovel goes down.
 func bot_stop(p) -> void:
 	_bot.erase(p.get_instance_id())
@@ -278,7 +287,7 @@ func bot_stop(p) -> void:
 ## Should a pumpy bot put the hose down for a shovel: a heap near the hose and
 ## the pump stopped anyway (waiting on a truck, a pile-up, a line problem)?
 func bot_should(p, pump_idle_t: float) -> bool:
-	if heap_n < HEAP_MIN or heap_at.x == INF or pump_idle_t < 2.0:
+	if heap_n < HEAP_MIN or heap_at.x == INF or pump_idle_t < 2.0 or concrete_ready():
 		return false
 	var l: Vector3 = p.global_position - pour.global_position
 	return Vector2(heap_at.x - l.x, heap_at.z - l.z).length() < NEAR_HOSE
