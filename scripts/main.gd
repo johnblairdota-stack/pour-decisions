@@ -5130,6 +5130,9 @@ func _grade() -> void:
 	if pour.hand_placed > 0:
 		var m2: float = pour.hand_placed * pour.dx * pour.dx
 		pen.call("Placed by hand beyond the boom's reach: %.0f m²" % m2, minf(45.0, m2 * 0.8))
+	# (the finish: concrete that went too hard before anyone got the bull float or the broom on it)
+	pen.call("Went too hard for the bull float: %d%%" % int(finish.missed.x * 100.0), minf(4.0, finish.missed.x * 15.0))
+	pen.call("Went too hard for the broom: %d%%" % int(finish.missed.y * 100.0), minf(2.0, finish.missed.y * 10.0))
 	if pour_clock > DAY_LIMIT:
 		pen.call("Ran past the noise curfew", 15.0)
 	var quality: float = clampf(acc["score"], 0.0, 100.0)
@@ -5146,7 +5149,7 @@ func _grade() -> void:
 		body.append_array(rows)
 	var fin: Vector2 = pour.finish_shares()
 	if fin.x > 0.01:
-		body.append("Bull floated %d%% of the slab, broomed %d%%" % [int(fin.x * 100.0), int(fin.y * 100.0)])
+		body.append("Bull floated %d%% of the slab, broomed %d%%%s" % [int(fin.x * 100.0), int(fin.y * 100.0), " (the crew did the last of it after the pour)" if finish.crew_done > 0 else ""])
 	var verdict := "Engineer's happy." if quality >= 85.0 else ("Passable." if quality >= 60.0 else "The builder's not impressed.")
 	var was_tier: int = score.bot_tier
 	var kit_key := "tutorial" if tutorial or bowen else ("truck" if kit == "truck" else "tower")
@@ -8481,6 +8484,13 @@ func _update_hud() -> void:
 					parts.append("vibrate %d%%" % int(ceil(_left.x * 100.0)))
 				if _left.y > 0.02:
 					parts.append("screed %d%%" % int(ceil(_left.y * 100.0)))
+				# (the bull float and the broom: the crew carries on with them after the last load)
+				var fl: float = float(pour.float_ready_n) / maxf(1.0, pour.mask_n)
+				var br: float = float(pour.broom_ready_n) / maxf(1.0, pour.mask_n)
+				if fl > 0.01:
+					parts.append("bull float %d%%" % int(ceil(fl * 100.0)))
+				if br > 0.01:
+					parts.append("broom %d%%" % int(ceil(br * 100.0)))
 				var tk: Array = ops.ticket()
 				if not tk.is_empty():
 					parts.append("washout")
