@@ -15,6 +15,7 @@ mkdir -p "$LOGS"
 RUNS=(
   "riverlight_top|--autotest --nophones --startlevel=11"
   "tutorial|--autotest --nophones --tutorial"
+  "boomtruck|--autotest --nophones --boomtruck"
   "spire_top|--autotest --nophones --site=spire --startlevel=34"
 )
 want=("$@")

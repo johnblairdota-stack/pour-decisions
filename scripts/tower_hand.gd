@@ -37,6 +37,11 @@ const TOWERS := [
 		"kind": "CBD", "name": "SPIRE", "place": "550 Queen St, Brisbane · 2015-2018",
 		"chips": ["34 POURS", "L6 TRANSFER", "2 BOOMS"], "art": "res://assets/cards/art_spire.jpg", "roof": "res://assets/cards/roof_spire.jpg",
 		"caption": "SPIRE · 550 QUEEN ST · BRISBANE CBD"},
+	# (the boom truck tutorial: bowen.gd. After the three towers, so their places in the hand stay put)
+	{"id": "bowen", "site": "riverlight", "kit": "bowen", "code": "BH", "suit": "drop", "suit_col": Color("c8202a"),
+		"kind": "TUTORIAL", "name": "BOOM TRUCK", "place": "The Showgrounds, Bowen Hills · a small footing",
+		"chips": ["1 POUR", "TRUCK BOOM", "GUIDED"], "art": "res://assets/cards/art_bowen.jpg", "roof": "res://assets/cards/art_bowen.jpg",
+		"caption": "BOOM TRUCK · BOWEN HILLS · A SMALL FOOTING"},
 	# (not built yet: coming_soon.gd. Its card, its fly-in film and a level select that can't be started.)
 	{"id": "hsw", "site": "spire", "kit": "tower", "soon": true, "look": [0.6, 0.52], "code": "HS", "suit": "wave", "suit_col": Color("1f5f8b"),
 		"kind": "RIVERSIDE", "name": "HOWARD SMITH WHARVES", "place": "Under the Story Bridge, Brisbane",
@@ -50,6 +55,10 @@ const TOWERS := [
 		"kind": "RIVERSIDE", "name": "QUEEN'S WHARF", "place": "On the river, Brisbane CBD",
 		"chips": ["THE ARC", "ON THE RIVER"], "art": "res://assets/cards/art_queenswharf.jpg", "roof": "res://assets/cards/roof_queenswharf.jpg",
 		"caption": "QUEEN'S WHARF · BRISBANE CBD"},
+	{"id": "skytower", "site": "spire", "kit": "tower", "soon": true, "look": [0.5, 0.45], "code": "ST", "suit": "spire", "suit_col": Color("3a4f6b"),
+		"kind": "CBD", "name": "SKYTOWER", "place": "222 Margaret St, Brisbane CBD",
+		"chips": ["270 M TALL", "90 STOREYS"], "art": "res://assets/cards/art_skytower.jpg", "roof": "res://assets/cards/roof_skytower.jpg",
+		"caption": "SKYTOWER · BRISBANE CBD"},
 	{"id": "tannery", "site": "spire", "kit": "tower", "soon": true, "look": [0.5, 0.45], "code": "TN", "suit": "spire", "suit_col": Color("b5553a"),
 		"kind": "WEST END", "name": "THE TANNERY", "place": "439 Montague Rd, West End · building now",
 		"chips": ["10 LEVELS", "HERITAGE TANNERY"], "art": "res://assets/cards/art_tannery.jpg", "roof": "res://assets/cards/roof_tannery.jpg",
@@ -398,8 +407,8 @@ func _face_viewport(c: Dictionary) -> SubViewport:
 func _progress(c: Dictionary) -> Array:
 	if ComingSoon.is_soon(c):
 		return [[-1, -1, -1], "COMING SOON", Color("8a8d97")]
-	if c["id"] == "water":
-		var done: bool = Settings.value("tut_done")
+	if c["id"] in ["water", "bowen"]:
+		var done: bool = Settings.value("tut_done" if c["id"] == "water" else "bowen_done")
 		return [[-1, -1, -1], "DONE" if done else "NOT STARTED", Color("2e8f5a") if done else Color("8a8d97")]
 	var key := "medals_spire" if c["site"] == "spire" else "medals"
 	var m = Settings.value(key)
