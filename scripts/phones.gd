@@ -636,6 +636,7 @@ func _send_state(c: Dictionary) -> void:
 			now["move"] = mv["move"]
 			now["dir"] = mv["dir"]
 			now["gold"] = p.is_gold(cu)
+			now["prog"] = snappedf(float(cu[2]), 0.01)
 	# In the crane cab: the dogger's call as an arrow, the way to push (cab_signal.gd)
 	if scr == "play" and CabSeat.holder(game) == p and CabSeat.host(game).signal_fx != null:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
