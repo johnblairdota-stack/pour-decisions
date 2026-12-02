@@ -28,7 +28,10 @@ const GAP_ROT := 0.12        # rad each half sits open by while the wedge is loo
 
 ## A fresh clamp (bright steel, a clean wedge) or one off the line (dull).
 ## `worn` gives the wedge a mushroomed head: the tell of a clamp near its end.
-static func make(fresh := false, worn := false) -> Dictionary:
+## `bolted`: the 2-BOLT clamp the Spire mast line uses instead (John, 30 Nov and
+## 2 Dec): the same halves and lugs, two bolts and nuts through the lugs in place
+## of the wedge, and no safety pin. Its `drive` is how far the nuts are done up.
+static func make(fresh := false, worn := false, bolted := false) -> Dictionary:
 	var root := Node3D.new()
 	var m: Material = F.color_mat(Color("c7d0da") if fresh else Color("8f9aa6"), true)
 	(m.next_pass as ShaderMaterial).set_shader_parameter("thickness", F.PROP_OUTLINE * 1.5)
@@ -114,8 +117,21 @@ static func make(fresh := false, worn := false) -> Dictionary:
 	gasket.material_override = F.color_mat(Color("1d1f23"))
 	gasket.visible = false
 	root.add_child(gasket)
+	var nuts: Node3D = null
+	if bolted:
+		wedge.visible = false
+		wedge = null
+		worn = false
+		nuts = Node3D.new()
+		hb.add_child(nuts)
+		for by in [-0.04, 0.04]:
+			var bolt: Node3D = F.cylinder(0.016, 0.17, F.mat("steel"), Vector3(lug_x, by, 0.0), 6)
+			bolt.rotation.x = PI * 0.5
+			hb.add_child(bolt)
+			hb.add_child(F.box(Vector3(0.045, 0.045, 0.02), F.mat("navy"), Vector3(lug_x, by, -0.07)))
+			nuts.add_child(F.box(Vector3(0.045, 0.045, 0.025), F.mat("navy"), Vector3(lug_x, by, 0.07)))
 	var c := {"node": root, "ha": ha, "hb": hb, "pin": pin, "crust": crust, "gasket": gasket, "mat": m,
-		"wedge": wedge, "worn": worn, "open": 0.0, "drive": 1.0}
+		"wedge": wedge, "worn": worn, "open": 0.0, "drive": 1.0, "bolted": bolted, "nuts": nuts}
 	pose(c)
 	return c
 
@@ -126,6 +142,10 @@ static func pose(c: Dictionary) -> void:
 	var gap := (1.0 - d) * GAP_ROT
 	(c["ha"] as Node3D).rotation.y = -u * 1.35 - gap
 	(c["hb"] as Node3D).rotation.y = u * 1.35 + gap
+	var nuts: Node3D = c.get("nuts")
+	if nuts:
+		# (the nuts back off the bolts as they're undone)
+		nuts.position.z = (1.0 - d) * 0.06
 	var w: Node3D = c.get("wedge")
 	if w:
 		# (driven home its head sits just over the lugs; knocked out it stands
@@ -135,7 +155,7 @@ static func pose(c: Dictionary) -> void:
 
 ## Swaps the wedge's head for a mushroomed one (a clamp that's started to weep).
 static func set_worn(c: Dictionary, worn: bool) -> void:
-	if bool(c.get("worn", false)) == worn or not c.has("wedge"):
+	if bool(c.get("worn", false)) == worn or c.get("wedge") == null:
 		return
 	c["worn"] = worn
 	var w: Node3D = c["wedge"]

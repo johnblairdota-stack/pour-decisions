@@ -220,10 +220,10 @@ func job() -> Dictionary:
 			return {"role": "line", "zone": "ground", "at": _haul_spot(), "verb": "send a pipe up", "n": 1, "t": 1.0}
 		"fit_pipe":
 			var what := "fit pipe + ladder" if lift_i % 2 == 0 else "fit the pipe"
-			# (then the joint's wedge clamp, shut round its gasket and the wedge hammered
-			# home: every pipe clamp on the line is the hammered wedge type, John 2 Dec)
+			# (then the joint's clamp: the Spire mast line keeps 2-BOLT clamps, John 30 Nov and
+			# 2 Dec; the hammered wedge clamps are for the rest of the line)
 			if count >= 1:
-				what = "hammer the wedge clamp home"
+				what = "do up the 2-bolt clamp"
 			return {"role": "hose", "zone": "ladder", "y": maxf(0.0, bottom - 0.4), "verb": what, "n": 2, "t": 1.6 if count == 0 else 0.7}
 		"feet_out":
 			return {"role": "hose", "zone": "ladder", "y": foot1 + 0.1, "verb": "feet out on the pads", "n": 1, "t": 1.4}
@@ -870,9 +870,11 @@ func _draw_riser() -> void:
 			game.line._line(m, Vector3.ZERO, Vector3.UP, 0.16)
 			m.material_override = red
 		for i in PIPES + 1:
-			# (a wedge clamp at each joint, as on the rest of the line)
-			var jn: Node3D = WedgeClamp.make()["node"]
-			jn.scale = Vector3.ONE * 0.75
+			# (a 2-bolt clamp at each joint: the mast line's own kind, John 2 Dec)
+			var jn: Node3D = F.cylinder(0.24, 0.12, F.mat("steel"), Vector3.ZERO, 10)
+			for sx in [-1.0, 1.0]:
+				var bolt: Node3D = F.cylinder(0.025, 0.16, F.mat("navy"), Vector3(-0.28, 0.0, sx * 0.04), 6)
+				jn.add_child(bolt)
 			add_child(jn)
 			_joints.append(jn)
 	var cut := INF

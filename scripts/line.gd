@@ -334,10 +334,10 @@ const SPIKE_PAY := [[0.5, 40, "Lightning stop"], [1.0, 25, "Quick stop"], [1.8, 
 
 const STEP_INFO := {
 	"depress": "pressure off",
-	"open": "pin out, wedge out",
+	"open": "open the clamp",
 	"clean": "clean groove",
 	"kit": "fit new clamp",
-	"close": "wedge it home",
+	"close": "do the clamp up",
 	"pin": "safety pin",
 	"lower": "lower old pipe",
 	"pipe": "fit new pipe",
@@ -604,8 +604,16 @@ func _star_mesh() -> BoxMesh:
 ## half shells, a tapered wedge through their lugs, a red safety pin through
 ## the wedge, the old grout crust in the groove and the rubber gasket). See
 ## wedge_clamp.gd.
-func _make_clamp(fresh := false) -> Dictionary:
-	return WedgeClamp.make(fresh)
+##
+## On Spire the joints up the mast column (from the column's feet up) are 2-BOLT
+## clamps, as the mast line really is; the stack below it in the penetrations,
+## and every other line, has wedge clamps (John, 2 Dec).
+func _make_clamp(fresh := false, bolted := false) -> Dictionary:
+	return WedgeClamp.make(fresh, false, bolted)
+
+## Is the joint at height `y` on Spire's mast column (a 2-bolt clamp)?
+func _on_mast(y: float) -> bool:
+	return STACK and kit == "tower" and game != null and game.spire and y >= game.spire_foot_y(game.k) - 0.3
 
 func _set_open(c: Dictionary, u: float) -> void:
 	c["open"] = u
@@ -1142,7 +1150,7 @@ func rebuild_riser() -> void:
 		for off in [Vector3(-2.6, 1.0, -0.75), Vector3(-1.2, 1.0, -0.75), Vector3(0.2, 1.0, -0.75)]:
 			want.append(PUMP_POS + off)
 	for i in want.size():
-		var c := _make_clamp()
+		var c := _make_clamp(false, _on_mast(want[i].y))
 		var node: Node3D = c["node"]
 		node.position = want[i]
 		if kit == "truck":
@@ -1154,7 +1162,8 @@ func rebuild_riser() -> void:
 		add_child(lab)
 		c["pos"] = want[i]
 		c["label"] = lab
-		c["pinned"] = pinned[i] if i < pinned.size() else true
+		# (a 2-bolt clamp has no safety pin to leave out)
+		c["pinned"] = (pinned[i] if i < pinned.size() else true) or c["bolted"]
 		c["present"] = true
 		c["open"] = 0.0
 		c["crust_amt"] = 1.0
@@ -1714,6 +1723,8 @@ func _start_job(kind: String, j: int) -> void:
 		"block":
 			var u := j + 1
 			job_steps = [["depress", j], ["open", j], ["open", u], ["lower", u], ["pipe", u], ["close", u], ["pin", u], ["close", j], ["pin", j]]
+	# (a 2-bolt clamp up Spire's mast has no safety pin: nothing to put in)
+	job_steps = job_steps.filter(func(st): return st[0] != "pin" or st[1] >= clamps.size() or not bool(clamps[st[1]].get("bolted", false)))
 	fix_i = j
 
 ## The operation the current repair step needs ("" if no job).
@@ -1781,8 +1792,8 @@ func _force_finish() -> void:
 	var c: Dictionary = clamps[j]
 	if not c["present"]:
 		var old: Node3D = c["node"]
-		var fresh := _make_clamp(true)
-		for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "worn", "drive"]:
+		var fresh := _make_clamp(true, bool(c.get("bolted", false)))
+		for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "worn", "drive", "bolted", "nuts"]:
 			c[key] = fresh[key]
 		old.queue_free()
 		(c["node"] as Node3D).position = c["pos"]
@@ -3947,7 +3958,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			# of the wedge (pull it), the wedge knocked back up out of the lugs
 			# with the hammer, then the halves swung open by hand.
 			var pin_n: Node3D = c["pin"]
-			if c["pinned"]:
+			var bolted: bool = c.get("bolted", false)
+			if c["pinned"] and not bolted:
 				Motion.ask(p, Motion.PULL)
 				p.cue("action", "pull the safety pin" + Motion.how(p, Motion.PULL), fix_prog, true)
 				if Motion.held(p, Motion.PULL):
@@ -3960,6 +3972,15 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					pin_n.position.z = 0.0
 					game.sfx.hit("tink")
 					fix_prog = 0.0
+			elif bolted and float(c.get("drive", 1.0)) > 0.0:
+				# The mast's 2-bolt clamp: undo both nuts (TWIST anticlockwise)
+				Motion.ask(p, Motion.TWIST, -1)
+				p.cue("action", "undo the 2 bolts" + Motion.how(p, Motion.TWIST), 1.0 - float(c["drive"]), true)
+				var undo: float = Motion.work(p, Motion.TWIST, delta, 0.9)
+				if undo > 0.0:
+					c["drive"] = maxf(0.0, float(c["drive"]) - undo)
+					WedgeClamp.pose(c)
+					p.pose_arms(Vector3(-1.6, 0, -0.2), Vector3(-1.6 + 0.4 * sin(_knock_phase * 9.0), 0, 0.3))
 			elif float(c.get("drive", 1.0)) > 0.0:
 				# Hammer it up from underneath till it's free of the lugs
 				Motion.ask(p, Motion.STRIKE, -1)
@@ -4001,11 +4022,26 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			# Halves shut round the gasket by hand, the wedge dropped in the lugs,
 			# then hammered DOWN till the gap between the halves is closed up.
 			# (Blows past home do nothing: the job pays once, when it's tight.)
+			var bolts: bool = c.get("bolted", false)
 			if float(c["open"]) > 0.0:
-				p.cue("action", "halves shut, wedge in", 1.0 - float(c["open"]))
+				p.cue("action", "halves shut, bolts in" if bolts else "halves shut, wedge in", 1.0 - float(c["open"]))
 				c["drive"] = 0.0
 				_set_open(c, maxf(0.0, float(c["open"]) - delta / 0.35))
 				p.pose_arms(Vector3(-1.7, 0, -0.4), Vector3(-1.7, 0, 0.4))
+			elif bolts:
+				# The mast's 2-bolt clamp: do both nuts up (TWIST clockwise)
+				Motion.ask(p, Motion.TWIST, 1)
+				p.cue("action", "do up the 2 bolts" + Motion.how(p, Motion.TWIST), float(c["drive"]), true)
+				var tight: float = Motion.work(p, Motion.TWIST, delta, 1.1)
+				if tight > 0.0:
+					c["drive"] = minf(1.0, float(c["drive"]) + tight)
+					WedgeClamp.pose(c)
+					p.pose_arms(Vector3(-1.6, 0, -0.2), Vector3(-1.6 + 0.4 * sin(_knock_phase * 9.0), 0, 0.3))
+					if float(c["drive"]) >= 1.0:
+						game.sfx.hit("clank")
+						game.score.award(p, 5, "Line repairs", c["pos"] + Vector3(0, 0.8, 0))
+						game.haptic(p, "60")
+						_advance()
 			else:
 				Motion.ask(p, Motion.STRIKE, 1)
 				var gap_mm := int(round((1.0 - float(c["drive"])) * 12.0))
@@ -4062,8 +4098,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					it.queue_free()
 					# Fresh clamp and gasket go on, open, ready to close
 					var old: Node3D = c["node"]
-					var fresh := _make_clamp(true)
-					for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "worn", "drive"]:
+					var fresh := _make_clamp(true, bool(c.get("bolted", false)))
+					for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "worn", "drive", "bolted", "nuts"]:
 						c[key] = fresh[key]
 					old.queue_free()
 					(c["node"] as Node3D).position = c["pos"]
