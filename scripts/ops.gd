@@ -34,6 +34,16 @@
 ##   5. BLOW IT BACK       pump operator opens the RELEASE VALVE at the pump (hold
 ##                         A): the water runs back into the settling tank
 ##
+## THE TRUCK BOOM (Bowen Hills, bowen.gd; John was on the pour, 1 Dec 2026) runs its own:
+##   START-UP   spray the hopper with the oil and diesel mix (pump op, panel), boom up in an A (boom
+##              op, hold A: it unfolds), pinch the end hose shut (hose hand, hold A), start the pump
+##              (the horn goes), and lift the hose the moment the concrete pushes through (A, on time)
+##   WASH BACK  a big soapy sponge into the end hose (hose hand), pump in reverse to pull it back
+##              (pump op), listen for the sound to change as it reaches the pin by the hopper (A, on
+##              time), coil the end hose up, two buckets of soapy water and a second sponge in, check
+##              the hopper's got the water, fold the boom, legs in, and a waste bag in the hopper
+##   The horn goes every time the pump starts or stops pumping, so the agitator driver knows.
+##
 ## Every step has one person and one place, a hand sign and a ticket. Nobody
 ## gets stuck: a step nobody does gets a loud call, then the crew does it
 ## (slower, and it costs points).
@@ -69,14 +79,36 @@ const STEPS := {
 	"push": ["The last of it into the bin", "boom", "bin", "BIN"],
 	"catch": ["Sponge ball into the bin, stand clear", "hose", "hose", "STAND CLEAR"],
 	"valve": ["Blow the water back", "pump", "valve", "BLOW THE WATER BACK"],
+	# The truck boom's own (above)
+	"spray": ["Spray the hopper: oil and diesel", "pump", "panel", "SPRAY THE HOPPER"],
+	"aframe": ["Boom up in an A", "boom", "boom", "BOOM UP"],
+	"pinch": ["Pinch the end hose shut", "hose", "hose", "PINCH THE HOSE"],
+	"lift": ["Concrete's at the pinch? Lift the hose", "hose", "hose", "LIFT THE HOSE"],
+	"sponge": ["Big soapy sponge into the end hose", "hose", "hose", "SPONGE IN"],
+	"reverse": ["Pump in reverse: pull the sponge back", "pump", "panel", "REVERSE"],
+	"pin": ["Listen: the sound changes at the pin", "pump", "panel", "LISTEN"],
+	"coil": ["Coil the end hose up", "hose", "hose", "COIL THE HOSE"],
+	"buckets": ["Two buckets of soapy water, second sponge", "pump", "panel", "BUCKETS IN"],
+	"sponge_go": ["Second sponge washing back", "", "", ""],
+	"check": ["Check the hopper's got the water", "pump", "panel", "CHECK THE HOPPER"],
+	"fold": ["Fold the boom up", "boom", "boom", "FOLD THE BOOM"],
+	"legs": ["Legs in", "pump", "panel", "LEGS IN"],
+	"bag": ["Waste bag in the hopper", "pump", "panel", "WASTE BAG"],
 }
 const PRIME_ORDER := ["start", "air", "slurry_in", "slurry_go", "slurry_out", "concrete"]
 const WASH_ORDER := ["water_in", "ball_in", "push", "catch", "valve"]
+const TRUCK_PRIME := ["spray", "aframe", "pinch", "start", "lift"]
+const TRUCK_WASH := ["sponge", "reverse", "pin", "coil", "buckets", "sponge_go", "check", "fold", "legs", "bag"]
+## Steps that are a hold of A (the rest of the hose's are timing calls)
+const HOSE_HOLDS := {"pinch": "pinch the hose shut", "sponge": "sponge into the end hose", "coil": "coil the end hose up"}
+const PIN_T := 3.4           # s into "pin" when the sponge reaches the pin and the sound changes
+const FOLD_HOLD_T := 5.0     # s to hold A to put the boom up (or fold it): its rams take their time
 const BALL_T := 1.6          # s after the bin step before the ball pops out of the hose
 const CATCH_WIN := 1.0       # s to catch it once it's out
 const CATCH_PAY := 12
 
 var game
+var truck := false           # the truck boom's start-up and wash back (bowen.gd turns it on)
 var stage := ""             # a STEPS key, "pour" while pouring, "done" after the washout
 var primed := false
 var washed := false
@@ -191,6 +223,7 @@ var _tank_in := Rect2()     # the tank's open top, as painted (pit's own x, z)
 var _tank_lvl := 0.0
 
 var _pad_water: Array[MeshInstance3D] = []
+var _pit_pad: Node3D
 var _trench_water: MeshInstance3D
 var _ripples: Array[MeshInstance3D] = []
 var _flow := 0.0            # how far down the trench the water's got, 0..1
@@ -198,7 +231,7 @@ var _flow_t := 0.0
 
 ## Whether this ground point is on a grate (for the footsteps).
 func on_grate(p: Vector3) -> bool:
-	if KERB:
+	if KERB or truck:
 		return false
 	var q: Vector2 = game.LineScript.in_pf(p)
 	if PAD_PUMP.has_point(q) or PAD_BAY.has_point(q) or TRENCH.has_point(q):
@@ -256,6 +289,7 @@ func _build_pit() -> void:
 	var blue := Color("3fa7ff")
 	# The grated pad and trench, laid out in the pump's frame
 	var pad := Node3D.new()
+	_pit_pad = pad
 	pad.position = game.LineScript.PUMP_POS
 	pad.rotation.y = game.LineScript.PUMP_YAW
 	game.add_child(pad)
@@ -410,6 +444,13 @@ func _update_water(delta: float) -> void:
 	_tank_water.position = Vector3((wx0 + wx1) * 0.5, GRATE_Y + 0.012, (wz0 + wz1) * 0.5)
 	_tank_ring_mat.albedo_color.a = (0.5 + 0.35 * sin(_tank_t * 6.0)) if call else 0.0
 
+## The truck boom (bowen.gd): it washes back into its own hopper, so there's no bin, no grated
+## pad and no settling tank.
+func use_truck() -> void:
+	truck = true
+	for n in [bin, _pit_pad, tank, tank_label]:
+		n.visible = false
+
 ## Puts the bin on this site's scaffold.
 func place() -> void:
 	bin.position = game.deck_pos("bin")
@@ -423,11 +464,21 @@ func start_pour() -> void:
 		ball.visible = false
 	in_bin = 0.0
 	_bin_fill.scale.y = 0.01
-	_go("start")
+	_go(prime_order()[0])
 
 func start_washout() -> void:
 	if stage == "pour":
-		_go("water_in")
+		_go(wash_order()[0])
+
+func prime_order() -> Array:
+	return TRUCK_PRIME if truck else PRIME_ORDER
+
+func wash_order() -> Array:
+	return TRUCK_WASH if truck else WASH_ORDER
+
+## The washout (or the wash back) is under way.
+func washing() -> bool:
+	return stage in wash_order()
 
 func end_pour() -> void:
 	stage = ""
@@ -435,6 +486,8 @@ func end_pour() -> void:
 	water_fx.emitting = false
 
 func _go(s: String) -> void:
+	if truck and game.autotest:
+		print("[autotest]   truck ops: %s (after %.1fs on %s)" % [s, step_t, stage])
 	stage = s
 	step_t = 0.0
 	hold = 0.0
@@ -450,17 +503,22 @@ func _go(s: String) -> void:
 			game.line._prime_t = 9.0
 			game.hud.toast("Concrete's on: pour away!", 1.8)
 			game.sfx.hit("ding")
+			_horn_on = true
 		"done":
 			washed = true
-			game.hud.toast("Line's clean. Water's back in the settling tank.", 2.0)
+			game.hud.toast("Washed back and packed up: legs in, waste bag in the hopper." if truck else "Line's clean. Water's back in the settling tank.", 2.4)
 			game.sfx.hit("ding")
+		"lift":
+			_horn(true)
+		"pin":
+			_pin_heard = false
 
 func _next() -> void:
-	var order: Array = PRIME_ORDER if PRIME_ORDER.has(stage) else WASH_ORDER
+	var order: Array = prime_order() if prime_order().has(stage) else wash_order()
 	var i := order.find(stage)
 	if i >= 0 and i + 1 < order.size():
 		_go(order[i + 1])
-	elif PRIME_ORDER.has(stage):
+	elif prime_order().has(stage):
 		_go("pour")
 	else:
 		_go("done")
@@ -501,7 +559,7 @@ func stream_color() -> Variant:
 			return Color("c2b49a")
 		"push":
 			return Color("6c6f73") if left > WATER else Color("6fb7ff")
-		"concrete":
+		"concrete", "lift":
 			return Color("6c6f73")
 	return null
 
@@ -511,7 +569,16 @@ func stream_color() -> Variant:
 func panel(p, delta: float) -> bool:
 	if role() != "pump" or STEPS[stage][2] != "panel":
 		return false
-	var verb: String = {"start": "start the pump", "slurry_in": "tip the slurry in", "water_in": "clean out, water in", "ball_in": "load the sponge ball"}[stage]
+	if stage == "pin":
+		return _pin(p)
+	var verb: String = {"start": "start the pump", "slurry_in": "tip the slurry in", "water_in": "clean out, water in",
+		"ball_in": "load the sponge ball", "spray": "spray the hopper: oil and diesel", "reverse": "pump in reverse",
+		"buckets": "two buckets of soapy water in", "check": "check the hopper's got the water", "legs": "legs in",
+		"bag": "waste bag into the hopper"}[stage]
+	if stage == "legs" and game._park_f < 0.97:
+		# (the boom's on the truck first, then the legs come in)
+		p.cue("action", "wait: the boom's folding", game._park_f, false)
+		return true
 	p.cue("action", verb, hold, true)
 	p.gold(not p.bot)
 	if p.action_held():
@@ -525,7 +592,16 @@ func panel(p, delta: float) -> bool:
 
 ## When the thing the hose hand's waiting to call actually happens.
 func signal_t() -> float:
-	return SIGNAL_AIR if stage == "air" else (BALL_T if stage == "catch" else SIGNAL_CONC)
+	match stage:
+		"air":
+			return SIGNAL_AIR
+		"catch":
+			return BALL_T
+		"pin":
+			return PIN_T
+		"lift":
+			return SIGNAL_CONC + 0.8
+	return SIGNAL_CONC
 
 ## The hose hand on the radio: it's a timing call. Watch the end of the hose
 ## and call it the moment it happens (the hot air puffing out; the first grey
@@ -538,10 +614,12 @@ func radio(p) -> bool:
 		return false
 	if stage == "catch":
 		return _catch(p)
-	var verb := "radio: dragon's breathing!" if stage == "air" else "radio: concrete's on!"
+	if HOSE_HOLDS.has(stage):
+		return _hose_hold(p)
+	var verb := "radio: dragon's breathing!" if stage == "air" else ("lift the hose!" if stage == "lift" else "radio: concrete's on!")
 	var since := step_t - signal_t()
 	if since < 0.0:
-		p.say("watch the hose…")
+		p.say("feel the hose kick…" if stage == "lift" else "watch the hose…")
 		# (a person jumping the gun hears it once in a while; bots never)
 		if p.action_pressed() and not p.bot_hands() and Time.get_ticks_msec() * 0.001 - _not_yet_at > 2.5:
 			_not_yet_at = Time.get_ticks_msec() * 0.001
@@ -552,6 +630,8 @@ func radio(p) -> bool:
 	if p.action_pressed():
 		p.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)
 		game.sfx.say("The dragon's breathing!" if stage == "air" else "Concrete's on!")
+		if stage == "lift":
+			p.pose_arms(Vector3(-2.2, 0, 0.5), Vector3(-2.0, 0, -0.5))
 		if since <= ON_THE_DOT:
 			game.score.award(p, 15, "Called it on the dot")
 			game.sfx.hit("chime")
@@ -560,6 +640,113 @@ func radio(p) -> bool:
 			_done_by(p, 5)
 		return true
 	return false
+
+## The truck's hose jobs that are a hold of A: pinch it shut, the sponge in, coil it up. A bot (or
+## someone being covered) just does it. True on the frame it's done.
+func _hose_hold(p) -> bool:
+	var delta := get_process_delta_time()
+	p.cue("action", HOSE_HOLDS[stage], hold, true)
+	p.gold(not p.bot)
+	if p.action_held() or p.bot or p.covering:
+		hold = minf(1.0, hold + delta / HOLD_T)
+		p.pose_arms(Vector3(-1.5, 0, 0.6), Vector3(-1.3 + 0.2 * sin(step_t * 10.0), 0, -0.6))
+		if hold >= 1.0:
+			p.bark({"pinch": "Hose pinched!", "sponge": "Sponge is in!", "coil": "Hose coiled."}[stage], 1.2)
+			_done_by(p, 8)
+			return true
+	else:
+		hold = maxf(0.0, hold - delta)
+	return false
+
+## The pump operator listening at the hopper as the sponge comes back: the knock of the pump changes
+## (a THUNK, and the hopper shakes) when it reaches the pin. Press A then to stop it: on the dot is a
+## bonus. True on the frame it's called.
+var _pin_heard := false
+func _pin(p) -> bool:
+	var since := step_t - PIN_T
+	if since < 0.0:
+		p.say("listen…")
+		p.cue("action", "listen for the pin", clampf(step_t / PIN_T, 0.0, 1.0), false)
+		return true
+	p.cue("action", "STOP: it's at the pin!", -1.0, true)
+	p.gold(not p.bot and since <= ON_THE_DOT)
+	if p.action_pressed():
+		p.bark("Sponge is at the pin!", 1.4)
+		if since <= ON_THE_DOT:
+			game.score.award(p, 15, "Heard it at the pin")
+			game.sfx.hit("chime")
+		_done_by(p, 5)
+	return true
+
+## The boom operator: put the boom up in an A before the start, fold it after the wash back (hold A).
+## True while it's their step (main's boom branch leaves it at that).
+func boom_step(p, delta: float) -> bool:
+	if not truck:
+		return false
+	if not stage in ["aframe", "fold"]:
+		return false
+	p.cue("action", "boom up in an A" if stage == "aframe" else "fold the boom up", hold, true)
+	p.gold(not p.bot)
+	if p.action_held():
+		hold = minf(1.0, hold + delta / FOLD_HOLD_T)
+		# (done once the boom's actually there)
+		var there: bool = game._park_f <= 0.03 if stage == "aframe" else game._park_f >= 0.97
+		if hold >= 1.0 and there:
+			p.bark("Boom's up." if stage == "aframe" else "Boom's folded.", 1.2)
+			_done_by(p, 10)
+	else:
+		hold = maxf(0.0, hold - delta * 0.5)
+	return true
+
+## How far the truck's boom is folded away, 0 working .. 1 on the truck (main eases the boom there).
+func fold_target() -> float:
+	if game.phase != "pour":
+		return 1.0
+	match stage:
+		"spray":
+			return 1.0
+		"aframe":
+			return 1.0 - hold
+		"fold":
+			return hold
+		"legs", "bag", "done":
+			return 1.0
+	return 0.0
+
+## The horn: one blast as the pump starts, one as it stops, for the agitator driver.
+var _horn_on := false
+var _horn_t := 0.0
+var _horn_gap := 0.0
+
+func _horn(on: bool) -> void:
+	_horn_on = on
+	_horn_gap = 3.0
+	game.sfx.hit("horn", game.line.PUMP_POS)
+	game.pop("HORN: PUMPING" if on else "HORN: STOPPED", game.line.HOPPER + Vector3(0, 3.2, 0), Color("ffc72c") if on else Color("ff9a5a"))
+
+func _truck_update(delta: float) -> void:
+	if game.climb != null:
+		game.climb.park_fold = fold_target()
+	if stage == "pour":
+		var on: bool = game.pumping
+		_horn_t = _horn_t + delta if on != _horn_on else 0.0
+		_horn_gap -= delta
+		if _horn_t > 0.5 and _horn_gap <= 0.0:
+			_horn(on)
+		elif _horn_t > 0.5:
+			_horn_on = on   # (no blast twice in three seconds: the driver's heard it)
+	if stage == "pin" and step_t >= PIN_T and not _pin_heard:
+		_pin_heard = true
+		game.sfx.hit("thunk", game.line.HOPPER)
+		game.pop("THUNK", game.line.HOPPER + Vector3(0, 2.4, 0), Color.WHITE)
+	if stage == "legs":
+		for i in 4:
+			game.outriggers[i] = 1.0 - hold
+		game.line.set_outriggers(game.outriggers)
+	elif stage in ["bag", "done"]:
+		for i in 4:
+			game.outriggers[i] = 0.0
+		game.line.set_outriggers(game.outriggers)
 
 ## The sponge ball: it shoots out of the end hose BALL_T into the step and
 ## into the bin. The hose hand keeps the hose down in the bin and steps back
@@ -623,8 +810,8 @@ func _ball_update(delta: float) -> void:
 func showing_sign() -> bool:
 	if stage == "air":
 		return step_t >= SIGNAL_AIR
-	if stage == "concrete":
-		return step_t >= SIGNAL_CONC and step_t < SIGNAL_CONC + 1.8
+	if stage in ["concrete", "lift"]:
+		return step_t >= signal_t() and step_t < signal_t() + 1.8
 	if stage == "catch":
 		return step_t >= BALL_T and step_t < BALL_T + CATCH_WIN
 	return false
@@ -684,6 +871,8 @@ func update(delta: float) -> void:
 	_tank_t += delta
 	_update_water(delta)
 	_ball_update(delta)
+	if truck:
+		_truck_update(delta)
 	if not busy():
 		return
 	step_t += delta
@@ -699,18 +888,30 @@ func update(delta: float) -> void:
 		if step_t > BALL_T + 0.3:
 			_ball_out(hh)
 		return
-	if stage == "slurry_go" and step_t >= TRAVEL_T:
+	if stage in ["slurry_go", "sponge_go"] and step_t >= TRAVEL_T:
 		_next()
+		return
+	if stage == "pin":
+		# (listening at the hopper: a bot calls it a moment after the sound changes; a person who
+		# misses it, the sponge just knocks into the pin and stops there)
+		var op = game.crew.crew.get("pump") if game.crew else null
+		var bot_op: bool = op == null or op.bot or op.covering
+		if step_t > PIN_T + (RADIO_AUTO_T * 0.5 if bot_op else PERSON_AUTO):
+			if op != null and op.bot:
+				op.bark("Sponge is at the pin!", 1.4)
+			_next()
 		return
 	# A bot hose hand radios it in a moment; a person who misses it doesn't
 	# hold anyone up: after a few seconds the crew carries on without the call
-	if role() == "hose":
+	if role() == "hose" and not HOSE_HOLDS.has(stage):
 		var h = game.crew.crew.get("hose")
 		var t0 := signal_t()
 		var bot_like: bool = h == null or h.bot_hands()
 		if bot_like and step_t > t0 + RADIO_AUTO_T * 0.5:
 			if h != null and h.bot:
 				h.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)
+				if stage == "lift":
+					h.bounce()
 			_next()
 			return
 		if not bot_like and step_t > t0 + PERSON_AUTO:
@@ -734,17 +935,22 @@ func update(delta: float) -> void:
 func ticket() -> Array:
 	if not busy():
 		return []
-	var all: Array = PRIME_ORDER if PRIME_ORDER.has(stage) else WASH_ORDER
-	var head := "Start-up" if PRIME_ORDER.has(stage) else "Washout"
+	var all: Array = prime_order() if prime_order().has(stage) else wash_order()
+	var head := "Start-up" if prime_order().has(stage) else ("Wash back" if truck else "Washout")
 	# (count only the steps someone does: the slurry on its way up is part
-	# of getting it into the bin)
+	# of getting it into the bin, the second sponge part of the buckets)
 	var order: Array = all.filter(func(s): return STEPS[s][1] != "")
-	var n := order.find("slurry_out" if stage == "slurry_go" else stage) + 1
+	var key := stage
+	if STEPS[stage][1] == "":
+		key = all[mini(all.find(stage) + 1, all.size() - 1)]
+	var n := order.find(key) + 1
 	var frac := hold
 	if wants_bin():
 		frac = 1.0 - left / (SLURRY if stage == "slurry_out" else PUSH + WATER)
-	elif stage == "slurry_go":
+	elif stage in ["slurry_go", "sponge_go"]:
 		frac = step_t / TRAVEL_T
+	elif stage == "pin":
+		frac = clampf(step_t / PIN_T, 0.0, 1.0)
 	return ["%s %d of %d" % [head, n, order.size()], STEPS[stage][0], STEPS[stage][1], frac]
 
 ## For the hand signs: [key, world position, level, role, label] or [].
@@ -762,5 +968,7 @@ func job() -> Array:
 			pos = bin_world() + Vector3(0, 1.2, 0)
 		"hose":
 			pos = game.discharge() + Vector3(0, 1.6, 0)
+		"boom":
+			pos = game.discharge() + Vector3(0, 3.5, 0)
 	var lvl := 2 if step_t > NAG_T else 1
 	return ["ops_" + stage, pos, lvl, role(), STEPS[stage][3]]

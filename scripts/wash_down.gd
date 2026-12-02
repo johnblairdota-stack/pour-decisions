@@ -62,7 +62,7 @@ func begin_climb() -> void:
 	climb_dirty = true
 
 func wanted() -> bool:
-	if game.phase == "pour" and game.ops.stage in game.ops.WASH_ORDER and not clean:
+	if game.phase == "pour" and game.ops.washing() and not clean:
 		return true
 	return climb_dirty and in_climb_gap()
 
@@ -155,7 +155,7 @@ func _put_away() -> void:
 
 func update(_delta: float) -> void:
 	# The streaks show once the washout's on, till they're hosed off
-	var on: bool = (game.phase == "pour" and game.ops.stage in game.ops.WASH_ORDER) or (climb_dirty and game.climb != null and game.climb.active)
+	var on: bool = (game.phase == "pour" and game.ops.washing()) or (climb_dirty and game.climb != null and game.climb.active)
 	for k in STRIPES:
 		_stripes[k].visible = on and _dirt[k] > 0.0
 	if not wanted() and _holder != null:

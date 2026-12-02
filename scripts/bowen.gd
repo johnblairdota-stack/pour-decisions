@@ -56,6 +56,13 @@ static func site(g) -> void:
 		var st: Dictionary = g.stations.get(key, {})
 		if st.has("label") and st["label"] is Label3D:
 			(st["label"] as Label3D).text = "STEPS"
+	# The truck's own start-up and wash back (ops.gd), and its boom folded on the truck till it's up
+	if g.ops != null:
+		g.ops.use_truck()
+	if g.climb != null:
+		g.climb.park_fold = 1.0
+	g._park_f = 1.0
+	_grate(g)
 	var root := Node3D.new()
 	root.name = "BowenHills"
 	g.add_child(root)
@@ -63,6 +70,19 @@ static func site(g) -> void:
 	_footing(root, g)
 	_fence(root)
 	_skyline(root)
+
+## The grate across the hopper: the agitator driver fills it no higher than this (John: "no higher
+## than the gate"), which is the top line of the hopper's band.
+static func _grate(g) -> void:
+	var hop := g.line.hopper_fill.get_parent() as Node3D
+	var y: float = 0.95 + g.line.HOP_BAND.y * 0.8 + 0.06
+	var steel := F.color_mat(Color("2a2d31"))
+	for i in 7:
+		hop.add_child(F.box(Vector3(0.05, 0.05, 1.75), steel, Vector3(-0.72 + 0.24 * i, y, 0)))
+	for k in [-0.5, 0.5]:
+		hop.add_child(F.box(Vector3(1.55, 0.04, 0.05), steel, Vector3(0, y + 0.02, k)))
+	if g.line.hopper_label != null:
+		g.line.hopper_label.text = "HOPPER · FILL TO THE GRATE"
 
 ## The dig: a sandy floor, shored walls (timber lagging between steel soldier piles, shotcrete where
 ## it's rock), red and white water-filled barriers along the top, and the street level beyond.
@@ -291,6 +311,7 @@ static func lock(g, floor_node: Node3D) -> void:
 static func done_text(g, medal_line: String) -> String:
 	return ("Bowen Hills · boom truck tutorial done\n" +
 		"A small footing at the Showgrounds, poured off an SCP truck boom: legs out, pads down (dunnage under the\n" +
-		"side it pours to), and the concrete up to the pink nails on the forms.\n\n" +
+		"side it pours to), the hopper sprayed and the boom up in an A, the hose pinched and lifted, the concrete\n" +
+		"up to the pink nails, then the sponge washed back to the pin, the legs in and a waste bag in the hopper.\n\n" +
 		"Your crew: $%s · %s\n%s%s" % [g.hud._thousands(g.score.total), g.score.rank_name(), medal_line, g._people_line()] +
 		"Press R to start again, and pick a tower for the real job")

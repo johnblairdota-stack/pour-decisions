@@ -197,6 +197,16 @@ func _tip(p) -> String:
 				return "Watch the hose end: A the moment the ball pops out."
 			"valve":
 				return "Hold A at the PUMP PANEL: blow the water back."
+			"spray", "reverse", "buckets", "check", "legs", "bag":
+				return "Hold A at the PUMP PANEL: %s." % ops.STEPS[ops.stage][0].to_lower()
+			"aframe", "fold":
+				return "On the boom, hold A: %s." % ops.STEPS[ops.stage][0].to_lower()
+			"pinch", "sponge", "coil":
+				return "Hold A on the end hose: %s." % ops.STEPS[ops.stage][0].to_lower()
+			"lift":
+				return "Hose pinched: press A to lift it as the concrete kicks through."
+			"pin":
+				return "Listen at the hopper: press A when the sound changes (THUNK)."
 	if p.role == "line" and g.line.wash.wanted():
 		return "Washout: hose the HOPPER down, hold A."
 	if ops.busy() and p.role in ["boom", "hose"]:
