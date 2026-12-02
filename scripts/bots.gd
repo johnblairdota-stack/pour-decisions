@@ -309,6 +309,16 @@ func go(p, zone: String, pos: Vector3, tol := 0.4) -> bool:
 		return false
 	if p.zone == zone:
 		return walk(p, pos, tol)
+	# Riverlight: outside the pour (arriving, climb days, smoko, knock-off) the crew walk the scaffold
+	# stairs, by whichever tower makes the shorter trip; mid-pour, when the trip's for the job, it's the
+	# boom tower's ladder (John's pick, 3 Dec). The pumpies always keep the ladder: the pump, the riser
+	# and its clamps are their work, and the pump can't start while its operator's on the stairs
+	var st = null if p.role in ["pump", "line"] or game.phase == "pour" else _stairs_for(p, pos)
+	if st != null:
+		var way: Vector3 = st.foot() if p.zone == "ground" else Vector3(st.top().x, wy, st.top().z)
+		if walk(p, way, 0.5):
+			p.ai_action = _tap()
+		return false
 	if p.zone == "deck":
 		var at: Vector3 = _deck("ladder") if tower else _deck("hoist")
 		if walk(p, at, 0.5):
@@ -318,6 +328,21 @@ func go(p, zone: String, pos: Vector3, tol := 0.4) -> bool:
 		if walk(p, at2, 0.5):
 			p.ai_action = _tap()
 	return false
+
+## The stair tower for a trip from where `p` is to `to` on the other level (null: none built here).
+func _stairs_for(p, to: Vector3):
+	var best = null
+	var best_d := INF
+	for st in game.stair_towers:
+		if not st.visible:
+			continue
+		var on: Vector3 = st.foot() if p.zone == "ground" else st.top()
+		var off: Vector3 = st.top() if p.zone == "ground" else st.foot()
+		var d := Vector2(p.position.x - on.x, p.position.z - on.z).length() + Vector2(to.x - off.x, to.z - off.z).length()
+		if d < best_d:
+			best_d = d
+			best = st
+	return best
 
 func _ladder_to(p, want_y: float, step_off: bool) -> bool:
 	var top: float = maxf(0.0, game.line.riser_top - 1.6)
