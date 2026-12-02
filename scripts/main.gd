@@ -4567,7 +4567,8 @@ func _level_cfg(level: int) -> Dictionary:
 	if tutorial or bowen:
 		# A mild, still day with nothing extra going on
 		c["temp"] = 22
-		c["open"] = 50.0
+		# (Bowen Hills: down in the shade of the dig, and the edges wait for the middle)
+		c["open"] = 70.0 if bowen else 50.0
 		c["rain"] = false
 		c["traffic"] = 1.0
 		c["late"] = 0.0
@@ -4618,8 +4619,8 @@ func _toolbox(wait: bool) -> Dictionary:
 		if st.is_empty():
 			continue
 		moves.append({"role": role, "btn": st[0][0], "text": st[0][1], "p": p.index, "bot": p.bot})
-	return {"title": "WATER TOWER · TOOLBOX TALK" if tutorial else (spire_title(k) if spire else "LEVEL %d · %s" % [k + 1, Story.title(k).to_upper()]),
-		"plan": "%d bays, far end first, back toward the boom. Keep the edge wet." % pour.BAYS,
+	return {"title": "WATER TOWER · TOOLBOX TALK" if tutorial else (Bowen.LABEL + " · TOOLBOX TALK" if bowen else (spire_title(k) if spire else "LEVEL %d · %s" % [k + 1, Story.title(k).to_upper()])),
+		"plan": Bowen.PLAN if bowen else "%d bays, far end first, back toward the boom. Keep the edge wet." % pour.BAYS,
 		"chips": chips, "notes": notes, "moves": moves, "wait": wait}
 
 # ------------------------------------------------------------------ phases
@@ -8518,7 +8519,7 @@ func _update_hud() -> void:
 				hud.set_task("Start-up · prime the line", ("%s · %s" % [String(tk2[0]).replace("Start-up ", "Step "), tk2[1]]) if not tk2.is_empty() else "", "" if tk2.is_empty() else String(tk2[2]))
 				hud.set_progress(float(tk2[3]) if not tk2.is_empty() else 0.0)
 			else:
-				hud.set_task(("%s · " % dawn_clock() if is_dawn() else "") + "Pour · bay %d of %d" % [pour.cur_bay + 1, pour.BAYS], sub)
+				hud.set_task(("%s · " % dawn_clock() if is_dawn() else "") + "Pour · " + (Bowen.task(self) if bowen else "bay %d of %d" % [pour.cur_bay + 1, pour.BAYS]), sub)
 				# (with the boom reading "Bay 2 of 4", its bar is that bay filling)
 				hud.set_progress(clampf(pour.bay_cov[pour.cur_bay], 0.0, 1.0) if hud.assembly_on else _filled_ratio())
 		"screed", "cure":

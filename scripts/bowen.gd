@@ -15,6 +15,7 @@ extends RefCounted
 const F := preload("res://scripts/factory.gd")
 const LineScript := preload("res://scripts/line.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const EdgesFirst := preload("res://scripts/edges_first.gd")
 
 const TITLE := "BOWEN HILLS · THE FOOTING"
 const LABEL := "BOWEN HILLS · FOOTING"
@@ -22,6 +23,7 @@ const LABEL := "BOWEN HILLS · FOOTING"
 ## back of the dig with a pile cap off its west end, as in John's photos.
 const OUTLINE := [Vector2(-7.5, -3.6), Vector2(6.0, -3.6), Vector2(6.0, -1.2), Vector2(-3.5, -1.2),
 	Vector2(-3.5, 2.6), Vector2(-7.5, 2.6)]
+const PLAN := "Edges first: along the forms up to the pink nails, then fill the gap between."
 const NAIL_H := 0.25        # the pink nail: the footing's finished height over its base, m
 const FORM_TOP := 0.75      # the black formply stands this high
 ## The dig: its floor's the game's ground (y 0); its walls go up DIG_H to the street
@@ -44,6 +46,11 @@ static func site(g) -> void:
 	for h in g._hardstand:
 		(h as Node3D).visible = false
 	g.pour.set_poly(PackedVector2Array(OUTLINE))
+	# Edges first up to the pink nail, then the middle; and the hand-held engine poker
+	g.pour.rule = EdgesFirst.new(g)
+	g.pour.BAYS = 1   # (it's one small footing: the edges first, then the middle, no bays)
+	if g.poker != null:
+		g.poker.use_engine()
 	# (SCP's boom is white: the turret too)
 	for c in g.yaw_node.get_children():
 		if String(c.name).begins_with("BoomTurret"):
@@ -306,6 +313,12 @@ static func lock(g, floor_node: Node3D) -> void:
 	var slab := F.prism(PackedVector2Array(OUTLINE), 0.0, NAIL_H, F.color_mat(Color("b5b6b3")))
 	slab.position = Vector3(g.SC.x, g.FH - 0.3, g.SC.z)
 	floor_node.add_child(slab)
+
+## The pour's line on the TV: the edges first, then the middle.
+static func task(g) -> String:
+	if g.pour.rule != null and not g.pour.rule.up:
+		return "edges first, up to the pink nails"
+	return "fill the gap between"
 
 ## The words when it's done.
 static func done_text(g, medal_line: String) -> String:

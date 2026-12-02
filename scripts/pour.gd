@@ -58,6 +58,7 @@ var raining := false
 var poured := 0.0         # m³ out of the hose this level
 var spilled := 0.0        # m³ over the edge forms
 var out_of_seq := 0.0     # m³ placed ahead of the bay being poured
+var rule = null           # edges_first.gd on the Bowen Hills footing: the edges up to the pink nail first
 var rain_m3 := 0.0        # m³ placed during heavy rain
 var hand_placed := 0      # cells beyond the boom's reach the crew had to place by hand
 var cur_bay := 0
@@ -613,6 +614,8 @@ func deposit(local: Vector3, volume: float, fresh := true) -> void:
 			rain_m3 += volume
 		if bay_of_x(local.x) > cur_bay:
 			out_of_seq += volume
+		if rule != null:
+			rule.placed(local, volume)
 	var fx := (local.x + bw * 0.5) / dx - 0.5
 	var fz := (local.z + bd * 0.5) / dx - 0.5
 	var ix := int(round(fx))
@@ -677,6 +680,8 @@ func step(dt: float) -> void:
 		_print_t = 0.25
 		_draw_prints()
 	_t += dt
+	if rule != null:
+		rule.step(dt)
 	_gap_t += dt
 	if _gap_t > 0.4:
 		_gap_t = 0.0
@@ -1129,6 +1134,10 @@ func lowest_point(bay := -1) -> Vector3:
 ## the nearest wins, so the boom works along the face instead of jumping to
 ## its far end (which matters on a wide bay).
 func next_face_point(bay: int, from := Vector3.INF) -> Vector3:
+	if rule != null:
+		var at: Vector3 = rule.next_point(from)
+		if at.x != INF:
+			return at
 	return _next_face(bay, from)
 
 ## How many cells in from the edge forms the boom aims, so its splash stays
@@ -1275,6 +1284,8 @@ func good_pour_spot(local: Vector3) -> bool:
 	var i := iz * NX + ix
 	if mask[i] == 0 or h[i] >= SLAB * 0.8:
 		return false
+	if rule != null and not rule.up:
+		return rule.wanted(i)   # (edges first: along the forms, up to the nail)
 	if bay_of_col(ix) != cur_bay:
 		return false
 	var ls := leading_strip(cur_bay)
