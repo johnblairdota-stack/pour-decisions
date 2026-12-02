@@ -549,7 +549,9 @@ func _hose(p, delta: float) -> void:
 	_pump_idle_t = 0.0 if g.line.pumping else _pump_idle_t + delta
 	var shv = g.get("shovel")
 	if shv != null and not g.ops.bin_soon() and g.ops.role() != "hose":
-		if p.tool == "shovel" or (p.busy == "hose" and shv.bot_should(p, _pump_idle_t)):
+		if p.tool == "shovel" and shv.concrete_ready():
+			shv.bot_stop(p)   # (concrete's ready: back on the hose, the heap can wait)
+		elif p.tool == "shovel" or (p.busy == "hose" and shv.bot_should(p, _pump_idle_t)):
 			if p.busy == "hose":
 				g.drop_hose()
 				p.bark("I'll spread that heap")
