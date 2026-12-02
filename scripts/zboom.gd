@@ -33,6 +33,7 @@ const SLEW := PI * 1.5        # rad either way from the middle before the stop
 const RATE := [0.22, 0.30, 0.36, 0.45]
 
 var arms: Array[Node3D] = []
+var lens: Array = L.duplicate()                    # this boom's arms, m: L, or L stretched (build's `stretch`)
 var tip: Node3D
 var hose_end: Node3D
 var hose_held := false                             # the line hand has the end hose (main sets it)
@@ -46,6 +47,21 @@ var _rams: Array = []                              # [barrel, rod, node a, local
 static func white_kit() -> Dictionary:
 	return {"machine": F.color_mat(Color("e3e5e2"), true), "machine_dark": F.color_mat(Color("c3c7c6"), true),
 		"orange": F.color_mat(Color("d3d6d4"), true)}
+
+## Swaps the slewing turret on a boom's head (`yaw`: main.yaw_node) for the Tannery's white one, or
+## back to the tower kit's yellow, to match the boom on it. Stays first under `yaw`.
+static func paint_turret(yaw: Node3D, white: bool) -> void:
+	for c in yaw.get_children():
+		if String(c.name).begins_with("BoomTurret"):
+			if bool(c.get_meta("white", false)) == white:
+				return
+			yaw.remove_child(c)
+			c.queue_free()
+			break
+	var t := F.prop("BoomTurret", white_kit() if white else {}, F.TOWERS)
+	t.set_meta("white", white)
+	yaw.add_child(t)
+	yaw.move_child(t, 0)
 
 ## Where a column `length` m tall is pinned together, m up from its foot. It's made of 11 m, 9 m and
 ## 2 m sections (John, 24 Nov): an 11 at the bottom, a 9 on that, then 2 m make-up pieces, with the
@@ -227,7 +243,11 @@ static func nest_parts(py: float, whole: bool) -> Array:
 static func reach() -> float:
 	return L[0] + L[1] + L[2] + L[3]
 
-func build(shoulder: float, hose: float) -> void:
+## `stretch` scales the arms' lengths (only): Riverlight's tower runs the same boom out to its old
+## 40 m reach, so it still gets to the far corner of the east wing from the notch.
+func build(shoulder: float, hose: float, stretch := 1.0) -> void:
+	for i in 4:
+		lens[i] = float(L[i]) * stretch
 	# (the Tannery's, from John's photo of it on the hook: light grey arms, red line and rams)
 	var body := F.color_mat(Color("e3e5e2"))
 	var dark := F.color_mat(Color("4a5058"))
@@ -246,11 +266,11 @@ func build(shoulder: float, hose: float) -> void:
 			_off[i] = (H[i - 1] + H[i]) * 0.5 + 0.06
 			if i % 2 == 1:
 				_off[i] = -_off[i]
-			a.position = Vector3(L[i - 1], _off[i], 0)
+			a.position = Vector3(lens[i - 1], _off[i], 0)
 		parent.add_child(a)
 		arms.append(a)
 		parent = a
-		var ln: float = L[i]
+		var ln: float = lens[i]
 		# The box section, its knuckle plates and pin, and the line along its side
 		a.add_child(F.box(Vector3(ln, H[i], W[i]), body, Vector3(ln * 0.5, 0, 0)))
 		for side in [-1.0, 1.0]:
@@ -271,7 +291,7 @@ func build(shoulder: float, hose: float) -> void:
 		for cl in int(ln / 2.4):
 			a.add_child(F.box(Vector3(0.06, 0.2, 0.2), dark, Vector3(1.4 + cl * 2.4, 0, pz)))
 	tip = Node3D.new()
-	tip.position.x = L[3]
+	tip.position.x = lens[3]
 	arms[3].add_child(tip)
 	tip.add_child(F.prop("BoomTip", white_kit(), F.TOWERS))
 	var hang := F.cylinder(0.17, hose, F.mat("hose"), Vector3(0, -hose * 0.5, 0), 8)
@@ -296,7 +316,7 @@ func build(shoulder: float, hose: float) -> void:
 	_ram(barrel, chrome, 0.11, 2.1, self, Vector3(1.25, shoulder - 0.95, 0), arms[0], Vector3(3.4, -H[0] * 0.5 - 0.06, 0))
 	for i in range(1, 4):
 		var s := -signf(_off[i])
-		_ram(barrel, chrome, 0.1 - 0.012 * i, 1.4, arms[i - 1], Vector3(L[i - 1] - 2.0, s * (H[i - 1] * 0.5 + 0.12), 0),
+		_ram(barrel, chrome, 0.1 - 0.012 * i, 1.4, arms[i - 1], Vector3(lens[i - 1] - 2.0, s * (H[i - 1] * 0.5 + 0.12), 0),
 			arms[i], Vector3(1.3, s * (H[i] * 0.5 + 0.12), 0))
 	_apply()
 
@@ -319,7 +339,7 @@ func _tip_of(q: Array) -> Vector2:
 		dir = q[0] if i == 0 else dir - float(q[i])
 		if i > 0:
 			p += Vector2(-sin(dir), cos(dir)) * float(_off[i])
-		p += Vector2(cos(dir), sin(dir)) * float(L[i])
+		p += Vector2(cos(dir), sin(dir)) * float(lens[i])
 	return p
 
 ## How far out the tip is, and how far its line sits off arm 1's, with the boom curled `c` (0 dead
@@ -330,7 +350,7 @@ func _curl(c: float) -> Vector2:
 	for i in 4:
 		if i > 0:
 			dir -= c * float(CURL[i - 1])
-		p += Vector2(cos(dir), sin(dir)) * float(L[i])
+		p += Vector2(cos(dir), sin(dir)) * float(lens[i])
 	return Vector2(p.length(), atan2(p.y, p.x))
 
 ## The joint turns that put the tip `d` out and `ty` up, the way a Z boom's worked: every joint
@@ -369,18 +389,18 @@ func _tuck(n: int, ty: float) -> Array:
 		var cost := INF
 		for i in 21:
 			var a1 := lerpf(0.5, float(LIM[0][1]), i / 20.0)
-			var e1 := Vector2(cos(a1), sin(a1)) * float(L[0])
+			var e1 := Vector2(cos(a1), sin(a1)) * float(lens[0])
 			for j in 41:
 				var a2 := a1 - lerpf(0.3, 2.9, j / 40.0)
-				var e2 := e1 + Vector2(cos(a2), sin(a2)) * float(L[1])
+				var e2 := e1 + Vector2(cos(a2), sin(a2)) * float(lens[1])
 				var v := Vector2(d, ty) - e2
 				var r := v.length()
-				if r > float(L[2]) + float(L[3]) - 0.05 or r < absf(float(L[2]) - float(L[3])) + 0.05:
+				if r > float(lens[2]) + float(lens[3]) - 0.05 or r < absf(float(lens[2]) - float(lens[3])) + 0.05:
 					continue
-				var al := acos(clampf((float(L[2]) * float(L[2]) + r * r - float(L[3]) * float(L[3])) / (2.0 * float(L[2]) * r), -1.0, 1.0))
+				var al := acos(clampf((float(lens[2]) * float(lens[2]) + r * r - float(lens[3]) * float(lens[3])) / (2.0 * float(lens[2]) * r), -1.0, 1.0))
 				for sgn in [1.0, -1.0]:
 					var a3: float = v.angle() + sgn * al
-					var k := e2 + Vector2(cos(a3), sin(a3)) * float(L[2])
+					var k := e2 + Vector2(cos(a3), sin(a3)) * float(lens[2])
 					var a4 := (Vector2(d, ty) - k).angle()
 					var q := [a1, wrapf(a1 - a2, -PI, PI), wrapf(a2 - a3, -PI, PI), wrapf(a3 - a4, -PI, PI)]
 					var okq := true
@@ -396,7 +416,7 @@ func _tuck(n: int, ty: float) -> Array:
 	return best
 
 func _roll(d: float, ty: float) -> Array:
-	var dist := clampf(sqrt(d * d + ty * ty), _curl(CURL_MAX).x, reach() - 0.05)
+	var dist := clampf(sqrt(d * d + ty * ty), _curl(CURL_MAX).x, lens[0] + lens[1] + lens[2] + lens[3] - 0.05)
 	var phi := atan2(ty, d)
 	var lo := 0.0
 	var hi := CURL_MAX
@@ -435,7 +455,7 @@ func _tidy(q: Array, ty: float) -> bool:
 	var dir := 0.0
 	for i in 4:
 		dir = float(q[0]) if i == 0 else dir - float(q[i])
-		var e := p + Vector2(cos(dir), sin(dir)) * float(L[i])
+		var e := p + Vector2(cos(dir), sin(dir)) * float(lens[i])
 		if i > 0:
 			for n in 9:
 				var pt := p.lerp(e, n / 8.0)
@@ -453,7 +473,7 @@ func clears(d: float, ty: float, r0: float, r: float, top: float) -> bool:
 	var dir := 0.0
 	for i in 4:
 		dir = float(q[0]) if i == 0 else dir - float(q[i])
-		var e := p + Vector2(cos(dir), sin(dir)) * float(L[i])
+		var e := p + Vector2(cos(dir), sin(dir)) * float(lens[i])
 		for n in 9:
 			var pt := p.lerp(e, n / 8.0)
 			if pt.x > r0 and pt.x < r and pt.y < top:
