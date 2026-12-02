@@ -7382,7 +7382,7 @@ func _cover(p, delta: float) -> void:
 	if p.covering:
 		covered_t[p.role] = float(covered_t.get(p.role, 0.0)) + delta
 	_lost_check(p, delta)
-	if p.raw_active() and not p.cover_firm:
+	if p.raw_active() and (not p.cover_firm or firm_cover_done(p)):
 		p.idle_in = 0.0
 		p.set_meta("called", false)
 		if p.covering:
@@ -7454,6 +7454,20 @@ func _start_cover(p, firm: bool) -> void:
 		hud.toast("%s's covering P%d: watch where your chibi goes, that's the job." % [lh, p.index], 3.0)
 	else:
 		hud.toast("%s's covering P%d. Press anything to take it back." % [lh, p.index], 3.0)
+
+## A "lost" cover (firm: he walks their chibi to the job whatever they press) is done once their
+## chibi's at the job: then a press takes it straight back. It used to last the whole step, so a
+## person working away watched the foreman keep their seat (John, 2 Dec).
+func firm_cover_done(p) -> bool:
+	if not p.covering or not p.cover_firm or CabSeat.holder(self) == p:
+		return false
+	for j in _jobs_now:
+		if j["role"] != p.role or int(j["level"]) < 1:
+			continue
+		var at: Vector3 = j["pos"]
+		if Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length() <= LOST_FAR:
+			return true
+	return false
 
 ## Seconds a job's been waiting on someone who's pressing things but isn't
 ## at it (wandering, or at the wrong station). The poker's patches and a

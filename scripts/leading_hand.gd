@@ -17,6 +17,9 @@ const LINE_EVERY := 2.7    # s between lines
 const LINE_LIFE := 2.3     # s a shout stays up
 const SPRAY_BURST := 8.0   # s of covering he keeps up the LINE_EVERY pace
 const LINE_LATER := 14.0   # s between lines after that
+## Once the job's under way he chills: walks off and leaves the seat's chibi to it (John, 2 Dec:
+## "as soon as that role is doing their job the foreman needs to chill"). The cover goes on.
+const CHILL_AFTER := 8.0
 const SHOUT_SIZE := 30
 const SHOUT_WRAP := 360.0  # px of text before a shout wraps
 const CUSS := ["#@%&", "$#!@", "%&#@", "@#$%!", "#%@&"]
@@ -51,6 +54,7 @@ var _line_t := 0.0
 var _said: Array = []        # the last few lines, so he doesn't repeat himself
 var _shouts: Array = []      # {node, mat, t, base, seed}
 var _leave_t := 0.0          # walking off, then gone
+var _chilled := false        # walked off mid-cover (CHILL_AFTER): the cover goes on without him
 var _leave_dir := Vector3.ZERO
 var _red := 0.0
 var on_t := 0.0              # seconds he's been at the current person
@@ -109,6 +113,7 @@ func start(p) -> void:
 	var was_on := visible and _leave_t <= 0.0
 	who = p
 	_leave_t = 0.0
+	_chilled = false
 	if not was_on:
 		_pick_char()
 		visible = true
@@ -124,6 +129,10 @@ func start(p) -> void:
 ## They've taken it back (`back`), or the step's done: one last word, then off.
 func stop(p, back: bool) -> void:
 	if who != p:
+		return
+	if _chilled:
+		who = null     # (he'd already left them to it: nothing more to say)
+		_chilled = false
 		return
 	_say(BACK if back else DONE)
 	who = null
@@ -233,6 +242,20 @@ func update(delta: float) -> void:
 	if who != null and is_instance_valid(who):
 		if not who.covering:
 			stop(who, true)
+		elif _chilled or on_t > CHILL_AFTER:
+			if not _chilled:
+				_chilled = true
+				_leave_t = 2.4
+				var cam: Camera3D = game.camera
+				var away := (global_position - cam.global_position) if cam else Vector3.FORWARD
+				away.y = 0.0
+				_leave_dir = away.normalized().rotated(Vector3.UP, randf_range(-0.8, 0.8))
+			_leave_t -= delta
+			moving = true
+			global_position += _leave_dir * 3.0 * delta
+			rotation.y = atan2(_leave_dir.x, _leave_dir.z)
+			if _leave_t <= 0.0:
+				visible = false
 		else:
 			var goal: Vector3 = _side_spot(who)
 			var d := goal - global_position
