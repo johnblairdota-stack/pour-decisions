@@ -7050,6 +7050,14 @@ func _jobs() -> Array:
 		if q.tool == "poker":
 			poker_held = true
 	var risk_lv := 2 if pour.at_risk > 0.03 else (1 if pour.at_risk > 0.008 else 0)
+	if phase == "pour" and (fmod(phase_t, 0.5) < get_process_delta_time() or _rough_left < 0.0):
+		var wl: Vector2 = pour.work_left()
+		_rough_left = wl.y
+		_raw_left = wl.x
+	if _raw_left > POKER_WAITING:
+		# (a good patch of concrete down and nobody's poked it: an idle poker hand was called a
+		# minute late, with two bays purple, 30 Nov critics)
+		risk_lv = maxi(risk_lv, 1)
 	if not poker_held and pour.poured > 1.5:
 		add.call("poker", rig.position + poker.unit_local + Vector3(0, 1.9, 0), risk_lv, "poker")
 	# A sign right over each patch that's getting close to going off raw
@@ -7069,8 +7077,6 @@ func _jobs() -> Array:
 		# A person with the board and concrete piling up behind the poker that nobody's screeding
 		# (or the wet edge nearly gone) is waited on, like anyone else: nudged, then covered. An idle
 		# screeder stood at the hoist all pour while the slab went off, 30 Nov critics.
-		if fmod(phase_t, 0.5) < get_process_delta_time() or _rough_left < 0.0:
-			_rough_left = pour.work_left().y
 		if pour.edge_left < pour.open_time * 0.35 or _rough_left > SCREED_WAITING:
 			add.call("screed", screed.holder.global_position + Vector3(0, 2.2, 0), 1, "screed", "SCREED")
 	# The bay and the pump panel
@@ -7129,7 +7135,9 @@ func _footprints(p) -> void:
 	# (nor the screeder with the board down: it takes their prints out behind them)
 	# (nor a concreter working the bull float or the broom: they work their own marks out as they go)
 	var screeding: bool = String(p.tool) in ["screed", "float", "broom"] and p.action_held()
-	if p.bot or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
+	# (nor a seat the leading hand's covering: he walks it like a bot does, and its prints went on the
+	# idle person's card, x63 -$1,280, 30 Nov critics)
+	if p.bot or p.covering or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
 		p.set_meta("foot_at", p.position)
 		return
 	var last: Vector3 = p.get_meta("foot_at") if p.has_meta("foot_at") else p.position
@@ -7359,14 +7367,17 @@ func _cover(p, delta: float) -> void:
 	# (their job's flagged, whether or not they're near enough to see its
 	# button: someone stood at the wrong end of the site still holds it up)
 	var waiting: bool = waiting_on(p) or (int(urgent.get(p.role, 0)) >= 1 and phase in ["inspect", "pour", "climb", "mastclimb"])
-	if p.covering and p.role == "pump" and phase == "pour" and (line.repair_pending() or line.tripped):
-		waiting = true   # (he sees a repair through, start to finish)
+	if p.covering and p.role == "pump" and phase == "pour" and (line.repair_pending() or line.tripped or p.zone == "ladder"):
+		waiting = true   # (he sees a repair through, start to finish, and back down off the riser: a pump op
+		# handed back up the ladder had no prompt while the line ran and the next spike hit, 30 Nov critics)
 	if p.covering and climb.active and (p.busy in ["rigger", "dogman"] or climb.dog_bot == p):
 		waiting = true   # (and a climb's rigging or dogging, till it's done)
 	if p.covering and p.role == "hose" and phase == "pour" and hose_holder == p:
 		waiting = true   # (once he's on the hose he stays on it till they're back)
 	if p.covering and p.role == "boom" and phase == "pour" and p.busy == "boom" and ops.primed:
 		waiting = true   # (and once he's on the boom, the same: the pour goes nowhere without it)
+	if p.covering and p.role == "poker" and phase == "pour" and p.tool == "poker":
+		waiting = true   # (the poker the same: handed back with it in hand, the purple built up again)
 	if p.covering and p.role == "screed" and phase == "pour" and screed.holder == p:
 		waiting = true   # (and the screed board: he keeps it going till they press something)
 	if p.covering:
@@ -7424,6 +7435,8 @@ const COVER_LOST := 40.0
 var _jobs_now: Array = []   # this frame's jobs (_update_signs)
 const SCREED_WAITING := 0.08   # share of the slab vibrated and waiting on the board that flags the screeder
 var _rough_left := -1.0        # pour.work_left().y, twice a second
+var _raw_left := 0.0           # pour.work_left().x, the same
+const POKER_WAITING := 0.06    # share of the slab down and not poked that flags the poker
 const LOST_FAR := 6.0       # m from the job that counts as not at it
 func _lost_check(p, delta: float) -> void:
 	if p.covering or phase not in ["pour", "climb"]:
