@@ -55,6 +55,7 @@ const Wildlife := preload("res://scripts/wildlife.gd")
 const Yard := preload("res://scripts/yard.gd")
 const WestWing := preload("res://scripts/west_wing.gd")
 const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
+const RiverlightWrap := preload("res://scripts/riverlight_wrap.gd")
 const ExploreScript := preload("res://scripts/explore.gd")
 const Look := preload("res://scripts/look.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -2253,25 +2254,11 @@ func _build_walkway() -> void:
 	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
 		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
 	_rect_rails.append(RiverlightDeck.build(rig, hoist_x, SC.z + oz, WALK_W, FH))
-	# Blue edge screens hung outside the walkway, from rail height down past
-	# the two floors under the deck, as on the real job (open at the hoist
-	# landing, the walkway out to the boom, and where the link joins the
-	# other wing)
-	_screens = Node3D.new()
-	_screens.name = "EdgeScreens"
-	rig.add_child(_screens)
+	# Blue edge screens right round both wings, as the 2017 aerial of the real job shows, open at the
+	# hoist's landing and across the boom tower's notch (riverlight_wrap.gd)
+	_screens = RiverlightWrap.build(rig, RiverlightDeck.outline, SC.z + oz,
+		[[hoist_x - 1.9, hoist_x + 1.2], [SC.x + ox + 0.25, NOTCH_E - 1.8]])
 	_rect_rails.append(_screens)
-	var ex := SC.x + ox + 0.25
-	var wx := SC.x - ox - 0.25
-	var nz := SC.z + oz + 0.25
-	var sz := SC.z - oz - 0.25
-	Yard.screen_line(_screens, Vector3(wx, 0, sz), Vector3(ex, 0, sz), Vector3(0, 0, 1))
-	Yard.screen_line(_screens, Vector3(wx, 0, sz), Vector3(wx, 0, nz), Vector3(1, 0, 0))
-	Yard.screen_line(_screens, Vector3(wx, 0, nz), Vector3(hoist_x - 1.9, 0, nz), Vector3(0, 0, -1))
-	Yard.screen_line(_screens, Vector3(hoist_x + 1.2, 0, nz), Vector3(ex, 0, nz), Vector3(0, 0, -1))
-	Yard.screen_line(_screens, Vector3(ex, 0, sz), Vector3(ex, 0, OTHER_WING[0].y), Vector3(-1, 0, 0))
-	# (none across the boom tower's notch: it's decked over, part of the lap round the tower)
-	F.bake(_screens)
 
 ## The walkway's centreline as a loop: a point `s` metres round it.
 func walkway_point(s: float) -> Vector2:
@@ -5290,9 +5277,7 @@ func _other_crew_floor(level: int, instant: bool) -> void:
 	if _other_stacks == null:
 		_other_stacks = Node3D.new()
 		building.add_child(_other_stacks)
-		# Their edge screens, all round except along the link and the
-		# boom tower's notch, outside the walkway that runs round them (riverlight_deck.gd)
-		Yard.screen_ring(_other_stacks, plan, WALK_GAP + WALK_W + 0.25, [0, 1, 8, 9, 10])
+		# (their edge screens are part of the wrap round both wings on the rig: riverlight_wrap.gd)
 	_other_stacks.position.y = level_y(level + 1)
 	_other_stacks.visible = phase != "topout"
 
@@ -8830,6 +8815,12 @@ func _update_see_through(delta: float) -> void:
 		for r in roots:
 			if r != null and is_instance_valid(r):
 				_give_cut(r)
+		if _wrap_site():
+			# (Riverlight: the walkway's rails and the screens round both wings take the see-through
+			# circle, so whoever's behind them, on the tower's ladder or the hoist, still shows)
+			for r in _rect_rails:
+				if r != null and is_instance_valid(r):
+					_give_cut(r)
 		if spire:
 			# (the deck's section cut, DeckSection: the perimeter scaffold with its blue edge screens, and
 			# the floors under the deck)
@@ -9016,6 +9007,10 @@ func _cut_mats_of(n: Node, out: Array) -> void:
 var _bar_mats := {}
 
 var _near_mats := {}          # a part's own material -> its copy that also takes the deck's section cut
+## Riverlight's tower job (not its tutorials): its screens and walkway take the see-through circle.
+func _wrap_site() -> bool:
+	return RiverlightDeck.on and not spire and not tutorial and not bowen
+
 func _give_cut(n: Node, near := false) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).material_override == null and (n as MeshInstance3D).mesh != null:
 		var mi := n as MeshInstance3D
