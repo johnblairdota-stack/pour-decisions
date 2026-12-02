@@ -647,7 +647,7 @@ func _hose_hold(p) -> bool:
 	var delta := get_process_delta_time()
 	p.cue("action", HOSE_HOLDS[stage], hold, true)
 	p.gold(not p.bot)
-	if p.action_held() or p.bot or p.covering:
+	if p.action_held() or p.bot_hands():
 		hold = minf(1.0, hold + delta / HOLD_T)
 		p.pose_arms(Vector3(-1.5, 0, 0.6), Vector3(-1.3 + 0.2 * sin(step_t * 10.0), 0, -0.6))
 		if hold >= 1.0:
@@ -895,7 +895,7 @@ func update(delta: float) -> void:
 		# (listening at the hopper: a bot calls it a moment after the sound changes; a person who
 		# misses it, the sponge just knocks into the pin and stops there)
 		var op = game.crew.crew.get("pump") if game.crew else null
-		var bot_op: bool = op == null or op.bot or op.covering
+		var bot_op: bool = op == null or op.bot_hands()
 		if step_t > PIN_T + (RADIO_AUTO_T * 0.5 if bot_op else PERSON_AUTO):
 			if op != null and op.bot:
 				op.bark("Sponge is at the pin!", 1.4)
