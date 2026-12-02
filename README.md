@@ -220,7 +220,11 @@ The tutorial starts with the shaft already up. The crew pumps the round tank flo
 
 A small footing at the Showgrounds, 574 Gregory Tce, Bowen Hills, as John watched it poured on 1 December 2026: an excavated basement with shored walls and red and white barriers along the top, and in it a strip footing with a pile cap off one end, between black formply forms braced with timber. Starter bars stand up out of it with yellow safety caps, and a pink nail on the forms marks how high the concrete goes. It's one pour, at ground level, off an SCP truck-mounted boom pump.
 
-The truck is white with SCP's red down its side, behind an orange mesh exclusion fence with a DANGER sign. Before the boom goes up, each of its four outriggers goes out (the pump operator holds A at each one): the leg's box slides out, a black pad goes down on the pink square sprayed on the ground (on timber dunnage on the side the boom pours to), then the red and white leg comes down onto it. Then the pour runs as the truck kit does, with load call help on and nothing extra going wrong. Dev: `--boomtruck` starts on it.
+The truck is white with SCP's red down its side, behind an orange mesh exclusion fence with a DANGER sign. Before the boom goes up, each of its four outriggers goes out (the pump operator holds A at each one): the leg's box slides out, a black pad goes down on the pink square sprayed on the ground (on timber dunnage on the side the boom pours to), then the red and white leg comes down onto it. The boom stays folded on the truck till its legs are down.
+
+**The truck's own start-up.** No slurry and no bin here: the pump operator sprays the hopper with the oil and diesel mix (hold A at the PUMP PANEL) so nothing sticks, the boom operator holds A to put the boom up in an A (an upside-down V, which helps the mix through), the line hand holds A to pinch the end hose shut, the pump starts (the horn goes), and the line hand presses A to lift the hose the moment the concrete kicks through: on the dot pays a bonus. The agitator fills the hopper no higher than the grate across its top. **The horn** goes every time the pump starts or stops pumping, with HORN: PUMPING or HORN: STOPPED over the hopper, so the agitator driver knows to feed or hold.
+
+**The wash back**, instead of the tower's washout: a big soapy sponge into the end hose (line hand, hold A), the pump in reverse to pull it back (pump operator), and then listen: when the sponge reaches the pin by the hopper the sound changes (a THUNK, over the hopper too) and the pump operator presses A to stop it, on the dot for a bonus. Then the line hand coils the end hose up, two buckets of soapy water and a second sponge go in, the pump operator checks the hopper's got the water, the boom operator folds the boom (hold A), the legs come in and a waste bag goes in the hopper for the builder. Otherwise the pour runs as the truck kit does, with load call help on and nothing extra going wrong. Dev: `--boomtruck` starts on it.
 
 ## The jobs
 
@@ -430,7 +434,7 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | --- | --- |
 | `scripts/main.gd` | Game flow, kits, levels and outside factors, stations, hoist, job list for the hand signs, tickets, slab report, cameras and close-ups |
 | `scripts/crew.gd` | The six jobs, who's playing which, joining and swapping |
-| `scripts/ops.gd` | The start-up (priming the line) and the washout, step by step |
+| `scripts/ops.gd` | The start-up (priming the line) and the washout, step by step, and the boom truck's own start-up and wash back |
 | `scripts/roster.gd` | The named crew: names, looks and one-liners |
 | `scripts/bots.gd` | The crew bots, one brain per job, driving the same buttons a person uses |
 | `scripts/score.gd` | Cash: the rate card, the rising banknotes, the crew pool, medals and the rank ladder |

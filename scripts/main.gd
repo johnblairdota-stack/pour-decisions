@@ -6790,6 +6790,8 @@ func _handle_player(p, delta: float) -> void:
 			# drains)
 			p.big(ob)
 			p.drain(ops.stage == "push")
+		elif ops.boom_step(p, delta):
+			pass   # (the truck boom: up in an A, or folded away, ops.gd)
 		elif not ops.primed or ops.busy():
 			p.say("start-up…" if not ops.primed else "washout…")
 		elif pipe_calls():
@@ -7964,7 +7966,7 @@ func _update_stations() -> void:
 	# the screen carries them: there for whoever's standing at it, or when
 	# it's the thing that needs someone
 	if hud.assembly_on:
-		ops.tank_label.visible = ops.stage == "valve" or ops.wants_bin() or _human_near(ops.tank_label.global_position, 6.0, hs)
+		ops.tank_label.visible = ops.tank.visible and (ops.stage == "valve" or ops.wants_bin() or _human_near(ops.tank_label.global_position, 6.0, hs))
 		line.gauge_label.visible = not phase in ["changeover", "climb", "mastclimb"] and (line.spike_on or line.spike_warn or line.tripped or _human_near(line.gauge_label.global_position, 7.0, hs))
 
 func _human_near(at: Vector3, r: float, hs: Array) -> bool:
@@ -8326,7 +8328,7 @@ var _stream_mats := {}
 
 func _update_stream() -> void:
 	# (the first spurt of concrete through, for the hose hand to call)
-	var on: bool = phase == "pour" and (pumping or (ops.stage == "concrete" and ops.showing_sign()))
+	var on: bool = phase == "pour" and (pumping or (ops.stage in ["concrete", "lift"] and ops.showing_sign()))
 	stream.visible = on
 	if not on:
 		return
