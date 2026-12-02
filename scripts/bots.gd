@@ -378,6 +378,10 @@ func _boom(p, delta: float) -> void:
 		return
 	var line = g.line
 	var pour = g.pour
+	# The truck boom: up in an A before the start, folded after the wash back (ops.boom_step)
+	if g.ops.role() == "boom" and not g.ops.wants_bin():
+		p.ai_action = true
+		return
 	# Start-up and washout: the slurry and the last of the line into the bin
 	# (and before it's called for: the tip's over the bin and waiting by the time the slurry's up)
 	if g.ops.bin_soon():
