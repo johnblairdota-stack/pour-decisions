@@ -105,7 +105,7 @@ func next_tool(p) -> String:
 		var t: String = TOOL[step]
 		if t == "screed":
 			var h = game.screed.holder
-			if h != null and is_instance_valid(h) and h != p and not h.bot and not h.covering:
+			if h != null and is_instance_valid(h) and h != p and not h.bot_hands():
 				continue
 		return t
 	return ""
@@ -183,7 +183,7 @@ func handle_player(p, delta: float) -> bool:
 		drop(p)
 		return false
 	# B: the next tool round the steps (a person; the bots pick theirs)
-	if not p.bot and not p.covering and can_swap(p):
+	if not p.bot_hands() and can_swap(p):
 		var nt: String = next_tool(p)
 		if nt != "" and nt != t and (t != "" or _on_slab(p)):
 			if p.leave_pressed():
@@ -266,7 +266,7 @@ func _work_float(p, a: Vector3, b: Vector3, working: bool, delta: float) -> Vect
 		return Vector3i.ZERO
 	var st := _state(p)
 	st["told"] = maxf(0.0, float(st["told"]) - delta)
-	var r: Vector3i = pour.float_line(a, b, p.bot or p.covering)
+	var r: Vector3i = pour.float_line(a, b, p.bot_hands())
 	if r.x > 0:
 		game.score.trickle(p, float(r.x) * 0.35, "Bull floating")
 	if not p.bot and float(st["told"]) <= 0.0:

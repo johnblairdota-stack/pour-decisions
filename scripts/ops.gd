@@ -543,7 +543,7 @@ func radio(p) -> bool:
 	if since < 0.0:
 		p.say("watch the hose…")
 		# (a person jumping the gun hears it once in a while; bots never)
-		if p.action_pressed() and not p.bot and not p.covering and Time.get_ticks_msec() * 0.001 - _not_yet_at > 2.5:
+		if p.action_pressed() and not p.bot_hands() and Time.get_ticks_msec() * 0.001 - _not_yet_at > 2.5:
 			_not_yet_at = Time.get_ticks_msec() * 0.001
 			p.bark("Not yet…", 0.8)
 		return false
@@ -691,7 +691,7 @@ func update(delta: float) -> void:
 	# stands clear; a person has till it comes out to step back
 	if stage == "catch":
 		var hh = game.crew.crew.get("hose") if game.crew else null
-		var bot_hose: bool = hh == null or hh.bot or hh.covering
+		var bot_hose: bool = hh == null or hh.bot_hands()
 		if bot_hose and not _stood_clear and step_t > BALL_T * 0.5:
 			_stood_clear = true
 			if hh != null:
@@ -707,7 +707,7 @@ func update(delta: float) -> void:
 	if role() == "hose":
 		var h = game.crew.crew.get("hose")
 		var t0 := signal_t()
-		var bot_like: bool = h == null or h.bot or h.covering
+		var bot_like: bool = h == null or h.bot_hands()
 		if bot_like and step_t > t0 + RADIO_AUTO_T * 0.5:
 			if h != null and h.bot:
 				h.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)

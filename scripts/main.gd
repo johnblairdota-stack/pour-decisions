@@ -429,6 +429,11 @@ func _ready() -> void:
 		for arg in args:
 			if arg.begins_with("--human="):
 				crew.crew[arg.substr(8)].set_driver(crew.human_identity(1, true))
+			# `--play=<job>`: P1 on that job, playing it from the first second (the bot brain
+			# on a person's seat, so a recording shows a player at work, not one Macca's waiting on)
+			if arg.begins_with("--play="):
+				crew.crew[arg.substr(7)].set_driver(crew.human_identity(1, true))
+				crew.crew[arg.substr(7)].autoplay = true
 			# `--trade=<trade>[:<n>]`: the same, by trade: an idle person in that
 			# trade's first free seat, or its nth (1-based)
 			if arg.begins_with("--trade="):
@@ -5534,7 +5539,7 @@ func _process(delta: float) -> void:
 				p.position.z = flat.y
 		_footprints(p)
 		_cover(p, delta)
-		if not p.bot and not p.covering and p.action_pressed():
+		if not p.bot_hands() and p.action_pressed():
 			_human_a = true
 			_a_by = p
 		if phase == "changeover":
@@ -5748,7 +5753,7 @@ func _process(delta: float) -> void:
 					# (a person's steered it into its own mast: a knock, the same as on the jump form.
 					# A bot just works round it)
 					var mop = _boom_operator()
-					if phase == "pour" and deep > 0.04 and _rig_hit_t <= 0.0 and mop != null and not mop.bot and not mop.covering:
+					if phase == "pour" and deep > 0.04 and _rig_hit_t <= 0.0 and mop != null and not mop.bot_hands():
 						_rig_hit_t = 1.2
 						var maway := Vector3(off.x, 0, off.y).normalized()
 						tip_target += maway * 0.6
@@ -5995,7 +6000,7 @@ func _update_pour(delta: float) -> void:
 	# the boom operator just keeps the boom over them. The boom's own A only
 	# pumps with nobody on the hose, for the slurry and the washout into the
 	# bin, or once a hose hand's gone quiet (so nobody stands waiting)
-	var person_hose: bool = hose_holder != null and not hose_holder.bot and not hose_holder.covering
+	var person_hose: bool = hose_holder != null and not hose_holder.bot_hands()
 	# (walking the hose to the next spot isn't being quiet)
 	if person_hose and not hose_call and hose_holder.move_input().length() < 0.2:
 		_hose_quiet_t += delta
@@ -6014,7 +6019,7 @@ func _update_pour(delta: float) -> void:
 	# A bot on the pump (or someone being covered) runs it between them, and
 	# eases off when a stiff load starts to creep.
 	var pump_op = crew.crew.get("pump") if crew else null
-	if pump_op == null or not is_instance_valid(pump_op) or pump_op.bot or pump_op.covering:
+	if pump_op == null or not is_instance_valid(pump_op) or pump_op.bot_hands():
 		var feeding := false
 		for t in line.trucks:
 			if t["state"] == "pour":
@@ -6096,7 +6101,7 @@ func _update_pour(delta: float) -> void:
 		# (a person on the screed gets to finish the last of it themselves:
 		# longer before the crew steps in, and every last bit counts)
 		var sc_p = crew.crew.get("screed") if crew else null
-		var person_scr: bool = sc_p != null and not sc_p.bot and not sc_p.covering
+		var person_scr: bool = sc_p != null and not sc_p.bot_hands()
 		var stall: float = FINISH_STALL_PERSON if person_scr else FINISH_STALL
 		var most: float = FINISH_MAX_PERSON if person_scr else FINISH_MAX
 		if (_fin_t > stall or pour_clock - _full_at > most) and left_sum > 0.0:
@@ -6546,7 +6551,7 @@ func _place_worth(local: Vector3) -> float:
 	return clampf(pour.fill_need(local, PLACE_R) / 0.33, 0.0, 1.0)
 
 func _in_sync(op, delta: float) -> void:
-	if op == null or op.bot or op.covering or hose_holder == null or phase != "pour":
+	if op == null or op.bot_hands() or hose_holder == null or phase != "pour":
 		_sync_t = 0.0
 		_sync_run = 0
 		return
@@ -6576,7 +6581,7 @@ func _in_sync(op, delta: float) -> void:
 ## on the gauge is yours to read once you know the job: the hint fades with
 ## the gold.
 func _output_remote(p, delta: float, near: String) -> void:
-	if phase != "pour" or p.bot or p.covering or near == "bay" or p.zone not in ["ground", "deck"] or p.busy not in ["", "chute"]:
+	if phase != "pour" or p.bot_hands() or near == "bay" or p.zone not in ["ground", "deck"] or p.busy not in ["", "chute"]:
 		return
 	if not ops.primed or ops.busy():
 		return
@@ -6727,7 +6732,7 @@ func _handle_player(p, delta: float) -> void:
 		# creep, slower still while it's pumping, and the aim never runs far
 		# ahead of the hose, so it stops where you let go
 		var v: Vector2 = p.move_input()
-		if p.bot or p.covering:
+		if p.bot_hands():
 			# (the bots steer it the way they always have)
 			tip_target += Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw) * 7.0 * delta * p.pace
 			v = Vector2.ZERO
@@ -6735,7 +6740,7 @@ func _handle_player(p, delta: float) -> void:
 		var dir := _pad_dir(v) if mag > 0.0 else Vector3.ZERO
 		var wind_up := 1.0
 		var spd := 0.0
-		if p.remote_id >= 0 and not (p.bot or p.covering):
+		if p.remote_id >= 0 and not (p.bot_hands()):
 			# A phone: the stick's only which way, the SPEED bar's how fast
 			# (like the ute's gas): a creep with no bar, the top of it fast
 			# enough to whip the hose
@@ -6747,16 +6752,16 @@ func _handle_player(p, delta: float) -> void:
 		else:
 			# Held hard over for a while, it winds up: faster and faster, until
 			# the hose starts to whip
-			_boom_hold_t = _boom_hold_t + delta if mag > 0.85 and not (p.bot or p.covering) else 0.0
+			_boom_hold_t = _boom_hold_t + delta if mag > 0.85 and not (p.bot_hands()) else 0.0
 			wind_up = 1.0 + (BOOM_RUSH_K - 1.0) * clampf((_boom_hold_t - BOOM_RUSH_AFTER) / BOOM_RUSH_T, 0.0, 1.0)
 			spd = BOOM_SPEED * mag * mag * (BOOM_POUR_K if line.pumping else 1.0) * wind_up
 		tip_target += dir * spd * delta * p.pace
 		var lead := tip_target - tip_pos
 		lead.y = 0.0
 		var lead_max := BOOM_LEAD * wind_up * wind_up
-		if lead.length() > lead_max and not (p.bot or p.covering):
+		if lead.length() > lead_max and not (p.bot_hands()):
 			tip_target = tip_pos + lead.normalized() * lead_max + Vector3(0, tip_target.y - tip_pos.y, 0)
-		if mag == 0.0 and not (p.bot or p.covering):
+		if mag == 0.0 and not (p.bot_hands()):
 			# Let go: it settles where the hose is, no drifting on
 			tip_target = tip_target.lerp(Vector3(tip_pos.x, tip_target.y, tip_pos.z), minf(1.0, delta * 6.0))
 		# Over the slab (and out over the scaffold to the bin when it's wanted)
@@ -7067,7 +7072,7 @@ func _jobs() -> Array:
 	var bop = _boom_operator()
 	if bop == null:
 		add.call("boom", st_pos.call("boom") + up, 1 if line.hopper > 1.0 else 0, "boom")
-	elif not bop.bot and not bop.covering and phase == "pour" and ops.primed and not ops.busy() and not ops.wants_bin() \
+	elif not bop.bot_hands() and phase == "pour" and ops.primed and not ops.busy() and not ops.wants_bin() \
 			and line.hopper > 1.0 and not line.pumping and bots.hose_bot._idle_t > 3.0:
 		# A person on the remote with the tip over nothing that wants concrete, and a full hopper
 		# waiting: the pour's waiting on the boom (an idle one stalled the whole pour, 29 Nov)
@@ -7101,7 +7106,7 @@ func _jobs() -> Array:
 	if screed.holder == null and pour.poured > 6.0:
 		var lv := 1 if pour.edge_left < pour.open_time * 0.35 else 0
 		add.call("screed", rig.position + screed.rack_local + Vector3(0, 2.0, 0), lv, "screed")
-	elif screed.holder != null and not screed.holder.bot and not screed.holder.covering and phase == "pour" and pour.poured > 6.0:
+	elif screed.holder != null and not screed.holder.bot_hands() and phase == "pour" and pour.poured > 6.0:
 		# A person with the board and concrete piling up behind the poker that nobody's screeding
 		# (or the wet edge nearly gone) is waited on, like anyone else: nudged, then covered. An idle
 		# screeder stood at the hoist all pour while the slab went off, 30 Nov critics.
@@ -7165,7 +7170,7 @@ func _footprints(p) -> void:
 	var screeding: bool = String(p.tool) in ["screed", "float", "broom"] and p.action_held()
 	# (nor a seat the leading hand's covering: he walks it like a bot does, and its prints went on the
 	# idle person's card, x63 -$1,280, 30 Nov critics)
-	if p.bot or p.covering or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
+	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
 		p.set_meta("foot_at", p.position)
 		return
 	var last: Vector3 = p.get_meta("foot_at") if p.has_meta("foot_at") else p.position
@@ -7361,8 +7366,8 @@ func nudge_level(p) -> int:
 	return 2 if p.idle_in >= NUDGE_CALL else 1
 
 func _cover(p, delta: float) -> void:
-	if p.bot:
-		return
+	if p.bot or p.autoplay:
+		return   # (a `--play` test seat is a person at work: never nudged or covered)
 	if phase == "climb" and CabSeat.holder(self) == p:
 		# (in Riverlight's crane cab: a trade-mate works their chibi for as long as they're up there)
 		p.idle_in = 0.0
@@ -7556,7 +7561,7 @@ func _update_whip(delta: float) -> void:
 	# (only a person flings it round like that: the bots keep it steady)
 	var person := false
 	for q in players:
-		if q.busy == "boom" and not q.bot and not q.covering:
+		if q.busy == "boom" and not q.bot_hands():
 			person = true
 	var want := clampf((spd - WHIP_FROM) / WHIP_FULL, 0.0, 1.0) if phase == "pour" and person else 0.0
 	_whip = move_toward(_whip, want, delta * (3.0 if want > _whip else 1.2))
@@ -7636,7 +7641,7 @@ func drop_hose() -> void:
 func pipe_calls() -> bool:
 	if hose_holder == null or not ops.primed or ops.busy():
 		return false
-	var person: bool = not hose_holder.bot and not hose_holder.covering
+	var person: bool = not hose_holder.bot_hands()
 	return not (person and _hose_quiet_t >= HOSE_QUIET)
 
 ## The hose hand on the end hose: walk it where it's wanted (slowly, on a
@@ -8220,7 +8225,7 @@ func _rig_bump(delta: float) -> void:
 		tip_kick = away * 0.5
 		var op = _boom_operator()
 		BoomBumpFx.hit(self, Vector3(was.x, maxf(was.y, work_y + 1.5), was.z), away, op)
-		if op != null and not op.bot and not op.covering:
+		if op != null and not op.bot_hands():
 			op.say("jump form!")
 	tip_pos = rig_clear(tip_pos, head.global_position, l1, l2)[0]
 
@@ -8242,7 +8247,7 @@ func _slew_stop(hp: Vector3, h: Vector2) -> Vector2:
 		slew = wrapf(want - _slew_mid, -PI, PI)
 	var step := wrapf(want - (_slew_mid + slew), -PI, PI)
 	var op = _boom_operator()
-	var human: bool = op != null and not op.bot and not op.covering
+	var human: bool = op != null and not op.bot_hands()
 	if _slew_unwind != 0.0:
 		# (round the long way, until where it's wanted is nearer that way than back at the stop)
 		if human or step * _slew_unwind <= 0.0 or absf(slew) < 0.3:

@@ -2598,7 +2598,7 @@ func set_output(p, high: bool) -> void:
 ## person on the pump. A bot (or someone covered) leaves it to the driver.
 func chute_signalled() -> bool:
 	var op = game.crew.crew.get("pump") if game.crew else null
-	return op != null and is_instance_valid(op) and not op.bot and not op.covering and not game.tutorial
+	return op != null and is_instance_valid(op) and not op.bot_hands() and not game.tutorial
 
 ## m³ out of the chute this frame. The driver tops the hopper up himself,
 ## unless a person's on the pump: then he runs it at their signal, easing off
@@ -2649,7 +2649,7 @@ func _pouring_truck() -> bool:
 ## still at the panel (between trucks too: the stick's the signal, not a walk),
 ## and the chute's speed and the hopper's fill show big over each.
 func _chute_signal(p, delta: float) -> bool:
-	if p.bot or p.covering or not chute_signalled():
+	if p.bot_hands() or not chute_signalled():
 		if p.busy == "chute":
 			_end_chute(p)
 		return false
@@ -2724,7 +2724,7 @@ func _end_chute(p) -> void:
 ## A bot (or the docket) radios on its own, straight away.
 func _start_radio(t: Dictionary) -> void:
 	var who = t.get("tester")
-	if who != null and is_instance_valid(who) and not who.bot and not who.covering and not game.tutorial:
+	if who != null and is_instance_valid(who) and not who.bot_hands() and not game.tutorial:
 		_radio_t = t
 		_radio_left = RADIO_T
 		_radio_ready = false
@@ -4245,7 +4245,7 @@ func _bay(p, delta: float) -> void:
 			decide(p, t, "reject")
 		return
 	if t.get("choice", false) and not t["checked"]:
-		if p.bot or p.covering or slump.step_of(t) != "sample" or t.has("trust_m3"):
+		if p.bot_hands() or slump.step_of(t) != "sample" or t.has("trust_m3"):
 			t.erase("choice")   # (a bot, or a test already under way: test it)
 		else:
 			# Test it, or skip the test and take the risk (shown, and it climbs
@@ -4275,7 +4275,7 @@ func _bay(p, delta: float) -> void:
 			var hungry: bool = bay_truck == null or bay_truck == t or float(bay_truck["load"]) < load_m3 * 0.85
 			p.cue("alt", "wave the next truck in", -1.0, hungry)
 			p.gold(not p.bot and hungry)
-			if (p.alt_pressed() and not p.bot) or ((p.bot or p.covering) and hungry):
+			if (p.alt_pressed() and not p.bot) or ((p.bot_hands()) and hungry):
 				wave_in()
 				game.score.award(p, 5, "Trucks waved in")
 		if done:

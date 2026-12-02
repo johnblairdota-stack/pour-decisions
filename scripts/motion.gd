@@ -183,7 +183,7 @@ static func hit(p, kind := STRIKE) -> float:
 static func work(p, kind: String, delta: float, t: float) -> float:
 	t = maxf(0.05, t)
 	var held: bool = p.action_held()
-	if p.bot or p.covering:
+	if p.bot_hands():
 		return delta / t * (clampf(p.pace, 0.85, 1.0) if p.bot else 1.0) if held else 0.0
 	var s := _sample(p, kind)
 	var got := 0.0
@@ -214,7 +214,7 @@ static func busy(p) -> bool:
 static func held(p, kind: String) -> bool:
 	if p.action_held():
 		return true
-	if p.bot or p.covering:
+	if p.bot_hands():
 		return false
 	var s := _sample(p, kind)
 	var t := _now()

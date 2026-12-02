@@ -39,7 +39,7 @@ static func task_name(role: String) -> String:
 
 ## The trade-mate bot person `p` could take over from right now, or null.
 func candidate(p):
-	if p.bot or p.covering or not game.phase in PHASES:
+	if p.bot_hands() or not game.phase in PHASES:
 		return null
 	if p.busy != "" or p.held != null or p.zone in ["ladder", "hoist"]:
 		return null

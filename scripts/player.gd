@@ -89,6 +89,7 @@ var pace := 1.0           # a bot's stick, scaled by how sharp the bots are work
 ## A person who's gone quiet while their job waits gets covered by a crewmate
 ## (the job's bot brain drives them) until they touch their controls again
 var covering := false
+var autoplay := false   # test runs' `--play=<job>`: a person whose hands are the bot brain, working from the start
 var cover_firm := false   # covered because they were lost, not idle: it's his till the step's done
 var cover_gap := 0.0      # seconds their covered job's been unflagged
 var lost_t := 0.0         # seconds their job's waited while they were busy somewhere else
@@ -540,6 +541,11 @@ func raw_active() -> bool:
 	return false
 
 ## They're back: hand the controls straight back.
+## The bot brain's working this seat's hands: a bot, Macca covering a person, or a test run's
+## `--play` person.
+func bot_hands() -> bool:
+	return bot or covering or autoplay
+
 func uncover() -> void:
 	covering = false
 	cover_firm = false
