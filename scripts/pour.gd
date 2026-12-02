@@ -27,6 +27,7 @@ const REPOSE := 0.24      # steepest slope (rise/run) fresh concrete holds
 const SLUMP_K := 11.0     # how fast it slumps when steeper than that
 const SEEP_K := 0.22      # slow self-levelling seep below that slope
 const SEEP_MIN := 0.07    # thinner than this and it stops creeping
+const EXTRA_SEEP_K := 0.3 # the seep over slab that's already full depth (the extra needs shovelling)
 const SPLASH := 0.42      # m, spread of the hose discharge where it lands
 const BAR := 0.045        # drawn rebar thickness (chunkier than real N16 so it reads)
 var BAYS := 4             # pour plan: bays from the far end back to the boom
@@ -735,14 +736,16 @@ func step(dt: float) -> void:
 				var sl := ad * inv
 				if sl > REPOSE:
 					m = slump * (sl - REPOSE)
-				if maxf(ha, hb) > SEEP_MIN:
-					m += seep * ad
-				m = minf(m, ad * 0.25)
-				if m <= 0.0:
-					continue
 				var src := ia if d > 0.0 else ib
 				var dst := ib if d > 0.0 else ia
 				var hd := h[dst]
+				if maxf(ha, hb) > SEEP_MIN:
+					# (extra poured over full-depth slab barely creeps: it wants a shovel,
+					# shovel_crew.gd. It still runs into a low spot as fast as ever)
+					m += seep * ad * (EXTRA_SEEP_K if hd >= SLAB else 1.0)
+				m = minf(m, ad * 0.25)
+				if m <= 0.0:
+					continue
 				if hd + m > 0.0:
 					age[dst] = (age[dst] * hd + age[src] * m) / (hd + m)
 					# A trickle of raw concrete seeping in doesn't undo vibrated concrete

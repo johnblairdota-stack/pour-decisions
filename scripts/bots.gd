@@ -448,6 +448,11 @@ func _boom(p, delta: float) -> void:
 	if to.length() > 2.5 and under > pour.SLAB * 1.3:
 		ok = false
 		why = "pile"
+	# (a pumpy's shovelling a heap near where it lands: stop and let them spread it, shovel_crew.gd)
+	var _shv = g.get("shovel")
+	if _shv != null and _shv.spreading_near(dl):
+		ok = false
+		why = "spread"
 	# (a goal the boom can't get the tip to: round the jump form from a mast
 	# outside the core, say. Once the tip's stopped short of it, give it up)
 	var tt: Vector3 = g.tip_target
@@ -498,6 +503,7 @@ var scr_t := {}          # the screeder bot's seconds in each mode (autotest)
 var _scr_log := 0.0
 var _hose_goal := Vector3.INF
 var stop_t := {}     # (test) s the boom bot held off pumping, by reason
+var _pump_idle_t := 0.0  # s the pump's been stopped (the hose bot's shovel)
 var hose_stop_t := {}   # (test) the same for the hose bot's own call
 var _last_dl := Vector3.ZERO
 var _hose_goal_t := 0.0
@@ -538,6 +544,17 @@ func _hose(p, delta: float) -> void:
 	if p.zone != "deck":
 		go(p, "deck", g.hose_anchor(), 0.6)
 		return
+	# The pump's stopped and there's a heap by the hose: down with the hose, up with a shovel
+	# (shovel_crew.gd), and back on the hose once it's spread
+	_pump_idle_t = 0.0 if g.line.pumping else _pump_idle_t + delta
+	var shv = g.get("shovel")
+	if shv != null and not g.ops.bin_soon() and g.ops.role() != "hose":
+		if p.tool == "shovel" or (p.busy == "hose" and shv.bot_should(p, _pump_idle_t)):
+			if p.busy == "hose":
+				g.drop_hose()
+				p.bark("I'll spread that heap")
+			if shv.bot_work(p, delta, self):
+				return
 	if p.busy != "hose":
 		if g.hose_holder == null and walk(p, g.hose_anchor(), 0.6):
 			p.ai_action = _tap()
@@ -594,6 +611,10 @@ func _hose(p, delta: float) -> void:
 	elif pour.vol_k > 1.0 and pour.height_at(dl) > pour.SLAB * 1.5:
 		ok = false
 		why = "heap"
+	var _shv = g.get("shovel")
+	if _shv != null and _shv.spreading_near(dl):
+		ok = false
+		why = "spread"
 	# (a nozzle's width over the line doesn't count: with the bay's last low spot right by it, the
 	# hose hand stood just across the line, never called the pump on, and the bay never finished:
 	# the pump sat idle on a full hopper for good)
