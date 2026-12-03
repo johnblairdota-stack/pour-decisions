@@ -56,6 +56,7 @@ const Yard := preload("res://scripts/yard.gd")
 const WestWing := preload("res://scripts/west_wing.gd")
 const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 const RiverlightWrap := preload("res://scripts/riverlight_wrap.gd")
+const StairTower := preload("res://scripts/stair_tower.gd")
 const ExploreScript := preload("res://scripts/explore.gd")
 const Look := preload("res://scripts/look.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -2253,11 +2254,16 @@ func _build_walkway() -> void:
 	# deck height, so there's a lap round the tower and the building (riverlight_deck.gd)
 	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
 		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
-	_rect_rails.append(RiverlightDeck.build(rig, hoist_x, SC.z + oz, WALK_W, FH))
+	# Stair tower A beside the hoist, from the street up to the walkway (stair_tower.gd)
+	_stairs = StairTower.new()
+	_stairs.setup(STAIRS_AT, Vector2(STAIRS_AT.x + StairTower.LAND * 0.5, SC.z + BD * 0.5 + WALK_MID))
+	add_child(_stairs)
+	var stair_gap := [STAIRS_AT.x - 0.05, STAIRS_AT.x + StairTower.LAND + 0.05]
+	_rect_rails.append(RiverlightDeck.build(rig, [[hoist_x - 1.0, hoist_x + 1.0], stair_gap], SC.z + oz, WALK_W, FH))
 	# Blue edge screens right round both wings, as the 2017 aerial of the real job shows, open at the
 	# hoist's landing and across the boom tower's notch (riverlight_wrap.gd)
 	_screens = RiverlightWrap.build(rig, RiverlightDeck.outline, SC.z + oz,
-		[[hoist_x - 1.9, hoist_x + 1.2], [SC.x + ox + 0.25, NOTCH_E - 1.8]])
+		[[hoist_x - 1.9, hoist_x + 1.2], [SC.x + ox + 0.25, NOTCH_E - 1.8], stair_gap])
 	_rect_rails.append(_screens)
 
 ## The walkway's centreline as a loop: a point `s` metres round it.
@@ -4387,6 +4393,9 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 			return false
 		if kit == "tower" and not spire and absf(p.x - LAT_X) < 1.4 and absf(p.z) < 1.4:
 			return false
+		if _stairs != null and _stairs.visible and p.x > STAIRS_AT.x - 0.3 and p.x < STAIRS_AT.x + StairTower.LAND * 2.0 + StairTower.RUN + 0.3 \
+				and p.z > STAIRS_AT.y - 0.3 and p.z < STAIRS_AT.y + StairTower.LANE * 2.0 + 0.3:
+			return false   # (the stair tower's foot: you go up it from its street side)
 		if spire and LineScript.STAIRS and p.x > LineScript.LADDER.x - 0.9 and p.x < LineScript.LADDER.x + 2.2 and p.z < LineScript.LADDER.z + 0.7:
 			return false   # (the foot of the scaffold stairs)
 		# The pump and its hopper (on their 45 degree line), and the racking
@@ -5258,6 +5267,9 @@ const FACADE_LAG := 3   # storeys of open frame under the deck before the skin
 var _other_stacks: Node3D
 var west: WestWing          # the other crew building their next deck as we pour ours
 var _screens: Node3D        # our deck's edge screens (on the rig)
+var _stairs: StairTower      # Riverlight's scaffold stair tower by the hoist (stair_tower.gd)
+## Its near end, building side: beside the hoist, clear of its gate and the climb day's laydown
+const STAIRS_AT := Vector2(-3.6, 3.95)
 const OTHER_WING := [Vector2(8.3, -12.1), Vector2(10.7, -12.1), Vector2(10.6, -19.7), Vector2(59.0, -20.0),
 	Vector2(55.0, -10.1), Vector2(49.6, -10.2), Vector2(47.1, -3.5), Vector2(47.7, 1.6), Vector2(NOTCH_E, 1.8),
 	Vector2(NOTCH_E, -1.15), Vector2(8.3, -1.15)]
@@ -5516,6 +5528,11 @@ func _process(delta: float) -> void:
 			if not p.bot:
 				trade_swap.offer(p, delta)
 		p.end_frame()
+	if _stairs != null:
+		_stairs.visible = _wrap_site()
+		if _stairs.visible:
+			_stairs.rise_to(snappedf(work_y, 0.25), FH)
+			_stairs.update(players, delta, work_y)
 	perf.mark("players")
 	if autotest and phase == "columns" and k == 0 and OS.get_cmdline_user_args().has("--skip") and kit == "tower":
 		_dev_skip(CLIMB_LEVELS[0])
@@ -6790,6 +6807,8 @@ func _handle_player(p, delta: float) -> void:
 	if phase == "mastclimb" and mast != null and mast.handle_player(p, delta):
 		return
 	var near := _station_near(p)
+	if _stairs != null and _stairs.visible and _stairs.handle(p, near):
+		return
 	if p.role == "pump":
 		_output_remote(p, delta, near)
 	# The washout: the truck hand hoses the hopper down
@@ -6909,7 +6928,7 @@ func _handle_player(p, delta: float) -> void:
 func _update_hoist(delta: float) -> void:
 	var rider = null
 	for p in players:
-		if p.zone == "hoist":
+		if p.zone == "hoist" and not p.has_meta("stair_s"):
 			rider = p
 	if rider == null:
 		hoist_cage.position.y = move_toward(hoist_cage.position.y, work_y, 7.0 * delta)
@@ -8830,7 +8849,7 @@ func _update_see_through(delta: float) -> void:
 		if _wrap_site():
 			# (Riverlight: the walkway's rails and the screens round both wings take the see-through
 			# circle, so whoever's behind them, on the tower's ladder or the hoist, still shows)
-			for r in _rect_rails:
+			for r in _rect_rails + [_stairs]:
 				if r != null and is_instance_valid(r):
 					_give_cut(r)
 		if spire:
@@ -8851,6 +8870,11 @@ func _update_see_through(delta: float) -> void:
 		# (the equipment tour: whatever the camera's following, seen through the building in front of it)
 		var tl: Vector3 = _tour["look"]
 		ps.append(Vector4(tl.x, tl.y, tl.z, CUT_R_TOUR))
+	if _stairs != null and _stairs.visible:
+		# (anyone on the stairs: the tower's own rails and the screens beside it fade round them)
+		for p in humans():
+			if _stairs.rides(p) and ps.size() < 4:
+				ps.append(Vector4(p.position.x, p.position.y + 1.0, p.position.z, CUT_R))
 	if spire and LineScript.STACK:
 		# (anyone on the ladder up the column's stack, or in the passage to it under the podium: and the
 		# column itself while it's being climbed)

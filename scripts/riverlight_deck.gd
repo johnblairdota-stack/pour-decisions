@@ -22,7 +22,6 @@ const TOWER_KEEP := 1.1     # m: half the tower's lattice (2 m square) and a lit
 const RISER_KEEP := 0.3     # m round the riser pipe on the tower's street face
 const CORE_KEEP := 0.3      # m round the other wing's lift core
 const POST_STEP := 2.0      # m between rail posts and scaffold standards
-const HOIST_GAP := 1.0      # m each side of the hoist's landing left open in the rail
 
 static var on := false                 # built (Riverlight's frame)
 static var outline := PackedVector2Array()   # the rail line, round both wings and the notch
@@ -107,9 +106,9 @@ static func bounds() -> Rect2:
 	return box
 
 ## The rails, toe boards, grating, notch planking and standards, as one baked node on `rig`.
-## `hoist_x`: where the hoist lands on the street side (the rail's open there); `walk_w`: the
+## `gaps`: [x0, x1] spans along the street side where the rail's open (the hoist, the stairs); `walk_w`: the
 ## walkway's width; `fh`: floor to floor (the standards reach the floor below).
-static func build(rig: Node3D, hoist_x: float, street_z: float, walk_w: float, fh: float) -> Node3D:
+static func build(rig: Node3D, gaps: Array, street_z: float, walk_w: float, fh: float) -> Node3D:
 	var grate := F.mat("steel")
 	var rail := F.mat("orange")
 	var toe := F.mat("yellow_dark")
@@ -133,18 +132,10 @@ static func build(rig: Node3D, hoist_x: float, street_z: float, walk_w: float, f
 			nin = -nin
 		# The grating: a walkway's width in from the rail
 		_strip(scaf, a + nin * walk_w * 0.5, b + nin * walk_w * 0.5, walk_w, 0.1, -0.05, grate)
-		# The rail, its toe board and posts, broken where the hoist lands on the street side
+		# The rail, its toe board and posts, broken where the hoist and the stairs land on the street side
 		var runs := [[a, b]]
-		var along_street := absf(d.y) < 0.01 and absf(a.y - street_z) < 0.8
-		if along_street:
-			var lo := minf(a.x, b.x)
-			var hi := maxf(a.x, b.x)
-			if hoist_x + HOIST_GAP > lo and hoist_x - HOIST_GAP < hi:
-				runs = []
-				if hoist_x - HOIST_GAP > lo:
-					runs.append([Vector2(lo, a.y), Vector2(hoist_x - HOIST_GAP, a.y)])
-				if hoist_x + HOIST_GAP < hi:
-					runs.append([Vector2(hoist_x + HOIST_GAP, a.y), Vector2(hi, a.y)])
+		if absf(d.y) < 0.01 and absf(a.y - street_z) < 0.8:
+			runs = _open(a, b, gaps)
 		for r in runs:
 			var p0: Vector2 = r[0]
 			var p1: Vector2 = r[1]
@@ -199,3 +190,23 @@ static func _notch_planks(parent: Node3D, m: Material, toe: Material) -> void:
 	for s in [-1.0, 1.0]:
 		parent.add_child(F.box(Vector3(hole * 2.0, 0.15, 0.03), toe, Vector3(t.x, 0.075, t.y + s * hole)))
 		parent.add_child(F.box(Vector3(0.03, 0.15, hole * 2.0), toe, Vector3(t.x + s * hole, 0.075, t.y)))
+
+## a-b (running along x) less the `gaps` ([x0, x1] spans).
+static func _open(a: Vector2, b: Vector2, gaps: Array) -> Array:
+	var lo := minf(a.x, b.x)
+	var hi := maxf(a.x, b.x)
+	var cuts: Array = gaps.duplicate()
+	cuts.sort_custom(func(g, h): return g[0] < h[0])
+	var out: Array = []
+	var x := lo
+	for g in cuts:
+		var g0: float = maxf(g[0], lo)
+		var g1: float = minf(g[1], hi)
+		if g1 <= g0:
+			continue
+		if g0 > x:
+			out.append([Vector2(x, a.y), Vector2(g0, a.y)])
+		x = maxf(x, g1)
+	if hi > x:
+		out.append([Vector2(x, a.y), Vector2(hi, a.y)])
+	return out
