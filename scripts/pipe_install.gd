@@ -37,6 +37,8 @@ var stage := ""             # "", "take", "swing", "lower", "clamp_hi", "bracket
 var pipes: Array = []       # per pipe: {node, state: "slab"/"held"/"in"}
 var _swing := 0.0           # 0..1 of standing it up
 var _carry := 0.0           # 0..1 of carrying it off the slab to the opening's edge
+var seal_k := 0.0           # 0..1 of the seal ring going onto its top end
+var _fitted: Array = []     # the clamp and bracket left on each pipe that's in: [clamp, bracket] meshes
 var _hard := false          # this pipe's been landed hard
 var _kick_t := 0.0          # s since it was
 var _said := ""
@@ -169,8 +171,17 @@ func prep() -> void:
 func take(_p) -> void:
 	pipes[mc.lift_i]["state"] = "held"
 	_carry = 0.0
-	stage = "swing"
+	seal_k = 0.0
+	stage = "seal"
 	mc.game.sfx.hit("clank")
+
+## The seal ring onto the pipe's top end (held): true once it's seated.
+func seal(k: float) -> bool:
+	seal_k = minf(1.0, seal_k + k)
+	if seal_k >= 1.0:
+		stage = "swing"
+		return true
+	return false
 
 func begin() -> void:
 	if stage == "":
@@ -186,6 +197,9 @@ func advance() -> bool:
 	match stage:
 		"take":
 			take(null)
+		"seal":
+			seal_k = 1.0
+			stage = "swing"
 		"swing":
 			_swing = 1.0
 			stage = "lower"
@@ -219,8 +233,10 @@ func job() -> Dictionary:
 			return {"role": "hose", "zone": "ladder", "y": y, "verb": "hold: stand the pipe in under the line", "n": 1, "t": 1.6}
 		"lower":
 			return {"role": "line", "zone": "ladder", "y": y, "verb": "", "n": 0, "t": 0.0}
+		"seal":
+			return {"role": "hose", "zone": "ladder", "y": y, "verb": "hold: seat the seal ring on the pipe's top", "n": 1, "t": 0.8}
 		"clamp_hi":
-			return {"role": "hose", "zone": "ladder", "y": y, "verb": "seal ring + 2 clamp bolts, top joint", "n": 2, "t": 0.7}
+			return {"role": "hose", "zone": "ladder", "y": y, "verb": "2 clamp bolts, top joint", "n": 2, "t": 0.7}
 		"bracket":
 			return {"role": "hose", "zone": "ladder", "y": y, "verb": "bolt the pipe bracket to the column", "n": 1, "t": 1.0}
 		"ladder":
@@ -307,12 +323,14 @@ func update(delta: float) -> void:
 ## under the hanging line (knocked off line for a moment when the column lands on it hard).
 func _draw_held(n: Node3D) -> void:
 	var stand := LineScript.riser_at(slab_y() + each() * 0.5)
-	var start := rig_spot() + Vector3(-0.6, 0.9, 0.0)
+	# (carried upright at his side, its bottom a hand off the slab, so it reads as a whole pipe)
+	var start := rig_spot() + Vector3(-0.55, each() * 0.5 + 0.1, 0.0)
 	var k := smoothstep(0.0, 1.0, _swing)
-	# (off the slab, a short carry to the edge of the opening, then stood up into it)
+	# (off the slab, a short carry to the edge of the opening, then slid across and stood on the riser)
 	var off: Vector3 = _rack(mc.lift_i)
-	n.position = off.lerp(start, smoothstep(0.0, 1.0, _carry)).lerp(stand, k)
-	var tip := (1.0 - k) * 1.2
+	var c := smoothstep(0.0, 1.0, _carry)
+	n.position = off.lerp(start, c).lerp(stand, k)
+	var tip := (1.0 - c) * PI * 0.5 + 0.15 * (1.0 - k) * c
 	if _kick_t > 0.0:
 		tip += 0.12 * sin(_kick_t * 18.0) * clampf(_kick_t, 0.0, 1.0)
 	n.rotation = Vector3(0, 0, tip)
@@ -323,6 +341,7 @@ func _draw_kit() -> void:
 	_hide_kit()
 	if mc.step != "fit_pipe" or not stage in ["clamp_hi", "clamp_lo", "bracket"]:
 		return
+	# (the halves swing shut once a bolt's going in, a bolt at a time)
 	var k: float = (float(mc.count) + clampf(mc.prog, 0.0, 1.0)) / 2.0
 	if stage == "bracket":
 		_bracket.visible = true
@@ -345,6 +364,32 @@ func _draw_kit() -> void:
 
 func _mark_at() -> Vector3:
 	return LineScript.riser_at(hang_y()) + Vector3(0.6, 0.8, 0.5)
+
+## Each pipe that's in keeps its 2-bolt clamp (on its top joint) and its bracket to the column, riding
+## up with the hanging line, so the work shows (critics: the joints looked untouched).
+func draw_fitted(on: bool, hang: float, n_in: int) -> void:
+	while _fitted.size() < mc.PIPES:
+		var cl := F.cylinder(PIPE_R + 0.06, 0.16, F.mat("steel"), Vector3.ZERO, 10)
+		var br := F.box(Vector3(0.6, 0.07, 0.1), F.mat("steel"), Vector3.ZERO)
+		add_child(cl)
+		add_child(br)
+		_fitted.append([cl, br])
+	var m := SpireSite.mast_xz()
+	for i in _fitted.size():
+		var show: bool = on and i < n_in
+		var cl: Node3D = _fitted[i][0]
+		var br: Node3D = _fitted[i][1]
+		cl.visible = show
+		br.visible = show
+		if not show:
+			continue
+		# (pipe 1 went in first, so it's the top of the hanging string now)
+		var bottom := hang + each() * float(n_in - 1 - i)
+		cl.position = LineScript.riser_at(bottom + each())
+		var r := LineScript.riser_at(bottom + each() * 0.75)
+		br.position = Vector3((m.x + r.x) * 0.5, r.y, (m.y + r.z) * 0.5)
+		br.look_at(Vector3(r.x, r.y, r.z) + Vector3(0, 0, 0.001), Vector3.UP)
+		br.rotate_object_local(Vector3.UP, PI * 0.5)
 
 ## No pipe ever comes up a rope now (they're on the slab): kept for mast_climb's rope drawing.
 func rope_pipe() -> Node3D:

@@ -553,14 +553,21 @@ func handle_player(p, delta: float) -> bool:
 	var is_dog: bool = p == game.crew.crew.get("line") or (p.bot and p.role == "screed" and _absent.has("line"))
 	if p.get_meta("on_slab", false) and not step in ["lift", "fit_pipe"]:
 		pi.step_on(p)   # (the day at the opening is done: back onto the ladder)
-	if step == "lift" and not is_dog and pi.stage == "take" and _may(p, pi.job()) and p.zone == "ladder" and absf(p.position.y - pi.slab_y()) < 1.2:
-		# (the rigger gets the next pipe while the column goes up: carried to the opening's edge)
+	if step == "lift" and not is_dog and pi.stage in ["take", "seal"] and _may(p, pi.job()) and p.zone == "ladder" and absf(p.position.y - pi.slab_y()) < 1.2:
+		# (the rigger gets the next pipe ready while the column goes up: carried to the opening's edge,
+		# then its seal ring seated on the top end. Not waiting: blind critics, 3 Dec)
 		if pi.on_slab(p, pi.rig_spot(), delta) and p.get_meta("on_slab", false):
-			p.cue("action", "tap: pick up pipe %d, ready at the opening" % (lift_i + 1), -1.0, true)
-			if p.action_pressed():
-				pi.take(p)
-				_jobs_done["take"] = p
-				game.score.award(p, 5, "Climb day")
+			if pi.stage == "take":
+				p.cue("action", "tap: pick up pipe %d, ready at the opening" % (lift_i + 1), -1.0, true)
+				if p.action_pressed():
+					pi.take(p)
+					game.score.award(p, 5, "Climb day")
+			else:
+				p.cue("action", "hold: seat the seal ring on the pipe's top", pi.seal_k, true)
+				if p.action_held():
+					if pi.seal(delta / 0.8):
+						game.sfx.hit("tink")
+						game.score.award(p, 5, "Climb day")
 			return true
 	if is_dog and (step == "lift" or (step == "fit_pipe" and pi.stage == "lower")):
 		if not _at(p, job()):
@@ -752,8 +759,9 @@ func bot(p, role: String, delta: float) -> bool:
 		# on the platform while the crane's at work)
 		if p.zone == "ladder" and role in ["pump", "poker"] and step in CRANE_STEPS:
 			return true
-		if role == "hose" and step == "lift" and pi.stage == "take" and p.get_meta("on_slab", false):
-			p.ai_action = b._tap()   # (the next pipe up off the slab while the column climbs)
+		if role == "hose" and step == "lift" and pi.stage in ["take", "seal"] and p.get_meta("on_slab", false):
+			# (the next pipe up off the slab and its seal ring seated, while the column climbs)
+			p.ai_action = b._tap() if pi.stage == "take" else true
 			return true
 		if role in ["line", "hose"] and step in ["lift", "fit_pipe"] and (p.zone == "ladder" or p.zone == "deck"):
 			# (the dogman and the rigger stay on the work slab between lifts: they used to climb to the
@@ -903,7 +911,8 @@ func _draw(_delta: float) -> void:
 	signal_fx.update(step_t)
 	# The dogman's mark: how far the column's foot is off the pipe length
 	_mark.visible = step == "lift" or (step == "fit_pipe" and pi.stage == "lower")
-	var hang := LineScript.riser_at(pi.hang_y()) + Vector3(0.6, 0.3, 0.5)
+	# (to the right of the line, clear of the dogman's helmet and the floor's labels)
+	var hang := LineScript.riser_at(pi.hang_y()) + Vector3(0.75, 0.55, 0.3)
 	if _mark.visible and step == "fit_pipe":
 		var gp := lifted - rise * float(lift_i + 1) / float(PIPES)
 		_mark.text = "GAP %d mm" % maxi(0, int(round(gp * 1000.0)))
@@ -950,11 +959,14 @@ func _draw_riser() -> void:
 	for c in game.line.clamps:
 		if active and c["pos"].y > foot0 - 0.2:
 			(c["node"] as Node3D).visible = false
+			if c.has("label"):
+				(c["label"] as Node3D).visible = false   # (C32, C33 sat still while the line climbed past them)
 	var on := active and cut < INF
 	var each := rise / float(PIPES)
 	var stack_top := foot0
 	var foot := foot0 + lifted
 	var hang := foot - each * lift_i
+	pi.draw_fitted(on, hang, lift_i)
 	_stack.visible = on and stack_top > cut + 0.05
 	if _stack.visible:
 		game.line._line(_stack, LineScript.riser_at(cut), LineScript.riser_at(stack_top), 0.16)
@@ -1350,6 +1362,11 @@ func focus() -> Array:
 			# the pipe going in, the hanging line's bottom, the rigger and the dogman. It cut back and
 			# forth every few seconds before: blind critics, 3 Dec)
 			var r := LineScript.riser_at(foot0 + 1.4)
+			if step == "fit_pipe" and pi.stage in ["clamp_hi", "clamp_lo", "bracket", "seal"]:
+				# (right in on the joint for the clamp and bracket: the bolts are what you're doing)
+				var jy: float = foot0 + (0.0 if pi.stage == "clamp_lo" else pi.each())
+				var jr := LineScript.riser_at(jy)
+				return [jr + Vector3(0.5, 0.0, 0.3), 6.5, true, true]
 			return [Vector3((m.x + r.x) * 0.5 + 0.6, foot0 + 1.4, (m.y + r.z) * 0.5 + 0.5), 11.0, true, true]
 	var j := job()
 	if not j.is_empty() and String(j["zone"]) == "ladder":
