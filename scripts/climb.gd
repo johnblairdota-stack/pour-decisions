@@ -308,7 +308,8 @@ func build(owner_game) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var post := F.box(Vector3(0.18, 1.0, 0.18), yellow)
-			post.set_meta("off", Vector2(sx * (LW * 0.5 + 0.15), sz * (LW * 0.5 + 0.15)))
+			# (on the x faces, in from the corners: the corner legs and their bolted flanges stay clear to work and to see)
+			post.set_meta("off", Vector2(sx * (LW * 0.5 + 0.15), sz * (LW * 0.5 - 0.45)))
 			add_child(post)
 			frame_posts.append(post)
 	var chrome := F.color_mat(Color("d6dde4"))
@@ -2075,7 +2076,7 @@ func _stand_at_pin(who) -> void:
 	who.visible = true
 	var side := d.cross(Vector3.UP).normalized()
 	var m: Node3D = who.model if who is Node3D and who.get("model") != null else who
-	var spot: Vector3 = (l["base"] as Vector3) + d * 0.6 + side * 0.35 + Vector3(0, -PLATFORM_DROP, 0)
+	var spot: Vector3 = (l["base"] as Vector3) + d * 0.6 + side * 0.6 + Vector3(0, -PLATFORM_DROP, 0)
 	var look: Vector3 = (l["base"] as Vector3) - spot
 	m.rotation.y = atan2(look.x, look.z)
 	var step: Vector3 = spot - who.position
@@ -2137,9 +2138,9 @@ func close_eye(target: Vector3) -> Vector3:
 		return target + Vector3(0, 1, 2)
 	var d: Vector3 = lugs[pin_i]["dir"]
 	var side := d.cross(Vector3.UP).normalized()
-	# (from the side away from the rigger, a little out and above: their hands, the
-	# flanges and the nut all in view, not the back of their hard hat)
-	return target - side * 1.25 + d * 0.55 + Vector3(0, 0.55, 0)
+	# (out past the corner on the side away from the rigger, and well above: looking
+	# down onto the flange, bolt, nut and wrench, past the rigger's hard hat)
+	return target + d * 0.9 - side * 1.2 + Vector3(0, 1.25, 0)
 
 ## Where a close-up camera should look for this player's hands, or INF.
 func work_focus(p) -> Vector3:
