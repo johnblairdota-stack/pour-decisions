@@ -955,8 +955,8 @@ try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
 let cthread = 0, cx0 = 0, csent = 0, csnap = false;
-const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK', push: 'PUSH IT IN, KEEP GOING', swing: 'HOLD: DRAW IT BACK'};
-const MOVES = {pump: 'PUMP THE HANDLE', stab: 'FLICK UP: PODGER IN'};
+const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK', push: 'PUSH IT IN, KEEP GOING', swing: 'HOLD: DRAW IT BACK', torque: 'HOLD: RUN THE WRENCH'};
+const MOVES = {pump: 'PUMP THE HANDLE', stab: 'FLICK UP: PUSH IT IN'};
 let pumpUp = false, pumpY = 0, strokes = 0, stabbed = false;
 function holdOn() {
   if (!mdown || !HOLDS[mkind]) return false;
@@ -982,7 +982,7 @@ function moveAsk() {
   document.body.classList.toggle('mvask', !!mkind);
   document.body.classList.toggle('mv', !!mkind && !simpleA);
   mswap.textContent = simpleA ? 'USE MOVES' : 'USE A INSTEAD';
-  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : (mkind === 'swing' && now.gold ? 'LET GO!' : mkind === 'clip' ? (cthread >= 1 ? 'FLICK DOWN: SNAP IT OVER' : 'R-CLIP: SLIDE IT THROUGH') : (HOLDS[mkind] || MOVES[mkind] || '')));
+  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : ((mkind === 'swing' || mkind === 'torque') && now.gold ? 'LET GO!' : mkind === 'clip' ? (cthread >= 1 ? 'FLICK DOWN: SNAP IT OVER' : 'R-CLIP: SLIDE IT THROUGH') : (HOLDS[mkind] || MOVES[mkind] || '')));
 }
 mswap.addEventListener('pointerdown', (e) => {
   e.preventDefault(); simpleA = !simpleA;
@@ -1160,6 +1160,24 @@ function drawMove() {
     mg.fillStyle = '#5d606b'; for (let i = -1; i <= 1; i++) { mg.beginPath(); mg.arc(cx + i * r * .22, cy + r * .45, r * .06, 0, Math.PI * 2); mg.fill(); }
     marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
     if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+  } else if (mkind === 'torque') {
+    // the hydraulic torque wrench's dial: hold to run the pump, the needle climbs,
+    // lift off in the green (mast_bolts.gd; climb.gd SWEET .. SWEET + SWEET_W). Past it: over-tight
+    const k = now && now.prog > 0 ? now.prog : 0, gold = now && now.gold;
+    const a0 = Math.PI * .8, a1 = Math.PI * 2.2, ang = (f) => a0 + (a1 - a0) * Math.min(f, 1.12) / 1.12;
+    mg.lineWidth = r * .1; mg.lineCap = 'butt';
+    mg.strokeStyle = '#3a3d47'; mg.beginPath(); mg.arc(cx, cy, r * .62, a0, a1); mg.stroke();
+    mg.strokeStyle = '#4fc36b'; mg.beginPath(); mg.arc(cx, cy, r * .62, ang(.62), ang(.86)); mg.stroke();
+    mg.strokeStyle = '#e5383b'; mg.beginPath(); mg.arc(cx, cy, r * .62, ang(.86), a1); mg.stroke();
+    mg.fillStyle = '#c9ccd3'; mg.font = 'bold ' + Math.round(r * .14) + 'px sans-serif'; mg.textAlign = 'center';
+    mg.fillText('GREEN', cx + Math.cos(ang(.74)) * r * .86, cy + Math.sin(ang(.74)) * r * .86);
+    mg.fillText('OVER', cx + Math.cos(ang(1.0)) * r * .86, cy + Math.sin(ang(1.0)) * r * .86);
+    mg.save(); mg.translate(cx, cy); mg.rotate(ang(k));
+    mg.strokeStyle = gold ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .06; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(r * .55, 0); mg.stroke();
+    mg.restore();
+    mg.fillStyle = '#e5383b'; mg.beginPath(); mg.arc(cx, cy, r * .1, 0, Math.PI * 2); mg.fill();
+    if (!mdown) ghost([cx, cy + r * .3, cx, cy + r * .3]);
   } else if (mkind === 'swing') {
     // the sledgehammer: hold to draw it back (the power builds), lift off in the gold
     const k = now && now.prog > 0 ? now.prog : 0, gold = now && now.gold;

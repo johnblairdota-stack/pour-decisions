@@ -120,7 +120,7 @@ func _tip(p) -> String:
 				if climb.needs_pins():
 					if p.held_kind == "pins":
 						return "Take the bag to the HAUL ROPE: A."
-					return "Grab a PIN BAG off the racking: A."
+					return "Grab a BOLT BAG off the racking: A."
 				if game.line.wash.wanted():
 					return "Hose the hopper down: hold A at the hopper."
 				return "Done. Watch it fly."
@@ -157,15 +157,17 @@ func _tip(p) -> String:
 					"pin":
 						match climb.pin_sub:
 							"wait":
-								return "Wait for the pins."
-							"split":
-								return "Press A to pull the R-clip."
+								return "Wait for the bolts."
 							"align":
-								return "Stick till the holes glow green, then A."
-							"drive":
-								return "Hold A, let go in the gold."
-							"clip":
-								return "R-clip: push it through, then snap it over (or hold A)."
+								return "Stick till the holes glow green, then A: podger."
+							"bolt":
+								return "Press A: push the bolt up through."
+							"nut":
+								return "Hold A (or circle) to run the nut down."
+							"torque":
+								return "Hold A on the wrench, let go in the green."
+							"mark":
+								return "Hold A: paint mark across the nut."
 		return ""
 	if g.phase == "inspect":
 		if p.role == "line":

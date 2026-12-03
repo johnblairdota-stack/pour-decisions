@@ -814,8 +814,8 @@ func _fix(p) -> void:
 		"pin":
 			p.ai_action = true
 
-## Rigger on climb days: through the same buttons, jack, roll in, line up the
-## holes, podger, hammer the pins home, R-clips on.
+## Rigger on climb days: through the same buttons, jack, roll in, sit it down
+## and podger the holes true, then each bolt: in, nut on, torque, paint mark.
 func _rigger(p) -> void:
 	var c = game.climb
 	if p.busy != "rigger":
@@ -837,15 +837,15 @@ func _rigger(p) -> void:
 						p.ai_move = Vector2(0, signf(c.hole_off) * clampf(absf(c.hole_off) / 0.04, 0.35, 1.0))
 					else:
 						p.ai_action = not prev
-				"podger":
+				"podger", "bolt":
 					p.ai_action = not prev
-				"drive":
+				"nut", "mark":
+					p.ai_action = true
+				"torque":
 					if c.winding:
 						p.ai_action = c.power < c.SWEET + 0.06
 					else:
 						p.ai_action = not prev and c.cool <= 0.0
-				"clip":
-					p.ai_action = true
 
 # ------------------------------------------------------------------ pump operator
 
