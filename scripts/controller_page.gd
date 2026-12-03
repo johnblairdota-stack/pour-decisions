@@ -245,8 +245,9 @@ body.boomsp #B{left:22%;top:12%}
 #mpad{position:absolute;left:2%;top:27%;width:54vmin;height:54vmin;border-radius:50%;background:#15171d;display:none;touch-action:none;z-index:3}
 #mpad canvas{position:absolute;inset:0;width:100%;height:100%}
 #mpad .lbl{position:absolute;left:0;right:0;top:-6.5vmin;text-align:center;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:5vmin;color:var(--gold);pointer-events:none}
-#mswap{position:absolute;left:4%;bottom:2%;display:none;z-index:4;background:#1a1d24;color:var(--bone);border-radius:99px;padding:1.6vmin 3vmin;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:3.6vmin}
+#mswap{position:absolute;left:4%;bottom:2%;display:none;transition:box-shadow .5s;z-index:4;background:#1a1d24;color:var(--bone);border-radius:99px;padding:1.6vmin 3vmin;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:3.6vmin}
 body.mvask #mswap{display:block}
+#mswap.holding{box-shadow:inset 0 0 0 .6vmin var(--gold),0 0 0 1vmin rgba(255,210,63,.35)}
 body.mv #mpad{display:block}
 body.mv #A{display:none}
 /* during a move, B ("let go") goes up out of the pad's way and needs a short hold, so a flick can't drop the job */
@@ -857,8 +858,7 @@ function onCues(s) {
   const want = {};
   s.split(',').forEach(x => { if (x) { const f = x.split(':'); want[f[0]] = {verb: (f[1] || '').replace(/_/g, ' '), p: parseFloat(f[2] || '-1'), urgent: f[3] === '1', gold: parseFloat(f[4] || '0'), alarm: f[5] === '1'}; } });
   let alarm = false;
-  let bHold = null;
-['A', 'B', 'X', 'Y'].forEach(b => {
+  ['A', 'B', 'X', 'Y'].forEach(b => {
     const el = $(b), w = want[b];
     el.classList.toggle('cue', !!w);
     el.classList.toggle('urgent', !!(w && w.urgent));
@@ -914,9 +914,10 @@ function frame(t) {
     q.vx *= 1 - 3 * dt; q.vy = q.vy * (1 - 3 * dt) + 400 * dt;
     q.x += q.vx * dt; q.y += q.vy * dt; q.rot += dt * 6;
     const k = 1 - q.life / q.max, r = q.size * (.4 + .6 * k);
-    g.globalAlpha = k; g.fillStyle = '#ffd23f';
+    g.globalAlpha = k; g.fillStyle = q.c || '#ffd23f';
     g.beginPath();
-    for (let i = 0; i < 8; i++) { const a = q.rot + Math.PI / 4 * i, rr = i % 2 ? r * .32 : r; g.lineTo(q.x + Math.cos(a) * rr, q.y + Math.sin(a) * rr); }
+    if (q.round) g.arc(q.x, q.y, r * .7, 0, Math.PI * 2);
+    else for (let i = 0; i < 8; i++) { const a = q.rot + Math.PI / 4 * i, rr = i % 2 ? r * .32 : r; g.lineTo(q.x + Math.cos(a) * rr, q.y + Math.sin(a) * rr); }
     g.closePath(); g.fill();
   }
   g.globalAlpha = 1;
@@ -924,6 +925,7 @@ function frame(t) {
 }
 requestAnimationFrame(frame);
 // ---------------------------------------------------------------- buttons
+let bHold = null;   // (B's hold-to-leave timer while a move's up)
 ['A', 'B', 'X', 'Y'].forEach(b => {
   const el = $(b);
   const down = (e) => {
@@ -972,15 +974,15 @@ try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
 let cthread = 0, cx0 = 0, csent = 0, csnap = false;
-const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK', push: 'PUSH IT IN, KEEP GOING', swing: 'HOLD: DRAW IT BACK'};
+const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK', push: 'PUSH IT IN, KEEP GOING', swing: 'DRAW IT BACK'};
 const MOVES = {pump: 'PUMP THE HANDLE', stab: 'FLICK UP: PODGER IN', haul: 'HAND OVER HAND'};
 // HAUL: two thumbs (or one) pulling down on each half of the pad in turn; each pull is a hand of rope
 const hptr = {}; let hlast = 0, rope = 0;
-let pumpUp = false, pumpY = 0, strokes = 0, stabbed = false;
+let pumpUp = false, pumpY = 0, strokes = 0, stabbed = false, pumpAt = -1e9, mxNow = 0;
 function holdOn() {
   if (!mdown || !HOLDS[mkind]) return false;
   const r = mpad.getBoundingClientRect().height / 2;
-  if (mkind === 'pull') return myNow - my0 > r * 0.25;
+  if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
   if (mkind === 'push') return my0 - myNow > r * 0.25;
   if (mkind === 'sweep') return performance.now() - mmoved < 300;
   return true;
@@ -996,28 +998,38 @@ function moveAsk() {
   const was = mkind;
   mkind = (now && now.move) || '';
   const np = now && typeof now.prog === 'number' ? now.prog : -1;
-  if (was && was !== 'swing' && lastProg >= .85 && (mkind !== was || np < .3)) finish();
+  if (was && was !== 'swing' && lastProg >= .85 && (mkind !== was || np < .3)) finish(was);
   lastProg = mkind ? np : -1;
   if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; }
   if (mkind === 'pump' && was !== 'pump') strokes = 0;
   if (mkind === 'haul' && was !== 'haul') hlast = 0;
   mdir = (now && now.dir) || 1;
   document.body.classList.toggle('mvask', !!mkind);
-  document.body.classList.toggle('mv', !!mkind && !simpleA);
-  mswap.textContent = simpleA ? 'USE MOVES' : 'USE A INSTEAD';
-  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : (mkind === 'swing' && now.gold ? 'LET GO!' : mkind === 'clip' ? (cthread >= 1 ? 'FLICK DOWN: SNAP IT OVER' : 'R-CLIP: SLIDE IT THROUGH') : (HOLDS[mkind] || MOVES[mkind] || '')));
+  // (a finish burst plays out on the pad before it gives way to a plain button)
+  const linger = !mkind && performance.now() - doneAt < 600;
+  document.body.classList.toggle('mv', (!!mkind || linger) && !simpleA);
+  if (linger) setTimeout(() => { if (!mkind) document.body.classList.remove('mv'); }, 620 - (performance.now() - doneAt));
+  mswap.textContent = simpleA ? 'HOLD: USE MOVES' : 'HOLD: USE A INSTEAD';
+  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : (mkind === 'swing' && now.gold ? 'LET GO!' : mkind === 'clip' ? (cthread >= 1 ? 'FLICK DOWN: SNAP IT OVER' : 'R-CLIP: SLIDE IT THROUGH') : (mkind === 'pull' && !/broom/i.test((now && now.verb) || '') ? 'SAW IT BACK' : mkind === 'steady' && np >= .85 ? 'NOW LIFT IT SLOWLY' : (HOLDS[mkind] || MOVES[mkind] || ''))));
 }
+// (held for half a second, so a swipe that slides off the pad onto it can't switch by accident)
+let swapHold = null;
 mswap.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); simpleA = !simpleA;
-  try { localStorage.setItem('pd_simple', simpleA ? '1' : '0'); } catch (err) {}
-  buzz(BUZZ.press); moveAsk();
+  e.preventDefault(); mswap.classList.add('holding');
+  swapHold = setTimeout(() => {
+    swapHold = null; mswap.classList.remove('holding'); simpleA = !simpleA;
+    try { localStorage.setItem('pd_simple', simpleA ? '1' : '0'); } catch (err) {}
+    buzz(BUZZ.press); moveAsk();
+  }, 500);
 });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => mswap.addEventListener(t, () => { if (swapHold) { clearTimeout(swapHold); swapHold = null; } mswap.classList.remove('holding'); }));
 function mcenter() { const r = mpad.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; }
 function strike() {
   const t = performance.now(), clean = t - lastHit >= RING_MS;
   lastHit = t;
   send('g strike ' + (clean ? 1 : 0));
   buzz(clean ? BUZZ.gold : BUZZ.press); snd(clean ? 'clink' : 'tick');
+  flash(clean ? 'CLANG!' : 'TOO SOON', clean);
   if (clean) {
     const [cx, cy, r] = mcenter();
     for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx + Math.cos(a) * r * .3, y: cy + Math.sin(a) * r * .3, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160 - 60, life: 0, max: .5, size: 6, rot: 0}); }
@@ -1038,7 +1050,7 @@ function clipMove(e) {
   } else if (!csnap && e.clientY - my0 > r * .35) {
     csnap = true;
     send('g clip 2');
-    finish();
+    finish('clip');
     const [cx, cy] = mcenter();
     for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 50, life: 0, max: .45, size: 5, rot: 0}); }
   }
@@ -1053,20 +1065,20 @@ mpad.addEventListener('pointerdown', (e) => {
   mptr = e.pointerId;
   const [cx, cy] = mcenter();
   mang = Math.atan2(e.clientY - cy, e.clientX - cx);
-  mdown = true; my0 = myNow = pumpY = e.clientY; cx0 = e.clientX; stabbed = false;
+  mdown = true; my0 = myNow = pumpY = e.clientY; cx0 = mxNow = e.clientX; stabbed = false;
   if (mkind === 'strike') strike();
 });
 mpad.addEventListener('pointermove', (e) => {
   if (e.pointerId !== mptr) return;
-  if (Math.abs(e.clientY - myNow) > 2) mmoved = performance.now();
-  myNow = e.clientY;
+  if (Math.abs(e.clientY - myNow) > 2 || Math.abs(e.clientX - mxNow) > 2) mmoved = performance.now();
+  myNow = e.clientY; mxNow = e.clientX;
   if (mkind === 'clip') { clipMove(e); return; }
   if (mkind === 'pump' || mkind === 'stab') { const r = mcenter()[2];
-    if (mkind === 'stab' && !stabbed && my0 - e.clientY > r * .3) { stabbed = true; send('g stab 1'); snd('clack'); finish(); }
+    if (mkind === 'stab' && !stabbed && my0 - e.clientY > r * .3) { stabbed = true; send('g stab 1'); snd('clack'); finish('stab'); }
     if (mkind === 'pump') {
       // (a stroke is the handle up then back down, each leg a third of the pad or more)
       if (!pumpUp && pumpY - e.clientY > r * .3) { pumpUp = true; pumpY = e.clientY; }
-      else if (pumpUp && e.clientY - pumpY > r * .3) { pumpUp = false; pumpY = e.clientY; strokes++; send('g pump 1'); buzz(BUZZ.press); snd('creak'); }
+      else if (pumpUp && e.clientY - pumpY > r * .3) { pumpUp = false; pumpY = e.clientY; strokes++; pumpAt = performance.now(); send('g pump 1'); buzz(BUZZ.press); snd('creak'); }
       else if (pumpUp ? e.clientY < pumpY : e.clientY > pumpY) pumpY = e.clientY;
     }
     return; }
@@ -1082,6 +1094,9 @@ mpad.addEventListener('pointermove', (e) => {
 });
 const mup = (e) => {
   if (e.pointerId !== mptr) return;
+  // (the swing: the game's gold says if that was a good one; a pump leg cut short doesn't count)
+  if (mkind === 'swing' && now && now.prog > 0) flash(now.gold ? 'CLANG!' : (now.prog < .6 ? 'TOO EARLY' : 'TOO LATE'), !!now.gold);
+  if (mkind === 'pump' && Math.abs(e.clientY - my0) > mcenter()[2] * .12 && Math.abs(e.clientY - pumpY) < mcenter()[2] * .3 && performance.now() - pumpAt > 400) flash('FULL STROKES', false);
   mptr = null; mdown = false; sendTwist(true);
   if (mon) { send('g on 0'); mon = false; }
 };
@@ -1127,11 +1142,20 @@ function snd(kind) {
     o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + v[2] + .06);
   } catch (e) {}
 }
-function finish() {
+// (each move finishes with its own word, and steel throws sparks while concrete throws wet grey splashes)
+const DONE_WORD = {clip: 'CLIPPED!', pump: 'JACKED UP!', push: 'ROLLED IN!', stab: 'LINED UP!', swing: 'PIN HOME!', haul: 'HAULED IN!',
+  strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'STRUCK OFF!', sweep: 'FLOATED!'};
+const WET = {steady: 1, pull: 1, sweep: 1};
+let doneWord = '', flashAt = -1e9, flashWord = '', flashGood = true;
+function finish(kind) {
+  kind = kind || mkind;
   doneAt = performance.now(); snd('done'); buzz(BUZZ.done);
-  const [cx, cy, r] = mcenter();
-  for (let i = 0; i < 16; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200 - 80, life: 0, max: .6, size: 7, rot: 0}); }
+  doneWord = kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
+  const [cx, cy, r] = mcenter(), wet = WET[kind];
+  for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 140; parts.push({x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: 0, max: .6, size: wet ? 8 : 7, rot: 0, c: wet ? '#9a9da6' : (i % 3 ? '#ffd23f' : '#fff4c2'), round: !!wet}); }
 }
+// a short word on the pad for one hit: good (CLANG!) or how to fix it (TOO SOON, FULL STROKES)
+function flash(t, good) { flashAt = performance.now(); flashWord = t; flashGood = good; }
 function word(t, hot, x, y) {
   const r = mcv.clientWidth / 2;
   mg.font = '800 ' + Math.round(r * .2) + 'px "Barlow Condensed","Arial Narrow",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
@@ -1149,7 +1173,8 @@ function ghost(path, back) {
     mg.beginPath(); mg.arc(path[0] + (path[2] - path[0]) * kk, path[1] + (path[3] - path[1]) * kk, r * .45, 0, Math.PI * 2); mg.fill();
   }
   mg.globalAlpha = fade;
-  mg.fillStyle = 'rgba(255,255,255,.3)'; mg.strokeStyle = '#fff'; mg.lineWidth = r * .14; mg.setLineDash([r * .3, r * .22]);
+  mg.globalAlpha = Math.min(1, fade * 1.25);
+  mg.fillStyle = 'rgba(255,255,255,.42)'; mg.strokeStyle = '#fff'; mg.lineWidth = r * .16; mg.setLineDash([r * .3, r * .22]);
   mg.beginPath(); mg.ellipse(x, y, r * .8, r, 0, 0, Math.PI * 2); mg.fill(); mg.stroke(); mg.setLineDash([]);
   mg.globalAlpha = 1;
 }
@@ -1175,18 +1200,21 @@ function drawMove() {
     mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .07; mg.lineCap = 'round';
     mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(-r * .5, 0); mg.stroke();
     mg.fillStyle = '#f4f2ec'; mg.fillRect(-r * .62, -r * .12, r * .16, r * .24); mg.restore();
-    word(ready ? 'NOW!' : 'WAIT', ready, cx, cy - r * .62);
-    marrow(cx - r * .62, cy - r * .45, cx - r * .62, cy + r * .2);
-    if (!mdown && ready) ghost([cx, cy - r * .3, cx, cy + r * .1]);
+    if (performance.now() - flashAt > 450) word(ready ? 'TAP NOW!' : 'WAIT', ready, cx, cy - r * .62);
+    if (!mdown && ready) ghost([cx, cy + r * .1, cx, cy + r * .1], true);
   } else if (mkind === 'twist') {
     // a bolt end-on with its nut (or the shackle pin), turning with your thumb, and the way to go
     const shackle = now && /shackle/i.test(now.verb || '');
+    if (shackle) {
+      // the bow (a U, end on) holds still; the pin through its eyes turns with your thumb
+      mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .1; mg.lineCap = 'round';
+      mg.beginPath(); mg.moveTo(cx - r * .3, cy); mg.lineTo(cx - r * .3, cy + r * .18); mg.arc(cx, cy + r * .18, r * .3, Math.PI, 0, true); mg.lineTo(cx + r * .3, cy); mg.stroke();
+    }
     mg.save(); mg.translate(cx, cy); mg.rotate(nutAng);
     if (shackle) {
-      mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .1;
-      mg.beginPath(); mg.arc(0, r * .05, r * .26, Math.PI * .1, Math.PI * .9, true); mg.stroke();
-      mg.fillStyle = '#c4c0b6'; mg.fillRect(-r * .34, -r * .05, r * .68, r * .1);
-      mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(r * .34, 0, r * .07, 0, Math.PI * 2); mg.fill();
+      mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.arc(0, 0, r * .2, 0, Math.PI * 2); mg.fill();
+      mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(0, 0, r * .08, 0, Math.PI * 2); mg.fill();
+      mg.strokeStyle = '#15171d'; mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(-r * .17, 0); mg.lineTo(r * .17, 0); mg.stroke();
     } else {
       mg.fillStyle = '#9a978f'; mg.beginPath();
       for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; mg.lineTo(Math.cos(a) * r * .32, Math.sin(a) * r * .32); }
@@ -1212,8 +1240,9 @@ function drawMove() {
     mg.beginPath(); mg.moveTo(cx, cy - r * .55 + dip); mg.lineTo(cx, cy + r * .1 + dip); mg.stroke();
     mg.lineWidth = r * .035; mg.beginPath(); mg.moveTo(cx, cy - r * .55 + dip); mg.quadraticCurveTo(cx + r * .3, cy - r * .7, cx + r * .5, cy - r * .5); mg.stroke();
     if (on) { mg.fillStyle = '#f4f2ec'; for (let i = 0; i < 7; i++) { const ph = ((performance.now() / 650) + i / 7) % 1; mg.globalAlpha = 1 - ph; mg.beginPath(); mg.arc(cx + Math.sin(i * 2.1) * r * .45, cy + r * .6 - ph * r * .5, r * .04 + ph * r * .02, 0, Math.PI * 2); mg.fill(); } mg.globalAlpha = 1; }
-    word(on ? 'HOLD STILL' : 'PRESS AND HOLD', on, cx, cy - r * .72);
-    if (!on) marrow(cx + r * .45, cy - r * .35, cx + r * .45, cy + r * .1);
+    const settled = now && now.prog >= .85;
+    if (!on) { word('PLUNGE IT IN', false, cx, cy - r * .72); marrow(cx + r * .45, cy - r * .35, cx + r * .45, cy + r * .1); }
+    else if (settled) { marrow(cx + r * .45, cy + r * .1, cx + r * .45, cy - r * .4); }
     if (!mdown) ghost([cx - r * .3, cy - r * .1, cx - r * .3, cy - r * .1], true);
   } else if (mkind === 'pull' || mkind === 'sweep') {
     // on the wet slab: the screed board (or broom) dragged back towards you, or the bull
@@ -1228,17 +1257,23 @@ function drawMove() {
     const ink = on ? '#ffd23f' : '#f4f2ec', y = cy + fy;
     mg.strokeStyle = ink; mg.lineCap = 'round';
     if (mkind === 'pull') {
-      const broom = now && /broom/i.test(now.verb || '');
-      mg.lineWidth = r * (broom ? .08 : .12); mg.beginPath(); mg.moveTo(cx - r * .55, y); mg.lineTo(cx + r * .55, y); mg.stroke();
+      const broom = now && /broom/i.test(now.verb || ''), t = performance.now() / 1300 % 1;
+      const sx = broom ? 0 : (mdown ? Math.max(-r * .2, Math.min(r * .2, mxNow - cx0)) : Math.sin(t * Math.PI * 8) * r * .12);
+      mg.lineWidth = r * (broom ? .08 : .12); mg.beginPath(); mg.moveTo(cx - r * .55 + sx, y); mg.lineTo(cx + r * .55 + sx, y); mg.stroke();
       if (broom) { mg.lineWidth = r * .02; for (let i = -10; i <= 10; i++) { mg.beginPath(); mg.moveTo(cx + i * r * .05, y); mg.lineTo(cx + i * r * .05, y - r * .1); mg.stroke(); } }
-      mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(cx, y); mg.lineTo(cx, y + r * .45); mg.stroke();
+      mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(cx + sx, y); mg.lineTo(cx + sx * .4, y + r * .45); mg.stroke();
       marrow(cx + r * .68, cy - r * .5, cx + r * .68, cy + r * .45);
+      if (!broom) { marrow(cx - r * .5, cy + r * .58, cx + r * .3, cy + r * .58, true); if (mdown && !on && myNow - my0 > r * .25) word('KEEP SAWING', false, cx, cy - r * .62); }
     } else {
       mg.fillStyle = ink; mg.beginPath(); mg.ellipse(cx, y, r * .42, r * .1, 0, 0, Math.PI * 2); mg.fill();
       mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(cx, y); mg.lineTo(cx, cy + r * .95); mg.stroke();
       marrow(cx + r * .68, cy + r * .45, cx + r * .68, cy - r * .45, true);
     }
-    if (!mdown) ghost(mkind === 'pull' ? [cx - r * .25, cy - r * .35, cx - r * .25, cy + r * .4] : [cx - r * .25, cy + r * .35, cx - r * .25, cy - r * .35], mkind === 'sweep');
+    if (!mdown && mkind === 'pull' && !/broom/i.test((now && now.verb) || '')) {
+      // (the ghost saws side to side on its way back)
+      const t = (performance.now() / 1600) % 1, gx = cx - r * .2 + Math.sin(t * Math.PI * 8) * r * .15, gy = cy - r * .35 + r * .75 * t;
+      ghost([gx, gy, gx, gy], true);
+    } else if (!mdown) ghost(mkind === 'pull' ? [cx - r * .25, cy - r * .35, cx - r * .25, cy + r * .4] : [cx - r * .25, cy + r * .35, cx - r * .25, cy - r * .35], mkind === 'sweep');
 
   } else if (mkind === 'clip') {
     // top-down: the pin (with its hole) and the R-clip. Its straight leg slides in from the
@@ -1261,10 +1296,14 @@ function drawMove() {
     mg.strokeStyle = '#8a6d3b'; mg.lineWidth = r * .03;
     for (let i = 0; i < 5; i++) { const y = cy - r * .62 + ((i * r * .28 + rope * r * .1) % (r * 1.3)); mg.beginPath(); mg.moveTo(cx - r * .05, y); mg.lineTo(cx + r * .05, y + r * .05); mg.stroke(); }
     const next = hlast === -1 ? 1 : -1;
+    mg.save(); mg.beginPath(); mg.arc(cx, cy, r * .9, 0, Math.PI * 2); mg.clip();
+    mg.fillStyle = 'rgba(255,210,63,.13)'; mg.fillRect(next < 0 ? cx - r : cx + r * .06, cy - r, r * .94, r * 2); mg.restore();
+    word(next < 0 ? 'LEFT' : 'RIGHT', true, cx + next * r * .5, cy - r * .6);
     for (const side of [-1, 1]) {
-      const held = Object.values(hptr).some(h => h.side === side);
+      const held = Object.values(hptr).some(h => h.side === side), big = side === next ? 1.35 : 1;
       mg.fillStyle = side === next ? '#ffd23f' : (held ? '#f4f2ec' : '#5d606b');
-      mg.beginPath(); mg.ellipse(cx + side * r * .14, cy - r * .1, r * .09, r * .13, 0, 0, Math.PI * 2); mg.fill();
+      mg.beginPath(); mg.ellipse(cx + side * r * .15, cy - r * .1, r * .09 * big, r * .13 * big, 0, 0, Math.PI * 2); mg.fill();
+      if (side === next) { mg.strokeStyle = '#fff'; mg.lineWidth = r * .025; mg.stroke(); }
     }
     marrow(cx + next * r * .5, cy - r * .45, cx + next * r * .5, cy + r * .45);
     if (!Object.keys(hptr).length) ghost([cx + next * r * .3, cy - r * .3, cx + next * r * .3, cy + r * .35]);
@@ -1289,7 +1328,10 @@ function drawMove() {
     if (!mdown && !stabbed) ghost([cx + r * .2, cy + r * .4, cx + r * .2, cy - r * .3]);
   } else if (mkind === 'push') {
     // the new section on its rollers: shove it up and keep your thumb going
-    const on = holdOn(), pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .5, Math.min(0, myNow - my0)) : 0;
+    const on = holdOn(), pg0 = now && now.prog > 0 ? Math.min(1, now.prog) : 0, fy = -pg0 * r * .3 + (mdown ? Math.max(-r * .08, Math.min(0, myNow - my0) * .15) : 0);
+    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
+    mg.beginPath(); mg.moveTo(cx - r * .45, cy - r * .52); mg.lineTo(cx + r * .45, cy - r * .52); mg.stroke(); mg.setLineDash([]);
+    word('STOP', false, cx - r * .62, cy - r * .52);
     // the tower section: a lattice frame, four legs and zig-zag bracing
     const sx = cx - r * .28, sy = cy - r * .2 + fy, sw = r * .56, sh = r * .6;
     mg.strokeStyle = on ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .05; mg.lineCap = 'round';
@@ -1313,7 +1355,10 @@ function drawMove() {
     // (the band's edges get white ticks and the word says it: not colour alone)
     mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .03;
     for (const e of [.6, .88]) { const a = -Math.PI / 2 - Math.PI * .8 * e; mg.beginPath(); mg.moveTo(px + Math.cos(a) * r * .6, py + Math.sin(a) * r * .6); mg.lineTo(px + Math.cos(a) * r * .8, py + Math.sin(a) * r * .8); mg.stroke(); }
-    word(k <= 0 ? 'HOLD' : (k < .6 ? 'WAIT' : (k <= .88 ? 'NOW!' : 'LATE')), k >= .6 && k <= .88, cx + r * .35, cy - r * .55);
+    mg.save(); mg.beginPath(); mg.arc(px, py, r * .74, -Math.PI / 2 - Math.PI * .8 * .6, -Math.PI / 2 - Math.PI * .8 * .88, true); mg.arc(px, py, r * .66, -Math.PI / 2 - Math.PI * .8 * .88, -Math.PI / 2 - Math.PI * .8 * .6, false); mg.closePath(); mg.clip();
+    mg.strokeStyle = '#15171d'; mg.lineWidth = r * .02; for (let i = -20; i <= 20; i++) { mg.beginPath(); mg.moveTo(px + i * r * .06, py - r); mg.lineTo(px + i * r * .06 + r * .3, py + r * .2); mg.stroke(); }
+    mg.restore();
+    if (k > 0 && performance.now() - flashAt > 450) word(k < .6 ? 'WAIT' : (k <= .88 ? 'NOW!' : 'LATE'), k >= .6 && k <= .88, cx + r * .35, cy - r * .55);
     mg.save(); mg.translate(px, py); mg.rotate(-k * Math.PI * .8);
     mg.strokeStyle = gold ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .07; mg.lineCap = 'round';
     mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(0, -r * .55); mg.stroke();
@@ -1352,12 +1397,17 @@ function drawMove() {
     mg.beginPath(); mg.arc(cx, cy, r * .95, 0, Math.PI * 2); mg.stroke();
     mg.strokeStyle = '#7cd992'; mg.beginPath(); mg.arc(cx, cy, r * .95, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, pg)); mg.stroke();
   }
-  const dt = (performance.now() - doneAt) / 700;
+  const fl = (performance.now() - flashAt) / 600;
+  if (fl < 1) { mg.globalAlpha = 1 - fl * fl; word(flashWord, flashGood, cx, cy - r * .62 - fl * r * .1); mg.globalAlpha = 1; }
+  const dt = (performance.now() - doneAt) / 900;
   if (dt < 1) {
+    mg.globalAlpha = Math.min(1, (1 - dt) * 2.5); mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(cx, cy, r * .92, 0, Math.PI * 2); mg.fill();
+    word(doneWord, true, cx, cy + r * .5);
     mg.globalAlpha = 1 - dt; mg.strokeStyle = '#7cd992'; mg.lineWidth = r * .12 * (1 - dt);
     mg.beginPath(); mg.arc(cx, cy, r * (.5 + .45 * dt), 0, Math.PI * 2); mg.stroke();
     mg.lineWidth = r * .12; mg.lineCap = 'round'; mg.lineJoin = 'round'; mg.beginPath();
-    mg.moveTo(cx - r * .28, cy); mg.lineTo(cx - r * .06, cy + r * .22); mg.lineTo(cx + r * .32, cy - r * .2); mg.stroke();
+    mg.strokeStyle = '#f4f2ec'; mg.globalAlpha = Math.min(1, (1 - dt) * 2.5);
+    mg.moveTo(cx - r * .28, cy - r * .08); mg.lineTo(cx - r * .06, cy + r * .14); mg.lineTo(cx + r * .32, cy - r * .28); mg.stroke();
     mg.globalAlpha = 1;
   }
 }
