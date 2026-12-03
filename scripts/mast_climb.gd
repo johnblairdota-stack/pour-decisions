@@ -928,7 +928,7 @@ func _draw(_delta: float) -> void:
 	# (to the right of the line, clear of the dogman's helmet and the floor's labels)
 	# (held still at the joint-to-be, not riding with the column's foot: riding, it ran through the
 	# floor's own labels. Critics, round 3)
-	var hang := LineScript.riser_at(pi.slab_y() + pi.each()) + Vector3(0.75, 0.45, 0.3)
+	var hang := LineScript.riser_at(pi.slab_y() + pi.each()) + Vector3(0.75, 1.1, 0.3)   # (above the floor label: round 4)
 	if _mark.visible and step == "fit_pipe":
 		var gp := lifted - rise * float(lift_i + 1) / float(PIPES)
 		_mark.text = "GAP %d mm" % maxi(0, int(round(gp * 1000.0)))
