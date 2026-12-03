@@ -451,6 +451,9 @@ func _lift(delta: float) -> void:
 		if hoist == "stopping" and not cab.alt_held():
 			_stop_in = 0.0
 		_cab_seen(drive > 0.0 or hoist == "held")
+	pi.watch(delta, hoist == "up" and drive > 0.0 and lifted < target - 0.25)
+	if pi.hold_t > 0.0 and hoist in ["up", "creep_up"]:
+		drive = 0.0   # (all stop: the column's fouling the slab edge)
 	if hoist == "up" and lifted - rise * float(lift_i) / float(PIPES) < 0.02 and not _dog_there():
 		# (the crane doesn't take the weight till the bottom dogger's at the foot to call it)
 		drive = 0.0
@@ -553,11 +556,18 @@ func handle_player(p, delta: float) -> bool:
 	var is_dog: bool = p == game.crew.crew.get("line") or (p.bot and p.role == "screed" and _absent.has("line"))
 	if p.get_meta("on_slab", false) and not step in ["lift", "fit_pipe"]:
 		pi.step_on(p)   # (the day at the opening is done: back onto the ladder)
-	if step == "lift" and not is_dog and pi.stage in ["take", "seal"] and _may(p, pi.job()) and p.zone == "ladder" and absf(p.position.y - pi.slab_y()) < 1.2:
+	if step == "lift" and not is_dog and (pi.stage in ["take", "seal"] or (pi.stage == "swing" and p.role == "hose")) and (pi.stage == "swing" or _may(p, pi.job())) and p.zone == "ladder" and absf(p.position.y - pi.slab_y()) < 1.2:
 		# (the rigger gets the next pipe ready while the column goes up: carried to the opening's edge,
 		# then its seal ring seated on the top end. Not waiting: blind critics, 3 Dec)
 		if pi.on_slab(p, pi.rig_spot(), delta) and p.get_meta("on_slab", false):
-			if pi.stage == "take":
+			if pi.stage == "swing":
+				if pi.snagging():
+					p.cue("action", "TAP: radio ALL STOP, it's fouling the edge!", 1.0 - pi.snag_t / pi.SNAG_WIN, true)
+				else:
+					p.cue("action", "watch it clear the slab edge: tap all stop if it fouls", -1.0)
+				if p.action_pressed():
+					pi.call_stop(p)
+			elif pi.stage == "take":
 				p.cue("action", "tap: pick up pipe %d, ready at the opening" % (lift_i + 1), -1.0, true)
 				if p.action_pressed():
 					pi.take(p)
@@ -759,9 +769,13 @@ func bot(p, role: String, delta: float) -> bool:
 		# on the platform while the crane's at work)
 		if p.zone == "ladder" and role in ["pump", "poker"] and step in CRANE_STEPS:
 			return true
-		if role == "hose" and step == "lift" and pi.stage in ["take", "seal"] and p.get_meta("on_slab", false):
-			# (the next pipe up off the slab and its seal ring seated, while the column climbs)
-			p.ai_action = b._tap() if pi.stage == "take" else true
+		if role == "hose" and step == "lift" and pi.stage in ["take", "seal", "swing"] and p.get_meta("on_slab", false):
+			# (the next pipe up off the slab and its seal ring seated, while the column climbs; then
+			# watching the edge, and not always quick enough on the call)
+			if pi.stage == "swing":
+				p.ai_action = pi.snagging() and pi.snag_t >= pi.bot_react and not p._ai_prev["action"]
+			else:
+				p.ai_action = b._tap() if pi.stage == "take" else true
 			return true
 		if role in ["line", "hose"] and step in ["lift", "fit_pipe"] and (p.zone == "ladder" or p.zone == "deck"):
 			# (the dogman and the rigger stay on the work slab between lifts: they used to climb to the
@@ -912,7 +926,9 @@ func _draw(_delta: float) -> void:
 	# The dogman's mark: how far the column's foot is off the pipe length
 	_mark.visible = step == "lift" or (step == "fit_pipe" and pi.stage == "lower")
 	# (to the right of the line, clear of the dogman's helmet and the floor's labels)
-	var hang := LineScript.riser_at(pi.hang_y()) + Vector3(0.75, 0.55, 0.3)
+	# (held still at the joint-to-be, not riding with the column's foot: riding, it ran through the
+	# floor's own labels. Critics, round 3)
+	var hang := LineScript.riser_at(pi.slab_y() + pi.each()) + Vector3(0.75, 0.45, 0.3)
 	if _mark.visible and step == "fit_pipe":
 		var gp := lifted - rise * float(lift_i + 1) / float(PIPES)
 		_mark.text = "GAP %d mm" % maxi(0, int(round(gp * 1000.0)))
@@ -1248,6 +1264,8 @@ func turn_text(p, j: Dictionary) -> Array:
 	var nxt := next_role()
 	var text := ""
 	var mine: bool = p.role == now      # (theirs even while the leading hand's covering them)
+	if step == "lift" and p.role == "hose" and p.get_meta("on_slab", false) and pi.stage in ["take", "seal", "swing"]:
+		return ["", true]   # (the rigger's busy on the slab: pipe, seal, then watching the edge)
 	if mine:
 		if j.is_empty():
 			text = ""

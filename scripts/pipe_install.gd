@@ -45,6 +45,13 @@ var _said := ""
 var _bot_err := 0.0
 var _clamp: Dictionary      # the joint being done up: {seal, a, b}
 var _bracket: MeshInstance3D
+# The rigger watching the column clear the slab edge while it goes up (a spotter's job: it can foul the
+# edge, and the rigger radios all stop. Blind critics, round 3: the rigger stood idle half the lift)
+const SNAG_WIN := 2.0       # s the rigger has to call it before it bangs the edge
+var snag_in := -1.0         # s till the column fouls the edge this lift (-1: it won't)
+var snag_t := -1.0          # s it's been fouling (-1: it isn't)
+var hold_t := 0.0           # s the hoist's held for an all stop (called, or after it banged)
+var bot_react := 1.0        # s a bot rigger takes to see it and call (sometimes too slow)
 
 func setup(m) -> void:
 	mc = m
@@ -73,7 +80,12 @@ func end_day() -> void:
 			p["node"].queue_free()
 	pipes = []
 	stage = ""
+	snag_in = -1.0
+	snag_t = -1.0
+	hold_t = 0.0
 	_hide_kit()
+	for p in mc.game.crew.crew.values():
+		step_on(p)   # (nobody's left stood off the ladder once the day's done)
 
 func _hide_kit() -> void:
 	for n in [_clamp["seal"], _clamp["a"], _clamp["b"], _bracket]:
@@ -106,10 +118,18 @@ func dog_spot() -> Vector3:
 	var m := SpireSite.mast_xz()
 	# (at the opening's front corner, off to the side of the line: stood in front of it he hid the
 	# line from the camera and looked like he was on the ladder. Critics, 3 Dec)
-	return Vector3(m.x - 0.3, slab_y(), m.y + 0.65 + 0.7)
+	return Vector3(m.x - 0.9, slab_y(), m.y + 0.65 + 0.7)
 
 ## The rigger's: at the opening's edge by the line, where the pipe stands in.
 func rig_spot() -> Vector3:
+	if stage in ["clamp_hi", "clamp_lo", "bracket", "ladder"]:
+		# (up at the joint for the bolts, bracket and pins: he clamped thin air from a metre off.
+		# Critics, round 3)
+		var rj := LineScript.riser_at(slab_y())
+		return Vector3(rj.x + 0.5, slab_y(), rj.z + 0.3)
+	return _rig_base()
+
+func _rig_base() -> Vector3:
 	var r := LineScript.riser_at(slab_y())
 	var m := SpireSite.mast_xz()
 	# (on the far side of the line from the climb-day camera: on the near side his hard hat hid the
@@ -118,7 +138,7 @@ func rig_spot() -> Vector3:
 
 ## Where pipe `i` lies on the slab, waiting (in a row beside the rigger's spot).
 func _rack(i: int) -> Vector3:
-	var s := rig_spot()
+	var s := _rig_base()
 	return Vector3(s.x + 0.8 + 0.36 * float(i), slab_y() + PIPE_R + 0.02, s.z + 0.3)
 
 # ------------------------------------------------------------------ off the ladder onto the slab
@@ -162,6 +182,9 @@ func idle_on_slab(p, delta: float) -> bool:
 
 ## The column's going up: the rigger can get the next pipe up off the slab now (prep, not waiting).
 func prep() -> void:
+	snag_in = -1.0
+	snag_t = -1.0
+	hold_t = 0.0
 	if stage == "" and mc.lift_i < pipes.size():
 		stage = "take"
 		_swing = 0.0
@@ -180,8 +203,46 @@ func seal(k: float) -> bool:
 	seal_k = minf(1.0, seal_k + k)
 	if seal_k >= 1.0:
 		stage = "swing"
+		if mc.step == "lift":
+			snag_in = randf_range(1.0, 4.0) if randf() < 0.6 else -1.0
 		return true
 	return false
+
+func snagging() -> bool:
+	return snag_t >= 0.0
+
+## Each frame of the lift: the column may foul the slab edge (only while it's going up, clear of the mark).
+func watch(delta: float, rising: bool) -> void:
+	hold_t = maxf(0.0, hold_t - delta)
+	var at := LineScript.riser_at(slab_y() + 0.3)
+	if snag_t >= 0.0:
+		snag_t += delta
+		if snag_t > SNAG_WIN:
+			snag_t = -1.0
+			hold_t = 2.0
+			mc.game.sfx.hit("clank")
+			mc.game.pop("BANG: CAUGHT THE EDGE", at + Vector3(0, 0.6, 0), Color("ff8a1f"))
+			mc.game.hud.toast("The column banged the slab edge: nobody called all stop. Crane eases it clear", 2.2)
+	elif snag_in > 0.0 and rising:
+		snag_in -= delta
+		if snag_in <= 0.0:
+			snag_in = -1.0
+			snag_t = 0.0
+			var slow := [2.8, 2.4, 2.15]
+			bot_react = randf_range(0.5, float(slow[clampi(mc.game.score.bot_tier, 0, 2)]))
+			mc.game.sfx.hit("tink")
+			mc.game.pop("FOULING THE EDGE!", at + Vector3(0, 0.6, 0), Color("ff8a1f"))
+
+## The rigger's "all stop": in time it saves the bang (paid: it's real spotting); for nothing, it costs a pause.
+func call_stop(p) -> void:
+	if snag_t >= 0.0:
+		snag_t = -1.0
+		hold_t = 0.8
+		mc.game.score.award(p, 10, "Climb day")
+		mc.game.hud.toast("Radio · %s: \"All stop, it's fouling the edge... clear, take it up\"" % p.char_name, 1.8)
+	elif hold_t <= 0.0:
+		hold_t = 0.6
+		mc.game.hud.toast("Radio · %s: \"All stop\"... nothing there: the crane waits" % p.char_name, 1.4)
 
 func begin() -> void:
 	if stage == "":
