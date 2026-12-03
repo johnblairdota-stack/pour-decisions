@@ -209,10 +209,10 @@ const ROLE_HOW := {
 		"climb": [["A", "jack the frame · roll the section in"], ["stick", "line up the holes, A: podger"], ["A", "swing the hammer, let go in the gold"], ["A", "R-clip on: push it through, flick down to snap it over (or hold A)"]],
 	},
 	"poker": {
-		"climb": [["A", "grab your TAG LINE where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "hold: take in slack (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
+		"climb": [["A", "grab your TAG LINE where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "take in slack hand over hand, or hold A (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
 	},
 	"hose": {
-		"climb": [["A", "grab TAG LINE 2 where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "hold: take in slack (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
+		"climb": [["A", "grab TAG LINE 2 where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "take in slack hand over hand, or hold A (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
 	},
 	"screed": {
 		"climb": [["stick", "a breather: show off with the board"]],

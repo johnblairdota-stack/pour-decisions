@@ -43,7 +43,7 @@ const SPIRE_SAY := {
 	"feet_out": "Column's up. Hold A: feet out onto the pads",
 	"wedges_in": "Up to the wedges. Hold A: drive them in",
 	"lift": "On the ladder at the column's foot. Tap A to radio ALL STOP at the mark, then hold A to inch it",
-	"send_pipe": "Down at the haul rope: hold A to send a pipe up",
+	"send_pipe": "Down at the haul rope: send a pipe up hand over hand (or hold A)",
 	"boom_hook": "At the radio spot on the deck. Tap A: call the hook onto the boom to take its weight",
 	"boom_off": "Boom's free. Tap A: call the crane to take the boom up",
 	"adaptor_off": "Tap A: call the crane to take the adaptor off",

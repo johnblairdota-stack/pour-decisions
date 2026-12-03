@@ -956,7 +956,9 @@ let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
 let cthread = 0, cx0 = 0, csent = 0, csnap = false;
 const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK', push: 'PUSH IT IN, KEEP GOING', swing: 'HOLD: DRAW IT BACK'};
-const MOVES = {pump: 'PUMP THE HANDLE', stab: 'FLICK UP: PODGER IN'};
+const MOVES = {pump: 'PUMP THE HANDLE', stab: 'FLICK UP: PODGER IN', haul: 'HAND OVER HAND'};
+// HAUL: two thumbs (or one) pulling down on each half of the pad in turn; each pull is a hand of rope
+const hptr = {}; let hlast = 0, rope = 0;
 let pumpUp = false, pumpY = 0, strokes = 0, stabbed = false;
 function holdOn() {
   if (!mdown || !HOLDS[mkind]) return false;
@@ -978,6 +980,7 @@ function moveAsk() {
   mkind = (now && now.move) || '';
   if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; }
   if (mkind === 'pump' && was !== 'pump') strokes = 0;
+  if (mkind === 'haul' && was !== 'haul') hlast = 0;
   mdir = (now && now.dir) || 1;
   document.body.classList.toggle('mvask', !!mkind);
   document.body.classList.toggle('mv', !!mkind && !simpleA);
@@ -1063,6 +1066,24 @@ const mup = (e) => {
   if (mon) { send('g on 0'); mon = false; }
 };
 mpad.addEventListener('pointerup', mup);
+mpad.addEventListener('pointerdown', (e) => {
+  if (mkind !== 'haul') return;
+  try { mpad.setPointerCapture(e.pointerId); } catch (err) {}
+  const [cx] = mcenter();
+  hptr[e.pointerId] = {y: e.clientY, side: e.clientX < cx ? -1 : 1, done: false};
+});
+mpad.addEventListener('pointermove', (e) => {
+  const h = hptr[e.pointerId];
+  if (mkind !== 'haul' || !h) return;
+  const r = mcenter()[2];
+  if (!h.done && e.clientY - h.y > r * .25) {
+    h.done = true;
+    send('g haul ' + h.side);
+    if (h.side !== hlast) { hlast = h.side; rope = (rope + 1) % 8; buzz(BUZZ.press); }
+  } else if (h.done && h.y - e.clientY > 0 && e.clientY < h.y + r * .05) { h.done = false; }
+  if (e.clientY < h.y) h.y = e.clientY;
+});
+['pointerup', 'pointercancel'].forEach(t => mpad.addEventListener(t, (e) => { delete hptr[e.pointerId]; }));
 mpad.addEventListener('pointercancel', mup);
 // a big motion arrow on the pad (both ends for a there-and-back move) and a see-through thumb doing it
 function marrow(x1, y1, x2, y2, both) {
@@ -1132,6 +1153,21 @@ function drawMove() {
     mg.beginPath(); mg.moveTo(back, cy); mg.quadraticCurveTo(back, ly, back + r * .3, ly); mg.lineTo(tip, ly); mg.stroke();
     if (!csnap) { if (cthread < 1) marrow(cx - r * .55, cy + r * .5, cx + r * .55, cy + r * .5); else marrow(cx + r * .55, cy - r * .5, cx + r * .55, cy + r * .5); }
     if (!mdown && !csnap) ghost(cthread >= 1 ? [cx + r * .3, cy - r * .3, cx + r * .3, cy + r * .4] : [cx - r * .5, cy + r * .25, cx + r * .4, cy + r * .25]);
+  } else if (mkind === 'haul') {
+    // the rope down the middle (its marks move as you haul), two hands, and the arrow on
+    // the side that pulls next
+    mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .1; mg.lineCap = 'butt';
+    mg.beginPath(); mg.moveTo(cx, cy - r * .62); mg.lineTo(cx, cy + r * .75); mg.stroke();
+    mg.strokeStyle = '#8a6d3b'; mg.lineWidth = r * .03;
+    for (let i = 0; i < 5; i++) { const y = cy - r * .62 + ((i * r * .28 + rope * r * .1) % (r * 1.3)); mg.beginPath(); mg.moveTo(cx - r * .05, y); mg.lineTo(cx + r * .05, y + r * .05); mg.stroke(); }
+    const next = hlast === -1 ? 1 : -1;
+    for (const side of [-1, 1]) {
+      const held = Object.values(hptr).some(h => h.side === side);
+      mg.fillStyle = side === next ? '#ffd23f' : (held ? '#f4f2ec' : '#5d606b');
+      mg.beginPath(); mg.ellipse(cx + side * r * .14, cy - r * .1, r * .09, r * .13, 0, 0, Math.PI * 2); mg.fill();
+    }
+    marrow(cx + next * r * .5, cy - r * .45, cx + next * r * .5, cy + r * .45);
+    if (!Object.keys(hptr).length) ghost([cx + next * r * .3, cy - r * .3, cx + next * r * .3, cy + r * .35]);
   } else if (mkind === 'pump') {
     // the jack's pump handle on its ram, where your thumb has it; up then down is one stroke
     const pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .6, Math.min(r * .6, myNow - pr.top - h / 2)) : 0;
