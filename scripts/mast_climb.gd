@@ -294,6 +294,7 @@ func _go(s: String) -> void:
 		"lift":
 			hoist = "up"
 			_called = false
+			pi.prep()
 			var tiers := [0.16, 0.09, 0.05]
 			_bot_err = randf_range(-1.0, 1.0) * float(tiers[clampi(game.score.bot_tier, 0, 2)])
 		"send_pipe":
@@ -536,7 +537,7 @@ func _dog(p, delta: float) -> void:
 					hoist = "creep_up" if up else "creep_down"
 					if _dog_said != hoist + str(lift_i):
 						_dog_said = hoist + str(lift_i)
-						game.hud.toast("Radio · %s: \"%s, slow\"" % [p.char_name, _mm(err).capitalize()], 1.4)
+						game.hud.toast("Radio · %s: \"%s, slow\"" % [p.char_name, _mm(err).substr(0, 1) + _mm(err).substr(1).to_lower()], 1.4)
 				else:
 					hoist = "held"
 			else:
@@ -552,6 +553,15 @@ func handle_player(p, delta: float) -> bool:
 	var is_dog: bool = p == game.crew.crew.get("line") or (p.bot and p.role == "screed" and _absent.has("line"))
 	if p.get_meta("on_slab", false) and not step in ["lift", "fit_pipe"]:
 		pi.step_on(p)   # (the day at the opening is done: back onto the ladder)
+	if step == "lift" and not is_dog and pi.stage == "take" and _may(p, pi.job()) and p.zone == "ladder" and absf(p.position.y - pi.slab_y()) < 1.2:
+		# (the rigger gets the next pipe while the column goes up: carried to the opening's edge)
+		if pi.on_slab(p, pi.rig_spot(), delta) and p.get_meta("on_slab", false):
+			p.cue("action", "tap: pick up pipe %d, ready at the opening" % (lift_i + 1), -1.0, true)
+			if p.action_pressed():
+				pi.take(p)
+				_jobs_done["take"] = p
+				game.score.award(p, 5, "Climb day")
+			return true
 	if is_dog and (step == "lift" or (step == "fit_pipe" and pi.stage == "lower")):
 		if not _at(p, job()):
 			return false
@@ -742,12 +752,12 @@ func bot(p, role: String, delta: float) -> bool:
 		# on the platform while the crane's at work)
 		if p.zone == "ladder" and role in ["pump", "poker"] and step in CRANE_STEPS:
 			return true
-		if p.zone == "ladder":
-			b._ladder_to(p, game.work_y if game.work_y > p.position.y - 6.0 else 0.0, true)
-		elif role in ["pump", "poker", "hose"] and p.zone == "deck":
-			b.walk(p, _deck_wait(role), 0.6)
-		elif role in ["line", "hose"] and step in ["lift", "fit_pipe"] and (p.zone == "ladder" or p.zone == "deck"):
-			# (the dogman and the rigger stay on the work slab while the pipes go in)
+		if role == "hose" and step == "lift" and pi.stage == "take" and p.get_meta("on_slab", false):
+			p.ai_action = b._tap()   # (the next pipe up off the slab while the column climbs)
+			return true
+		if role in ["line", "hose"] and step in ["lift", "fit_pipe"] and (p.zone == "ladder" or p.zone == "deck"):
+			# (the dogman and the rigger stay on the work slab between lifts: they used to climb to the
+			# deck and back down every lift, and the camera went with them. Critics, 3 Dec)
 			if p.get_meta("on_slab", false):
 				return true
 			if p.zone == "deck":
@@ -756,6 +766,10 @@ func bot(p, role: String, delta: float) -> bool:
 				return true
 			b._ladder_to(p, pi.slab_y(), false)
 			return true
+		elif p.zone == "ladder":
+			b._ladder_to(p, game.work_y if game.work_y > p.position.y - 6.0 else 0.0, true)
+		elif role in ["pump", "poker", "hose"] and p.zone == "deck":
+			b.walk(p, _deck_wait(role), 0.6)
 		elif role == "line":
 			b.go(p, "ground", _haul_spot() + Vector3(0, 0, 1.2), 0.6)
 		elif role == "screed":
@@ -1332,9 +1346,11 @@ func focus() -> Array:
 			var mid := (hook_pos + top) * 0.5
 			return [mid, clampf(hook_pos.distance_to(top) * 1.3 + 14.0, 16.0, 40.0), false]
 		"lift", "send_pipe", "fit_pipe":
-			# (the column's foot, where the mark and the pipe are)
-			# (the work slab: the old riser's top, the pipe going in and the hanging line's bottom)
-			return [Vector3(m.x, foot0 + 1.6, m.y), 18.0, true]
+			# (the work slab, held for the whole lift and install, whoever's followed: the old riser's top,
+			# the pipe going in, the hanging line's bottom, the rigger and the dogman. It cut back and
+			# forth every few seconds before: blind critics, 3 Dec)
+			var r := LineScript.riser_at(foot0 + 1.4)
+			return [Vector3((m.x + r.x) * 0.5 + 0.6, foot0 + 1.4, (m.y + r.z) * 0.5 + 0.5), 11.0, true, true]
 	var j := job()
 	if not j.is_empty() and String(j["zone"]) == "ladder":
 		var inside: bool = float(j["y"]) < game.work_y - 1.0

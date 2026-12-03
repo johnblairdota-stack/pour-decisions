@@ -36,6 +36,7 @@ var mc                      # mast_climb.gd
 var stage := ""             # "", "take", "swing", "lower", "clamp_hi", "bracket", "ladder", "clamp_lo"
 var pipes: Array = []       # per pipe: {node, state: "slab"/"held"/"in"}
 var _swing := 0.0           # 0..1 of standing it up
+var _carry := 0.0           # 0..1 of carrying it off the slab to the opening's edge
 var _hard := false          # this pipe's been landed hard
 var _kick_t := 0.0          # s since it was
 var _said := ""
@@ -101,18 +102,22 @@ func hang_y() -> float:
 ## The dogman's spot on the slab: just off the opening's edge, looking in at the joint.
 func dog_spot() -> Vector3:
 	var m := SpireSite.mast_xz()
-	return Vector3(m.x + 0.55, slab_y(), m.y + 0.65 + 0.55)
+	# (at the opening's front corner, off to the side of the line: stood in front of it he hid the
+	# line from the camera and looked like he was on the ladder. Critics, 3 Dec)
+	return Vector3(m.x - 0.3, slab_y(), m.y + 0.65 + 0.7)
 
 ## The rigger's: at the opening's edge by the line, where the pipe stands in.
 func rig_spot() -> Vector3:
 	var r := LineScript.riser_at(slab_y())
 	var m := SpireSite.mast_xz()
-	return Vector3(m.x + 1.45 + 0.4, slab_y(), r.z - 0.3)
+	# (on the far side of the line from the climb-day camera: on the near side his hard hat hid the
+	# joint. Round 2, 3 Dec)
+	return Vector3(m.x + 1.45 + 1.0, slab_y(), r.z + 0.3)
 
 ## Where pipe `i` lies on the slab, waiting (in a row beside the rigger's spot).
 func _rack(i: int) -> Vector3:
 	var s := rig_spot()
-	return Vector3(s.x + 0.9 + 0.36 * float(i), slab_y() + PIPE_R + 0.02, s.z + 0.2)
+	return Vector3(s.x + 0.8 + 0.36 * float(i), slab_y() + PIPE_R + 0.02, s.z + 0.3)
 
 # ------------------------------------------------------------------ off the ladder onto the slab
 
@@ -153,8 +158,23 @@ func idle_on_slab(p, delta: float) -> bool:
 
 # ------------------------------------------------------------------ the job
 
+## The column's going up: the rigger can get the next pipe up off the slab now (prep, not waiting).
+func prep() -> void:
+	if stage == "" and mc.lift_i < pipes.size():
+		stage = "take"
+		_swing = 0.0
+		_carry = 0.0
+
+## Picked up while the column's going up (or after, if they didn't): carried to the opening's edge.
+func take(_p) -> void:
+	pipes[mc.lift_i]["state"] = "held"
+	_carry = 0.0
+	stage = "swing"
+	mc.game.sfx.hit("clank")
+
 func begin() -> void:
-	stage = "take"
+	if stage == "":
+		stage = "take"
 	_swing = 0.0
 	_hard = false
 	_said = ""
@@ -165,12 +185,11 @@ func begin() -> void:
 func advance() -> bool:
 	match stage:
 		"take":
-			pipes[mc.lift_i]["state"] = "held"
-			stage = "swing"
+			take(null)
 		"swing":
 			_swing = 1.0
 			stage = "lower"
-			mc.game.hud.toast("Pipe's stood in under the line. Dogman: call it down onto the pipe, slow", 2.0)
+			mc.game.hud.toast("Pipe's stood on the riser. Rigger: step back clear. Dogman: call the column down onto it, slow", 2.4)
 		"lower":
 			stage = "clamp_hi"
 		"clamp_hi":
@@ -269,6 +288,7 @@ func update(delta: float) -> void:
 			"held":
 				_draw_held(n)
 	# (the driver easing it the last few mm onto the pipe)
+	_carry = minf(1.0, _carry + delta * 1.5)
 	if mc.hoist == "easing" and mc.step == "fit_pipe" and stage == "lower":
 		var target: float = mc.rise * float(mc.lift_i + 1) / float(mc.PIPES)
 		mc.lifted = maxf(target, mc.lifted - 0.02 * delta)
@@ -287,9 +307,11 @@ func update(delta: float) -> void:
 ## under the hanging line (knocked off line for a moment when the column lands on it hard).
 func _draw_held(n: Node3D) -> void:
 	var stand := LineScript.riser_at(slab_y() + each() * 0.5)
-	var start := rig_spot() + Vector3(0.45, 0.9, 0.0)
+	var start := rig_spot() + Vector3(-0.6, 0.9, 0.0)
 	var k := smoothstep(0.0, 1.0, _swing)
-	n.position = start.lerp(stand, k)
+	# (off the slab, a short carry to the edge of the opening, then stood up into it)
+	var off: Vector3 = _rack(mc.lift_i)
+	n.position = off.lerp(start, smoothstep(0.0, 1.0, _carry)).lerp(stand, k)
 	var tip := (1.0 - k) * 1.2
 	if _kick_t > 0.0:
 		tip += 0.12 * sin(_kick_t * 18.0) * clampf(_kick_t, 0.0, 1.0)
