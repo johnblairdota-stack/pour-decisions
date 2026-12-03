@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "blender", "spire"))
 import layout as L  # noqa: E402
 
 E0, N0 = L.ORIGIN_MGA56
-FAR_FROM = 1500.0            # tiles whose nearest corner is farther than this from the camera load as `far`
+FAR_FROM = float(os.environ.get("TILES_FAR_FROM", "1500"))   # env: a wide view can ask for more near tiles; tiles whose nearest corner is farther than this from the camera load as `far`
 BIG_FACE = 400.0             # an object with a face wider than this is not cut up: it goes in the global file
 ALWAYS_R = 400.0             # tiles this close to the camera always load (their shadows reach the view)
 FOV_PAD = math.radians(8.0)  # extra angle each side of the frame
@@ -97,7 +97,10 @@ def camera_xy(p):
 
 
 def tiles_for(index, cams, far_from=FAR_FROM):
-    """{tile name: 'near' | 'far'} for one or more cameras [(x, y, yaw, half_angle)]."""
+    """{tile name: 'near' | 'far'} for one or more cameras [(x, y, yaw, half_angle)].
+    TILES_MAX_R (env, metres): leave out tiles farther than this (a wide high view of the whole city runs the
+    cloud box out of memory: the Tannery drone view loads 183 tiles and needs over 14 GB)."""
+    max_r = float(os.environ.get("TILES_MAX_R", "0") or 0)
     want = {}
     for name, t in index["tiles"].items():
         e, n = (int(v) for v in name.split("_"))
@@ -105,6 +108,8 @@ def tiles_for(index, cams, far_from=FAR_FROM):
         for cx, cy, yaw, half in cams:
             px, py = min(max(cx, x0), x1), min(max(cy, y0), y1)         # nearest point of the tile
             d = math.hypot(px - cx, py - cy)
+            if max_r and d > max_r:
+                continue
             seen = d <= ALWAYS_R
             if not seen:
                 for qx, qy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1), (px, py), ((x0 + x1) / 2, (y0 + y1) / 2)):

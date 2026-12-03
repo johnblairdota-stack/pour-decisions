@@ -256,7 +256,7 @@ func start() -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "erect"))
-	g.hud.job_intro("ERECTION DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.TV_FOOT, UI.GOLD, 8.0)
+	g.hud.job_intro("ERECTION DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 # ------------------------------------------------------------------ Spire: into the penetration
 
@@ -350,13 +350,13 @@ func _start_pen(length: float) -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "pen"))
-	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.TV_FOOT, UI.GOLD, 8.0)
+	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 const JOBS_PEN := {
 	"boom": "tests the boom on the remote: unfold, swing, emergency stop",
 	"pump": "pins the sections together on the roof, then the crow's nest's last side, the adaptor's 4 pins and the boom's 4, harnessed",
 	"poker": "stands at the opening and radios the crane up and down to the mark, pushes the legs out onto the pads, then the corner wedges at both floors",
-	"hose": "clamps the pipe and ladder across each joint on the roof, then the bend and the power lead",
+	"hose": "bolts the pipe and ladder clamps across each joint on the roof, then wedge-clamps the bend and plugs in the power lead",
 	"line": "slings each load for the crane: the lengths at each joint, the column, the crow's nest side, adaptor, boom",
 	"screed": "radios the crane to hold the weight at each joint, and the crow's nest side, the adaptor and the boom down onto their seats"}
 
@@ -373,7 +373,7 @@ func _build_steps_pen(lens: Array, length: float) -> void:
 		steps.append(_job("strop_joint%d" % j, 0, "line", "sling the next length", 2, 0.6, "Joint %d of %d: sling the next length" % [j + 1, _joint_at.size()], spot + Vector3(1.6, 0, 0)))
 		steps.append(_job("hold_joint%d" % j, 0, "screed", "hold: radio the crane to take the weight", 1, 2.4, "Dogger: crane holds the weight at the joint", _on_deck(Vector3(at.x - 1.2, foot, at.z + 2.2))))
 		steps.append(_job("pin_joint%d" % j, 0, "pump", "drive a joint pin", 4, 0.5, "Joint %d of %d: pins in, on the roof" % [j + 1, _joint_at.size()], spot))
-		steps.append(_side(_job("pipe_joint%d" % j, 0, "hose", "clamp the pipe and ladder", 2, 0.7, "Clamp pipe and ladder over the joint", spot + Vector3(0.9, 0, 0)), "pin_joint%d" % j))
+		steps.append(_side(_job("pipe_joint%d" % j, 0, "hose", "bolt the pipe and ladder clamps", 2, 0.7, "2-bolt clamps on the pipe and ladder over the joint", spot + Vector3(0.9, 0, 0)), "pin_joint%d" % j))
 	# 2. stood up and lowered in
 	var seat := Vector3(m.x, top, m.z)
 	var drop := (foot - col_foot) + 1.0
@@ -402,7 +402,7 @@ const JOBS := {
 	"boom": "tests the boom on the remote: unfold, swing, emergency stop",
 	"pump": "nuts the clamp plates, bolts the flange, drives the joint pins, the adaptor's 4 pins, then harnessed on the boom its 4 pins and the chains off",
 	"poker": "packs the base level, and climbs the column to let the hook go",
-	"hose": "clamps the pipe up the column, fits the bend and the power lead",
+	"hose": "bolts the pipe clamps up the column, wedge-clamps the bend and plugs in the power lead",
 	"line": "slings each load for the crane: base, column, adaptor, boom",
 	"screed": "radios every load down onto its seat: the crane op goes on what they say"}
 
@@ -497,7 +497,7 @@ func _build_steps(lens: Array) -> void:
 			steps.append(_job("fix_sec0", st, "pump", "bolt the flange (M30)", 8, 0.5, "Bolt the flange to the base", _base_spot(1)))
 		else:
 			steps.append(_job("fix_sec%d" % i, st, "pump", "drive a joint pin", 8, 0.5, "8 joint pins driven home and keepered", null, foot + cum - 0.6))
-			steps.append(_side(_job("pipe_sec%d" % i, st, "hose", "clamp the pipe and ladder", 2, 0.7, "Clamp pipe and ladder", null, foot + cum - 0.6), "fix_sec%d" % i))
+			steps.append(_side(_job("pipe_sec%d" % i, st, "hose", "bolt the pipe and ladder clamps", 2, 0.7, "2-bolt clamps on the pipe and ladder", null, foot + cum - 0.6), "fix_sec%d" % i))
 		steps.append(_job("unsling_sec%d" % i, st, "poker", "let the hook go", 2, 0.6, "Up the ladder: hook off", null, foot + cum + l - 0.9))
 		cum += l
 	var top := foot + cum
@@ -525,7 +525,7 @@ func _steps_top(st2: int, m: Vector3, top: float) -> void:
 	# 5. plug in
 	# (side by side, down at the foot: the line hand puts the bend on and plugs the power in while the
 	# rigger's up on the boom pinning it. Not while a load's flying: that's over the foot)
-	steps.append(_side(_job("bend", st2 + 2, "hose", "clamp the bend on", 2, 0.8, "Bend onto the line's foot", _base_spot(0)), "harness"))
+	steps.append(_side(_job("bend", st2 + 2, "hose", "wedge clamp the bend on", 2, 0.8, "Bend onto the line's foot", _base_spot(0)), "harness"))
 	steps.append(_side(_job("power", st2 + 2, "hose", "plug in the power lead", 1, 1.2, "Plug in the power lead", _base_spot(2)), "harness"))
 	# 6. the mobilisation test
 	steps.append({"id": "test_unfold", "kind": "test", "stage": st2 + 3, "role": "boom", "zone": zn, "at": _remote_spot(), "verb": "hold: unfold it, arm by arm", "n": 1, "t": 5.0, "say": "Test: unfold on the remote"})
@@ -888,7 +888,7 @@ func bot(p, role: String, delta: float) -> bool:
 		# (a person's job, and they haven't got to it: a bot steps in for them)
 		var owner = game.crew.crew.get(j["role"])
 		var back := {"pump": "poker", "poker": "pump", "hose": "boom", "boom": "hose", "line": "screed", "screed": "line"}
-		if owner != null and not owner.bot and not owner.covering and back.get(j["role"], "") == role:
+		if owner != null and not owner.bot_hands() and back.get(j["role"], "") == role:
 			_absent[j["role"]] = true
 			mine = true
 	if not mine:

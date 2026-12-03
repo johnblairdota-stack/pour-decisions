@@ -37,6 +37,11 @@ const TOWERS := [
 		"kind": "CBD", "name": "SPIRE", "place": "550 Queen St, Brisbane · 2015-2018",
 		"chips": ["34 POURS", "L6 TRANSFER", "2 BOOMS"], "art": "res://assets/cards/art_spire.jpg", "roof": "res://assets/cards/roof_spire.jpg",
 		"caption": "SPIRE · 550 QUEEN ST · BRISBANE CBD"},
+	# (the boom truck tutorial: bowen.gd. After the three towers, so their places in the hand stay put)
+	{"id": "bowen", "site": "riverlight", "kit": "bowen", "code": "BH", "suit": "drop", "suit_col": Color("c8202a"),
+		"kind": "TUTORIAL", "name": "BOOM TRUCK", "place": "The Showgrounds, Bowen Hills · a small footing",
+		"chips": ["1 POUR", "TRUCK BOOM", "GUIDED"], "art": "res://assets/cards/art_bowen.jpg", "roof": "res://assets/cards/art_bowen.jpg",
+		"caption": "BOOM TRUCK · BOWEN HILLS · A SMALL FOOTING"},
 	# (not built yet: coming_soon.gd. Its card, its fly-in film and a level select that can't be started.)
 	{"id": "hsw", "site": "spire", "kit": "tower", "soon": true, "look": [0.6, 0.52], "code": "HS", "suit": "wave", "suit_col": Color("1f5f8b"),
 		"kind": "RIVERSIDE", "name": "HOWARD SMITH WHARVES", "place": "Under the Story Bridge, Brisbane",
@@ -50,6 +55,14 @@ const TOWERS := [
 		"kind": "RIVERSIDE", "name": "QUEEN'S WHARF", "place": "On the river, Brisbane CBD",
 		"chips": ["THE ARC", "ON THE RIVER"], "art": "res://assets/cards/art_queenswharf.jpg", "roof": "res://assets/cards/roof_queenswharf.jpg",
 		"caption": "QUEEN'S WHARF · BRISBANE CBD"},
+	{"id": "skytower", "site": "spire", "kit": "tower", "soon": true, "look": [0.5, 0.45], "code": "ST", "suit": "spire", "suit_col": Color("3a4f6b"),
+		"kind": "CBD", "name": "SKYTOWER", "place": "222 Margaret St, Brisbane CBD",
+		"chips": ["270 M TALL", "90 STOREYS"], "art": "res://assets/cards/art_skytower.jpg", "roof": "res://assets/cards/roof_skytower.jpg",
+		"caption": "SKYTOWER · BRISBANE CBD"},
+	{"id": "tannery", "site": "spire", "kit": "tower", "soon": true, "look": [0.5, 0.45], "code": "TN", "suit": "spire", "suit_col": Color("b5553a"),
+		"kind": "WEST END", "name": "THE TANNERY", "place": "439 Montague Rd, West End · building now",
+		"chips": ["10 LEVELS", "HERITAGE TANNERY"], "art": "res://assets/cards/art_tannery.jpg", "roof": "res://assets/cards/roof_tannery.jpg",
+		"caption": "THE TANNERY · WEST END · ON THE RIVER BEND"},
 ]
 
 ## The card being played, carried over the reload to the other site: main.gd flies there, then the
@@ -394,8 +407,8 @@ func _face_viewport(c: Dictionary) -> SubViewport:
 func _progress(c: Dictionary) -> Array:
 	if ComingSoon.is_soon(c):
 		return [[-1, -1, -1], "COMING SOON", Color("8a8d97")]
-	if c["id"] == "water":
-		var done: bool = Settings.value("tut_done")
+	if c["id"] in ["water", "bowen"]:
+		var done: bool = Settings.value("tut_done" if c["id"] == "water" else "bowen_done")
 		return [[-1, -1, -1], "DONE" if done else "NOT STARTED", Color("2e8f5a") if done else Color("8a8d97")]
 	var key := "medals_spire" if c["site"] == "spire" else "medals"
 	var m = Settings.value(key)
@@ -444,7 +457,6 @@ func _window(i: int) -> Array:
 
 func _layout(delta: float) -> void:
 	_f = lerpf(_f, float(focus), minf(1.0, delta * 9.0)) if delta > 0.0 else _f
-	var deal := clampf(_deal_t / 1.2, 0.0, 1.0)
 	for i in _cards.size():
 		var c: Dictionary = _cards[i]
 		var n: Node3D = c["node"]
@@ -455,7 +467,8 @@ func _layout(delta: float) -> void:
 		p.y += on * 0.42
 		p.z += on * 0.25
 		# the deal: each card up from below in turn, face down, then it flips
-		var di := clampf(deal * 1.6 - i * 0.25, 0.0, 1.0)
+		# (timed per card, not capped for the hand: a capped deal left card 4 on sitting low)
+		var di := clampf(_deal_t / 0.75 - i * 0.25, 0.0, 1.0)
 		p.y -= (1.0 - ease(di, -2.0)) * 3.5
 		var flip := clampf(_deal_t - 1.2 - i * 0.18, 0.0, 0.45) / 0.45
 		var spin := PI * (1.0 - ease(flip, -2.0))

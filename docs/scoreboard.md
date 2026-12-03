@@ -88,6 +88,8 @@ Total: **8 of 24.** The core-loop month aims for 16.
 
 **30 Nov, concreters share the finishing (John: "all the concreters should do all the steps together").** Every concreter on the deck can do every step in the real order (poke, screed, bull float, broom) and changes tool with B (`finish_crew.gd`). The bull float used to be the screeder's alone and the broom is new, so a poker hand with no purple left, or a screeder waiting on vibrated concrete, now has real work on the slab, and the poker and screeder bots do the float and broom too. Pay only for concrete that needed the step. Not measured yet, so the score stays at 1.
 
+**2 Dec, pumpies shovel the extra (John: "pumpies can shovel around extra concrete when excess has been poured").** Extra concrete poured onto full-depth slab now creeps away slowly, so a heap stays a heap. A pumpy on the deck with free hands (the hose hand who has let go of the hose, the boom op off the remote) presses B for a shovel and holds A at the heap; each shovelful goes into the lowest spot within a throw (`shovel_crew.gd`). The pump stops while a pumpy is spreading a heap near where the concrete lands, and the hose bot puts the hose down for a shovel when the pump has stopped anyway (waiting on a truck). This gives the hose hand work in the gaps between trucks. Pay only for a shovelful that went into a spot short of full depth. No new quality penalty. Not measured yet, so the score stays at 1.
+
 ## 5. Text too small for a TV: 1 Partly
 
 **What the critics said.** All three 13 Nov critics, both October reviews; the docket was the smallest text on screen (review 4, F7 and F23).

@@ -27,6 +27,7 @@ const REPOSE := 0.24      # steepest slope (rise/run) fresh concrete holds
 const SLUMP_K := 11.0     # how fast it slumps when steeper than that
 const SEEP_K := 0.22      # slow self-levelling seep below that slope
 const SEEP_MIN := 0.07    # thinner than this and it stops creeping
+const EXTRA_SEEP_K := 0.3 # the seep over slab that's already full depth (the extra needs shovelling)
 const SPLASH := 0.42      # m, spread of the hose discharge where it lands
 const BAR := 0.045        # drawn rebar thickness (chunkier than real N16 so it reads)
 var BAYS := 4             # pour plan: bays from the far end back to the boom
@@ -58,6 +59,7 @@ var raining := false
 var poured := 0.0         # m³ out of the hose this level
 var spilled := 0.0        # m³ over the edge forms
 var out_of_seq := 0.0     # m³ placed ahead of the bay being poured
+var rule = null           # edges_first.gd on the Bowen Hills footing: the edges up to the pink nail first
 var rain_m3 := 0.0        # m³ placed during heavy rain
 var hand_placed := 0      # cells beyond the boom's reach the crew had to place by hand
 var cur_bay := 0
@@ -599,8 +601,9 @@ func set_reach(can_reach: Callable) -> void:
 		reach[i] = 1 if mask[i] == 1 and can_reach.call(cell_center(i)) else 0
 
 func reach_full() -> bool:
-	for r in reach:
-		if r == 0:
+	for i in reach.size():
+		# (cells off a shaped slab, outside its outline, don't count)
+		if reach[i] == 0 and mask[i] == 1:
 			return false
 	return true
 
@@ -612,6 +615,8 @@ func deposit(local: Vector3, volume: float, fresh := true) -> void:
 			rain_m3 += volume
 		if bay_of_x(local.x) > cur_bay:
 			out_of_seq += volume
+		if rule != null:
+			rule.placed(local, volume)
 	var fx := (local.x + bw * 0.5) / dx - 0.5
 	var fz := (local.z + bd * 0.5) / dx - 0.5
 	var ix := int(round(fx))
@@ -676,6 +681,8 @@ func step(dt: float) -> void:
 		_print_t = 0.25
 		_draw_prints()
 	_t += dt
+	if rule != null:
+		rule.step(dt)
 	_gap_t += dt
 	if _gap_t > 0.4:
 		_gap_t = 0.0
@@ -729,14 +736,16 @@ func step(dt: float) -> void:
 				var sl := ad * inv
 				if sl > REPOSE:
 					m = slump * (sl - REPOSE)
-				if maxf(ha, hb) > SEEP_MIN:
-					m += seep * ad
-				m = minf(m, ad * 0.25)
-				if m <= 0.0:
-					continue
 				var src := ia if d > 0.0 else ib
 				var dst := ib if d > 0.0 else ia
 				var hd := h[dst]
+				if maxf(ha, hb) > SEEP_MIN:
+					# (extra poured over full-depth slab barely creeps: it wants a shovel,
+					# shovel_crew.gd. It still runs into a low spot as fast as ever)
+					m += seep * ad * (EXTRA_SEEP_K if hd >= SLAB else 1.0)
+				m = minf(m, ad * 0.25)
+				if m <= 0.0:
+					continue
 				if hd + m > 0.0:
 					age[dst] = (age[dst] * hd + age[src] * m) / (hd + m)
 					# A trickle of raw concrete seeping in doesn't undo vibrated concrete
@@ -1128,6 +1137,10 @@ func lowest_point(bay := -1) -> Vector3:
 ## the nearest wins, so the boom works along the face instead of jumping to
 ## its far end (which matters on a wide bay).
 func next_face_point(bay: int, from := Vector3.INF) -> Vector3:
+	if rule != null:
+		var at: Vector3 = rule.next_point(from)
+		if at.x != INF:
+			return at
 	return _next_face(bay, from)
 
 ## How many cells in from the edge forms the boom aims, so its splash stays
@@ -1274,6 +1287,8 @@ func good_pour_spot(local: Vector3) -> bool:
 	var i := iz * NX + ix
 	if mask[i] == 0 or h[i] >= SLAB * 0.8:
 		return false
+	if rule != null and not rule.up:
+		return rule.wanted(i)   # (edges first: along the forms, up to the nail)
 	if bay_of_col(ix) != cur_bay:
 		return false
 	var ls := leading_strip(cur_bay)
@@ -1713,12 +1728,15 @@ func step_at(i: int) -> String:
 			return "broom"
 	return ""
 
-## For each finishing step: how many cells want it now and where its most
+## For each finishing step: how many cells want it now, where its most
 ## urgent patch is (pour-local; the cell that's been waiting longest, nearest
-## `from` on a tie). {step: [count, Vector3]}.
+## `from` on a tie), and a few more patches, most urgent first and a block
+## (about 4 m) apart, for the word tags to choose from.
+## {step: [cells, Vector3, [Vector3, ...]]}.
 func step_needs(from: Vector3) -> Dictionary:
+	const BLOCK := 4.0
 	var out := {}
-	var best := {}
+	var blocks := {}    # step -> {block key: [score, spot]}
 	for i in h.size():
 		var st := step_at(i)
 		if st == "":
@@ -1727,12 +1745,23 @@ func step_needs(from: Vector3) -> Dictionary:
 		var wait := age[i] if st in ["poke", "screed"] else ((_t - scr_t[i]) if st == "float" else (_t - flt_t[i]))
 		var sc := wait - c.distance_to(from) * 0.5
 		if not out.has(st):
-			out[st] = [0, c]
-			best[st] = sc
+			out[st] = [0, c, []]
+			blocks[st] = {}
 		out[st][0] = int(out[st][0]) + 1
-		if sc > float(best[st]):
-			best[st] = sc
-			out[st][1] = c
+		var key := Vector2i(int(floor(c.x / BLOCK)), int(floor(c.z / BLOCK)))
+		var b: Dictionary = blocks[st]
+		if not b.has(key) or sc > float(b[key][0]):
+			b[key] = [sc, c]
+	for st in out:
+		var list: Array = (blocks[st] as Dictionary).values()
+		list.sort_custom(func(x, y): return float(x[0]) > float(y[0]))
+		var spots: Array = []
+		for e in list:
+			spots.append(e[1])
+			if spots.size() >= 8:
+				break
+		out[st][1] = spots[0]
+		out[st][2] = spots
 	return out
 
 ## The nearest cell to `from` (pour-local) that wants `step`, INF if none.
@@ -1748,6 +1777,45 @@ func nearest_step(step: String, from: Vector3, max_r := 1e9) -> Vector3:
 			best = d
 			out = c
 	return out
+
+## Share of the screeded slab whose moment for the bull float came and went
+## with nobody on it (x), and of the floated slab the broom missed (y).
+func finish_missed() -> Vector2:
+	var n := 0
+	var mf := 0
+	var mb := 0
+	var mt := matt_t()
+	for i in h.size():
+		if scr_t[i] < 0.0:
+			continue
+		n += 1
+		if flt[i] == 0 and _t - scr_t[i] > mt + float_win():
+			mf += 1
+		elif flt_t[i] >= 0.0 and brm[i] == 0 and _t - flt_t[i] > broom_t0() + broom_win():
+			mb += 1
+	return Vector2(float(mf) / maxf(1.0, n), float(mb) / maxf(1.0, n))
+
+## After the last load the crew carries on: whatever's screeded and still
+## workable gets the bull float and the broom (what already went too hard
+## stays as it is). Returns the cells finished.
+func crew_finish() -> int:
+	var n := 0
+	var mt := matt_t()
+	for i in h.size():
+		if scr_t[i] < 0.0 or mask[i] == 0:
+			continue
+		var did := false
+		if flt[i] == 0 and _t - scr_t[i] <= mt + float_win():
+			flt[i] = 1
+			flt_t[i] = _t
+			did = true
+		if flt[i] == 1 and brm[i] == 0 and (flt_t[i] < 0.0 or _t - flt_t[i] <= broom_t0() + broom_win()):
+			brm[i] = 1
+			did = true
+		if did:
+			n += 1
+	_upload()
+	return n
 
 ## How much of the screeded slab got the bull float, and the broom.
 func finish_shares() -> Vector2:

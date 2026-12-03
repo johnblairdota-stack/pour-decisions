@@ -38,10 +38,12 @@ const PhoneTest := preload("res://scripts/phone_test.gd")
 const PhonesScript := preload("res://scripts/phones.gd")
 const SelectScript := preload("res://scripts/select.gd")
 const OpenFilm := preload("res://scripts/open_film.gd")
+const Bowen := preload("res://scripts/bowen.gd")
 const CrewScript := preload("res://scripts/crew.gd")
 const BotsScript := preload("res://scripts/bots.gd")
 const TradeSwap := preload("res://scripts/trade_swap.gd")
 const FinishCrew := preload("res://scripts/finish_crew.gd")
+const ShovelCrew := preload("res://scripts/shovel_crew.gd")
 const CraneDay := preload("res://scripts/crane_day.gd")
 const ScoreScript := preload("res://scripts/score.gd")
 const SignsScript := preload("res://scripts/signs.gd")
@@ -52,6 +54,9 @@ const Street := preload("res://scripts/street.gd")
 const Wildlife := preload("res://scripts/wildlife.gd")
 const Yard := preload("res://scripts/yard.gd")
 const WestWing := preload("res://scripts/west_wing.gd")
+const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
+const RiverlightWrap := preload("res://scripts/riverlight_wrap.gd")
+const StairTower := preload("res://scripts/stair_tower.gd")
 const ExploreScript := preload("res://scripts/explore.gd")
 const Look := preload("res://scripts/look.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -94,6 +99,7 @@ const LAT_X := 12.0
 const HEAD_TARGET := 9.5
 const SHOULDER := 1.7
 const HOSE := 3.0
+const RL_STRETCH := 40.0 / 35.11   # Riverlight's four-arm boom: Spire's arms (zboom.gd) out to 40 m
 const COVERAGE_DONE := 0.985  # share of the slab at full depth that counts as poured
 const DAY_LIMIT := 220.0      # s on the pour clock before you're past the noise curfew
 const BOOM_WIND := 72.0       # km/h gust at which the placing boom has to be parked
@@ -176,7 +182,7 @@ static func _pick_site() -> String:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--site=spire"):
 		return "spire"
-	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial"):
+	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial") or args.has("--boomtruck"):
 		return "riverlight"
 	return "spire" if Settings.value("site") == "spire" else "riverlight"
 
@@ -186,7 +192,7 @@ func medal_key() -> String:
 
 ## The folder this tower's pour photos are kept in.
 func photo_tower() -> String:
-	return "water" if tutorial else ("spire" if spire else "riverlight")
+	return "bowen" if bowen else ("water" if tutorial else ("spire" if spire else "riverlight"))
 
 ## The site page's floor label for level i (0-based).
 func level_label(i: int) -> String:
@@ -236,6 +242,7 @@ var crew
 var bots
 var trade_swap               # trade_swap.gd: Y takes a trade-mate bot's task
 var finish                   # finish_crew.gd: every concreter does every finishing step
+var shovel                   # shovel_crew.gd: the pumpies shovel the extra
 var crane_day                # crane_day.gd: the tower crane lifting for the other trades while we pour
 var score
 var signs
@@ -375,6 +382,8 @@ func _ready() -> void:
 	if tutorial or args.has("--oldslab"):
 		# (dev `--oldslab`: the old 16 x 12 slab, to compare against)
 		_use_tut_frame()
+	if bowen:
+		Bowen.frame(self)
 	if spire:
 		_use_spire_frame()
 	_use_street()
@@ -426,6 +435,11 @@ func _ready() -> void:
 		for arg in args:
 			if arg.begins_with("--human="):
 				crew.crew[arg.substr(8)].set_driver(crew.human_identity(1, true))
+			# `--play=<job>`: P1 on that job, playing it from the first second (the bot brain
+			# on a person's seat, so a recording shows a player at work, not one Macca's waiting on)
+			if arg.begins_with("--play="):
+				crew.crew[arg.substr(7)].set_driver(crew.human_identity(1, true))
+				crew.crew[arg.substr(7)].autoplay = true
 			# `--trade=<trade>[:<n>]`: the same, by trade: an idle person in that
 			# trade's first free seat, or its nth (1-based)
 			if arg.begins_with("--trade="):
@@ -1488,6 +1502,9 @@ func _build_rain() -> void:
 ## jump forms; the crew pumps the tank floor at the top, climbs the boom one
 ## section, and pumps the roof slab over the tank walls.
 var tutorial := OS.get_cmdline_user_args().has("--tutorial")
+## The boom truck tutorial: a small footing poured off an SCP truck boom at the Showgrounds, Bowen
+## Hills (John was on it, 1 Dec 2026). One pour at ground level; scripts/bowen.gd builds it.
+var bowen := OS.get_cmdline_user_args().has("--boomtruck")
 const TUT_FIRST := 2          # the shaft's first lifts are already up; this level's the cone and tank floor
 const TUT_LAST := 3           # the tank wall and its roof slab
 const TUT_R := 5.8            # radius of the tank floor and roof slabs
@@ -1526,6 +1543,8 @@ func deck_pos(key: String) -> Vector3:
 	return DECK_STATIONS[key]["pos"]
 
 func floors() -> int:
+	if bowen:
+		return 1
 	if spire:
 		return SpireSite.levels().size()
 	return TUT_LAST + 1 if tutorial else FLOORS
@@ -2045,7 +2064,7 @@ func _build_site() -> void:
 	yaw_node = Node3D.new()
 	head.add_child(yaw_node)
 	# (Spire's is the Tannery's boom: white, not yellow)
-	yaw_node.add_child(F.prop("BoomTurret", ZBoom.white_kit() if spire else {}, F.TOWERS))
+	ZBoom.paint_turret(yaw_node, spire)
 	for side in [1.0, -1.0]:
 		var scp := Label3D.new()
 		scp.text = Settings.brand("pumper")
@@ -2229,74 +2248,31 @@ func _build_walkway() -> void:
 			_cut_made[sm] = true
 			(sm as ShaderMaterial).set_shader_parameter("near_on", true)
 		return
-	var grate := F.mat("steel")
-	var rail := F.mat("orange")
 	var ox := BW * 0.5 + WALK_GAP + WALK_W     # outer edge
 	var oz := BD * 0.5 + WALK_GAP + WALK_W
-	var mx := BW * 0.5 + WALK_MID
-	var mz := BD * 0.5 + WALK_MID
-	var parts: Array = []
-	# Grating
-	parts.append(F.box(Vector3(ox * 2.0, 0.1, WALK_W), grate, Vector3(0, -0.05, -mz)))
-	parts.append(F.box(Vector3(ox * 2.0, 0.1, WALK_W), grate, Vector3(0, -0.05, mz)))
-	parts.append(F.box(Vector3(WALK_W, 0.1, (BD * 0.5 + WALK_GAP) * 2.0), grate, Vector3(-mx, -0.05, 0)))
-	parts.append(F.box(Vector3(WALK_W, 0.1, (BD * 0.5 + WALK_GAP) * 2.0), grate, Vector3(mx, -0.05, 0)))
-	# Toe boards on the outside edge, in safety yellow
-	var toe := F.mat("yellow_dark")
-	# Handrails: [from, to] along the outside, with gaps for the hoist and
-	# the walkway out to the boom
-	var runs := [
-		[Vector3(-ox, 0, -oz), Vector3(ox, 0, -oz)],
-		[Vector3(-ox, 0, oz), Vector3(hoist_x - SC.x - 1.0, 0, oz)],
-		[Vector3(hoist_x - SC.x + 1.0, 0, oz), Vector3(ox, 0, oz)],
-		[Vector3(-ox, 0, -oz), Vector3(-ox, 0, oz)],
-		[Vector3(ox, 0, -oz), Vector3(ox, 0, -SC.z - 1.3)],
-		[Vector3(ox, 0, -SC.z + 1.3), Vector3(ox, 0, oz)],
-	]
-	for r in runs:
-		var a: Vector3 = r[0]
-		var b: Vector3 = r[1]
-		var mid := (a + b) * 0.5
-		var ln := a.distance_to(b)
-		var along_x := absf(b.x - a.x) > absf(b.z - a.z)
-		for y in [0.55, 1.08]:
-			parts.append(F.box(Vector3(ln, 0.06, 0.06) if along_x else Vector3(0.06, 0.06, ln), rail, mid + Vector3(0, y, 0)))
-		parts.append(F.box(Vector3(ln, 0.15, 0.03) if along_x else Vector3(0.03, 0.15, ln), toe, mid + Vector3(0, 0.075, 0)))
-		var n := maxi(1, int(ln / 2.0))
-		for k in n + 1:
-			var p := a.lerp(b, float(k) / n)
-			parts.append(F.box(Vector3(0.07, 1.1, 0.07), rail, p + Vector3(0, 0.55, 0)))
-			# Scaffold standards down to the floor below
-			parts.append(F.box(Vector3(0.06, FH, 0.06), grate, p + Vector3(0, -FH * 0.5, 0)))
-	# (all of it stands still on the rig: merged into a few meshes, F.bake)
-	var scaf := Node3D.new()
-	scaf.name = "Scaffold"
-	rig.add_child(scaf)
-	_rect_rails.append(scaf)
-	for part in parts:
-		# (built round the slab's centre)
-		part.position += Vector3(SC.x, 0, SC.z)
-		scaf.add_child(part)
-	F.bake(scaf)
-	# Blue edge screens hung outside the walkway, from rail height down past
-	# the two floors under the deck, as on the real job (open at the hoist
-	# landing, the walkway out to the boom, and where the link joins the
-	# other wing)
-	_screens = Node3D.new()
-	_screens.name = "EdgeScreens"
-	rig.add_child(_screens)
+	# The walkway runs right round both wings, and the boom tower's notch is decked over at
+	# deck height, so there's a lap round the tower and the building (riverlight_deck.gd)
+	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
+		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
+	# Two stair towers from the street up to the walkway (stair_tower.gd): A beside the hoist, B at the
+	# pump end against the other wing, the code's two ways up on a building this long
+	for old in stair_towers:
+		old.queue_free()
+	stair_towers = []
+	var gaps := [[hoist_x - 1.0, hoist_x + 1.0]]
+	for at in [STAIRS_AT, STAIRS_B_AT]:
+		var st := StairTower.new()
+		st.setup(at, Vector2(at.x + StairTower.LAND * 0.5, RiverlightDeck.street_mid(at.x + StairTower.LAND * 0.5, WALK_W)))
+		st.name = "StairTower%s" % ("A" if at == STAIRS_AT else "B")
+		add_child(st)
+		stair_towers.append(st)
+		gaps.append([at.x - 0.05, at.x + StairTower.LAND + 0.05])
+	_rect_rails.append(RiverlightDeck.build(rig, gaps, SC.z + oz, WALK_W, FH))
+	# Blue edge screens right round both wings, as the 2017 aerial of the real job shows, open at the
+	# hoist's landing and across the boom tower's notch (riverlight_wrap.gd)
+	_screens = RiverlightWrap.build(rig, RiverlightDeck.outline, SC.z + oz,
+		[[hoist_x - 1.9, hoist_x + 1.2], [SC.x + ox + 0.25, NOTCH_E - 1.8]] + gaps.slice(1))
 	_rect_rails.append(_screens)
-	var ex := SC.x + ox + 0.25
-	var wx := SC.x - ox - 0.25
-	var nz := SC.z + oz + 0.25
-	var sz := SC.z - oz - 0.25
-	Yard.screen_line(_screens, Vector3(wx, 0, sz), Vector3(ex, 0, sz), Vector3(0, 0, 1))
-	Yard.screen_line(_screens, Vector3(wx, 0, sz), Vector3(wx, 0, nz), Vector3(1, 0, 0))
-	Yard.screen_line(_screens, Vector3(wx, 0, nz), Vector3(hoist_x - 1.9, 0, nz), Vector3(0, 0, -1))
-	Yard.screen_line(_screens, Vector3(hoist_x + 1.2, 0, nz), Vector3(ex, 0, nz), Vector3(0, 0, -1))
-	Yard.screen_line(_screens, Vector3(ex, 0, sz), Vector3(ex, 0, OTHER_WING[0].y), Vector3(-1, 0, 0))
-	Yard.screen_line(_screens, Vector3(ex, 0, 1.5), Vector3(ex, 0, nz), Vector3(-1, 0, 0))
-	F.bake(_screens)
 
 ## The walkway's centreline as a loop: a point `s` metres round it.
 func walkway_point(s: float) -> Vector2:
@@ -2356,9 +2332,10 @@ func on_pad(p: Vector3) -> bool:
 	return absf(p.x - SC.x) < BW * 0.5 - 0.2 and absf(p.z - SC.z) < BD * 0.5 - 0.2
 
 ## Builds the placing boom's two arms for the chosen kit.
-func _build_boom(a: float, b: float, z_fold := false) -> void:
+func _build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
 	l1 = a
 	l2 = b
+	ZBoom.paint_turret(yaw_node, z_fold or spire)
 	if zboom != null:
 		zboom.queue_free()
 		zboom = null
@@ -2373,9 +2350,9 @@ func _build_boom(a: float, b: float, z_fold := false) -> void:
 		zboom = ZBoom.new()
 		zboom.name = "ZBoom"
 		yaw_node.add_child(zboom)
-		zboom.build(SHOULDER, HOSE)
-		l1 = ZBoom.L[0] + ZBoom.L[1]
-		l2 = ZBoom.L[2] + ZBoom.L[3]
+		zboom.build(SHOULDER, HOSE, stretch)
+		l1 = zboom.lens[0] + zboom.lens[1]
+		l2 = zboom.lens[2] + zboom.lens[3]
 		arm1 = zboom.arms[0]
 		arm2 = zboom.arms[1]
 		tip = zboom.tip
@@ -3316,7 +3293,7 @@ func _menu_build() -> void:
 		var sec := F.lattice_section(LS, LW)
 		sec.position.y = n * LS
 		_menu_mast.add_child(sec)
-	_build_boom(20.0, 20.0)
+	_build_boom(18.0, 18.0, true, 1.0 if spire else RL_STRETCH)
 
 func _update_menu_floors(delta: float) -> void:
 	# (it stays up behind the hat rack if they go back to the crew page)
@@ -3556,6 +3533,10 @@ func _apply_kit(which: String) -> void:
 		_use_tut_frame()
 		which = "tower"
 		LineScript.use_column(Vector2(LAT_X, 0))
+	if which == "bowen":
+		bowen = true
+		Bowen.frame(self)
+		which = "truck"
 	kit = which
 	if is_instance_valid(selector) and not tutorial and _start_level <= 1:
 		_start_level = selector.start_level
@@ -3570,9 +3551,13 @@ func _apply_kit(which: String) -> void:
 		for d in head_deco:
 			d.visible = false
 		climb.visible = false
-		head.position = Vector3(17.6, 3.2, 6.0)
-		_build_boom(19.0, 19.0)
-		hud.toast("Truck boom it is. Mind the reach up top.", 2.4)
+		# (on the truck's pedestal, behind the cab: boom_truck.gd)
+		head.position = LineScript.pf(-1.6, 0.0, 3.25)
+		if bowen:
+			_build_boom(18.0, 18.0, true)    # (SCP's white Putzmeister, folded in a Z)
+		else:
+			_build_boom(19.0, 19.0)
+			hud.toast("Truck boom it is. Mind the reach up top.", 2.4)
 	elif tutorial:
 		# The water tower's is SCP's free-standing set-up (John, 25 Nov): the square column on its X base,
 		# the four-arm boom on top
@@ -3585,9 +3570,9 @@ func _apply_kit(which: String) -> void:
 		_build_boom(18.0, 18.0, true)
 		hud.toast("Spire: your crew pours the Ann St side. The other crew's on pour B round the core with their own boom.", 3.0)
 	else:
-		# Long enough to reach the far corner of the east wing from the tower
-		# in the notch (an MX42 reaches about 38 m; this is a shade more)
-		_build_boom(20.0, 20.0)
+		# SCP's white four-arm Z boom (Spire's) on the Liebherr jacking tower (John, 2 Dec), its arms
+		# run out to the old boom's 40 m so it still reaches the east wing's far corner from the notch
+		_build_boom(18.0, 18.0, true, RL_STRETCH)
 		hud.toast(Settings.branded("Good call: that's the kit SCP ran on Riverlight."), 2.4)
 	line.build(self, kit)
 	if spire:
@@ -3606,11 +3591,16 @@ func _apply_kit(which: String) -> void:
 	finish = FinishCrew.new()
 	add_child(finish)
 	finish.build(self)
+	shovel = ShovelCrew.new()
+	add_child(shovel)
+	shovel.build(self)
 	ops = OpsScript.new()
 	add_child(ops)
 	ops.setup(self)
 	if kit == "truck":
 		line.add_truck_boom_body()
+	if bowen:
+		Bowen.site(self)
 	crew.place_start()
 	if is_instance_valid(selector):
 		selector.queue_free()
@@ -4402,7 +4392,7 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 			if LineScript.STACK and p.x >= LineScript.LADDER_FOOT.x - 0.25 and p.x <= LineScript.LADDER_FOOT.x + 6.5 \
 					and p.z >= mz + 0.85 and p.z <= mz + 6.6:
 				ok = true    # (and the ground floor's store room beside it: the winch and the parts racking)
-		elif not tutorial:
+		elif not tutorial and not bowen:
 			# Riverlight's two wings come right up to the street: the west wing
 			# east of x 14.3 and the east wing round the slab, with the boom
 			# tower in the notch between them
@@ -4411,6 +4401,9 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 			return false
 		if kit == "tower" and not spire and absf(p.x - LAT_X) < 1.4 and absf(p.z) < 1.4:
 			return false
+		for st in stair_towers:
+			if st.visible and st.blocks(p):
+				return false   # (a stair tower's footprint: you go up it from its street side)
 		if spire and LineScript.STAIRS and p.x > LineScript.LADDER.x - 0.9 and p.x < LineScript.LADDER.x + 2.2 and p.z < LineScript.LADDER.z + 0.7:
 			return false   # (the foot of the scaffold stairs)
 		# The pump and its hopper (on their 45 degree line), and the racking
@@ -4441,6 +4434,9 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 		if absf(p.x - hoist_x) <= 0.95 and p.z <= HOIST_Z - 0.75 and p.z >= SpireSite.front_z(p.x):
 			return true
 		return false
+	elif RiverlightDeck.on and not bowen:
+		# (round both wings and the boom tower's notch, never through the tower)
+		return RiverlightDeck.walkable(p)
 	elif absf(p.x - SC.x) <= BW * 0.5 + WALK_GAP + WALK_W - 0.3 and absf(p.z - SC.z) <= BD * 0.5 + WALK_GAP + WALK_W - 0.3:
 		return true
 	if p.x >= 7.0 and p.x <= 11.0 and absf(p.z) <= 1.0:
@@ -4481,6 +4477,8 @@ func walk_bounds(zone: String) -> Rect2:
 	if zone == "deck" and spire:
 		# (Spire: the whole of pour A's deck and its walkway, both sides of the boom tower)
 		return Rect2(SC.x - BW * 0.5 - 2.0, SC.z - BD * 0.5 - 2.0, BW + 4.0, 2.6 - (SC.z - BD * 0.5 - 2.0))
+	if zone == "deck" and RiverlightDeck.on and not tutorial and not bowen:
+		return RiverlightDeck.bounds()
 	if zone == "deck":
 		var x0 := SC.x - BW * 0.5 - 2.0
 		return Rect2(x0, SC.z - BD * 0.5 - 2.0, LAT_X + 2.6 - x0, BD + 4.0)
@@ -4523,7 +4521,7 @@ func _level_cfg(level: int) -> Dictionary:
 	c["gust_at"] = randf_range(12.0, 30.0)
 	c["dawn"] = level == DAWN_LEVEL or (_dawn_flag and level == maxi(0, _start_level - 1))
 	# The day in the tower's story sets the weather to match its light
-	if not tutorial:
+	if not tutorial and not bowen:
 		var dawn: bool = c["dawn"]
 		for key in Story.day(story_k(level))[3]:
 			c[key] = Story.day(story_k(level))[3][key]
@@ -4539,10 +4537,11 @@ func _level_cfg(level: int) -> Dictionary:
 		c["late"] = 0.0
 		c["temp"] = mini(temp, 22)
 		c["open"] = 44.0 - (c["temp"] - 21) * 1.0
-	if tutorial:
+	if tutorial or bowen:
 		# A mild, still day with nothing extra going on
 		c["temp"] = 22
-		c["open"] = 50.0
+		# (Bowen Hills: down in the shade of the dig, and the edges wait for the middle)
+		c["open"] = 70.0 if bowen else 50.0
 		c["rain"] = false
 		c["traffic"] = 1.0
 		c["late"] = 0.0
@@ -4593,8 +4592,8 @@ func _toolbox(wait: bool) -> Dictionary:
 		if st.is_empty():
 			continue
 		moves.append({"role": role, "btn": st[0][0], "text": st[0][1], "p": p.index, "bot": p.bot})
-	return {"title": "WATER TOWER · TOOLBOX TALK" if tutorial else (spire_title(k) if spire else "LEVEL %d · %s" % [k + 1, Story.title(k).to_upper()]),
-		"plan": "%d bays, far end first, back toward the boom. Keep the edge wet." % pour.BAYS,
+	return {"title": "WATER TOWER · TOOLBOX TALK" if tutorial else (Bowen.LABEL + " · TOOLBOX TALK" if bowen else (spire_title(k) if spire else "LEVEL %d · %s" % [k + 1, Story.title(k).to_upper()])),
+		"plan": Bowen.PLAN if bowen else "%d bays, far end first, back toward the boom. Keep the edge wet." % pour.BAYS,
 		"chips": chips, "notes": notes, "moves": moves, "wait": wait}
 
 # ------------------------------------------------------------------ phases
@@ -4667,7 +4666,7 @@ func _start_floor() -> void:
 		# (Spire: the core and the slabs are spire_site.gd's; the columns and the deck's props go up
 		# stage by stage, spire_floor_cycle.gd)
 		SpireFloorCycle.begin(f, FH, k)
-	else:
+	elif not bowen:
 		for c in _column_xz():
 			frame.add_child(F.box(Vector3(0.6, FH - 0.3, 0.6), col, Vector3(SC.x + c.x, (FH - 0.3) * 0.5, SC.z + c.y)))
 		var core := _core_xz()
@@ -4681,6 +4680,8 @@ func _start_floor() -> void:
 	if spire:
 		hud.toast(spire_title(k), 3.5)
 		_spire_level()
+	elif bowen:
+		hud.toast(Bowen.TITLE, 3.5)
 	elif not tutorial:
 		hud.toast("LEVEL %d · %s" % [k + 1, Story.title(k).to_upper()], 3.5)
 		if west == null:
@@ -4995,6 +4996,7 @@ func _finish_pour() -> void:
 			pokers += 1
 	pour.finish_vibration(minf(1.0, 0.4 * pokers))
 	finish.clear()
+	shovel.clear()
 	poker.clear()
 	screed.clear()
 	for p in players:
@@ -5110,6 +5112,9 @@ func _grade() -> void:
 	if pour.hand_placed > 0:
 		var m2: float = pour.hand_placed * pour.dx * pour.dx
 		pen.call("Placed by hand beyond the boom's reach: %.0f m²" % m2, minf(45.0, m2 * 0.8))
+	# (the finish: concrete that went too hard before anyone got the bull float or the broom on it)
+	pen.call("Went too hard for the bull float: %d%%" % int(finish.missed.x * 100.0), minf(4.0, finish.missed.x * 15.0))
+	pen.call("Went too hard for the broom: %d%%" % int(finish.missed.y * 100.0), minf(2.0, finish.missed.y * 10.0))
 	if pour_clock > DAY_LIMIT:
 		pen.call("Ran past the noise curfew", 15.0)
 	var quality: float = clampf(acc["score"], 0.0, 100.0)
@@ -5126,10 +5131,10 @@ func _grade() -> void:
 		body.append_array(rows)
 	var fin: Vector2 = pour.finish_shares()
 	if fin.x > 0.01:
-		body.append("Bull floated %d%% of the slab, broomed %d%%" % [int(fin.x * 100.0), int(fin.y * 100.0)])
+		body.append("Bull floated %d%% of the slab, broomed %d%%%s" % [int(fin.x * 100.0), int(fin.y * 100.0), " (the crew did the last of it after the pour)" if finish.crew_done > 0 else ""])
 	var verdict := "Engineer's happy." if quality >= 85.0 else ("Passable." if quality >= 60.0 else "The builder's not impressed.")
 	var was_tier: int = score.bot_tier
-	var kit_key := "tutorial" if tutorial else ("truck" if kit == "truck" else "tower")
+	var kit_key := "tutorial" if tutorial or bowen else ("truck" if kit == "truck" else "tower")
 	var medal: int = score.finish_slab(kit_key, k, score.active_people(), quality, pour_clock, _fault_slack)
 	var tg: Vector2 = score.targets(kit_key, k, score.active_people(), _fault_slack)
 	var note := "poured in %s  ·  silver: %d%% in %s  ·  gold: %d%% in %s" % [_mmss(pour_clock), int(score.SILVER_Q), _mmss(tg.x), int(score.GOLD_Q), _mmss(tg.y)]
@@ -5156,7 +5161,12 @@ func _grade() -> void:
 func _slab_report(quality: float, verdict: String, medal: int, note: String, losses: Array) -> Dictionary:
 	var crew_rows: Array = []
 	var star := ""
-	var star_pts := 0
+	# (the star's earned: at least the crew's average take. A lone person used to be the
+	# star every pour, even after the worst one: round 4 critics, 2 Dec)
+	var avg := 0.0
+	for role in UI.PICK_ORDER:
+		avg += float(score.by_role.get(role, 0)) / UI.PICK_ORDER.size()
+	var star_pts := maxi(0, int(ceil(avg)) - 1)
 	for role in UI.PICK_ORDER:
 		var p = crew.crew[role]
 		var pts := int(score.by_role.get(role, 0))
@@ -5184,7 +5194,7 @@ func _slab_report(quality: float, verdict: String, medal: int, note: String, los
 	else:
 		nxt = ("Level %s" % level_label(k + 1).trim_prefix("L") if spire else "Level %d" % (k + 2)) + (" · climb day first" if (k + 1) in climb_levels() else "")
 	var lvl_title := ("%s · POUR %d OF %d" % [level_label(k), k + 1, floors()]) if spire else "LEVEL %d" % (k + 1)
-	return {"title": ("WATER TOWER" if tutorial else lvl_title) + " · SLAB REPORT", "points": score.level,
+	return {"title": (Bowen.LABEL if bowen else ("WATER TOWER" if tutorial else lvl_title)) + " · SLAB REPORT", "points": score.level,
 		"quality": quality, "verdict": verdict, "medal": medal, "medal_note": note, "crew": crew_rows,
 		"trades": _trade_totals(crew_rows),
 		"star": star, "losses": losses, "wrong": score.worst(3), "next": nxt, "last": k + 1 >= floors()}
@@ -5214,7 +5224,9 @@ func first_day() -> bool:
 func _save_medal(medal: int) -> void:
 	if tutorial and not autotest and not bool(Settings.value("tut_done")):
 		Settings.put("tut_done", true)
-	if tutorial or autotest:
+	if bowen and not autotest:
+		Settings.put("bowen_done", true)
+	if tutorial or bowen or autotest:
 		return
 	var m = Settings.value(medal_key())
 	var arr: Array = (m as Array).duplicate() if m is Array else []
@@ -5239,6 +5251,9 @@ func _lock_slab(level: int, instant := false) -> void:
 		disc.position.y = FH - 0.15
 		floor_nodes[level].add_child(disc)
 		return
+	if bowen:
+		Bowen.lock(self, floor_nodes[level])
+		return
 	if spire:
 		var lv: Dictionary = SpireSite.levels()[clampi(level, 0, SpireSite.levels().size() - 1)]
 		SpireSite.floor_slab(floor_nodes[level], FH, float(lv["slab_m"]), FH)
@@ -5260,6 +5275,11 @@ const FACADE_LAG := 3   # storeys of open frame under the deck before the skin
 var _other_stacks: Node3D
 var west: WestWing          # the other crew building their next deck as we pour ours
 var _screens: Node3D        # our deck's edge screens (on the rig)
+var stair_towers: Array = []   # Riverlight's scaffold stair towers (stair_tower.gd); bots.gd walks them
+## Their near ends, building side: A beside the hoist, clear of its gate and the climb day's laydown;
+## B at the pump end of the pad against the other wing, clear of the trucks' lane
+const STAIRS_AT := Vector2(-3.6, 3.95)
+const STAIRS_B_AT := Vector2(29.0, 3.65)
 const OTHER_WING := [Vector2(8.3, -12.1), Vector2(10.7, -12.1), Vector2(10.6, -19.7), Vector2(59.0, -20.0),
 	Vector2(55.0, -10.1), Vector2(49.6, -10.2), Vector2(47.1, -3.5), Vector2(47.7, 1.6), Vector2(NOTCH_E, 1.8),
 	Vector2(NOTCH_E, -1.15), Vector2(8.3, -1.15)]
@@ -5284,9 +5304,7 @@ func _other_crew_floor(level: int, instant: bool) -> void:
 	if _other_stacks == null:
 		_other_stacks = Node3D.new()
 		building.add_child(_other_stacks)
-		# Their edge screens, all round except along the link and the
-		# boom tower's notch
-		Yard.screen_ring(_other_stacks, plan, 0.5, [0, 1, 8, 9, 10])
+		# (their edge screens are part of the wrap round both wings on the rig: riverlight_wrap.gd)
 	_other_stacks.position.y = level_y(level + 1)
 	_other_stacks.visible = phase != "topout"
 
@@ -5321,7 +5339,7 @@ func _top_out() -> void:
 	confetti.position = SC + Vector3(0, level_y(floors()) + 2.0, 0)
 	confetti.restart()
 	confetti.emitting = true
-	if not tutorial:
+	if not tutorial and not bowen:
 		for i in floor_nodes.size():
 			_glaze(i, true)
 		if _other_stacks != null:
@@ -5333,6 +5351,9 @@ func _top_out() -> void:
 	for m in score.medals:
 		tally[m] += 1
 	var medal_line := "Medals: %d gold · %d silver · %d bronze\n" % [tally[2], tally[1], tally[0]]
+	if bowen:
+		hud.show_topout(Bowen.done_text(self, medal_line))
+		return
 	if tutorial:
 		flag.position = Vector3(0, level_y(floors()), 0)
 		hud.show_topout(
@@ -5462,7 +5483,7 @@ func _process(delta: float) -> void:
 			if shot_dir != "" and (not _shots_taken.has("select") or ("selectlate" in _shot_only and not _shots_taken.has("selectlate"))):
 				_maybe_shot()
 			else:
-				selector.pick(2 if tutorial else (0 if _auto_kit == "tower" else 1))
+				selector.pick(3 if bowen else (2 if tutorial else (0 if _auto_kit == "tower" else 1)))
 				_auto_kit = ""
 		# (golden hour on the hand of cards; the flight wears its floor's own light from the first frame.
 		# It used to keep whatever was showing: golden after the hand, plain day after a change of site)
@@ -5491,7 +5512,7 @@ func _process(delta: float) -> void:
 		# shows with the `--weary` dev flag
 		var tired: float = 0.75 if _weary_all else 0.0
 		p.weary = move_toward(p.weary, tired, delta * 0.6)
-		p.speed = 6.0 * screed.speed_k(p) * poker.speed_k(p) * finish.speed_k(p) * climb.smoko.speed_k() * (HOSE_WALK_K if p.busy == "hose" else 1.0)
+		p.speed = 6.0 * screed.speed_k(p) * poker.speed_k(p) * finish.speed_k(p) * shovel.speed_k(p) * climb.smoko.speed_k() * (HOSE_WALK_K if p.busy == "hose" else 1.0)
 		if phase != "sign" and phase != "changeover":
 			p.walk(delta, Callable(self, "_walkable").bind(p), cam_yaw)
 			if p.stepped:
@@ -5506,7 +5527,7 @@ func _process(delta: float) -> void:
 				p.position.z = flat.y
 		_footprints(p)
 		_cover(p, delta)
-		if not p.bot and not p.covering and p.action_pressed():
+		if not p.bot_hands() and p.action_pressed():
 			_human_a = true
 			_a_by = p
 		if phase == "changeover":
@@ -5517,6 +5538,11 @@ func _process(delta: float) -> void:
 			if not p.bot:
 				trade_swap.offer(p, delta)
 		p.end_frame()
+	for st in stair_towers:
+		st.visible = _wrap_site()
+		if st.visible:
+			st.rise_to(snappedf(work_y, 0.25), FH)
+			st.update(players, delta, work_y)
 	perf.mark("players")
 	if autotest and phase == "columns" and k == 0 and OS.get_cmdline_user_args().has("--skip") and kit == "tower":
 		_dev_skip(CLIMB_LEVELS[0])
@@ -5564,6 +5590,7 @@ func _process(delta: float) -> void:
 	perf.mark("poker and screed")
 	_update_site_band(delta)
 	finish.update(delta)
+	shovel.update(delta)
 	var bop = _boom_operator()
 	# (the gold line on the wet edge, for a person new to the boom)
 	pour.set_edge_view(clampf(gold_level(bop), 0.0, 1.0) if bop != null and humans().has(bop) and gold_level(bop) > 0.06 else 0.0)
@@ -5646,7 +5673,7 @@ func _process(delta: float) -> void:
 				pour.screed(1.0, delta)
 				pour.set_cured(clampf((phase_t - 1.6) / 0.7, 0.0, 1.0))
 			if phase_t > 2.4:
-				if k == floors() - 1 and not tutorial:
+				if k == floors() - 1 and not tutorial and not bowen:
 					_start_sign()
 				else:
 					_finish_screed()
@@ -5720,7 +5747,7 @@ func _process(delta: float) -> void:
 					# (a person's steered it into its own mast: a knock, the same as on the jump form.
 					# A bot just works round it)
 					var mop = _boom_operator()
-					if phase == "pour" and deep > 0.04 and _rig_hit_t <= 0.0 and mop != null and not mop.bot and not mop.covering:
+					if phase == "pour" and deep > 0.04 and _rig_hit_t <= 0.0 and mop != null and not mop.bot_hands():
 						_rig_hit_t = 1.2
 						var maway := Vector3(off.x, 0, off.y).normalized()
 						tip_target += maway * 0.6
@@ -5967,7 +5994,7 @@ func _update_pour(delta: float) -> void:
 	# the boom operator just keeps the boom over them. The boom's own A only
 	# pumps with nobody on the hose, for the slurry and the washout into the
 	# bin, or once a hose hand's gone quiet (so nobody stands waiting)
-	var person_hose: bool = hose_holder != null and not hose_holder.bot and not hose_holder.covering
+	var person_hose: bool = hose_holder != null and not hose_holder.bot_hands()
 	# (walking the hose to the next spot isn't being quiet)
 	if person_hose and not hose_call and hose_holder.move_input().length() < 0.2:
 		_hose_quiet_t += delta
@@ -5980,13 +6007,15 @@ func _update_pour(delta: float) -> void:
 		want = op.action_held()
 	if wind_park or not (_filled_ratio() < 1.0 or ops.wants_bin()):
 		want = false
+	if op == null and ops.primed and not ops.busy() and not tutorial and not bowen:
+		want = false   # (nobody on the boom remote, nobody to keep the hose over the bay: no concrete. Round 4 veteran, 2 Dec)
 	if _filled_ratio() >= 1.0 and ops.stage == "pour":
 		ops.start_washout()
 	# High or low output is the pump operator's call (X on their belt remote).
 	# A bot on the pump (or someone being covered) runs it between them, and
 	# eases off when a stiff load starts to creep.
 	var pump_op = crew.crew.get("pump") if crew else null
-	if pump_op == null or not is_instance_valid(pump_op) or pump_op.bot or pump_op.covering:
+	if pump_op == null or not is_instance_valid(pump_op) or pump_op.bot_hands():
 		var feeding := false
 		for t in line.trucks:
 			if t["state"] == "pour":
@@ -6068,7 +6097,7 @@ func _update_pour(delta: float) -> void:
 		# (a person on the screed gets to finish the last of it themselves:
 		# longer before the crew steps in, and every last bit counts)
 		var sc_p = crew.crew.get("screed") if crew else null
-		var person_scr: bool = sc_p != null and not sc_p.bot and not sc_p.covering
+		var person_scr: bool = sc_p != null and not sc_p.bot_hands()
 		var stall: float = FINISH_STALL_PERSON if person_scr else FINISH_STALL
 		var most: float = FINISH_MAX_PERSON if person_scr else FINISH_MAX
 		if (_fin_t > stall or pour_clock - _full_at > most) and left_sum > 0.0:
@@ -6355,13 +6384,7 @@ func _tut_free_mast() -> void:
 	lattice.visible = false
 	for d in head_deco:
 		d.visible = false
-	# (SCP's white, not the tower kit's yellow)
-	var old := yaw_node.get_child(0)
-	yaw_node.remove_child(old)
-	old.queue_free()
-	var turret := F.prop("BoomTurret", ZBoom.white_kit(), F.TOWERS)
-	yaw_node.add_child(turret)
-	yaw_node.move_child(turret, 0)
+	ZBoom.paint_turret(yaw_node, true)   # (SCP's white, not the tower kit's yellow)
 	_tut_column(TUT_COL, false, true)
 	head.position = Vector3(LAT_X, TUT_COL + 0.62, 0)
 
@@ -6518,7 +6541,7 @@ func _place_worth(local: Vector3) -> float:
 	return clampf(pour.fill_need(local, PLACE_R) / 0.33, 0.0, 1.0)
 
 func _in_sync(op, delta: float) -> void:
-	if op == null or op.bot or op.covering or hose_holder == null or phase != "pour":
+	if op == null or op.bot_hands() or hose_holder == null or phase != "pour":
 		_sync_t = 0.0
 		_sync_run = 0
 		return
@@ -6548,7 +6571,7 @@ func _in_sync(op, delta: float) -> void:
 ## on the gauge is yours to read once you know the job: the hint fades with
 ## the gold.
 func _output_remote(p, delta: float, near: String) -> void:
-	if phase != "pour" or p.bot or p.covering or near == "bay" or p.zone not in ["ground", "deck"] or p.busy not in ["", "chute"]:
+	if phase != "pour" or p.bot_hands() or near == "bay" or p.zone not in ["ground", "deck"] or p.busy not in ["", "chute"]:
 		return
 	if not ops.primed or ops.busy():
 		return
@@ -6699,15 +6722,19 @@ func _handle_player(p, delta: float) -> void:
 		# creep, slower still while it's pumping, and the aim never runs far
 		# ahead of the hose, so it stops where you let go
 		var v: Vector2 = p.move_input()
-		if p.bot or p.covering:
+		if p.bot_hands():
 			# (the bots steer it the way they always have)
 			tip_target += Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw) * 7.0 * delta * p.pace
 			v = Vector2.ZERO
+			if spire and not _spire_core.is_empty() and head != null:
+				# (and work round Spire's jump form, as they do their own mast: a bot boom op
+				# clanged it dozens of times a pour, -$4,000 to -$7,000, round 4 critics 2 Dec)
+				tip_target = rig_clear(tip_target, head.global_position, l1, l2)[0]
 		var mag := clampf((v.length() - BOOM_DEAD) / (1.0 - BOOM_DEAD), 0.0, 1.0)
 		var dir := _pad_dir(v) if mag > 0.0 else Vector3.ZERO
 		var wind_up := 1.0
 		var spd := 0.0
-		if p.remote_id >= 0 and not (p.bot or p.covering):
+		if p.remote_id >= 0 and not (p.bot_hands()):
 			# A phone: the stick's only which way, the SPEED bar's how fast
 			# (like the ute's gas): a creep with no bar, the top of it fast
 			# enough to whip the hose
@@ -6719,16 +6746,16 @@ func _handle_player(p, delta: float) -> void:
 		else:
 			# Held hard over for a while, it winds up: faster and faster, until
 			# the hose starts to whip
-			_boom_hold_t = _boom_hold_t + delta if mag > 0.85 and not (p.bot or p.covering) else 0.0
+			_boom_hold_t = _boom_hold_t + delta if mag > 0.85 and not (p.bot_hands()) else 0.0
 			wind_up = 1.0 + (BOOM_RUSH_K - 1.0) * clampf((_boom_hold_t - BOOM_RUSH_AFTER) / BOOM_RUSH_T, 0.0, 1.0)
 			spd = BOOM_SPEED * mag * mag * (BOOM_POUR_K if line.pumping else 1.0) * wind_up
 		tip_target += dir * spd * delta * p.pace
 		var lead := tip_target - tip_pos
 		lead.y = 0.0
 		var lead_max := BOOM_LEAD * wind_up * wind_up
-		if lead.length() > lead_max and not (p.bot or p.covering):
+		if lead.length() > lead_max and not (p.bot_hands()):
 			tip_target = tip_pos + lead.normalized() * lead_max + Vector3(0, tip_target.y - tip_pos.y, 0)
-		if mag == 0.0 and not (p.bot or p.covering):
+		if mag == 0.0 and not (p.bot_hands()):
 			# Let go: it settles where the hose is, no drifting on
 			tip_target = tip_target.lerp(Vector3(tip_pos.x, tip_target.y, tip_pos.z), minf(1.0, delta * 6.0))
 		# Over the slab (and out over the scaffold to the bin when it's wanted)
@@ -6759,6 +6786,8 @@ func _handle_player(p, delta: float) -> void:
 			# drains)
 			p.big(ob)
 			p.drain(ops.stage == "push")
+		elif ops.boom_step(p, delta):
+			pass   # (the truck boom: up in an A, or folded away, ops.gd)
 		elif not ops.primed or ops.busy():
 			p.say("start-up…" if not ops.primed else "washout…")
 		elif pipe_calls():
@@ -6788,12 +6817,17 @@ func _handle_player(p, delta: float) -> void:
 	if phase == "mastclimb" and mast != null and mast.handle_player(p, delta):
 		return
 	var near := _station_near(p)
+	for st in stair_towers:
+		if st.visible and st.handle(p, near):
+			return
 	if p.role == "pump":
 		_output_remote(p, delta, near)
 	# The washout: the truck hand hoses the hopper down
 	if p.role == "line" and line.wash.handle(p, delta):
 		return
 	if finish.handle_player(p, delta):
+		return
+	if shovel.handle_player(p, delta):
 		return
 	if poker.handle_player(p, delta):
 		return
@@ -6905,7 +6939,7 @@ func _handle_player(p, delta: float) -> void:
 func _update_hoist(delta: float) -> void:
 	var rider = null
 	for p in players:
-		if p.zone == "hoist":
+		if p.zone == "hoist" and not p.has_meta("stair_s"):
 			rider = p
 	if rider == null:
 		hoist_cage.position.y = move_toward(hoist_cage.position.y, work_y, 7.0 * delta)
@@ -7039,7 +7073,7 @@ func _jobs() -> Array:
 	var bop = _boom_operator()
 	if bop == null:
 		add.call("boom", st_pos.call("boom") + up, 1 if line.hopper > 1.0 else 0, "boom")
-	elif not bop.bot and not bop.covering and phase == "pour" and ops.primed and not ops.busy() and not ops.wants_bin() \
+	elif not bop.bot_hands() and phase == "pour" and ops.primed and not ops.busy() and not ops.wants_bin() \
 			and line.hopper > 1.0 and not line.pumping and bots.hose_bot._idle_t > 3.0:
 		# A person on the remote with the tip over nothing that wants concrete, and a full hopper
 		# waiting: the pour's waiting on the boom (an idle one stalled the whole pour, 29 Nov)
@@ -7050,6 +7084,14 @@ func _jobs() -> Array:
 		if q.tool == "poker":
 			poker_held = true
 	var risk_lv := 2 if pour.at_risk > 0.03 else (1 if pour.at_risk > 0.008 else 0)
+	if phase == "pour" and (fmod(phase_t, 0.5) < get_process_delta_time() or _rough_left < 0.0):
+		var wl: Vector2 = pour.work_left()
+		_rough_left = wl.y
+		_raw_left = wl.x
+	if _raw_left > POKER_WAITING:
+		# (a good patch of concrete down and nobody's poked it: an idle poker hand was called a
+		# minute late, with two bays purple, 30 Nov critics)
+		risk_lv = maxi(risk_lv, 1)
 	if not poker_held and pour.poured > 1.5:
 		add.call("poker", rig.position + poker.unit_local + Vector3(0, 1.9, 0), risk_lv, "poker")
 	# A sign right over each patch that's getting close to going off raw
@@ -7065,12 +7107,10 @@ func _jobs() -> Array:
 	if screed.holder == null and pour.poured > 6.0:
 		var lv := 1 if pour.edge_left < pour.open_time * 0.35 else 0
 		add.call("screed", rig.position + screed.rack_local + Vector3(0, 2.0, 0), lv, "screed")
-	elif screed.holder != null and not screed.holder.bot and not screed.holder.covering and phase == "pour" and pour.poured > 6.0:
+	elif screed.holder != null and not screed.holder.bot_hands() and phase == "pour" and pour.poured > 6.0:
 		# A person with the board and concrete piling up behind the poker that nobody's screeding
 		# (or the wet edge nearly gone) is waited on, like anyone else: nudged, then covered. An idle
 		# screeder stood at the hoist all pour while the slab went off, 30 Nov critics.
-		if fmod(phase_t, 0.5) < get_process_delta_time() or _rough_left < 0.0:
-			_rough_left = pour.work_left().y
 		if pour.edge_left < pour.open_time * 0.35 or _rough_left > SCREED_WAITING:
 			add.call("screed", screed.holder.global_position + Vector3(0, 2.2, 0), 1, "screed", "SCREED")
 	# The bay and the pump panel
@@ -7127,9 +7167,11 @@ func _footprints(p) -> void:
 	_foot_toast_t = maxf(0.0, _foot_toast_t - get_process_delta_time())
 	# (the hose hand goes where the hose takes them: the boom drags them about)
 	# (nor the screeder with the board down: it takes their prints out behind them)
-	# (nor a concreter working the bull float or the broom: they work their own marks out as they go)
-	var screeding: bool = String(p.tool) in ["screed", "float", "broom"] and p.action_held()
-	if p.bot or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
+	# (nor a concreter working the bull float or the broom: they work their own marks out as they go; nor a pumpy with a shovel, wading out to a heap)
+	var screeding: bool = (String(p.tool) in ["screed", "float", "broom"] and p.action_held()) or String(p.tool) == "shovel"
+	# (nor a seat the leading hand's covering: he walks it like a bot does, and its prints went on the
+	# idle person's card, x63 -$1,280, 30 Nov critics)
+	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
 		p.set_meta("foot_at", p.position)
 		return
 	var last: Vector3 = p.get_meta("foot_at") if p.has_meta("foot_at") else p.position
@@ -7325,8 +7367,8 @@ func nudge_level(p) -> int:
 	return 2 if p.idle_in >= NUDGE_CALL else 1
 
 func _cover(p, delta: float) -> void:
-	if p.bot:
-		return
+	if p.bot or p.autoplay:
+		return   # (a `--play` test seat is a person at work: never nudged or covered)
 	if phase == "climb" and CabSeat.holder(self) == p:
 		# (in Riverlight's crane cab: a trade-mate works their chibi for as long as they're up there)
 		p.idle_in = 0.0
@@ -7346,7 +7388,7 @@ func _cover(p, delta: float) -> void:
 	if p.covering:
 		covered_t[p.role] = float(covered_t.get(p.role, 0.0)) + delta
 	_lost_check(p, delta)
-	if p.raw_active() and not p.cover_firm:
+	if p.raw_active() and (not p.cover_firm or firm_cover_done(p)):
 		p.idle_in = 0.0
 		p.set_meta("called", false)
 		if p.covering:
@@ -7359,14 +7401,17 @@ func _cover(p, delta: float) -> void:
 	# (their job's flagged, whether or not they're near enough to see its
 	# button: someone stood at the wrong end of the site still holds it up)
 	var waiting: bool = waiting_on(p) or (int(urgent.get(p.role, 0)) >= 1 and phase in ["inspect", "pour", "climb", "mastclimb"])
-	if p.covering and p.role == "pump" and phase == "pour" and (line.repair_pending() or line.tripped):
-		waiting = true   # (he sees a repair through, start to finish)
+	if p.covering and p.role == "pump" and phase == "pour" and (line.repair_pending() or line.tripped or p.zone == "ladder"):
+		waiting = true   # (he sees a repair through, start to finish, and back down off the riser: a pump op
+		# handed back up the ladder had no prompt while the line ran and the next spike hit, 30 Nov critics)
 	if p.covering and climb.active and (p.busy in ["rigger", "dogman"] or climb.dog_bot == p):
 		waiting = true   # (and a climb's rigging or dogging, till it's done)
 	if p.covering and p.role == "hose" and phase == "pour" and hose_holder == p:
 		waiting = true   # (once he's on the hose he stays on it till they're back)
 	if p.covering and p.role == "boom" and phase == "pour" and p.busy == "boom" and ops.primed:
 		waiting = true   # (and once he's on the boom, the same: the pour goes nowhere without it)
+	if p.covering and p.role == "poker" and phase == "pour" and p.tool == "poker":
+		waiting = true   # (the poker the same: handed back with it in hand, the purple built up again)
 	if p.covering and p.role == "screed" and phase == "pour" and screed.holder == p:
 		waiting = true   # (and the screed board: he keeps it going till they press something)
 	if p.covering:
@@ -7416,6 +7461,20 @@ func _start_cover(p, firm: bool) -> void:
 	else:
 		hud.toast("%s's covering P%d. Press anything to take it back." % [lh, p.index], 3.0)
 
+## A "lost" cover (firm: he walks their chibi to the job whatever they press) is done once their
+## chibi's at the job: then a press takes it straight back. It used to last the whole step, so a
+## person working away watched the foreman keep their seat (John, 2 Dec).
+func firm_cover_done(p) -> bool:
+	if not p.covering or not p.cover_firm or CabSeat.holder(self) == p:
+		return false
+	for j in _jobs_now:
+		if j["role"] != p.role or int(j["level"]) < 1:
+			continue
+		var at: Vector3 = j["pos"]
+		if Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length() <= LOST_FAR:
+			return true
+	return false
+
 ## Seconds a job's been waiting on someone who's pressing things but isn't
 ## at it (wandering, or at the wrong station). The poker's patches and a
 ## spike (which follows them about) don't count: those are on them wherever
@@ -7424,6 +7483,8 @@ const COVER_LOST := 40.0
 var _jobs_now: Array = []   # this frame's jobs (_update_signs)
 const SCREED_WAITING := 0.08   # share of the slab vibrated and waiting on the board that flags the screeder
 var _rough_left := -1.0        # pour.work_left().y, twice a second
+var _raw_left := 0.0           # pour.work_left().x, the same
+const POKER_WAITING := 0.06    # share of the slab down and not poked that flags the poker
 const LOST_FAR := 6.0       # m from the job that counts as not at it
 func _lost_check(p, delta: float) -> void:
 	if p.covering or phase not in ["pour", "climb"]:
@@ -7501,7 +7562,7 @@ func _update_whip(delta: float) -> void:
 	# (only a person flings it round like that: the bots keep it steady)
 	var person := false
 	for q in players:
-		if q.busy == "boom" and not q.bot and not q.covering:
+		if q.busy == "boom" and not q.bot_hands():
 			person = true
 	var want := clampf((spd - WHIP_FROM) / WHIP_FULL, 0.0, 1.0) if phase == "pour" and person else 0.0
 	_whip = move_toward(_whip, want, delta * (3.0 if want > _whip else 1.2))
@@ -7581,7 +7642,7 @@ func drop_hose() -> void:
 func pipe_calls() -> bool:
 	if hose_holder == null or not ops.primed or ops.busy():
 		return false
-	var person: bool = not hose_holder.bot and not hose_holder.covering
+	var person: bool = not hose_holder.bot_hands()
 	return not (person and _hose_quiet_t >= HOSE_QUIET)
 
 ## The hose hand on the end hose: walk it where it's wanted (slowly, on a
@@ -7920,7 +7981,7 @@ func _update_stations() -> void:
 	# the screen carries them: there for whoever's standing at it, or when
 	# it's the thing that needs someone
 	if hud.assembly_on:
-		ops.tank_label.visible = ops.stage == "valve" or ops.wants_bin() or _human_near(ops.tank_label.global_position, 6.0, hs)
+		ops.tank_label.visible = ops.tank.visible and (ops.stage == "valve" or ops.wants_bin() or _human_near(ops.tank_label.global_position, 6.0, hs))
 		line.gauge_label.visible = not phase in ["changeover", "climb", "mastclimb"] and (line.spike_on or line.spike_warn or line.tripped or _human_near(line.gauge_label.global_position, 7.0, hs))
 
 func _human_near(at: Vector3, r: float, hs: Array) -> bool:
@@ -8165,7 +8226,7 @@ func _rig_bump(delta: float) -> void:
 		tip_kick = away * 0.5
 		var op = _boom_operator()
 		BoomBumpFx.hit(self, Vector3(was.x, maxf(was.y, work_y + 1.5), was.z), away, op)
-		if op != null and not op.bot and not op.covering:
+		if op != null and not op.bot_hands():
 			op.say("jump form!")
 	tip_pos = rig_clear(tip_pos, head.global_position, l1, l2)[0]
 
@@ -8187,7 +8248,7 @@ func _slew_stop(hp: Vector3, h: Vector2) -> Vector2:
 		slew = wrapf(want - _slew_mid, -PI, PI)
 	var step := wrapf(want - (_slew_mid + slew), -PI, PI)
 	var op = _boom_operator()
-	var human: bool = op != null and not op.bot and not op.covering
+	var human: bool = op != null and not op.bot_hands()
 	if _slew_unwind != 0.0:
 		# (round the long way, until where it's wanted is nearer that way than back at the stop)
 		if human or step * _slew_unwind <= 0.0 or absf(slew) < 0.3:
@@ -8282,7 +8343,7 @@ var _stream_mats := {}
 
 func _update_stream() -> void:
 	# (the first spurt of concrete through, for the hose hand to call)
-	var on: bool = phase == "pour" and (pumping or (ops.stage == "concrete" and ops.showing_sign()))
+	var on: bool = phase == "pour" and (pumping or (ops.stage in ["concrete", "lift"] and ops.showing_sign()))
 	stream.visible = on
 	if not on:
 		return
@@ -8385,7 +8446,9 @@ func _update_hud() -> void:
 	hud.set_tickets(_tickets(), phase_t)
 	# (no docket card: the slump test and its reading are in the close-up)
 	hud.show_docket({})
-	if tutorial:
+	if bowen:
+		hud.level_label.text = Bowen.LABEL
+	elif tutorial:
 		hud.level_label.text = "WATER TOWER · " + ("TANK FLOOR" if k <= TUT_FIRST else "ROOF")
 	else:
 		hud.set_floor(k if phase != "topout" else floors() - 1, floors())
@@ -8430,14 +8493,22 @@ func _update_hud() -> void:
 			hud.set_progress(clampf(phase_t / 3.0, 0.0, 1.0) if defect_fixed else 0.0)
 		"pour":
 			var sub := ""
-			if _boom_operator() == null:
-				sub = "Nobody's on the boom remote"
+			if _boom_operator() == null and not (line.tripped or line.repair_pending()):
+				# (and the pump waits for them. While the line's down, the fault's the news)
+				sub = "Pump's waiting: nobody on the boom remote"
 			if _filled_ratio() >= 1.0:
 				var parts := []
 				if _left.x > 0.01:
 					parts.append("vibrate %d%%" % int(ceil(_left.x * 100.0)))
 				if _left.y > 0.02:
 					parts.append("screed %d%%" % int(ceil(_left.y * 100.0)))
+				# (the bull float and the broom: the crew carries on with them after the last load)
+				var fl: float = float(pour.float_ready_n) / maxf(1.0, pour.mask_n)
+				var br: float = float(pour.broom_ready_n) / maxf(1.0, pour.mask_n)
+				if fl > 0.01:
+					parts.append("bull float %d%%" % int(ceil(fl * 100.0)))
+				if br > 0.01:
+					parts.append("broom %d%%" % int(ceil(br * 100.0)))
 				var tk: Array = ops.ticket()
 				if not tk.is_empty():
 					parts.append("washout")
@@ -8448,7 +8519,7 @@ func _update_hud() -> void:
 				hud.set_task("Start-up · prime the line", ("%s · %s" % [String(tk2[0]).replace("Start-up ", "Step "), tk2[1]]) if not tk2.is_empty() else "", "" if tk2.is_empty() else String(tk2[2]))
 				hud.set_progress(float(tk2[3]) if not tk2.is_empty() else 0.0)
 			else:
-				hud.set_task(("%s · " % dawn_clock() if is_dawn() else "") + "Pour · bay %d of %d" % [pour.cur_bay + 1, pour.BAYS], sub)
+				hud.set_task(("%s · " % dawn_clock() if is_dawn() else "") + "Pour · " + (Bowen.task(self) if bowen else "bay %d of %d" % [pour.cur_bay + 1, pour.BAYS]), sub)
 				# (with the boom reading "Bay 2 of 4", its bar is that bay filling)
 				hud.set_progress(clampf(pour.bay_cov[pour.cur_bay], 0.0, 1.0) if hud.assembly_on else _filled_ratio())
 		"screed", "cure":
@@ -8786,6 +8857,12 @@ func _update_see_through(delta: float) -> void:
 		for r in roots:
 			if r != null and is_instance_valid(r):
 				_give_cut(r)
+		if _wrap_site():
+			# (Riverlight: the walkway's rails and the screens round both wings take the see-through
+			# circle, so whoever's behind them, on the tower's ladder or the hoist, still shows)
+			for r in _rect_rails + stair_towers:
+				if r != null and is_instance_valid(r):
+					_give_cut(r)
 		if spire:
 			# (the deck's section cut, DeckSection: the perimeter scaffold with its blue edge screens, and
 			# the floors under the deck)
@@ -8804,6 +8881,11 @@ func _update_see_through(delta: float) -> void:
 		# (the equipment tour: whatever the camera's following, seen through the building in front of it)
 		var tl: Vector3 = _tour["look"]
 		ps.append(Vector4(tl.x, tl.y, tl.z, CUT_R_TOUR))
+	if not stair_towers.is_empty():
+		# (anyone on the stairs: the tower's own rails and the screens beside it fade round them)
+		for p in humans():
+			if p.has_meta("stair_s") and ps.size() < 4:
+				ps.append(Vector4(p.position.x, p.position.y + 1.0, p.position.z, CUT_R))
 	if spire and LineScript.STACK:
 		# (anyone on the ladder up the column's stack, or in the passage to it under the podium: and the
 		# column itself while it's being climbed)
@@ -8972,6 +9054,10 @@ func _cut_mats_of(n: Node, out: Array) -> void:
 var _bar_mats := {}
 
 var _near_mats := {}          # a part's own material -> its copy that also takes the deck's section cut
+## Riverlight's tower job (not its tutorials): its screens and walkway take the see-through circle.
+func _wrap_site() -> bool:
+	return RiverlightDeck.on and not spire and not tutorial and not bowen
+
 func _give_cut(n: Node, near := false) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).material_override == null and (n as MeshInstance3D).mesh != null:
 		var mi := n as MeshInstance3D
@@ -9060,12 +9146,14 @@ var _card_view := ""           # `--cardview=<file.jpg>`: saves the whole view f
 
 func _card_shoot(delta: float) -> void:
 	if not is_instance_valid(selector):
-		if not tutorial:
+		if not tutorial and not bowen:
 			return
 	elif phase == "roles":
 		if phase_t > 0.5:
 			selector.go_site()
-			if tutorial:
+			if bowen:
+				selector.pick(3)
+			elif tutorial:
 				selector.pick(2)
 			elif _card_floor >= 0:
 				selector.show_floor(_card_floor)
@@ -9771,7 +9859,7 @@ func _maybe_shot() -> void:
 		key = "every_start%d_%03d" % [k, int(phase_t)]
 	elif "binevery" in _shot_only and ops != null and ops.wants_bin() and not _shots_taken.has("every_bin%d_%03d" % [k, int(phase_t / 1.5)]):
 		key = "every_bin%d_%03d" % [k, int(phase_t / 1.5)]
-	elif "every" in _shot_only and phase in ["pour", "climb", "mastclimb"] and not _shots_taken.has("every_%s_%03d" % [phase, int(phase_t / 6.0)]):
+	elif "every" in _shot_only and phase in ["setup", "pour", "climb", "mastclimb"] and not _shots_taken.has("every_%s_%03d" % [phase, int(phase_t / 6.0)]):
 		key = "every_%s_%03d" % [phase, int(phase_t / 6.0)]
 	elif "spike" in _shot_only and line != null and line.spike_on and line.spike_t > 0.25 and not _shots_taken.has("spike"):
 		key = "spike"

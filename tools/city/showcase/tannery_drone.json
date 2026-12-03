@@ -1,0 +1,27 @@
+[
+ {
+  "id": "tannery_drone",
+  "pos": [
+   -3889.1,
+   -3246.4
+  ],
+  "z": 334.5,
+  "f35": 33.34,
+  "size": [
+   1920,
+   1080
+  ],
+  "target": [
+   -2666.1,
+   -2434.3,
+   26.9
+  ],
+  "at": [
+   0.5,
+   0.5207
+  ],
+  "clip": 20,
+  "photo": "/mnt/project-files/tannery/drone_tannery_dev_1920.jpg",
+  "note": "Developer drone photo (thetannerywestend.com.au, 2026). Camera fitted to the river outline (IoU 0.90) + Thomas Dixon Centre; roll -0.07 deg ignored"
+ }
+]

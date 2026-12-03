@@ -22,6 +22,9 @@ def hx(s):
 SHEET = "docs/spire/materials_from_photos.md"
 
 LOOKS = {
+    # Thomas Dixon Centre, West End (1908 shoe factory, now Queensland Ballet): brick, red roof measured on the 2022 aerial
+    1473725112: {"name": "Thomas Dixon Centre", "src": "aerial 2022 + Tannery drone photo", "shader": "brick", "wall": hx("8a4a36"),
+                 "roof": hx("9a7167"), "glass": hx("2c3038"), "pattern": "punched", "cornice": True},
     # ---------------------------------------------------------------- cathedral precinct (heritage)
     186247884: {"name": "Webber House", "src": SHEET, "shader": "brick", "wall": hx("a5563b"), "roof": hx("6a6e74"),
                 "glass": hx("2c3038"), "pattern": "punched", "cornice": True},

@@ -413,7 +413,7 @@ func _on_message(c: Dictionary, msg: String) -> void:
 			if p != null and parts.size() >= 3:
 				# (their thumb itself, for a seat that isn't their chibi: lattice_cab.gd)
 				p.set_meta("phone_stick", Vector2(parts[1].to_float(), parts[2].to_float()).limit_length(1.0))
-			if p != null and p.cover_firm:
+			if p != null and p.cover_firm and not game.firm_cover_done(p):
 				return   # (he's got this one till it's done)
 			if p != null and p.covering:
 				_uncover(c, p)
@@ -439,7 +439,7 @@ func _on_message(c: Dictionary, msg: String) -> void:
 		"g":
 			# The phone's move pad (motion.gd): "g strike 1|0" or "g twist <radians>"
 			var p = c["player"]
-			if p != null and parts.size() >= 3 and not p.cover_firm:
+			if p != null and parts.size() >= 3 and not (p.cover_firm and not game.firm_cover_done(p)):
 				if p.covering:
 					_uncover(c, p)
 				p.idle_in = 0.0
@@ -467,7 +467,7 @@ func _on_message(c: Dictionary, msg: String) -> void:
 					held.erase(parts[1])
 				if p != null:
 					p.set_meta("phone_held", held)
-			if p != null and p.cover_firm:
+			if p != null and p.cover_firm and not game.firm_cover_done(p):
 				return
 			if p != null and p.covering:
 				_uncover(c, p)
@@ -636,6 +636,7 @@ func _send_state(c: Dictionary) -> void:
 			now["move"] = mv["move"]
 			now["dir"] = mv["dir"]
 			now["gold"] = p.is_gold(cu)
+			now["prog"] = snappedf(float(cu[2]), 0.01)
 	# In the crane cab: the dogger's call as an arrow, the way to push (cab_signal.gd)
 	if scr == "play" and CabSeat.holder(game) == p and CabSeat.host(game).signal_fx != null:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
@@ -751,9 +752,12 @@ func roster() -> Dictionary:
 			e["line"] = (does.left(1).to_upper() + does.substr(1)) if does != "" else "Today: " + String(e["seat"]).to_lower()
 			if Trades.bot_seat(role, kind):
 				e["line"] = "A bot's seat today: it packs the boom"
+				e["botseat"] = true   # (the swap list shows it, but not as a job to pick: John saw it offered, 30 Nov)
 		e.merge({
 			"p": 0 if q.bot else q.index, "pc": q.tag_color.to_html(false), "who": q.char_name,
 			"lock": (not q.bot) and sel != null and bool(sel._ready_p.get(q.index, false))})
+		if game.crew.bot_only(role):
+			e["botseat"] = true
 		if kind != "":
 			var ctr := Trades.climb_trade(role, kind)
 			e["icon"] = ctr if ctr in ["rigger", "dogger", "crane"] else role
@@ -907,6 +911,9 @@ func _on_pick(c: Dictionary, parts: PackedStringArray) -> void:
 						game.sfx.hit("tink")
 						return
 			if not crew.crew.has(role):
+				return
+			if crew.bot_only(role):
+				_toast(c, "A bot's seat today")
 				return
 			if not crew.crew[role].bot:
 				_toast(c, "%s's taken" % UI.job_full(role))

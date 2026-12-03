@@ -14,6 +14,17 @@ const Trades := preload("res://scripts/trades.gd")
 const WINDOW := 4            # steps on the phone at once (the one before, now, and what's next)
 const TV_FOOT := "\nYour steps are on your phone"
 
+## The TV card's last line: only when someone's playing on a phone (a pad-only couch had
+## "Your steps are on your phone" with no phone in the room: round 4 critics, 2 Dec).
+static func tv_foot(g) -> String:
+	var ph = g.get("phones")
+	if ph == null or not ph.running:
+		return ""
+	for p in g.crew.humans():
+		if p.remote_id >= 0:
+			return TV_FOOT
+	return ""
+
 ## The column climb, step by step, said to the person doing it.
 const SPIRE_SAY := {
 	"park": "At the remote: hold A to fold the boom away",

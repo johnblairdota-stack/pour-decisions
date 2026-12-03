@@ -3,6 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\record\record.ps1 -Godot <console exe> -Out <folder> -List <runs.txt>
 # runs.txt: one run per line, "name fps maxframes args...", e.g.
 #   spire-l8_boom-op 15 4500 --site=spire --startlevel=8 --human=boom
+# --play=<job> is a P1 playing that job from the start; --human=<job> is an idle P1 (Macca covers them).
 # Runs two at a time. Each run gets a throwaway user folder (APPDATA), so saved progress never
 # leaks in. Only the Godot processes this script starts are ever stopped.
 param([string]$Godot, [string]$Out, [string]$List, [int]$Parallel = 2)

@@ -30,6 +30,11 @@ var users := {}            # instance id -> state
 var hint: Node3D           # where to plunge next, for a person holding the poker
 var _hint_mat: StandardMaterial3D
 var _plop_t := 0.0
+## Bowen Hills: a hand-held engine poker (John: "like an adapted whipper snipper"), the little motor
+## on the handle and no drive unit to tow. Worked in between the form and the bars, where it slumps
+## the concrete out along the edge (bowen.gd turns it on).
+var engine := false
+const EDGE_PAY := 2
 
 func build(owner_game) -> void:
 	game = owner_game
@@ -80,6 +85,31 @@ func build(owner_game) -> void:
 	hint.visible = false
 	pour.add_child(hint)
 
+## The engine poker instead of the drive unit and its shaft: the skid goes, and the poker lies
+## on a bit of timber where it was, ready to pick up.
+func use_engine() -> void:
+	engine = true
+	for c in unit.get_children():
+		(c as Node3D).visible = false
+	unit.add_child(F.box(Vector3(0.2, 0.08, 1.3), F.color_mat(Color("a8794a")), Vector3(0, 0.04, 0)))
+	var lying := _engine_poker()
+	lying.rotation.x = PI * 0.5
+	lying.position = Vector3(0, 0.14, -0.55)
+	unit.add_child(lying)
+
+## The engine poker: a long steel shaft with the vibrating head at the bottom, and up top the
+## little orange two-stroke with its fuel tank and a loop handle, like a whipper snipper.
+## Built standing up: the head's at y = 0, the motor at the top.
+func _engine_poker() -> Node3D:
+	var n := Node3D.new()
+	n.name = "EnginePoker"
+	n.add_child(F.cylinder(0.045, 0.38, F.color_mat(Color("9ea3a8")), Vector3(0, 0.19, 0), 10))
+	n.add_child(F.cylinder(0.022, 1.15, F.color_mat(Color("2a2d31")), Vector3(0, 0.95, 0), 8))
+	n.add_child(F.box(Vector3(0.2, 0.2, 0.26), F.color_mat(Color("ff7a1a")), Vector3(0, 1.62, 0)))
+	n.add_child(F.box(Vector3(0.14, 0.1, 0.16), F.color_mat(Color("e8e2d0")), Vector3(0, 1.76, 0.02)))
+	n.add_child(F.box(Vector3(0.36, 0.03, 0.03), F.color_mat(Color("1d1f22")), Vector3(0, 1.3, 0)))
+	return n
+
 ## Deck position (rig-local) of the POKER pick-up spot: next to the unit.
 func station_local() -> Vector3:
 	return unit_local
@@ -102,6 +132,17 @@ func pick_up(p) -> void:
 	p.tool = "poker"
 	var prop := Node3D.new()
 	prop.name = "PokerProp"
+	var st := _state(p)
+	st["state"] = ""
+	if engine:
+		# (held by the shaft below the motor, the head down in front of them)
+		var ep := _engine_poker()
+		ep.position = Vector3(0, -1.3, 0.05)
+		prop.add_child(ep)
+		p.hand_r.add_child(prop)
+		game.sfx.hit("clank")
+		p.bounce()
+		return
 	var head := F.prop("PokerHead")
 	head.position = Vector3(0, 0, 0.05)
 	head.name = "Head"
@@ -109,9 +150,7 @@ func pick_up(p) -> void:
 	p.hand_r.add_child(prop)
 	var hose := F.cylinder(0.035, 1.0, F.mat("hose"), Vector3.ZERO, 6)
 	game.add_child(hose)
-	var st := _state(p)
 	st["hose"] = hose
-	st["state"] = ""
 	game.sfx.hit("clank")
 	p.bounce()
 
@@ -157,6 +196,7 @@ func _work(who, st: Dictionary, holding: bool, delta: float, compact_t: float) -
 				st["pay_raw"] = need.x
 				st["pay_tot"] = maxi(1, need.y)
 				st["lift_w"] = 0.0
+				st["edge"] = engine and pour.rule != null and pour.rule.in_band(local)
 				if need.x == 0 and _crew(who) and not who.bot and Time.get_ticks_msec() * 0.001 - float(st.get("told_at", -9.0)) > 3.0:
 					st["told_at"] = Time.get_ticks_msec() * 0.001
 					game.pop("already poked: find the purple", pour.global_position + local + Vector3(0, 1.2, 0), Color("b48cff"))
@@ -193,6 +233,8 @@ func _work(who, st: Dictionary, holding: bool, delta: float, compact_t: float) -
 						if w > 0.0:
 							game.score.award(who, roundi(5.0 * w), "Poker")
 							game.haptic(who, "30,40,30")
+							if st.get("edge", false):
+								game.score.award(who, EDGE_PAY, "Between the form and the bars")
 				st["done_t"] += delta
 				if st["done_t"] > OVER_T and not st["bled"]:
 					st["bled"] = true
@@ -256,7 +298,8 @@ func handle_player(p, delta: float) -> bool:
 	var was: String = st["state"]
 	if st["state"] in ["", "in"]:
 		st["spot"] = local + Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y)) * 0.45
-	var busy_now := _work(p, st, p.action_held(), delta, COMPACT_T)
+	# (hold A, or push the right stick down / hold the phone's pad: motion.gd)
+	var busy_now := _work(p, st, Motion.held(p, Motion.STEADY), delta, COMPACT_T)
 	if was == "" and st["state"] == "in":
 		st["origin"] = local
 	p.busy = "plunge" if busy_now else ""
@@ -275,8 +318,10 @@ func handle_player(p, delta: float) -> bool:
 			# further on the leash: that still goes red.)
 			var tell: bool = p.bot or game.gold_level(p) > 0.35
 			if at_end and not done:
+				Motion.ask(p, Motion.STEADY)
 				p.cue("action", "let go", clampf(prog, 0.0, 1.0), true, Vector2(-1, -1), not p.bot)
 			else:
+				Motion.ask(p, Motion.STEADY)
 				p.cue("action", "bubbles stopped: lift slowly" if done and tell else "hold still till the bubbles stop", clampf(prog, 0.0, 1.0) if tell else -1.0, false)
 				p.gold(not p.bot and tell)
 			# Leaning on it with both hands; the whole chibi buzzes with it
@@ -299,11 +344,21 @@ func handle_player(p, delta: float) -> bool:
 				prop.position = Vector3.ZERO
 			var raw: int = pour.raw_count(st["spot"], R)
 			if raw > 0:
-				p.cue("action", "plunge", -1.0, true)
+				Motion.ask(p, Motion.STEADY)
+				p.cue("action", "plunge" + Motion.how(p, Motion.STEADY), -1.0, true)
 				# Gold: a good spot, the circle well into the purple
 				if not p.bot:
 					p.gold(pour.raw_share(st["spot"], R) >= GOOD_SHARE)
 			p.pose_arms(Vector3(-0.8, 0, -0.2), Vector3(-0.8, 0, 0.2))
+			if engine:
+				# (the engine's in your hands: nothing to tow)
+				if p.slow_pressed():
+					game.call_boom(p.position)
+				if p.leave_pressed():
+					put_down(p)
+					return true
+				_draw_hose(p, st)
+				return true
 			# Tow the drive unit along behind you
 			var ud := _unit_world()
 			var dist := Vector2(p.position.x - ud.x, p.position.z - ud.z).length()
@@ -386,6 +441,8 @@ func next_spot(from: Vector3) -> Vector3:
 		var raw: int = pour.raw_count(c, R * 0.7)
 		if raw > 3:
 			var d := c.distance_to(g)
+			if engine and pour.rule != null and pour.rule.in_band(c):
+				d -= 0.5   # (the engine poker's handy in between the form and the bars)
 			if d < best:
 				best = d
 				out = c

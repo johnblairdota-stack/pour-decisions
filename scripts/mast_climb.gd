@@ -182,7 +182,7 @@ func start() -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "spire"))
-	g.hud.job_intro("CLIMB DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.TV_FOOT, UI.GOLD, 8.0)
+	g.hud.job_intro("CLIMB DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 func _place_column() -> void:
 	var g = game
@@ -908,7 +908,7 @@ func _draw(_delta: float) -> void:
 ## back, and that makes fresh nodes, so they're hidden again here every frame.)
 var _stack: MeshInstance3D       # the fixed pipes under the column's foot, as many as are in
 var _carried: MeshInstance3D     # the line on the column, from its foot to its head
-var _joints: Array[MeshInstance3D] = []
+var _joints: Array[Node3D] = []
 
 func _draw_riser() -> void:
 	if _stack == null:
@@ -920,7 +920,11 @@ func _draw_riser() -> void:
 			game.line._line(m, Vector3.ZERO, Vector3.UP, 0.16)
 			m.material_override = red
 		for i in PIPES + 1:
-			var jn := F.cylinder(0.24, 0.12, F.mat("steel"), Vector3.ZERO, 10)
+			# (a 2-bolt clamp at each joint: the mast line's own kind, John 2 Dec)
+			var jn: Node3D = F.cylinder(0.24, 0.12, F.mat("steel"), Vector3.ZERO, 10)
+			for sx in [-1.0, 1.0]:
+				var bolt: Node3D = F.cylinder(0.025, 0.16, F.mat("navy"), Vector3(-0.28, 0.0, sx * 0.04), 6)
+				jn.add_child(bolt)
 			add_child(jn)
 			_joints.append(jn)
 	var cut := INF

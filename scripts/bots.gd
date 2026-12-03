@@ -112,7 +112,7 @@ func tick(delta: float) -> void:
 		_plan_slips()
 	for role in crew:
 		var p = crew[role]
-		if not p.bot and not p.covering:
+		if not p.bot_hands():
 			continue
 		_clear(p)
 		# How sharp the bots are working matches the people playing: bronze to
@@ -122,7 +122,7 @@ func tick(delta: float) -> void:
 		p.hurry = int(game.urgent.get(role, 0)) >= (2 if tier == 0 else 1)
 		if p.zone == "hoist" or game.phase in ["select", "roles"]:
 			continue
-		if not p.covering and _slipping(p, role, delta):
+		if not p.covering and not p.autoplay and _slipping(p, role, delta):
 			continue
 		if game.phase == "mastclimb" and game.mast != null and game.mast.bot(p, role, delta):
 			continue
@@ -309,6 +309,16 @@ func go(p, zone: String, pos: Vector3, tol := 0.4) -> bool:
 		return false
 	if p.zone == zone:
 		return walk(p, pos, tol)
+	# Riverlight: outside the pour (arriving, climb days, smoko, knock-off) the crew walk the scaffold
+	# stairs, by whichever tower makes the shorter trip; mid-pour, when the trip's for the job, it's the
+	# boom tower's ladder (John's pick, 3 Dec). The pumpies always keep the ladder: the pump, the riser
+	# and its clamps are their work, and the pump can't start while its operator's on the stairs
+	var st = null if p.role in ["pump", "line"] or game.phase == "pour" else _stairs_for(p, pos)
+	if st != null:
+		var way: Vector3 = st.foot() if p.zone == "ground" else Vector3(st.top().x, wy, st.top().z)
+		if walk(p, way, 0.5):
+			p.ai_action = _tap()
+		return false
 	if p.zone == "deck":
 		var at: Vector3 = _deck("ladder") if tower else _deck("hoist")
 		if walk(p, at, 0.5):
@@ -319,23 +329,39 @@ func go(p, zone: String, pos: Vector3, tol := 0.4) -> bool:
 			p.ai_action = _tap()
 	return false
 
+## The stair tower for a trip from where `p` is to `to` on the other level (null: none built here).
+func _stairs_for(p, to: Vector3):
+	var best = null
+	var best_d := INF
+	for st in game.stair_towers:
+		if not st.visible:
+			continue
+		var on: Vector3 = st.foot() if p.zone == "ground" else st.top()
+		var off: Vector3 = st.top() if p.zone == "ground" else st.foot()
+		var d := Vector2(p.position.x - on.x, p.position.z - on.z).length() + Vector2(to.x - off.x, to.z - off.z).length()
+		if d < best_d:
+			best_d = d
+			best = st
+	return best
+
 func _ladder_to(p, want_y: float, step_off: bool) -> bool:
 	var top: float = maxf(0.0, game.line.riser_top - 1.6)
 	if game.kit == "tower" and game.deck_open():
 		top = maxf(top, game.work_y)
 	want_y = clampf(want_y, 0.0, top)
 	var dy: float = want_y - p.position.y
-	# (one frame's climb at full speed: up a tall ladder at 15 fps that's 0.75 m, and a bot that only
-	# snapped inside 0.3 m hunted past its rung for ever: the 15 fps "feet in" stall)
-	var frame_climb: float = game.line.CLIMB_SPEED * game.line.tall_k() * game.get_process_delta_time()
-	if absf(dy) > 0.06 and absf(dy) < maxf(0.3, frame_climb * 1.1) and p.zone == "ladder":
+	# (one frame's climb at the push we'd give: up Spire's 107 m riser at 15 fps that's 0.75 m, so a
+	# rung 0.3 m off was overshot both ways for ever and the climb hung at "feet in", 30 Nov critics)
+	var push: float = clampf(absf(dy) * 4.0, 0.35, 1.0)
+	var stride: float = game.line.CLIMB_SPEED * game.line.tall_k() * push * get_process_delta_time()
+	if absf(dy) > 0.06 and absf(dy) < maxf(0.3, stride * 1.05) and p.zone == "ladder":
 		# (the last hand's breadth, they just step to the rung: at a low frame rate or up a tall ladder
 		# one frame's climb is longer than this, and they'd hunt up and down past it for ever)
 		p.position.y = want_y
 		dy = 0.0
 	if absf(dy) > 0.06:
 		# (never under 0.35: the ladder only counts a push past 0.3 as climbing)
-		p.ai_move = Vector2(0, -signf(dy) * clampf(absf(dy) * 4.0, 0.35, 1.0))
+		p.ai_move = Vector2(0, -signf(dy) * push)
 		return false
 	if step_off:
 		p.ai_leave = _tap()
@@ -377,6 +403,10 @@ func _boom(p, delta: float) -> void:
 		return
 	var line = g.line
 	var pour = g.pour
+	# The truck boom: up in an A before the start, folded after the wash back (ops.boom_step)
+	if g.ops.role() == "boom" and not g.ops.wants_bin():
+		p.ai_action = true
+		return
 	# Start-up and washout: the slurry and the last of the line into the bin
 	# (and before it's called for: the tip's over the bin and waiting by the time the slurry's up)
 	if g.ops.bin_soon():
@@ -443,6 +473,11 @@ func _boom(p, delta: float) -> void:
 	if to.length() > 2.5 and under > pour.SLAB * 1.3:
 		ok = false
 		why = "pile"
+	# (a pumpy's shovelling a heap near where it lands: stop and let them spread it, shovel_crew.gd)
+	var _shv = g.get("shovel")
+	if _shv != null and _shv.spreading_near(dl):
+		ok = false
+		why = "spread"
 	# (a goal the boom can't get the tip to: round the jump form from a mast
 	# outside the core, say. Once the tip's stopped short of it, give it up)
 	var tt: Vector3 = g.tip_target
@@ -493,6 +528,7 @@ var scr_t := {}          # the screeder bot's seconds in each mode (autotest)
 var _scr_log := 0.0
 var _hose_goal := Vector3.INF
 var stop_t := {}     # (test) s the boom bot held off pumping, by reason
+var _pump_idle_t := 0.0  # s the pump's been stopped (the hose bot's shovel)
 var hose_stop_t := {}   # (test) the same for the hose bot's own call
 var _last_dl := Vector3.ZERO
 var _hose_goal_t := 0.0
@@ -533,6 +569,19 @@ func _hose(p, delta: float) -> void:
 	if p.zone != "deck":
 		go(p, "deck", g.hose_anchor(), 0.6)
 		return
+	# The pump's stopped and there's a heap by the hose: down with the hose, up with a shovel
+	# (shovel_crew.gd), and back on the hose once it's spread
+	_pump_idle_t = 0.0 if g.line.pumping else _pump_idle_t + delta
+	var shv = g.get("shovel")
+	if shv != null and not g.ops.bin_soon() and g.ops.role() != "hose":
+		if p.tool == "shovel" and shv.concrete_ready():
+			shv.bot_stop(p)   # (concrete's ready: back on the hose, the heap can wait)
+		elif p.tool == "shovel" or (p.busy == "hose" and shv.bot_should(p, _pump_idle_t)):
+			if p.busy == "hose":
+				g.drop_hose()
+				p.bark("I'll spread that heap")
+			if shv.bot_work(p, delta, self):
+				return
 	if p.busy != "hose":
 		if g.hose_holder == null and walk(p, g.hose_anchor(), 0.6):
 			p.ai_action = _tap()
@@ -589,6 +638,10 @@ func _hose(p, delta: float) -> void:
 	elif pour.vol_k > 1.0 and pour.height_at(dl) > pour.SLAB * 1.5:
 		ok = false
 		why = "heap"
+	var _shv = g.get("shovel")
+	if _shv != null and _shv.spreading_near(dl):
+		ok = false
+		why = "spread"
 	# (a nozzle's width over the line doesn't count: with the bay's last low spot right by it, the
 	# hose hand stood just across the line, never called the pump on, and the bay never finished:
 	# the pump sat idle on a full hopper for good)
@@ -605,7 +658,7 @@ func _hose(p, delta: float) -> void:
 		why = "full"
 	if why != "" and g.autotest:
 		hose_stop_t[why] = float(hose_stop_t.get(why, 0.0)) + delta
-	if op != null and not op.bot and not op.covering:
+	if op != null and not op.bot_hands():
 		hose_bot.call_boom(g, p, delta)
 	p.ai_action = ok
 
@@ -763,13 +816,10 @@ func _repair(p, delta: float) -> bool:
 				_tap_y = -1.0
 				want_y = line.clamps[maxi(0, target_j)]["pos"].y - 1.0
 			want_y = clampf(want_y, 0.0, maxf(0.0, line.riser_top - 1.6))
-			var dy: float = want_y - p.position.y
-			var frame_climb: float = line.CLIMB_SPEED * line.tall_k() * g.get_process_delta_time()
-			if absf(dy) > 0.06 and absf(dy) < maxf(0.3, frame_climb * 1.1) and p.zone == "ladder":
-				p.position.y = want_y     # (as _ladder_to: step to the rung, a frame's climb at 15 fps too)
-				dy = 0.0
-			if absf(dy) > 0.06:
-				p.ai_move = Vector2(0, -signf(dy) * clampf(absf(dy) * 4.0, 0.35, 1.0))
+			# (_ladder_to steps them onto the rung: up Spire's riser at 15 fps the old 0.3 m window was
+			# smaller than one frame's climb, and a pump op hunted past a blocked joint for ever)
+			if not _ladder_to(p, want_y, false):
+				pass
 			elif not need_fetch and line.joint_near(p) >= 0:
 				_fix(p)
 			elif need_fetch:
@@ -870,7 +920,8 @@ func _pump(p, delta: float) -> void:
 	if g.phase == "setup":
 		for i in 4:
 			if g.outriggers[i] < 1.0:
-				if walk(p, g.GROUND_STATIONS["rig%d" % i]["pos"], 0.5):
+				# (inside the station's 1.25 m: the truck's body can keep a bot from getting closer)
+				if walk(p, g.GROUND_STATIONS["rig%d" % i]["pos"], 1.0):
 					p.ai_action = true
 				return
 		return

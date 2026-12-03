@@ -181,6 +181,7 @@ const JOB_CARD := {
 		"steps": [["A", "Grab the end hose under the boom", ["end hose", "take"]],
 			["stick", "Walk it to the empty spot", ["walk"]],
 			["A", "Hold to call the pump on, let go for off", ["pump on", "pump", "radio", "dragon", "concrete's on"]],
+			["B", "Heap on full slab? Let go of the hose, B for a shovel, hold A at the heap", ["shovel", "grab a shovel", "keep shovelling"]],
 			["A", "Washout: hose in the bin, stand clear of the sponge ball", ["stand clear", "clear"]],
 			["B", "Let go of the hose", ["put down", "let go of"]]]},
 	"poker": {"goal": "Shake the air out so it sets solid.", "watch": "the bubbles. When they stop, lift. Too long and water pools.",
@@ -189,8 +190,7 @@ const JOB_CARD := {
 			["Y", "Call the boom over here", ["call", "boom over"]],
 			["B", "Next tool, in the real order: board, bull float, broom", ["screed board", "bull float", "broom", "poker", "grab the", "put down"]]]},
 	"screed": {"goal": "Strike the slab flat behind the pokers.", "watch": "the green: vibrated concrete, ready for the board. Float it once it goes matt.",
-		"steps": [["A", "Pick up the board", ["take screed", "pick up"]],
-			["A", "Hold and walk back over the green", ["screed", "stroke"]],
+		"steps": [["A", "Hold and walk back over the green: the board's already in your hands", ["screed", "stroke"]],
 			["B", "Next tool: bull float on the blue, broom on the orange, poker on the purple", ["bull float", "broom", "poker", "screed board", "grab the"]],
 			["A", "Hold to float under the blade, or pull the broom back across", ["float", "keep floating", "keep pulling"]]]},
 }
@@ -206,7 +206,7 @@ const ROLE_HOW := {
 		"climb": [["A", "hold at the LAYDOWN to sling the next section"], ["A", "a PIN BAG off the racking, up the HAUL ROPE"]],
 	},
 	"pump": {
-		"climb": [["A", "jack the frame · roll the section in"], ["stick", "line up the holes, A: podger"], ["A", "swing the hammer, let go in the gold"], ["A", "hold: R-clip back on (Y skips it: a safety note)"]],
+		"climb": [["A", "jack the frame · roll the section in"], ["stick", "line up the holes, A: podger"], ["A", "swing the hammer, let go in the gold"], ["A", "R-clip on: push it through, flick down to snap it over (or hold A)"]],
 	},
 	"poker": {
 		"climb": [["A", "grab your TAG LINE where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "hold: take in slack (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],

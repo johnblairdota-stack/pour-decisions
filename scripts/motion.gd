@@ -9,6 +9,25 @@
 ##           (gold) for a clean blow, rush it and the blow glances.
 ##   TWIST   nuts, bolts, clamps, shackle pins. Pad: circle the right stick,
 ##           clockwise to do up, anticlockwise to undo. Phone: circle a thumb.
+##   STEADY  the poker: push the right stick down and hold it still while the
+##           bubbles come; let it come back up to lift. Phone: hold the pad.
+##   PULL    the screed board, the broom: hold the right stick pulled back.
+##           Phone: drag down on the pad and keep your thumb there.
+##   SWEEP   the bull float: work the right stick up and down, push out and
+##           draw back. Phone: swipe up and down on the pad.
+##   CLIP    an R-clip, in two parts like the real thing: push its straight leg
+##           through the hole in the pin, then snap the loop over. Pad: hold the
+##           right stick right till it's through, then flick it down. Phone:
+##           slide the clip across through the pin, then flick down.
+##   PUMP    a hand pump (the climbing frame's jack): full strokes. Pad: right
+##           stick up, then down, is one stroke. Phone: swipe up and down.
+##   PUSH    shove it and keep it going (roll the section in). Pad: hold the
+##           right stick forward. Phone: drag up and keep your thumb there.
+##   STAB    one push (the podger into the holes). Pad: flick the right stick
+##           forward. Phone: flick up.
+##   SWING   a big hammer: draw it back, let it go in the gold. Pad: hold the
+##           right stick back (down) to draw it, let go to swing. Phone: hold
+##           your thumb on the hammer, lift it off to swing.
 ##
 ## Plain A (or the phone's SIMPLE switch) still works everywhere at today's
 ## speed, so keyboards and anyone who'd rather press A are never stuck or paid
@@ -23,6 +42,17 @@ class_name Motion
 
 const STRIKE := "strike"
 const TWIST := "twist"
+const STEADY := "steady"
+const PULL := "pull"
+const SWEEP := "sweep"
+const CLIP := "clip"
+const PUMP := "pump"
+const PUSH := "push"
+const STAB := "stab"
+const SWING := "swing"
+const CLIP_THREAD_T := 0.3  # s of right stick held right to push an R-clip's leg through
+const PHONE_ON_T := 0.45    # s: a phone's "still on the pad" lasts this long between its pings
+const SWING_T := 0.45       # s: the float keeps working this long after the stick last moved
 
 const RING_T := 0.42        # s: the ring closes this long after a blow
 const CLEAN := 1.35         # a clean blow, against a plain A press (1.0)
@@ -62,7 +92,8 @@ static func _s(p) -> Dictionary:
 	var id: int = p.get_instance_id()
 	if not _st.has(id):
 		_st[id] = {"frame": -1, "prev": Vector2.ZERO, "up_t": -10.0, "last_hit": -10.0, "hits": [], "turn": 0.0, "ang": INF,
-			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0}
+			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0, "rs": Vector2.ZERO, "swing": -10.0, "phone_on": -10.0,
+			"t": -1.0, "thread": 0.0, "snap": false, "strokes": 0, "phone_strokes": 0, "stroke_up": false, "stabs": 0, "phone_stabs": 0}
 	return _st[id]
 
 static func _now() -> float:
@@ -92,6 +123,10 @@ static func _sample(p, kind: String) -> Dictionary:
 	s["phone_hits"] = []
 	s["turn"] = s["phone_turn"]
 	s["phone_turn"] = 0.0
+	s["strokes"] = s["phone_strokes"]
+	s["phone_strokes"] = 0
+	s["stabs"] = s["phone_stabs"]
+	s["phone_stabs"] = 0
 	var t := _now()
 	var rs := right_stick(p)
 	var dev := pad_of(p)
@@ -110,10 +145,30 @@ static func _sample(p, kind: String) -> Dictionary:
 			s["ang"] = a
 		else:
 			s["ang"] = INF
+		# CLIP: held right pushes the leg through; once it's through, down snaps it over
+		var dt := clampf(t - float(s["t"]), 0.0, 0.1) if float(s["t"]) > 0.0 else 0.0
+		if rs.x > STICK_ON and absf(rs.y) < STICK_ON:
+			s["thread"] = minf(1.0, float(s["thread"]) + dt / CLIP_THREAD_T)
+		if rs.y > STICK_ON and (s["prev"] as Vector2).y <= STICK_ON and float(s["thread"]) >= 1.0:
+			s["snap"] = true
+		# PUMP: up, then down, is one stroke of the handle
+		if rs.y < -STICK_ON:
+			s["stroke_up"] = true
+		elif rs.y > STICK_ON and bool(s["stroke_up"]):
+			s["stroke_up"] = false
+			s["strokes"] = int(s["strokes"]) + 1
+		# STAB: the stick flicked forward
+		if rs.y < -STICK_ON and (s["prev"] as Vector2).y >= -STICK_ON:
+			s["stabs"] = int(s["stabs"]) + 1
+		# SWEEP: the stick on the move, out of the middle
+		if rs.length() > 0.3 and rs.distance_to(s["prev"]) > 0.04:
+			s["swing"] = t
 		s["prev"] = rs
+	s["rs"] = rs
+	s["t"] = t
 	if not (s["hits"] as Array).is_empty():
 		s["last_hit"] = t
-	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON:
+	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON or int(s["strokes"]) > 0 or int(s["stabs"]) > 0:
 		s["moved"] = t
 	s["ring"] = clampf((t - float(s["last_hit"])) / RING_T, 0.0, 1.0)
 	return s
@@ -125,6 +180,22 @@ static func phone_event(p, kind: String, value: float) -> void:
 		(s["phone_hits"] as Array).append(clampf(value, 0.0, 1.0))
 	elif kind == TWIST:
 		s["phone_turn"] = float(s["phone_turn"]) + clampf(value, -PI, PI)
+	elif kind == CLIP:
+		# (`g clip 0..1`: how far the leg's through; `g clip 2`: the loop snapped over)
+		if value >= 2.0:
+			s["snap"] = float(s["thread"]) >= 1.0
+		else:
+			s["thread"] = maxf(float(s["thread"]), clampf(value, 0.0, 1.0))
+		s["moved"] = _now()
+	elif kind == PUMP:
+		s["phone_strokes"] = int(s["phone_strokes"]) + 1
+		s["moved"] = _now()
+	elif kind == STAB:
+		s["phone_stabs"] = int(s["phone_stabs"]) + 1
+		s["moved"] = _now()
+	elif kind == "on":
+		# (a thumb on the pad doing the move: the phone says so every 0.2 s while it lasts)
+		s["phone_on"] = _now() if value > 0.0 else -10.0
 
 ## The job wants this move from `p` this frame: the phone shows its move pad
 ## and the TV prompt says the move. Call it next to the job's p.cue(...).
@@ -165,7 +236,7 @@ static func hit(p, kind := STRIKE) -> float:
 static func work(p, kind: String, delta: float, t: float) -> float:
 	t = maxf(0.05, t)
 	var held: bool = p.action_held()
-	if p.bot or p.covering:
+	if p.bot_hands():
 		return delta / t * (clampf(p.pace, 0.85, 1.0) if p.bot else 1.0) if held else 0.0
 	var s := _sample(p, kind)
 	var got := 0.0
@@ -191,6 +262,63 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 static func busy(p) -> bool:
 	return _now() - float(_sample(p, "")["moved"]) < 0.35
 
+## A job that's a hold (the poker in, the board down, the float working):
+## true while A's held, or the move's going on the stick or the phone's pad.
+static func held(p, kind: String) -> bool:
+	if p.action_held():
+		return true
+	if p.bot_hands():
+		return false
+	var s := _sample(p, kind)
+	var t := _now()
+	var on: bool = t - float(s["phone_on"]) < PHONE_ON_T
+	var rs: Vector2 = s["rs"]
+	match kind:
+		STEADY, PULL, SWING:
+			on = on or rs.y > STICK_ON
+		PUSH:
+			on = on or rs.y < -STICK_ON
+		SWEEP:
+			on = on or t - float(s["swing"]) < SWING_T
+	if on:
+		_woke(p)
+	return on
+
+## Where the right stick has the float's blade, -1 (drawn back) .. 1 (pushed
+## out); 0 with no stick. A phone's swipe is drawn on the phone instead.
+static func reach(p) -> float:
+	return -float((_sample(p, SWEEP)["rs"] as Vector2).y) if pad_of(p) >= 0 else 0.0
+
+## Full strokes of a hand pump this frame (the stick or the phone's swipes).
+static func strokes(p) -> int:
+	var n := int(_sample(p, PUMP)["strokes"])
+	if n > 0:
+		_woke(p)
+	return n
+
+## A podger stab this frame (the stick flicked forward or the phone flicked up).
+static func stab(p) -> bool:
+	var n := int(_sample(p, STAB)["stabs"])
+	if n > 0:
+		_woke(p)
+	return n > 0
+
+## An R-clip going on: {"thread": 0..1 how far its leg's through the pin,
+## "snap": true the frame the loop's snapped over}. Bots and plain A use a hold
+## instead (see climb.gd). Call clip_reset() once the clip's on.
+static func clip(p) -> Dictionary:
+	var s := _sample(p, CLIP)
+	var out := {"thread": float(s["thread"]), "snap": bool(s["snap"])}
+	s["snap"] = false
+	if out["thread"] > 0.0 or out["snap"]:
+		_woke(p)
+	return out
+
+static func clip_reset(p) -> void:
+	var s := _s(p)
+	s["thread"] = 0.0
+	s["snap"] = false
+
 ## A move counts as the person being there (no cover, no nudge).
 static func _woke(p) -> void:
 	p.idle_in = 0.0
@@ -207,6 +335,24 @@ static func how(p, kind: String) -> String:
 	if kind == TWIST:
 		var way := "clockwise" if int(s["dir"]) > 0 else "anticlockwise"
 		return (" · R-stick: circle " + way) if dev >= 0 else ((" · thumb: circle " + way) if p.remote_id > 0 else "")
+	if kind == STEADY:
+		return " · R-stick: push down, hold still" if dev >= 0 else (" · hold the pad still" if p.remote_id > 0 else "")
+	if kind == PULL:
+		return " · R-stick: pull back" if dev >= 0 else (" · drag down and hold" if p.remote_id > 0 else "")
+	if kind == SWEEP:
+		return " · R-stick: push, pull" if dev >= 0 else (" · swipe up and down" if p.remote_id > 0 else "")
+	if kind == PUMP:
+		return " · R-stick: up, down" if dev >= 0 else (" · swipe up and down" if p.remote_id > 0 else "")
+	if kind == PUSH:
+		return " · R-stick: hold forward" if dev >= 0 else (" · drag up and hold" if p.remote_id > 0 else "")
+	if kind == STAB:
+		return " · R-stick: flick forward" if dev >= 0 else (" · flick up" if p.remote_id > 0 else "")
+	if kind == SWING:
+		return " · R-stick: hold back, let go on gold" if dev >= 0 else (" · hold, lift off on gold" if p.remote_id > 0 else "")
+	if kind == CLIP:
+		if float(s["thread"]) >= 1.0:
+			return " · R-stick: flick down" if dev >= 0 else (" · flick down" if p.remote_id > 0 else "")
+		return " · R-stick: hold right, flick down" if dev >= 0 else (" · slide it through, flick down" if p.remote_id > 0 else "")
 	return ""
 
 ## One call for the common case: ask for the move, say it on the cue and gold

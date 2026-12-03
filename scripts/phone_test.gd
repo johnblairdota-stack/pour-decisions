@@ -136,7 +136,7 @@ static func probe(game, p) -> Dictionary:
 		d["pause"] = {"on": bool(pm.visible), "page": String(pm._page), "index": int(pm._index),
 			"items": pm._items.map(func(it): return [String(it["action"]), (it["label"] as Label).text if it.get("label") is Label else ""])}
 	if game.climb != null and game.climb.active:
-		d["climb"] = {"stage": String(game.climb.stage)}
+		d["climb"] = {"stage": String(game.climb.stage), "pin": String(game.climb.pin_sub), "off": snappedf(float(game.climb.hole_off), 0.001)}
 	if game.get("mast") != null and game.mast.active:
 		d["mast"] = {"step": String(game.mast.step)}
 	if game.get("erect") != null and game.erect.active:

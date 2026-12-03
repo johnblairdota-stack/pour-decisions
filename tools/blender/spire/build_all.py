@@ -23,6 +23,8 @@ MODULES.append(__import__("far_roads"))   # tower-data thread: OSM roads, rail a
 MODULES.append(__import__("far_paths"))   # OSM footpaths, walkways, bikeways, steps, crossings and squares out there
 MODULES.append(__import__("city_detail")) # tower-data thread: roof plant, solar, pools, car parks, pitches, signs
 MODULES.append(__import__("hero_towers")) # tower-data thread: Skytower and 1 William St skins, crowns, parts
+MODULES.append(__import__("riverbend"))   # Tannery thread: smooth river wall and bank round the West End bend (drone critics)
+MODULES.append(__import__("tannery"))     # Tannery thread: The Tannery, West End, mid-build (coming-soon tower)
 
 
 def clear():

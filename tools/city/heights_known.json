@@ -54,6 +54,26 @@
    "height_m": 96.0,
    "floors": 30,
    "source": "OpenStreetMap: 30 levels (x 3.2 m), under construction"
+  },
+  "347799059": {
+   "name": "South Brisbane Sailing Club (Hill End)",
+   "height_m": 6.0,
+   "floors": 1,
+   "source": "Developer drone photo 2026 (thetannerywestend.com.au): a single-storey gabled shed; the 2019 LiDAR read 13 m (fig canopy over it). Tannery drone critics 30 Nov."
+  },
+  "1473725112": {
+   "name": "Thomas Dixon Centre",
+   "height_m": 15.6,
+   "source": "Red pitched roof of the 1908 hall measured on the 2022 aerial (ridge along the Montague Rd side, 77 x 16 m); ridge at the 2019 LiDAR top, rest of the complex at eave height. Tannery drone critics, round 2.",
+   "gable": {
+    "cx": -2877.1,
+    "cy": -2570.1,
+    "length": 72.0,
+    "width": 16.0,
+    "angle": 1.065,
+    "eave_m": 11.0,
+    "ridge_m": 15.6
+   }
   }
  }
 }

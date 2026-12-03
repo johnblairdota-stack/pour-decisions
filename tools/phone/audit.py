@@ -64,6 +64,10 @@ SCENARIOS = {
         "args": ["--startlevel=4"], "phones": 6, "follow": 600, "until": "climb_done",
         "about": "Riverlight climb day, 6 phones: climb seat cards and steps, the dogman's calls, tag lines, crane cab",
         "tests": ["join", "lobby_lock", "climb"]},
+    "riverlight_rigger": {
+        "args": ["--startlevel=4"], "phones": 1, "follow": 600, "until": "climb_done", "pick": "pump",
+        "about": "Riverlight climb day, 1 phone on the rigger with bots on the rest: the R-clip move on the phone's pad",
+        "tests": ["join", "lobby_lock", "climb"]},
     "spire_climb": {
         "args": ["--site=spire", "--startlevel=31"], "phones": 6, "follow": 900, "until": "climb_done",
         "about": "Spire column climb day, 6 phones: rigger and dogger step lists, the cab seat, crane op controls",
@@ -244,6 +248,10 @@ def t_lobby_picks(g, rep, phones, n):
 
 
 def t_lobby_lock(g, rep, phones, n):
+    want = SCENARIOS.get(rep.name, {}).get("pick")
+    if want and phones:
+        phones[0].pick(want)
+        time.sleep(0.5)
     for ph in phones:
         ph.lock()
     ok = all(ph.wait_for(lambda q: q.screen not in ("lobby", ""), 240) for ph in phones)
@@ -674,6 +682,56 @@ class Follower(threading.Thread):
             # On a ladder with the phone saying which way: the stick, till they're there
             if d.get("zone") == "ladder" and d.get("stick") and d.get("go"):
                 cues = []
+            # The rigger lining up the holes: the TV's bubble says which way to push the stick
+            cl = d.get("climb") or {}
+            if cl.get("stage") == "pin" and cl.get("pin") == "align" and not any(c["verb"].startswith("podger") for c in cues):
+                if held:
+                    ph.release(held)
+                    held = ""
+                ph.stick(0, -0.5 if cl.get("off", 0) < 0 else 0.5)
+                time.sleep(0.15)
+                ph.stick(0, 0)
+                last_d = 0.0
+                continue
+            # The other move-pad moves (motion.gd): a jack stroke, a podger flick, shoving the
+            # section in, and drawing the hammer back to let go on gold
+            mv = nw.get("move")
+            if mv in ("pump", "stab", "push", "swing"):
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                r["moves"][mv] = r["moves"].get(mv, 0) + 1
+                if mv == "pump":
+                    ph.move("pump", 1)
+                    time.sleep(0.25)
+                elif mv == "stab":
+                    ph.move("stab", 1)
+                    time.sleep(0.4)
+                elif mv == "push" or (mv == "swing" and not nw.get("gold")):
+                    ph.move("on", 1)
+                    time.sleep(0.12)
+                else:
+                    ph.move("on", 0)
+                    r["moves"]["swing_gold"] = r["moves"].get("swing_gold", 0) + 1
+                    time.sleep(0.4)
+                continue
+            # An R-clip on the move pad (motion.gd CLIP): slide it through the pin, then flick down.
+            # The page sends how far the leg's through as the thumb goes right, then the snap.
+            if nw.get("move") == "clip":
+                if held:
+                    ph.release(held)
+                    held = ""
+                for k in (0.3, 0.65, 1.0):
+                    ph.move("clip", k)
+                    time.sleep(0.08)
+                time.sleep(0.15)
+                ph.move("clip", 2)
+                r["clips"] = r.get("clips", 0) + 1
+                time.sleep(0.5)
+                if ph.last.get("now", {}).get("move") != "clip":
+                    r["clips_on"] = r.get("clips_on", 0) + 1
+                continue
             # The dogman: the landing dial on the phone (the four spots, the load's four legs).
             # Push the stick the way the legs have to go; over the spots, hold A to lower.
             if self.try_cab and self.cabswap is None:
@@ -865,6 +923,21 @@ def t_follow(g, rep, phones, secs):
 def t_climb(g, rep, phones, secs):
     ok = all(ph.wait_for(lambda q: q.screen == "play", 400, 0.5) for ph in phones)
     rep.check(ok, "play.on", "every phone reaches the play screen", [ph.screen for ph in phones])
+    # A bot-only seat (the boom op on Spire's climb and install days) is shown but can't be picked
+    # (John, 30 Nov: the swap list still offered the pumpy boom op on a climb day)
+    a = phones[0]
+    if rep.name.startswith("spire_"):
+        a.wait_for(lambda q: any(e.get("botseat") for e in q.last.get("roster", {}).get("r", [])), 60, 0.5)
+    seats = [e for e in a.last.get("roster", {}).get("r", []) if e.get("botseat")]
+    if rep.name.startswith("spire_"):
+        rep.check(bool(seats), "swap.botseat.shown", "the swap list marks the climb day's bot-only seat", [e["id"] for e in seats])
+    if seats:
+        was = a.dbg().get("role")
+        a.toasts.clear()
+        a.swap(seats[0]["id"])
+        time.sleep(0.8)
+        rep.check(a.dbg().get("role") == was and any("bot" in t for t in a.toasts), "swap.botseat.refused",
+                  "swapping onto the bot-only seat is refused with a toast", a.toasts[-1:] or "no toast")
     fs = follow(g, rep, phones, secs, "climb_done")
     summarise(rep, fs)
     climb_phases = {"climb", "mastclimb"}
@@ -879,6 +952,18 @@ def t_climb(g, rep, phones, secs):
                       "no card with steps")
             titled = [c["goal"] for c in cards if c.get("goal") and c["goal"] == str(c["goal"]).title() and len(str(c["goal"]).split()) > 2]
             rep.check(not titled, "climb.goal.P%d" % f.ph.p, "P%d's climb-day goal reads as a sentence, not Title Cased" % f.ph.p, titled[:1])
+    mvs = {}
+    for f in fs:
+        for p in climb_phases:
+            for k, v in f.seen.get(p, {}).get("moves", {}).items():
+                mvs[k] = mvs.get(k, 0) + v
+    if mvs:
+        rep.note("move pad moves played: " + ", ".join("%s %d" % kv for kv in sorted(mvs.items())))
+    tried = sum(f.seen.get(p, {}).get("clips", 0) for f in fs for p in climb_phases)
+    if tried:
+        on = sum(f.seen.get(p, {}).get("clips_on", 0) for f in fs for p in climb_phases)
+        rep.check(on >= 1 and on * 2 >= tried, "climb.rclip", "the rigger's phone puts R-clips on with the move pad (slide through, flick down)",
+                  "%d of %d tries clipped the pin" % (on, tried))
     if any(f.seen.get(p, {}).get("dog") for f in fs for p in climb_phases):
         rep.check(True, "climb.dog", "a dogman's phone showed the crane calls round the stick")
     for f in fs:
