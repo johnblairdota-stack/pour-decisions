@@ -165,6 +165,7 @@ var _podger_t := -1.0
 var _strike_t := 0.0
 var _clip_t := 0.0
 var _clip_hold := 0.0
+var _swing_mv := false     # the rigger's hammer drawn back on the stick or the phone last frame
 const CLIP_T := 0.7      # s holding A to push an R-clip through
 const CLIP_THREADED := 0.7  # how far the hold ring fills once the clip's leg is through (the snap does the rest)
 var rig_npc: Node3D
@@ -1906,6 +1907,10 @@ func _update_ram(delta: float) -> void:
 				ram_state = "ready"
 
 func _pump() -> void:
+	# (up at the top already: no more strokes, so it can't keep the ram busy and hold up the lift)
+	if lifted >= LS + CLEAR - 0.001:
+		_ram_queued = false
+		return
 	if ram_state != "ready":
 		# Pressed early: the stroke goes as soon as the ram's back
 		_ram_queued = true
@@ -2566,20 +2571,24 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		match stage:
 			"jack":
 				p.set_arms(-1.0 - 0.8 * ram, -1.0 - 0.8 * ram)
-				# Press (or just hold) A: each stroke goes when the ram's back
-				if p.action_pressed() or (p.action_held() and ram_state == "ready"):
+				# Press (or just hold) A: each stroke goes when the ram's back.
+				# Or work the handle (Motion PUMP): a full stroke up and down.
+				Motion.ask(p, Motion.PUMP)
+				if p.action_pressed() or (p.action_held() and ram_state == "ready") or Motion.strokes(p) > 0:
 					_pump()
 					p.bounce()
 				if ram_state == "ready":
-					p.cue("action", "pump ram", -1.0, true)
+					p.cue("action", "pump ram" + Motion.how(p, Motion.PUMP), -1.0, true)
 					p.gold(not p.bot)
 				else:
 					p.cue("action", "ram coming back…", 1.0 - ram if ram_state == "return" else ram, false)
 			"roll":
-				if p.action_held():
+				# Shove it in on its rollers and keep it going (Motion PUSH)
+				Motion.ask(p, Motion.PUSH)
+				if Motion.held(p, Motion.PUSH):
 					roll = minf(1.0, roll + delta / 2.5)
 					p.set_arms(-1.3, -1.3)
-				p.cue("action", "roll in", roll)
+				p.cue("action", "roll in" + Motion.how(p, Motion.PUSH), roll)
 			"pin":
 				_stand_at_pin(p)
 				match pin_sub:
@@ -2599,27 +2608,37 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 						_lever = move_toward(_lever, clampf(-v.y, -1.0, 1.0) if absf(v.y) > 0.3 else 0.0, delta * 5.0)
 						var lined := absf(hole_off) <= PODGER_TOL
 						if lined:
-							p.cue("action", "podger in", -1.0, true)
+							# The podger: one push into the holes (Motion STAB)
+							Motion.ask(p, Motion.STAB)
+							p.cue("action", "podger in" + Motion.how(p, Motion.STAB), -1.0, true)
 							p.gold(not p.bot)
 							p.say("holes lined up")
 						else:
 							p.say("stick %s to line up the holes" % ("up" if hole_off < 0.0 else "down"))
-						if p.action_pressed():
+						if p.action_pressed() or Motion.stab(p):
 							_podger()
 							p.bounce()
 					"podger":
-						p.cue("action", "podger", -1.0, true)
-						if p.action_pressed():
+						Motion.ask(p, Motion.STAB)
+						p.cue("action", "podger" + Motion.how(p, Motion.STAB), -1.0, true)
+						if p.action_pressed() or Motion.stab(p):
 							_podger()
 							p.bounce()
 					"drive":
-						if p.action_pressed():
+						# Draw the hammer back, let it go in the gold: A, or the
+						# right stick held back, or a thumb held on the phone's
+						# hammer (Motion SWING)
+						Motion.ask(p, Motion.SWING)
+						var mv: bool = not p.bot_hands() and not p.action_held() and Motion.held(p, Motion.SWING)
+						if p.action_pressed() or (mv and not _swing_mv):
 							_swing_start()
-						elif winding and not p.action_held():
+						elif winding and not p.action_held() and not mv:
 							_swing_release()
 							p.bounce()
+						_swing_mv = mv
 						var in_zone: bool = winding and power >= SWEET and power <= SWEET + SWEET_W
-						p.cue("action", "let go!" if in_zone else ("hold to swing" if not winding else "wait for gold…"), power if winding else 0.0, in_zone, Vector2(SWEET, SWEET + SWEET_W))
+						var how := Motion.how(p, Motion.SWING)
+						p.cue("action", ("let go!" if in_zone else ("swing the hammer" + how if not winding else "wait for gold…")) if how != "" else ("let go!" if in_zone else ("hold to swing" if not winding else "wait for gold…")), power if winding else 0.0, in_zone, Vector2(SWEET, SWEET + SWEET_W))
 					"clip":
 						# The R-clip, as on site: push its leg through the hole in
 						# the pin, then snap the loop over (Motion CLIP: the right
@@ -2725,14 +2744,15 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		p.face(game.head.global_position)
 		var fold_now: bool = park_stage == "fold" and p.action_held()
 		var slew_now: bool = park_stage == "slew" and p.move_input().length() > 0.4
-		var pin_now: bool = park_stage == "pin" and p.action_pressed()
+		# (the park pin's knocked home: a hammer blow, Motion STRIKE, or A)
+		var pin_now: bool = park_stage == "pin" and Motion.hit(p, Motion.STRIKE) > 0.0
 		match park_stage:
 			"slew":
 				p.say("push the stick: swing the boom round to park")
 			"fold":
 				p.cue("action", "hold: fold the boom", park_fold, true)
 			"pin":
-				p.cue("action", "pin it", -1.0, true)
+				p.cue("action", Motion.prompt(p, "pin it"), -1.0, true)
 				p.gold(not p.bot)
 		_park_step(get_process_delta_time(), slew_now or fold_now, pin_now)
 		if boom_parked():

@@ -693,6 +693,29 @@ class Follower(threading.Thread):
                 ph.stick(0, 0)
                 last_d = 0.0
                 continue
+            # The other move-pad moves (motion.gd): a jack stroke, a podger flick, shoving the
+            # section in, and drawing the hammer back to let go on gold
+            mv = nw.get("move")
+            if mv in ("pump", "stab", "push", "swing"):
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                r["moves"][mv] = r["moves"].get(mv, 0) + 1
+                if mv == "pump":
+                    ph.move("pump", 1)
+                    time.sleep(0.25)
+                elif mv == "stab":
+                    ph.move("stab", 1)
+                    time.sleep(0.4)
+                elif mv == "push" or (mv == "swing" and not nw.get("gold")):
+                    ph.move("on", 1)
+                    time.sleep(0.12)
+                else:
+                    ph.move("on", 0)
+                    r["moves"]["swing_gold"] = r["moves"].get("swing_gold", 0) + 1
+                    time.sleep(0.4)
+                continue
             # An R-clip on the move pad (motion.gd CLIP): slide it through the pin, then flick down.
             # The page sends how far the leg's through as the thumb goes right, then the snap.
             if nw.get("move") == "clip":
@@ -929,6 +952,13 @@ def t_climb(g, rep, phones, secs):
                       "no card with steps")
             titled = [c["goal"] for c in cards if c.get("goal") and c["goal"] == str(c["goal"]).title() and len(str(c["goal"]).split()) > 2]
             rep.check(not titled, "climb.goal.P%d" % f.ph.p, "P%d's climb-day goal reads as a sentence, not Title Cased" % f.ph.p, titled[:1])
+    mvs = {}
+    for f in fs:
+        for p in climb_phases:
+            for k, v in f.seen.get(p, {}).get("moves", {}).items():
+                mvs[k] = mvs.get(k, 0) + v
+    if mvs:
+        rep.note("move pad moves played: " + ", ".join("%s %d" % kv for kv in sorted(mvs.items())))
     tried = sum(f.seen.get(p, {}).get("clips", 0) for f in fs for p in climb_phases)
     if tried:
         on = sum(f.seen.get(p, {}).get("clips_on", 0) for f in fs for p in climb_phases)
