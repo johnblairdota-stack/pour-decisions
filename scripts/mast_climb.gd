@@ -451,7 +451,7 @@ func _lift(delta: float) -> void:
 		if hoist == "stopping" and not cab.alt_held():
 			_stop_in = 0.0
 		_cab_seen(drive > 0.0 or hoist == "held")
-	pi.watch(delta, hoist == "up" and drive > 0.0 and lifted < target - 0.25)
+	pi.watch(delta, hoist == "up" and drive > 0.0 and lifted < target - 0.25, drive > 0.0 and hoist in ["up", "creep_up", "stopping"])
 	if pi.hold_t > 0.0 and hoist in ["up", "creep_up"]:
 		drive = 0.0   # (all stop: the column's fouling the slab edge)
 	if hoist == "up" and lifted - rise * float(lift_i) / float(PIPES) < 0.02 and not _dog_there():
@@ -579,6 +579,12 @@ func handle_player(p, delta: float) -> bool:
 						game.sfx.hit("tink")
 						game.score.award(p, 5, "Climb day")
 			return true
+	if step == "fit_pipe" and not is_dog and p.role == "hose" and pi.stage == "lower" and not pi.hands_clear and p.get_meta("on_slab", false):
+		# (stepped back off the pipe: the rigger tells the dogman it's clear to come down)
+		p.cue("action", "tap: step back, radio HANDS CLEAR", -1.0, true)
+		if p.action_pressed():
+			pi.call_clear(p)
+		return true
 	if is_dog and (step == "lift" or (step == "fit_pipe" and pi.stage == "lower")):
 		if not _at(p, job()):
 			return false
@@ -775,6 +781,9 @@ func bot(p, role: String, delta: float) -> bool:
 		# (nothing for them right now: off the ladder, out of the way; up top, the pump operator waits
 		# on the platform while the crane's at work)
 		if p.zone == "ladder" and role in ["pump", "poker"] and step in CRANE_STEPS:
+			return true
+		if role == "hose" and step == "fit_pipe" and pi.stage == "lower" and not pi.hands_clear and p.get_meta("on_slab", false):
+			p.ai_action = b._tap()
 			return true
 		if role == "hose" and step == "lift" and pi.stage in ["take", "seal", "swing"] and p.get_meta("on_slab", false):
 			# (the next pipe up off the slab and its seal ring seated, while the column climbs; then

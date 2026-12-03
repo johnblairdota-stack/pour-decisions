@@ -45,12 +45,15 @@ var _said := ""
 var _bot_err := 0.0
 var _clamp: Dictionary      # the joint being done up: {seal, a, b}
 var _bracket: MeshInstance3D
+var _spanner: Node3D        # the rigger's podger spanner on the bolt being done up (critics: empty hands)
 # The rigger watching the column clear the slab edge while it goes up (a spotter's job: it can foul the
 # edge, and the rigger radios all stop. Blind critics, round 3: the rigger stood idle half the lift)
 const SNAG_WIN := 2.0       # s the rigger has to call it before it bangs the edge
 var snag_in := -1.0         # s till the column fouls the edge this lift (-1: it won't)
 var snag_t := -1.0          # s it's been fouling (-1: it isn't)
 var hold_t := 0.0           # s the hoist's held for an all stop (called, or after it banged)
+var hands_clear := false    # the rigger's radioed "hands clear" before the column comes down on the pipe
+var _clear_wait := 0.0      # s the dogman's waited on it
 var bot_react := 1.0        # s a bot rigger takes to see it and call (sometimes too slow)
 
 func setup(m) -> void:
@@ -60,7 +63,12 @@ func setup(m) -> void:
 	_clamp["a"] = F.box(Vector3(0.1, 0.13, PIPE_R * 2.0 + 0.1), F.mat("steel"), Vector3.ZERO)
 	_clamp["b"] = F.box(Vector3(0.1, 0.13, PIPE_R * 2.0 + 0.1), F.mat("steel"), Vector3.ZERO)
 	_bracket = F.box(Vector3(0.6, 0.08, 0.1), F.mat("steel"), Vector3.ZERO)
-	for n in [_clamp["seal"], _clamp["a"], _clamp["b"], _bracket]:
+	_spanner = Node3D.new()
+	var shaft := F.box(Vector3(0.03, 0.03, 0.32), F.mat("steel"), Vector3(0, 0, 0.16))
+	var head := F.box(Vector3(0.07, 0.04, 0.06), F.color_mat(Color("2a2a2a")), Vector3.ZERO)
+	_spanner.add_child(shaft)
+	_spanner.add_child(head)
+	for n in [_clamp["seal"], _clamp["a"], _clamp["b"], _bracket, _spanner]:
 		(n as Node3D).visible = false
 		add_child(n)
 
@@ -88,7 +96,7 @@ func end_day() -> void:
 		step_on(p)   # (nobody's left stood off the ladder once the day's done)
 
 func _hide_kit() -> void:
-	for n in [_clamp["seal"], _clamp["a"], _clamp["b"], _bracket]:
+	for n in [_clamp["seal"], _clamp["a"], _clamp["b"], _bracket, _spanner]:
 		(n as Node3D).visible = false
 
 func each() -> float:
@@ -212,10 +220,15 @@ func snagging() -> bool:
 	return snag_t >= 0.0
 
 ## Each frame of the lift: the column may foul the slab edge (only while it's going up, clear of the mark).
-func watch(delta: float, rising: bool) -> void:
+func watch(delta: float, rising: bool, moving: bool) -> void:
 	hold_t = maxf(0.0, hold_t - delta)
 	var at := LineScript.riser_at(slab_y() + 0.3)
-	if snag_t >= 0.0:
+	if snag_t >= 0.0 and not moving:
+		# (the column's stopped anyway, on the dogman's call: it can't bang the edge standing still.
+		# A critic saw "All stop... Stopping" and then a bang, round 4)
+		snag_t = -1.0
+		mc.game.pop("STOPPED CLEAR OF THE EDGE", at + Vector3(0, 0.6, 0), Color("7cd992"))
+	elif snag_t >= 0.0:
 		snag_t += delta
 		if snag_t > SNAG_WIN:
 			snag_t = -1.0
@@ -244,6 +257,17 @@ func call_stop(p) -> void:
 		hold_t = 0.6
 		mc.game.hud.toast("Radio · %s: \"All stop\"... nothing there: the crane waits" % p.char_name, 1.4)
 
+## The rigger's "hands clear": stepped back off the pipe, the column can come down on it.
+func call_clear(p) -> void:
+	if hands_clear:
+		return
+	hands_clear = true
+	var who: String = p.char_name if p != null else "Leading hand"
+	mc.game.hud.toast("Radio · %s: \"Hands clear\" · Dogman: \"Down slow\"" % who, 1.6)
+	mc.game.sfx.hit("tink")
+	if p != null:
+		mc.game.score.award(p, 5, "Climb day")
+
 func begin() -> void:
 	if stage == "":
 		stage = "take"
@@ -264,6 +288,8 @@ func advance() -> bool:
 		"swing":
 			_swing = 1.0
 			stage = "lower"
+			hands_clear = false
+			_clear_wait = 0.0
 			mc.game.hud.toast("Pipe's stood on the riser. Rigger: step back clear. Dogman: call the column down onto it, slow", 2.4)
 		"lower":
 			stage = "clamp_hi"
@@ -321,6 +347,14 @@ func lower(p, delta: float) -> void:
 		return
 	if mc.hoist == "easing":
 		p.cue("action", "easing it on...", -1.0)
+		return
+	if not hands_clear:
+		# (nothing comes down till the rigger's hands are off the pipe and said so: site rule, and the
+		# pinch point. Critics, round 4)
+		_clear_wait += delta
+		if _clear_wait > 10.0:
+			call_clear(null)   # (nobody said it: the leading hand checks and calls it)
+		p.cue("action", "wait: the rigger calls HANDS CLEAR first", -1.0)
 		return
 	p.cue("action", "hold: radio DOWN SLOW · gap %d mm" % maxi(0, int(round(gp * 1000.0))), clampf(1.0 - gp / (CLEAR + KICK), 0.0, 1.0), gp <= EASE)
 	if p.action_held():
@@ -404,6 +438,13 @@ func _draw_kit() -> void:
 		return
 	# (the halves swing shut once a bolt's going in, a bolt at a time)
 	var k: float = (float(mc.count) + clampf(mc.prog, 0.0, 1.0)) / 2.0
+	# (the spanner on the bolt, turning while A's held, swung out toward the rigger's hand)
+	var bolt_y := slab_y() + (each() * 0.75 if stage == "bracket" else (each() if stage == "clamp_hi" else 0.0))
+	var br := LineScript.riser_at(bolt_y)
+	_spanner.visible = true
+	_spanner.position = br + Vector3(PIPE_R + 0.12, 0.0, 0.08)
+	_spanner.rotation = Vector3(0, PI * 0.5, 0)
+	_spanner.rotate_object_local(Vector3.RIGHT, -0.9 + 1.8 * fmod(clampf(mc.prog, 0.0, 1.0) * 3.0, 1.0))
 	if stage == "bracket":
 		_bracket.visible = true
 		var r := LineScript.riser_at(slab_y() + each() * 0.75)
