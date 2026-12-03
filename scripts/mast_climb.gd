@@ -591,6 +591,13 @@ func handle_player(p, delta: float) -> bool:
 			p.cue("action", "step off onto the slab: let go of the stick", -1.0)
 		return true
 	var j := job()
+	if is_dog and step == "fit_pipe" and String(j.get("role", "")) == "hose" and not _absent.has("hose"):
+		# (the pipe is the rigger's: the dogman stays on their own spot and watches. They used to walk onto
+		# the rigger's spot for every step, because any bot may take any job. John, 4 Dec)
+		if pi.on_slab(p, pi.dog_spot(), delta):
+			p.cue("action", "watch the rigger: you call it down next", -1.0)
+			return true
+		return false
 	var my_turn: bool = not j.is_empty() and _may(p, j) and int(j.get("n", 0)) > 0
 	if not my_turn and p.get_meta("on_slab", false):
 		# (stood on the slab while the other one works: the stick takes them back onto the ladder)
