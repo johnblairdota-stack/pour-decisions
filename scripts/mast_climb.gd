@@ -220,7 +220,11 @@ func job() -> Dictionary:
 			return {"role": "line", "zone": "ground", "at": _haul_spot(), "verb": "send a pipe up", "n": 1, "t": 1.0}
 		"fit_pipe":
 			var what := "fit pipe + ladder" if lift_i % 2 == 0 else "fit the pipe"
-			return {"role": "hose", "zone": "ladder", "y": maxf(0.0, bottom - 0.4), "verb": what, "n": 1, "t": 1.6}
+			# (then the joint's clamp: the Spire mast line keeps 2-BOLT clamps, John 30 Nov and
+			# 2 Dec; the hammered wedge clamps are for the rest of the line)
+			if count >= 1:
+				what = "do up the 2-bolt clamp"
+			return {"role": "hose", "zone": "ladder", "y": maxf(0.0, bottom - 0.4), "verb": what, "n": 2, "t": 1.6 if count == 0 else 0.7}
 		"feet_out":
 			return {"role": "hose", "zone": "ladder", "y": foot1 + 0.1, "verb": "feet out on the pads", "n": 1, "t": 1.4}
 		"wedges_in":
@@ -854,7 +858,7 @@ func _draw(_delta: float) -> void:
 ## back, and that makes fresh nodes, so they're hidden again here every frame.)
 var _stack: MeshInstance3D       # the fixed pipes under the column's foot, as many as are in
 var _carried: MeshInstance3D     # the line on the column, from its foot to its head
-var _joints: Array[MeshInstance3D] = []
+var _joints: Array[Node3D] = []
 
 func _draw_riser() -> void:
 	if _stack == null:
@@ -866,7 +870,11 @@ func _draw_riser() -> void:
 			game.line._line(m, Vector3.ZERO, Vector3.UP, 0.16)
 			m.material_override = red
 		for i in PIPES + 1:
-			var jn := F.cylinder(0.24, 0.12, F.mat("steel"), Vector3.ZERO, 10)
+			# (a 2-bolt clamp at each joint: the mast line's own kind, John 2 Dec)
+			var jn: Node3D = F.cylinder(0.24, 0.12, F.mat("steel"), Vector3.ZERO, 10)
+			for sx in [-1.0, 1.0]:
+				var bolt: Node3D = F.cylinder(0.025, 0.16, F.mat("navy"), Vector3(-0.28, 0.0, sx * 0.04), 6)
+				jn.add_child(bolt)
 			add_child(jn)
 			_joints.append(jn)
 	var cut := INF

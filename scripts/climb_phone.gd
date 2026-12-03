@@ -39,7 +39,7 @@ const SPIRE_SAY := {
 	"unshackle": "Wedges are in. Up top again, hold A: shackles off",
 	"wedges_out": "Down the ladder in the opening. Hold A: knock the wedges out",
 	"feet_in": "Down to the feet. Hold A: pull them in off the pads",
-	"fit_pipe": "Each time the column stops: hold A to fit the pipe under it",
+	"fit_pipe": "Each time the column stops: fit the pipe under it, then do up its 2-bolt clamp",
 	"feet_out": "Column's up. Hold A: feet out onto the pads",
 	"wedges_in": "Up to the wedges. Hold A: drive them in",
 	"lift": "On the ladder at the column's foot. Tap A to radio ALL STOP at the mark, then hold A to inch it",
