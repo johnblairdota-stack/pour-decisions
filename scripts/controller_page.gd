@@ -242,13 +242,21 @@ body.boomsp #B{left:22%;top:12%}
 #A{width:27vmin;height:27vmin;left:30%;top:43%;--face:#3fe0c5;--lip:#1b8a6e;--ink:#04281f}
 #A .face span{font-size:13vmin}
 /* --- the move pad (motion.gd): a job that's a real move, not a press, swaps A for this */
-#mpad{position:absolute;left:4%;top:40%;width:46vmin;height:46vmin;border-radius:50%;background:#15171d;display:none;touch-action:none;z-index:3}
+#mpad{position:absolute;left:2%;top:27%;width:54vmin;height:54vmin;border-radius:50%;background:#15171d;display:none;touch-action:none;z-index:3}
 #mpad canvas{position:absolute;inset:0;width:100%;height:100%}
 #mpad .lbl{position:absolute;left:0;right:0;top:-6.5vmin;text-align:center;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:5vmin;color:var(--gold);pointer-events:none}
 #mswap{position:absolute;left:4%;bottom:2%;display:none;z-index:4;background:#1a1d24;color:var(--bone);border-radius:99px;padding:1.6vmin 3vmin;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;font-size:3.6vmin}
 body.mvask #mswap{display:block}
 body.mv #mpad{display:block}
 body.mv #A{display:none}
+/* during a move, B ("let go") goes up out of the pad's way and needs a short hold, so a flick can't drop the job */
+body.mv #B{left:auto;right:1%;top:1%;width:13vmin;height:13vmin}
+body.mv #B .face span{font-size:6vmin}
+body.mv #B::after{content:"HOLD";position:absolute;left:50%;top:100%;transform:translate(-50%,.5vmin);font:800 2.8vmin "Barlow Condensed","Arial Narrow",sans-serif;color:#ff8a8d;pointer-events:none}
+body.mv #B.holding{box-shadow:0 0 0 1.2vmin rgba(255,90,95,.5);transition:box-shadow .4s}
+body.mv #X.cue,body.mv #Y.cue{left:auto;right:1%;width:14vmin;height:14vmin}
+body.mv #X.cue{top:38%}
+body.mv #Y.cue{top:62%}
 body.mv #X:not(.cue),body.mv #Y:not(.cue){display:none}
 #Y .verb{top:50%;left:auto;right:100%;margin:0 3vmin 0 0;transform:translate(0,-50%) scale(.85)}
 #Y.cue .verb{transform:translate(0,-50%) scale(1)}
@@ -849,7 +857,8 @@ function onCues(s) {
   const want = {};
   s.split(',').forEach(x => { if (x) { const f = x.split(':'); want[f[0]] = {verb: (f[1] || '').replace(/_/g, ' '), p: parseFloat(f[2] || '-1'), urgent: f[3] === '1', gold: parseFloat(f[4] || '0'), alarm: f[5] === '1'}; } });
   let alarm = false;
-  ['A', 'B', 'X', 'Y'].forEach(b => {
+  let bHold = null;
+['A', 'B', 'X', 'Y'].forEach(b => {
     const el = $(b), w = want[b];
     el.classList.toggle('cue', !!w);
     el.classList.toggle('urgent', !!(w && w.urgent));
@@ -920,12 +929,20 @@ requestAnimationFrame(frame);
   const down = (e) => {
     e.preventDefault();
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
-    if (el.classList.contains('down')) return;
+    if (el.classList.contains('down') || el.classList.contains('holding')) return;
+    if (b === 'B' && document.body.classList.contains('mv')) {
+      // (a move's up: B only lets go after a short hold)
+      el.classList.add('holding'); buzz(BUZZ.press);
+      bHold = setTimeout(() => { bHold = null; el.classList.remove('holding'); el.classList.add('down'); send('d B'); buzz(BUZZ.done); }, 400);
+      return;
+    }
     el.classList.remove('boing'); el.classList.add('down');
     send('d ' + b);
     buzz(BUZZ.press);
   };
   const up = () => {
+    if (b === 'B' && bHold) { clearTimeout(bHold); bHold = null; el.classList.remove('holding'); return; }
+    el.classList.remove('holding');
     if (!el.classList.contains('down')) return;
     el.classList.remove('down');
     void el.offsetWidth; el.classList.add('boing');
@@ -978,6 +995,9 @@ setInterval(() => {
 function moveAsk() {
   const was = mkind;
   mkind = (now && now.move) || '';
+  const np = now && typeof now.prog === 'number' ? now.prog : -1;
+  if (was && was !== 'swing' && lastProg >= .85 && (mkind !== was || np < .3)) finish();
+  lastProg = mkind ? np : -1;
   if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; }
   if (mkind === 'pump' && was !== 'pump') strokes = 0;
   if (mkind === 'haul' && was !== 'haul') hlast = 0;
@@ -997,7 +1017,7 @@ function strike() {
   const t = performance.now(), clean = t - lastHit >= RING_MS;
   lastHit = t;
   send('g strike ' + (clean ? 1 : 0));
-  buzz(clean ? BUZZ.gold : BUZZ.press);
+  buzz(clean ? BUZZ.gold : BUZZ.press); snd(clean ? 'clink' : 'tick');
   if (clean) {
     const [cx, cy, r] = mcenter();
     for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx + Math.cos(a) * r * .3, y: cy + Math.sin(a) * r * .3, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160 - 60, life: 0, max: .5, size: 6, rot: 0}); }
@@ -1013,12 +1033,12 @@ function clipMove(e) {
       cthread = k;
       const t = performance.now();
       if (cthread >= 1 || t - csent > 60) { send('g clip ' + cthread.toFixed(2)); csent = t; }
-      if (cthread >= 1) { buzz(BUZZ.press); my0 = e.clientY; mlbl.textContent = 'FLICK DOWN: SNAP IT OVER'; }
+      if (cthread >= 1) { buzz(BUZZ.press); snd('tick'); my0 = e.clientY; mlbl.textContent = 'FLICK DOWN: SNAP IT OVER'; }
     }
   } else if (!csnap && e.clientY - my0 > r * .35) {
     csnap = true;
     send('g clip 2');
-    buzz(BUZZ.gold);
+    finish();
     const [cx, cy] = mcenter();
     for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 50, life: 0, max: .45, size: 5, rot: 0}); }
   }
@@ -1042,11 +1062,11 @@ mpad.addEventListener('pointermove', (e) => {
   myNow = e.clientY;
   if (mkind === 'clip') { clipMove(e); return; }
   if (mkind === 'pump' || mkind === 'stab') { const r = mcenter()[2];
-    if (mkind === 'stab' && !stabbed && my0 - e.clientY > r * .3) { stabbed = true; send('g stab 1'); buzz(BUZZ.gold); }
+    if (mkind === 'stab' && !stabbed && my0 - e.clientY > r * .3) { stabbed = true; send('g stab 1'); snd('clack'); finish(); }
     if (mkind === 'pump') {
       // (a stroke is the handle up then back down, each leg a third of the pad or more)
       if (!pumpUp && pumpY - e.clientY > r * .3) { pumpUp = true; pumpY = e.clientY; }
-      else if (pumpUp && e.clientY - pumpY > r * .3) { pumpUp = false; pumpY = e.clientY; strokes++; send('g pump 1'); buzz(BUZZ.press); }
+      else if (pumpUp && e.clientY - pumpY > r * .3) { pumpUp = false; pumpY = e.clientY; strokes++; send('g pump 1'); buzz(BUZZ.press); snd('creak'); }
       else if (pumpUp ? e.clientY < pumpY : e.clientY > pumpY) pumpY = e.clientY;
     }
     return; }
@@ -1057,7 +1077,7 @@ mpad.addEventListener('pointermove', (e) => {
   let d = a - mang; mang = a;
   if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
   twistAcc += d;
-  if (d * mdir > 0) { nutAng += d; tick += Math.abs(d); if (tick > Math.PI / 2) { tick = 0; buzz(BUZZ.press); } }
+  if (d * mdir > 0) { nutAng += d; tick += Math.abs(d); if (tick > Math.PI / 2) { tick = 0; buzz(BUZZ.press); snd('tick'); } }
   sendTwist(false);
 });
 const mup = (e) => {
@@ -1079,7 +1099,7 @@ mpad.addEventListener('pointermove', (e) => {
   if (!h.done && e.clientY - h.y > r * .25) {
     h.done = true;
     send('g haul ' + h.side);
-    if (h.side !== hlast) { hlast = h.side; rope = (rope + 1) % 8; buzz(BUZZ.press); }
+    if (h.side !== hlast) { hlast = h.side; rope = (rope + 1) % 8; buzz(BUZZ.press); snd('whoosh'); }
   } else if (h.done && h.y - e.clientY > 0 && e.clientY < h.y + r * .05) { h.done = false; }
   if (e.clientY < h.y) h.y = e.clientY;
 });
@@ -1093,12 +1113,44 @@ function marrow(x1, y1, x2, y2, both) {
   const head = (x, y, a) => { mg.beginPath(); mg.moveTo(x + Math.cos(a) * hl * .4, y + Math.sin(a) * hl * .4); mg.lineTo(x + Math.cos(a + 2.5) * hl, y + Math.sin(a + 2.5) * hl); mg.lineTo(x + Math.cos(a - 2.5) * hl, y + Math.sin(a - 2.5) * hl); mg.closePath(); mg.fill(); };
   head(x2, y2, a); if (both) head(x1, y1, a + Math.PI);
 }
+// ---- the finish burst and the phone's own sounds (Web Audio: iPhones too, once a thumb's touched the page)
+let doneAt = -1e9, actx = null, lastProg = -1;
+function snd(kind) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    const v = {clink: [1800, 900, .07, 'square', .12], clack: [420, 160, .09, 'square', .18], tick: [1200, 1200, .03, 'square', .07],
+      whoosh: [300, 120, .18, 'sawtooth', .07], done: [660, 990, .22, 'triangle', .2], creak: [180, 260, .12, 'sawtooth', .06]}[kind] || [800, 800, .05, 'sine', .1];
+    o.type = v[3]; o.frequency.setValueAtTime(v[0], t); o.frequency.exponentialRampToValueAtTime(v[1], t + v[2]);
+    g.gain.setValueAtTime(v[4], t); g.gain.exponentialRampToValueAtTime(.001, t + v[2] + .05);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + v[2] + .06);
+  } catch (e) {}
+}
+function finish() {
+  doneAt = performance.now(); snd('done'); buzz(BUZZ.done);
+  const [cx, cy, r] = mcenter();
+  for (let i = 0; i < 16; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200 - 80, life: 0, max: .6, size: 7, rot: 0}); }
+}
+function word(t, hot, x, y) {
+  const r = mcv.clientWidth / 2;
+  mg.font = '800 ' + Math.round(r * .2) + 'px "Barlow Condensed","Arial Narrow",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+  mg.lineWidth = r * .05; mg.strokeStyle = '#15171d'; mg.strokeText(t, x, y);
+  mg.fillStyle = hot ? '#ffd23f' : '#f4f2ec'; mg.fillText(t, x, y);
+}
 function ghost(path, back) {
   const t = (performance.now() / 1100) % 1, k = back ? (1 - Math.cos(t * Math.PI * 2)) / 2 : Math.min(1, t * 1.3);
   const x = path[0] + (path[2] - path[0]) * k, y = path[1] + (path[3] - path[1]) * k, r = mcv.clientWidth * .065;
-  mg.globalAlpha = back ? .75 : .75 * (1 - Math.max(0, t - .75) * 4);
-  mg.fillStyle = 'rgba(255,255,255,.55)'; mg.strokeStyle = '#fff'; mg.lineWidth = r * .2;
-  mg.beginPath(); mg.ellipse(x, y, r * .8, r, 0, 0, Math.PI * 2); mg.fill(); mg.stroke();
+  const fade = back ? .75 : .75 * (1 - Math.max(0, t - .75) * 4);
+  // (a trail of where it's been, so it reads as a hint, not a real touch)
+  for (let i = 3; i >= 1; i--) {
+    const kk = back ? (1 - Math.cos((t - i * .04) * Math.PI * 2)) / 2 : Math.max(0, Math.min(1, (t - i * .05) * 1.3));
+    mg.globalAlpha = fade * (.3 - i * .07); mg.fillStyle = '#fff';
+    mg.beginPath(); mg.arc(path[0] + (path[2] - path[0]) * kk, path[1] + (path[3] - path[1]) * kk, r * .45, 0, Math.PI * 2); mg.fill();
+  }
+  mg.globalAlpha = fade;
+  mg.fillStyle = 'rgba(255,255,255,.3)'; mg.strokeStyle = '#fff'; mg.lineWidth = r * .14; mg.setLineDash([r * .3, r * .22]);
+  mg.beginPath(); mg.ellipse(x, y, r * .8, r, 0, 0, Math.PI * 2); mg.fill(); mg.stroke(); mg.setLineDash([]);
   mg.globalAlpha = 1;
 }
 function drawMove() {
@@ -1110,36 +1162,84 @@ function drawMove() {
   mg.clearRect(0, 0, w, h);
   const cx = w / 2, cy = h / 2, r = w / 2;
   if (mkind === 'strike') {
-    const k = Math.min(1, (performance.now() - lastHit) / RING_MS);
-    const gold = k >= 1;
-    // the ring closes on the pin; gold once it's there
-    mg.lineWidth = r * .09;
-    mg.strokeStyle = gold ? '#ffd23f' : '#5d606b';
-    mg.beginPath(); mg.arc(cx, cy, r * (.36 + .5 * (1 - k)), 0, Math.PI * 2); mg.stroke();
-    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy, r * .3, 0, Math.PI * 2); mg.fill();
-    mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy, r * .16, 0, Math.PI * 2); mg.fill();
-    // ghost thumb: tap down on it
-    const bob = (performance.now() / 600) % 1;
-    mg.globalAlpha = .35 * (1 - bob); mg.fillStyle = '#f4f2ec';
-    mg.beginPath(); mg.arc(cx, cy - r * .55 + r * .4 * bob, r * .12, 0, Math.PI * 2); mg.fill();
-    mg.globalAlpha = 1;
+    // a pin end and the hammer over it; the ring closes on the pin, NOW! once it's there
+    const k = Math.min(1, (performance.now() - lastHit) / RING_MS), ready = k >= 1;
+    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .26, 0, Math.PI * 2); mg.fill();
+    mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .14, 0, Math.PI * 2); mg.fill();
+    mg.lineWidth = r * (ready ? .1 : .05); mg.strokeStyle = ready ? '#ffd23f' : '#f4f2ec';
+    if (!ready) mg.setLineDash([r * .08, r * .06]);
+    mg.beginPath(); mg.arc(cx, cy + r * .1, r * (.34 + .5 * (1 - k)), 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
+    // the hammer, raised while the ring closes, then down on the pin
+    const lift = ready ? 0 : 1 - k;
+    mg.save(); mg.translate(cx + r * .55, cy + r * .1); mg.rotate(-.5 - lift * .9);
+    mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .07; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(-r * .5, 0); mg.stroke();
+    mg.fillStyle = '#f4f2ec'; mg.fillRect(-r * .62, -r * .12, r * .16, r * .24); mg.restore();
+    word(ready ? 'NOW!' : 'WAIT', ready, cx, cy - r * .62);
+    marrow(cx - r * .62, cy - r * .45, cx - r * .62, cy + r * .2);
+    if (!mdown && ready) ghost([cx, cy - r * .3, cx, cy + r * .1]);
   } else if (mkind === 'twist') {
-    // a hex nut that turns with your thumb, and the way to go
+    // a bolt end-on with its nut (or the shackle pin), turning with your thumb, and the way to go
+    const shackle = now && /shackle/i.test(now.verb || '');
     mg.save(); mg.translate(cx, cy); mg.rotate(nutAng);
-    mg.fillStyle = '#9a978f'; mg.beginPath();
-    for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; mg.lineTo(Math.cos(a) * r * .34, Math.sin(a) * r * .34); }
-    mg.closePath(); mg.fill();
-    mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(0, 0, r * .13, 0, Math.PI * 2); mg.fill();
+    if (shackle) {
+      mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .1;
+      mg.beginPath(); mg.arc(0, r * .05, r * .26, Math.PI * .1, Math.PI * .9, true); mg.stroke();
+      mg.fillStyle = '#c4c0b6'; mg.fillRect(-r * .34, -r * .05, r * .68, r * .1);
+      mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(r * .34, 0, r * .07, 0, Math.PI * 2); mg.fill();
+    } else {
+      mg.fillStyle = '#9a978f'; mg.beginPath();
+      for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; mg.lineTo(Math.cos(a) * r * .32, Math.sin(a) * r * .32); }
+      mg.closePath(); mg.fill();
+      mg.strokeStyle = '#15171d'; mg.lineWidth = r * .03; mg.beginPath(); mg.moveTo(r * .1, 0); mg.lineTo(r * .3, 0); mg.stroke();
+      mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(0, 0, r * .12, 0, Math.PI * 2); mg.fill();
+    }
     mg.restore();
-    mg.lineWidth = r * .07; mg.strokeStyle = now && now.gold ? '#ffd23f' : '#f4f2ec'; mg.lineCap = 'round';
-    const a0 = -Math.PI * .8, a1 = Math.PI * .4;
-    mg.beginPath(); mg.arc(cx, cy, r * .72, a0, a1, false); mg.stroke();
-    const ae = mdir > 0 ? a1 : a0, tx = cx + Math.cos(ae) * r * .72, ty = cy + Math.sin(ae) * r * .72, dirA = ae + mdir * Math.PI / 2;
-    mg.fillStyle = mg.strokeStyle; mg.beginPath();
-    mg.moveTo(tx + Math.cos(dirA) * r * .14, ty + Math.sin(dirA) * r * .14);
-    mg.lineTo(tx + Math.cos(dirA + 2.3) * r * .12, ty + Math.sin(dirA + 2.3) * r * .12);
-    mg.lineTo(tx + Math.cos(dirA - 2.3) * r * .12, ty + Math.sin(dirA - 2.3) * r * .12);
-    mg.closePath(); mg.fill();
+    // the turn arrow, most of the way round, in the way to turn
+    mg.strokeStyle = 'rgba(255,210,63,.9)'; mg.fillStyle = mg.strokeStyle; mg.lineWidth = r * .08; mg.lineCap = 'round';
+    const a0 = -Math.PI * .85, a1 = Math.PI * .45;
+    mg.beginPath(); mg.arc(cx, cy, r * .62, a0, a1, false); mg.stroke();
+    const ae = mdir > 0 ? a1 : a0, tx = cx + Math.cos(ae) * r * .62, ty = cy + Math.sin(ae) * r * .62, dA = ae + mdir * Math.PI / 2;
+    mg.beginPath(); mg.moveTo(tx + Math.cos(dA) * r * .16, ty + Math.sin(dA) * r * .16);
+    mg.lineTo(tx + Math.cos(dA + 2.3) * r * .13, ty + Math.sin(dA + 2.3) * r * .13); mg.lineTo(tx + Math.cos(dA - 2.3) * r * .13, ty + Math.sin(dA - 2.3) * r * .13); mg.closePath(); mg.fill();
+    if (!mdown) { const t = (performance.now() / 1400) % 1, a = (mdir > 0 ? a0 : a1) + mdir * t * (a1 - a0) * (mdir > 0 ? 1 : -1); ghost([cx + Math.cos(a) * r * .62, cy + Math.sin(a) * r * .62, cx + Math.cos(a) * r * .62, cy + Math.sin(a) * r * .62], true); }
+  } else if (mkind === 'steady') {
+    // the poker: a rod in the concrete; bubbles while it works; ease it up slowly after
+    const on = holdOn(), dip = on ? r * .22 : 0;
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .62, cy + r * .15, r * 1.24, r * .5);
+    mg.fillStyle = '#5d606b'; for (let i = 0; i < 9; i++) mg.fillRect(cx - r * .6 + i * r * .14, cy + r * .15, r * .07, r * .03);
+    mg.strokeStyle = on ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .1; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(cx, cy - r * .55 + dip); mg.lineTo(cx, cy + r * .1 + dip); mg.stroke();
+    mg.lineWidth = r * .035; mg.beginPath(); mg.moveTo(cx, cy - r * .55 + dip); mg.quadraticCurveTo(cx + r * .3, cy - r * .7, cx + r * .5, cy - r * .5); mg.stroke();
+    if (on) { mg.fillStyle = '#f4f2ec'; for (let i = 0; i < 7; i++) { const ph = ((performance.now() / 650) + i / 7) % 1; mg.globalAlpha = 1 - ph; mg.beginPath(); mg.arc(cx + Math.sin(i * 2.1) * r * .45, cy + r * .6 - ph * r * .5, r * .04 + ph * r * .02, 0, Math.PI * 2); mg.fill(); } mg.globalAlpha = 1; }
+    word(on ? 'HOLD STILL' : 'PRESS AND HOLD', on, cx, cy - r * .72);
+    if (!on) marrow(cx + r * .45, cy - r * .35, cx + r * .45, cy + r * .1);
+    if (!mdown) ghost([cx - r * .3, cy - r * .1, cx - r * .3, cy - r * .1], true);
+  } else if (mkind === 'pull' || mkind === 'sweep') {
+    // on the wet slab: the screed board (or broom) dragged back towards you, or the bull
+    // float's blade worked out and back on its long handle
+    const pr = mpad.getBoundingClientRect(), on = holdOn();
+    const fy = mdown ? Math.max(-r * .55, Math.min(r * .55, myNow - pr.top - h / 2)) : (mkind === 'pull' ? -r * .35 : 0);
+    mg.save(); mg.beginPath(); mg.arc(cx, cy, r * .78, 0, Math.PI * 2); mg.clip();
+    mg.fillStyle = '#6f727a'; mg.fillRect(cx - r, cy - r, r * 2, r * 2);
+    // the finished strip behind the tool (smooth), wet ahead of it
+    mg.fillStyle = 'rgba(244,242,236,.14)'; mg.fillRect(cx - r, cy - r, r * 2, Math.max(0, fy + r));
+    mg.restore();
+    const ink = on ? '#ffd23f' : '#f4f2ec', y = cy + fy;
+    mg.strokeStyle = ink; mg.lineCap = 'round';
+    if (mkind === 'pull') {
+      const broom = now && /broom/i.test(now.verb || '');
+      mg.lineWidth = r * (broom ? .08 : .12); mg.beginPath(); mg.moveTo(cx - r * .55, y); mg.lineTo(cx + r * .55, y); mg.stroke();
+      if (broom) { mg.lineWidth = r * .02; for (let i = -10; i <= 10; i++) { mg.beginPath(); mg.moveTo(cx + i * r * .05, y); mg.lineTo(cx + i * r * .05, y - r * .1); mg.stroke(); } }
+      mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(cx, y); mg.lineTo(cx, y + r * .45); mg.stroke();
+      marrow(cx + r * .68, cy - r * .5, cx + r * .68, cy + r * .45);
+    } else {
+      mg.fillStyle = ink; mg.beginPath(); mg.ellipse(cx, y, r * .42, r * .1, 0, 0, Math.PI * 2); mg.fill();
+      mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(cx, y); mg.lineTo(cx, cy + r * .95); mg.stroke();
+      marrow(cx + r * .68, cy + r * .45, cx + r * .68, cy - r * .45, true);
+    }
+    if (!mdown) ghost(mkind === 'pull' ? [cx - r * .25, cy - r * .35, cx - r * .25, cy + r * .4] : [cx - r * .25, cy + r * .35, cx - r * .25, cy - r * .35], mkind === 'sweep');
+
   } else if (mkind === 'clip') {
     // top-down: the pin (with its hole) and the R-clip. Its straight leg slides in from the
     // left through the hole; once it's through, the loop flicks down round the pin.
@@ -1176,7 +1276,7 @@ function drawMove() {
     mg.beginPath(); mg.moveTo(cx - r * .41, cy); mg.lineTo(cx + r * .3, cy + fy * .8); mg.stroke();
     marrow(cx + r * .6, cy + r * .45, cx + r * .6, cy - r * .45, true);
     mg.fillStyle = '#ffd23f'; mg.font = '800 ' + Math.round(r * .2) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center';
-    mg.fillText(strokes + (strokes === 1 ? ' stroke' : ' strokes'), cx - r * .1, cy - r * .5);
+    mg.fillText(strokes + (strokes === 1 ? ' stroke' : ' strokes'), cx - r * .3, cy - r * .62);
     if (!mdown) ghost([cx + r * .3, cy + r * .35, cx + r * .3, cy - r * .35], true);
   } else if (mkind === 'stab') {
     // the podger: a steel spike, pushed up into the lined-up holes
@@ -1190,10 +1290,14 @@ function drawMove() {
   } else if (mkind === 'push') {
     // the new section on its rollers: shove it up and keep your thumb going
     const on = holdOn(), pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .5, Math.min(0, myNow - my0)) : 0;
-    mg.fillStyle = on ? '#ffd23f' : '#9a978f'; mg.fillRect(cx - r * .3, cy - r * .1 + fy, r * .6, r * .45);
-    mg.strokeStyle = '#15171d'; mg.lineWidth = r * .04;
-    mg.beginPath(); mg.moveTo(cx - r * .3, cy - r * .1 + fy); mg.lineTo(cx + r * .3, cy + r * .35 + fy); mg.moveTo(cx + r * .3, cy - r * .1 + fy); mg.lineTo(cx - r * .3, cy + r * .35 + fy); mg.stroke();
-    mg.fillStyle = '#5d606b'; for (let i = -1; i <= 1; i++) { mg.beginPath(); mg.arc(cx + i * r * .22, cy + r * .45, r * .06, 0, Math.PI * 2); mg.fill(); }
+    // the tower section: a lattice frame, four legs and zig-zag bracing
+    const sx = cx - r * .28, sy = cy - r * .2 + fy, sw = r * .56, sh = r * .6;
+    mg.strokeStyle = on ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .05; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(sx, sy); mg.lineTo(sx, sy + sh); mg.moveTo(sx + sw, sy); mg.lineTo(sx + sw, sy + sh); mg.stroke();
+    mg.lineWidth = r * .025; mg.beginPath();
+    for (let i = 0; i < 4; i++) { mg.moveTo(sx, sy + sh * i / 4); mg.lineTo(sx + sw, sy + sh * (i + .5) / 4); mg.lineTo(sx, sy + sh * (i + 1) / 4); }
+    mg.moveTo(sx, sy); mg.lineTo(sx + sw, sy); mg.moveTo(sx, sy + sh); mg.lineTo(sx + sw, sy + sh); mg.stroke();
+    mg.fillStyle = '#5d606b'; for (let i = -1; i <= 1; i++) { mg.beginPath(); mg.arc(cx + i * r * .22, cy + r * .5, r * .06, 0, Math.PI * 2); mg.fill(); }
     marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
     if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
   } else if (mkind === 'swing') {
@@ -1206,6 +1310,10 @@ function drawMove() {
     mg.beginPath(); mg.arc(px, py, r * .7, -Math.PI / 2, -Math.PI / 2 - Math.PI * .8, true); mg.stroke();
     mg.strokeStyle = '#ffd23f';
     mg.beginPath(); mg.arc(px, py, r * .7, -Math.PI / 2 - Math.PI * .8 * .6, -Math.PI / 2 - Math.PI * .8 * .88, true); mg.stroke();  // (climb.gd SWEET .. SWEET + SWEET_W)
+    // (the band's edges get white ticks and the word says it: not colour alone)
+    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .03;
+    for (const e of [.6, .88]) { const a = -Math.PI / 2 - Math.PI * .8 * e; mg.beginPath(); mg.moveTo(px + Math.cos(a) * r * .6, py + Math.sin(a) * r * .6); mg.lineTo(px + Math.cos(a) * r * .8, py + Math.sin(a) * r * .8); mg.stroke(); }
+    word(k <= 0 ? 'HOLD' : (k < .6 ? 'WAIT' : (k <= .88 ? 'NOW!' : 'LATE')), k >= .6 && k <= .88, cx + r * .35, cy - r * .55);
     mg.save(); mg.translate(px, py); mg.rotate(-k * Math.PI * .8);
     mg.strokeStyle = gold ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .07; mg.lineCap = 'round';
     mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(0, -r * .55); mg.stroke();
@@ -1236,6 +1344,21 @@ function drawMove() {
         mg.beginPath(); mg.arc(cx, gy, r * .12, 0, Math.PI * 2); mg.fill(); mg.globalAlpha = 1;
       }
     }
+  }
+  // every pad: the job's real progress round the rim (green, with a light track), and the finish burst
+  const pg = now && typeof now.prog === 'number' ? now.prog : -1;
+  if (pg >= 0 && mkind !== 'swing') {
+    mg.lineWidth = r * .06; mg.lineCap = 'butt'; mg.strokeStyle = 'rgba(244,242,236,.15)';
+    mg.beginPath(); mg.arc(cx, cy, r * .95, 0, Math.PI * 2); mg.stroke();
+    mg.strokeStyle = '#7cd992'; mg.beginPath(); mg.arc(cx, cy, r * .95, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, pg)); mg.stroke();
+  }
+  const dt = (performance.now() - doneAt) / 700;
+  if (dt < 1) {
+    mg.globalAlpha = 1 - dt; mg.strokeStyle = '#7cd992'; mg.lineWidth = r * .12 * (1 - dt);
+    mg.beginPath(); mg.arc(cx, cy, r * (.5 + .45 * dt), 0, Math.PI * 2); mg.stroke();
+    mg.lineWidth = r * .12; mg.lineCap = 'round'; mg.lineJoin = 'round'; mg.beginPath();
+    mg.moveTo(cx - r * .28, cy); mg.lineTo(cx - r * .06, cy + r * .22); mg.lineTo(cx + r * .32, cy - r * .2); mg.stroke();
+    mg.globalAlpha = 1;
   }
 }
 requestAnimationFrame(drawMove);
