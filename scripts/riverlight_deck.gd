@@ -102,6 +102,18 @@ static func walkable(p: Vector3) -> bool:
 	return Geometry2D.is_point_in_polygon(q, inner)
 
 ## The box the deck's walkable area sits in, for the bots' route search.
+## The middle of the street-side walkway at `x` (`walk` wide): half a walkway in from the rail line's
+## street-most crossing there.
+static func street_mid(x: float, walk: float) -> float:
+	var best := -INF
+	var n := outline.size()
+	for i in n:
+		var a := outline[i]
+		var b := outline[(i + 1) % n]
+		if (a.x - x) * (b.x - x) <= 0.0 and absf(b.x - a.x) > 0.001:
+			best = maxf(best, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
+	return best - walk * 0.5
+
 static func bounds() -> Rect2:
 	return box
 
@@ -134,7 +146,7 @@ static func build(rig: Node3D, gaps: Array, street_z: float, walk_w: float, fh: 
 		_strip(scaf, a + nin * walk_w * 0.5, b + nin * walk_w * 0.5, walk_w, 0.1, -0.05, grate)
 		# The rail, its toe board and posts, broken where the hoist and the stairs land on the street side
 		var runs := [[a, b]]
-		if absf(d.y) < 0.01 and absf(a.y - street_z) < 0.8:
+		if absf(dir.y) < 0.05 and absf(a.y - street_z) < 0.8:
 			runs = _open(a, b, gaps)
 		for r in runs:
 			var p0: Vector2 = r[0]
@@ -193,6 +205,9 @@ static func _notch_planks(parent: Node3D, m: Material, toe: Material) -> void:
 
 ## a-b (running along x) less the `gaps` ([x0, x1] spans).
 static func _open(a: Vector2, b: Vector2, gaps: Array) -> Array:
+	# (along a face that's nearly square to the street, as the other wing's is: z follows the line)
+	var at := func(x: float) -> Vector2:
+		return a if absf(b.x - a.x) < 0.001 else a.lerp(b, (x - a.x) / (b.x - a.x))
 	var lo := minf(a.x, b.x)
 	var hi := maxf(a.x, b.x)
 	var cuts: Array = gaps.duplicate()
@@ -205,8 +220,8 @@ static func _open(a: Vector2, b: Vector2, gaps: Array) -> Array:
 		if g1 <= g0:
 			continue
 		if g0 > x:
-			out.append([Vector2(x, a.y), Vector2(g0, a.y)])
+			out.append([at.call(x), at.call(g0)])
 		x = maxf(x, g1)
 	if hi > x:
-		out.append([Vector2(x, a.y), Vector2(hi, a.y)])
+		out.append([at.call(x), at.call(hi)])
 	return out

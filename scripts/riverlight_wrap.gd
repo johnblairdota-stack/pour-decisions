@@ -32,7 +32,7 @@ static func build(rig: Node3D, outline: PackedVector2Array, street_z: float, gap
 		if not Geometry2D.is_point_in_polygon(mid + nin * (OUT + 0.3), outline):
 			nin = -nin
 		var spans := [[a, b]]
-		if absf(b.y - a.y) < 0.05 and absf(mid.y - (street_z + OUT)) < 0.6:
+		if absf(b.y - a.y) < 0.05 * maxf(1.0, absf(b.x - a.x)) and absf(mid.y - (street_z + OUT)) < 0.6:
 			spans = RiverlightDeck._open(a, b, gaps)
 		for s in spans:
 			var p: Vector2 = s[0]

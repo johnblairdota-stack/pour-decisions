@@ -2254,16 +2254,24 @@ func _build_walkway() -> void:
 	# deck height, so there's a lap round the tower and the building (riverlight_deck.gd)
 	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
 		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
-	# Stair tower A beside the hoist, from the street up to the walkway (stair_tower.gd)
-	_stairs = StairTower.new()
-	_stairs.setup(STAIRS_AT, Vector2(STAIRS_AT.x + StairTower.LAND * 0.5, SC.z + BD * 0.5 + WALK_MID))
-	add_child(_stairs)
-	var stair_gap := [STAIRS_AT.x - 0.05, STAIRS_AT.x + StairTower.LAND + 0.05]
-	_rect_rails.append(RiverlightDeck.build(rig, [[hoist_x - 1.0, hoist_x + 1.0], stair_gap], SC.z + oz, WALK_W, FH))
+	# Two stair towers from the street up to the walkway (stair_tower.gd): A beside the hoist, B at the
+	# pump end against the other wing, the code's two ways up on a building this long
+	for old in stair_towers:
+		old.queue_free()
+	stair_towers = []
+	var gaps := [[hoist_x - 1.0, hoist_x + 1.0]]
+	for at in [STAIRS_AT, STAIRS_B_AT]:
+		var st := StairTower.new()
+		st.setup(at, Vector2(at.x + StairTower.LAND * 0.5, RiverlightDeck.street_mid(at.x + StairTower.LAND * 0.5, WALK_W)))
+		st.name = "StairTower%s" % ("A" if at == STAIRS_AT else "B")
+		add_child(st)
+		stair_towers.append(st)
+		gaps.append([at.x - 0.05, at.x + StairTower.LAND + 0.05])
+	_rect_rails.append(RiverlightDeck.build(rig, gaps, SC.z + oz, WALK_W, FH))
 	# Blue edge screens right round both wings, as the 2017 aerial of the real job shows, open at the
 	# hoist's landing and across the boom tower's notch (riverlight_wrap.gd)
 	_screens = RiverlightWrap.build(rig, RiverlightDeck.outline, SC.z + oz,
-		[[hoist_x - 1.9, hoist_x + 1.2], [SC.x + ox + 0.25, NOTCH_E - 1.8], stair_gap])
+		[[hoist_x - 1.9, hoist_x + 1.2], [SC.x + ox + 0.25, NOTCH_E - 1.8]] + gaps.slice(1))
 	_rect_rails.append(_screens)
 
 ## The walkway's centreline as a loop: a point `s` metres round it.
@@ -4393,9 +4401,9 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 			return false
 		if kit == "tower" and not spire and absf(p.x - LAT_X) < 1.4 and absf(p.z) < 1.4:
 			return false
-		if _stairs != null and _stairs.visible and p.x > STAIRS_AT.x - 0.3 and p.x < STAIRS_AT.x + StairTower.LAND * 2.0 + StairTower.RUN + 0.3 \
-				and p.z > STAIRS_AT.y - 0.3 and p.z < STAIRS_AT.y + StairTower.LANE * 2.0 + 0.3:
-			return false   # (the stair tower's foot: you go up it from its street side)
+		for st in stair_towers:
+			if st.visible and st.blocks(p):
+				return false   # (a stair tower's footprint: you go up it from its street side)
 		if spire and LineScript.STAIRS and p.x > LineScript.LADDER.x - 0.9 and p.x < LineScript.LADDER.x + 2.2 and p.z < LineScript.LADDER.z + 0.7:
 			return false   # (the foot of the scaffold stairs)
 		# The pump and its hopper (on their 45 degree line), and the racking
@@ -5267,9 +5275,11 @@ const FACADE_LAG := 3   # storeys of open frame under the deck before the skin
 var _other_stacks: Node3D
 var west: WestWing          # the other crew building their next deck as we pour ours
 var _screens: Node3D        # our deck's edge screens (on the rig)
-var _stairs: StairTower      # Riverlight's scaffold stair tower by the hoist (stair_tower.gd)
-## Its near end, building side: beside the hoist, clear of its gate and the climb day's laydown
+var stair_towers: Array = []   # Riverlight's scaffold stair towers (stair_tower.gd); bots.gd walks them
+## Their near ends, building side: A beside the hoist, clear of its gate and the climb day's laydown;
+## B at the pump end of the pad against the other wing, clear of the trucks' lane
 const STAIRS_AT := Vector2(-3.6, 3.95)
+const STAIRS_B_AT := Vector2(29.0, 3.65)
 const OTHER_WING := [Vector2(8.3, -12.1), Vector2(10.7, -12.1), Vector2(10.6, -19.7), Vector2(59.0, -20.0),
 	Vector2(55.0, -10.1), Vector2(49.6, -10.2), Vector2(47.1, -3.5), Vector2(47.7, 1.6), Vector2(NOTCH_E, 1.8),
 	Vector2(NOTCH_E, -1.15), Vector2(8.3, -1.15)]
@@ -5528,11 +5538,11 @@ func _process(delta: float) -> void:
 			if not p.bot:
 				trade_swap.offer(p, delta)
 		p.end_frame()
-	if _stairs != null:
-		_stairs.visible = _wrap_site()
-		if _stairs.visible:
-			_stairs.rise_to(snappedf(work_y, 0.25), FH)
-			_stairs.update(players, delta, work_y)
+	for st in stair_towers:
+		st.visible = _wrap_site()
+		if st.visible:
+			st.rise_to(snappedf(work_y, 0.25), FH)
+			st.update(players, delta, work_y)
 	perf.mark("players")
 	if autotest and phase == "columns" and k == 0 and OS.get_cmdline_user_args().has("--skip") and kit == "tower":
 		_dev_skip(CLIMB_LEVELS[0])
@@ -6807,8 +6817,9 @@ func _handle_player(p, delta: float) -> void:
 	if phase == "mastclimb" and mast != null and mast.handle_player(p, delta):
 		return
 	var near := _station_near(p)
-	if _stairs != null and _stairs.visible and _stairs.handle(p, near):
-		return
+	for st in stair_towers:
+		if st.visible and st.handle(p, near):
+			return
 	if p.role == "pump":
 		_output_remote(p, delta, near)
 	# The washout: the truck hand hoses the hopper down
@@ -8849,7 +8860,7 @@ func _update_see_through(delta: float) -> void:
 		if _wrap_site():
 			# (Riverlight: the walkway's rails and the screens round both wings take the see-through
 			# circle, so whoever's behind them, on the tower's ladder or the hoist, still shows)
-			for r in _rect_rails + [_stairs]:
+			for r in _rect_rails + stair_towers:
 				if r != null and is_instance_valid(r):
 					_give_cut(r)
 		if spire:
@@ -8870,10 +8881,10 @@ func _update_see_through(delta: float) -> void:
 		# (the equipment tour: whatever the camera's following, seen through the building in front of it)
 		var tl: Vector3 = _tour["look"]
 		ps.append(Vector4(tl.x, tl.y, tl.z, CUT_R_TOUR))
-	if _stairs != null and _stairs.visible:
+	if not stair_towers.is_empty():
 		# (anyone on the stairs: the tower's own rails and the screens beside it fade round them)
 		for p in humans():
-			if _stairs.rides(p) and ps.size() < 4:
+			if p.has_meta("stair_s") and ps.size() < 4:
 				ps.append(Vector4(p.position.x, p.position.y + 1.0, p.position.z, CUT_R))
 	if spire and LineScript.STACK:
 		# (anyone on the ladder up the column's stack, or in the passage to it under the podium: and the
