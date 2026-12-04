@@ -2972,6 +2972,8 @@ func reject(t: Dictionary) -> void:
 # ------------------------------------------------------------------ per frame
 
 func update(delta: float, in_pour: bool) -> void:
+	if _hammer_node != null and is_instance_valid(_hammer_node) and _hammer_node.visible and Engine.get_process_frames() - _hammer_frame > 2:
+		_hammer_node.visible = false
 	_knock_phase += delta
 	_spawning = in_pour
 	_update_trucks(delta)
@@ -3907,6 +3909,45 @@ func _tap_found(at: Vector3) -> void:
 		_start_job("block", block_s)
 
 ## Work on joint `j` if it needs work. Returns true if it took the controls.
+## The lump hammer in the worker's right hand for every hammer job at the joint
+## (wedge out, grout, halves down, wedge home): each blow is a full swing, up
+## over the shoulder and down onto the clamp, so it reads on the TV (John, 4 Dec).
+var _hammer_node: Node3D
+var _hammer_frame := -10
+var _blow_t := 9.0
+func _hammer(p, hit: bool) -> void:
+	if _hammer_node != null and not is_instance_valid(_hammer_node):
+		_hammer_node = null
+	if _hammer_node == null:
+		_hammer_node = Node3D.new()
+		_hammer_node.add_child(F.box(Vector3(0.05, 0.5, 0.05), F.mat("trunk"), Vector3(0, -0.22, 0)))
+		_hammer_node.add_child(F.box(Vector3(0.28, 0.15, 0.15), F.color_mat(Color("3a4048"), true), Vector3(0, -0.48, 0)))
+	var hand: Node3D = p.hand_r if p.get("hand_r") != null else null
+	if hand == null:
+		return
+	if _hammer_node.get_parent() != hand:
+		if _hammer_node.get_parent():
+			_hammer_node.get_parent().remove_child(_hammer_node)
+		hand.add_child(_hammer_node)
+		_hammer_node.position = Vector3.ZERO
+		_hammer_node.rotation = Vector3(PI * 0.5, 0, 0)
+	_hammer_node.visible = true
+	_hammer_frame = Engine.get_process_frames()
+	var dt := get_process_delta_time()
+	# (a held A keeps hitting at a steady pace: a new blow once the last one's back up)
+	if hit and _blow_t > 0.32:
+		_blow_t = 0.0
+	else:
+		_blow_t += dt
+	var arm: float
+	if _blow_t < 0.12:
+		arm = lerpf(-2.9, -1.0, _blow_t / 0.12)      # the blow: down onto the clamp
+	elif _blow_t < 0.32:
+		arm = lerpf(-1.0, -2.6, (_blow_t - 0.12) / 0.2)   # back up
+	else:
+		arm = -2.6                                   # raised, ready
+	p.pose_arms(Vector3(-1.3, 0, -0.25), Vector3(arm, 0, 0.3))
+
 func _joint_work(p, j: int, delta: float) -> bool:
 	# A weeping clamp can be swapped before it goes
 	if j == fail_i and job_kind == "" and not burst:
@@ -3989,11 +4030,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var up: float = Motion.work(p, Motion.STRIKE, delta, 0.9)
+				_hammer(p, up > 0.0)
 				if up > 0.0:
 					var before: float = c["drive"]
 					c["drive"] = maxf(0.0, before - up)
 					WedgeClamp.pose(c)
-					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-1.0 - 1.2 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
 					if floor(before * 4.0) != floor(float(c["drive"]) * 4.0):
 						game.sfx.hit("tink")
 						game.haptic(p, "25")
@@ -4005,10 +4046,10 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var cr: float = Motion.work(p, Motion.STRIKE, delta, 0.8)
+				_hammer(p, cr > 0.0)
 				if cr > 0.0:
 					var was_c: float = c.get("crack", 0.0)
 					c["crack"] = minf(1.0, was_c + cr)
-					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3 + 1.0 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
 					if floor(was_c * 3.0) != floor(float(c["crack"]) * 3.0):
 						game.sfx.hit("tink")
 						game.haptic(p, "25")
@@ -4058,11 +4099,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var st: float = Motion.work(p, Motion.STRIKE, delta, 1.0)
+				_hammer(p, st > 0.0)
 				if st > 0.0:
 					var was_s: float = c["seat"]
 					c["seat"] = minf(1.0, was_s + st)
 					WedgeClamp.pose(c)
-					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3 + 1.0 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
 					if floor(was_s * 4.0) != floor(float(c["seat"]) * 4.0):
 						game.sfx.hit("tink")
 						game.haptic(p, "25")
@@ -4088,11 +4129,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var down: float = Motion.work(p, Motion.STRIKE, delta, 1.1)
+				_hammer(p, down > 0.0)
 				if down > 0.0:
 					var was: float = c["drive"]
 					c["drive"] = minf(1.0, was + down)
 					WedgeClamp.pose(c)
-					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3 + 1.0 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
 					if floor(was * 4.0) != floor(float(c["drive"]) * 4.0):
 						game.sfx.hit("tink")
 						game.haptic(p, "25")
@@ -4108,6 +4149,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			if not p.bot:
 				p.gold(Motion.ring_closed(p))
 			var blow: float = Motion.hit(p)
+			_hammer(p, blow > 0.0)
 			if blow > 0.0:
 				c["crust_amt"] = maxf(0.0, c["crust_amt"] - 0.25 * blow)
 				var cr: Node3D = c["crust"]
@@ -4118,14 +4160,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				chunks.emitting = true
 				game.sfx.hit("tink")
 				game.haptic(p, "25")
-				p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3, 0, 0.3))
 				p.bounce()
 				if c["crust_amt"] <= 0.0:
 					game.score.award(p, 5, "Line repairs", c["pos"] + Vector3(0, 0.8, 0))
 					cr.visible = false
 					_advance()
-			else:
-				p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-1.6, 0, 0.3))
 		"kit":
 			if p.held_kind != "clamp":
 				p.cue("!", "need clamp kit", -1.0, true)
