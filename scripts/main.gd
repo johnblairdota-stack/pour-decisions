@@ -8897,8 +8897,8 @@ func _update_see_through(delta: float) -> void:
 			roots += line.ladder_rails + line.brackets + [line.ladder_rungs]
 			for sec in line.sections:
 				roots.append(sec["node"])
-			for c in line.clamps:
-				roots.append(c["node"])
+			# (not the clamps: they're the work in the close-up, and the cut dithered the wedge
+			# grey. John, 4 Dec)
 		for r in roots:
 			if r != null and is_instance_valid(r):
 				_give_cut(r)
@@ -9815,6 +9815,10 @@ func _update_camera_views(delta: float) -> void:
 			elif climb.active and climb.stage == "pin":
 				# Side on to the hammer swing, from the hammer-arm side
 				eye = climb.close_eye(target, p)
+			elif p != null and p.zone == "ladder" and line.fix_i >= 0 and line.joint_near(p) == line.fix_i:
+				# A clamp job: further out and off to the side, the wedge side of the clamp
+				# square on and the worker's hammer arm beside it, not their face (John, 4 Dec)
+				eye = target + Vector3(-1.2, 1.0, 2.0)
 			elif p != null and p.zone == "ladder":
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":
@@ -9881,7 +9885,12 @@ func _update_camera_views(delta: float) -> void:
 		if v["close"] and _slump_of(p) != null:
 			cam.near = 0.3   # (nothing in the way: the whole plate's in shot)
 		if v["close"]:
-			_close_targets.append(target)
+			if p != null and p.zone == "ladder" and line.fix_i >= 0 and line.joint_near(p) == line.fix_i:
+				# (a clamp swap: the riser pipe the clamp's on is the work too, so the cut starts in
+				# front of it instead of dotting it grey. John, 4 Dec)
+				_close_targets.append(target + (cam.position - target).normalized() * 0.9)
+			else:
+				_close_targets.append(target)
 	_update_gauge_pop()
 
 # ------------------------------------------------------------------ autotest

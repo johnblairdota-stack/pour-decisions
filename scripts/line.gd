@@ -319,6 +319,9 @@ const SAFE_BAR := 6.0                    # below this the line can be opened
 const FIND_AUTO := 30.0      # s a blockage hides before the line hand hears it
 const JOB_MAX := 80.0        # s a repair can drag before the leading hand helps finish it
 const CLAMP_R := 0.25
+# A riser clamp is turned so its lugs and wedge face the close-up camera (it looks from +z)
+# and the wedge's head points at the ladder (+x), where the hammer comes from (John, 4 Dec)
+const RISER_CLAMP_YAW := PI * 0.5
 const PLANT := "res://assets/plant/plant.glb"
 const PIN_T := 0.9           # s holding A to push a safety pin home
 # Pressure spikes: the line starts to pack (a stone bridge, a dry patch) and
@@ -1156,6 +1159,8 @@ func rebuild_riser() -> void:
 		node.position = want[i]
 		if kit == "truck":
 			node.rotation.z = PI * 0.5   # horizontal pipe
+		else:
+			node.rotation.y = RISER_CLAMP_YAW
 		add_child(node)
 		var lab := F.label3d("C%d" % (i + 1), 30, Color("cfd8e3"))
 		lab.position = want[i] + Vector3(0.0, 0.45, 0.45)
@@ -1800,6 +1805,8 @@ func _force_finish() -> void:
 		(c["node"] as Node3D).position = c["pos"]
 		if kit == "truck":
 			(c["node"] as Node3D).rotation.z = PI * 0.5
+		else:
+			(c["node"] as Node3D).rotation.y = RISER_CLAMP_YAW
 		add_child(c["node"])
 		c["present"] = true
 	for k in [j, j + 1]:
@@ -1810,7 +1817,7 @@ func _force_finish() -> void:
 			(ck["gasket"] as Node3D).visible = false
 			ck["pinned"] = true
 			(ck["pin"] as Node3D).visible = true
-			(ck["pin"] as Node3D).position.z = 0.0
+			(ck["pin"] as Node3D).position.y = 0.0
 			ck["drive"] = 1.0
 			_set_open(ck, 0.0)
 	if job_kind == "block" and block_s < sections.size():
@@ -2973,6 +2980,19 @@ func reject(t: Dictionary) -> void:
 # ------------------------------------------------------------------ per frame
 
 func update(delta: float, in_pour: bool) -> void:
+	if _hammer_node != null and is_instance_valid(_hammer_node) and _hammer_node.visible and Engine.get_process_frames() - _hammer_frame > 2:
+		_hammer_node.visible = false
+	if _hammer_p != null and (_hammer_node == null or not _hammer_node.visible):
+		# (back in on the ladder, easing, not a snap: the halves shut by hand between blows)
+		var m: Node3D = _hammer_p.get("model") if is_instance_valid(_hammer_p) else null
+		if m == null:
+			_hammer_p = null
+		else:
+			var home := Vector3(0.0, m.position.y, 0.0)
+			m.position = m.position.lerp(home, minf(1.0, delta * 5.0))
+			if m.position.distance_to(home) < 0.01:
+				m.position = home
+				_hammer_p = null
 	_knock_phase += delta
 	_spawning = in_pour
 	_update_trucks(delta)
@@ -3215,7 +3235,9 @@ func work_focus(p) -> Vector3:
 	if game.phase != "pour":
 		return Vector3.INF
 	if fix_i >= 0 and joint_near(p) == fix_i and fix_step > 0:
-		return clamps[fix_i]["pos"]
+		# (a little toward the ladder, where the hammer swings, and low, so the clamp sits in
+		# the top of the box clear of the button cue: John, 4 Dec)
+		return clamps[fix_i]["pos"] + Vector3(0.3, -0.35, 0.0)
 	var bay_at: Vector3 = game.GROUND_STATIONS["bay"]["pos"]
 	var t = needs_check()
 	if p.zone == "ground" and t != null and t.get("tester") == p and Vector2(p.position.x - bay_at.x, p.position.z - bay_at.z).length() < 1.6:
@@ -3908,6 +3930,107 @@ func _tap_found(at: Vector3) -> void:
 		_start_job("block", block_s)
 
 ## Work on joint `j` if it needs work. Returns true if it took the controls.
+## The lump hammer in the worker's right hand for every hammer job at the joint
+## (wedge out, grout, halves down, wedge home): each blow is a full swing, up
+## over the shoulder and down onto the clamp, so it reads on the TV (John, 4 Dec).
+var _hammer_node: Node3D
+var _hammer_p = null   # (who's leaning out with it)
+var _hammer_frame := -10
+var _blow_t := 9.0
+func _hammer(p, hit: bool, target: Vector3) -> void:
+	# (a lump hammer, held at the worker's right hand and swung so its head lands ON the part
+	# being hit: the wedge, a half, the grout. John, 4 Dec: in the clip it swung at thin air)
+	if _hammer_node != null and not is_instance_valid(_hammer_node):
+		_hammer_node = null
+	if _hammer_node == null:
+		_hammer_node = Node3D.new()
+		_hammer_node.top_level = true
+		var handle: Node3D = F.box(Vector3(0.05, 1.0, 0.05), F.mat("trunk"), Vector3.ZERO)
+		handle.name = "Handle"
+		_hammer_node.add_child(handle)
+		# (the head's long axis lies in the swing: its faces strike)
+		var head: Node3D = F.box(Vector3(0.15, 0.15, 0.3), F.color_mat(Color("3a4048"), true), Vector3.ZERO)
+		head.name = "Head"
+		_hammer_node.add_child(head)
+		add_child(_hammer_node)
+	var hand: Node3D = p.hand_r if p.get("hand_r") != null else null
+	if hand == null or not hand.is_inside_tree():
+		return
+	_hammer_node.visible = true
+	_hammer_frame = Engine.get_process_frames()
+	var dt := get_process_delta_time()
+	# (a held A keeps hitting at a steady pace: a new blow once the last one's back up)
+	if hit and _blow_t > 0.32:
+		_blow_t = 0.0
+	else:
+		_blow_t += dt
+	var raise: float   # 0 = the head on the target, up to 1.7 rad cocked back over the shoulder
+	var arm: float
+	if _blow_t < 0.12:
+		raise = lerpf(1.7, 0.0, _blow_t / 0.12)
+		arm = lerpf(-2.9, -1.0, _blow_t / 0.12)
+	elif _blow_t < 0.32:
+		raise = lerpf(0.0, 1.7, (_blow_t - 0.12) / 0.2)
+		arm = lerpf(-1.0, -2.6, (_blow_t - 0.12) / 0.2)
+	else:
+		raise = 1.7
+		arm = -2.6
+	p.pose_arms(Vector3(-1.3, 0, -0.25), Vector3(arm, 0, 0.3))
+	# (the ladder's a long arm from the riser: the worker leans out off it towards the clamp,
+	# so the blows can land. update() puts them back when the hammer's put away)
+	var model: Node3D = p.get("model")
+	if model != null:
+		var flat := Vector3(target.x - p.global_position.x, 0.0, target.z - p.global_position.z)
+		var lean := flat.normalized() * clampf(flat.length() - 1.1, 0.0, 0.6)
+		var goal: Vector3 = p.global_transform.basis.inverse() * lean
+		goal.y = model.position.y
+		model.position = model.position.lerp(goal, minf(1.0, dt * 6.0))
+		_hammer_p = p
+	var grip: Vector3 = hand.global_position
+	var to := target - grip
+	if to.length() < 0.05:
+		return
+	# (a far target, the half round the back of the pipe: the grip leans out after it, a
+	# little, so the head still lands on it rather than short)
+	if to.length() > 0.9:
+		grip += to.normalized() * minf(to.length() - 0.9, 0.35)
+		to = target - grip
+	# (the handle's as long as the reach to the target, within reason, so the head lands on it)
+	var reach := clampf(to.length(), 0.35, 1.05)
+	var fwd := to.normalized()
+	var k := fwd.cross(Vector3.UP)
+	if k.length() < 0.05:
+		k = Vector3.RIGHT
+	k = k.normalized()
+	var dir := fwd.rotated(k, raise)
+	var y := -dir
+	var z := k.cross(y).normalized()
+	_hammer_node.global_transform = Transform3D(Basis(k, y, z), grip)
+	var handle_n: Node3D = _hammer_node.get_node("Handle")
+	handle_n.scale = Vector3(1.0, reach - 0.07, 1.0)
+	handle_n.position = Vector3(0, -(reach - 0.07) * 0.5, 0)
+	(_hammer_node.get_node("Head") as Node3D).position = Vector3(0, -reach, 0)
+
+## Where on clamp `c` the hammer lands: the wedge's head (driving it home) or its thin end
+## (knocking it out), half A or B's back (seating them, breaking the grout), or the joint.
+func _hit_point(c: Dictionary, what: String) -> Vector3:
+	var w: Node3D = c.get("wedge")
+	if w != null and is_instance_valid(w) and w.is_inside_tree():
+		if what == "head":
+			return w.global_transform * Vector3(0, 0, 0.36)
+		if what == "tip":
+			return w.global_transform * Vector3(0, 0, -0.3)
+	var r := WedgeClamp.R
+	if what in ["a", "b"]:
+		# (each half on its own side of the pipe, the camera side of it, well apart on screen: A on
+		# the ladder side, B across on the far side, so the two blows read as two halves. John, 4 Dec)
+		var h: Node3D = c["ha"] if what == "a" else c["hb"]
+		if h.is_inside_tree():
+			var hinge := Vector3(r, 0, 0)
+			var at := Vector3(-r * 0.3, 0.07, r * 0.95) if what == "a" else Vector3(-r * 0.6, 0.07, -r * 0.8)
+			return h.global_transform * (at - hinge)
+	return c["pos"]
+
 func _joint_work(p, j: int, delta: float) -> bool:
 	# A weeping clamp can be swapped before it goes
 	if j == fail_i and job_kind == "" and not burst:
@@ -3955,9 +4078,10 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				grout_spray.restart()
 				grout_spray.emitting = true
 		"open":
-			# A wedge clamp comes off in three goes, as on site: the safety pin out
-			# of the wedge (pull it), the wedge knocked back up out of the lugs
-			# with the hammer, then the halves swung open by hand.
+			# A wedge clamp comes off as on site: the safety pin out of the wedge
+			# (pull it), the wedge knocked back across the lugs with the hammer (it
+			# stays captive in one lug), a few smacks on the halves to break the set
+			# grout's grip, then the halves swung open by hand.
 			var pin_n: Node3D = c["pin"]
 			var bolted: bool = c.get("bolted", false)
 			if c["pinned"] and not bolted:
@@ -3966,11 +4090,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if Motion.held(p, Motion.PULL):
 					fix_prog = minf(1.0, fix_prog + delta / 0.45)
 					p.pose_arms(Vector3(-1.5, 0, -0.2), Vector3(-1.2, 0, 0.3))
-				pin_n.position.z = fix_prog * 0.2
+				pin_n.position.y = fix_prog * 0.2
 				if fix_prog >= 1.0:
 					c["pinned"] = false
 					pin_n.visible = false
-					pin_n.position.z = 0.0
+					pin_n.position.y = 0.0
 					game.sfx.hit("tink")
 					fix_prog = 0.0
 			elif bolted and float(c.get("drive", 1.0)) > 0.0:
@@ -3989,21 +4113,40 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var up: float = Motion.work(p, Motion.STRIKE, delta, 0.9)
+				_hammer(p, up > 0.0, _hit_point(c, "tip"))
 				if up > 0.0:
 					var before: float = c["drive"]
 					c["drive"] = maxf(0.0, before - up)
 					WedgeClamp.pose(c)
-					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-1.0 - 1.2 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
 					if floor(before * 4.0) != floor(float(c["drive"]) * 4.0):
 						game.sfx.hit("tink")
 						game.haptic(p, "25")
 						p.bounce()
+			elif float(c.get("crack", 0.0)) < 1.0:
+				# Smack the halves to break the grout that's set in the joint
+				Motion.ask(p, Motion.STRIKE, 1)
+				p.cue("action", "smack the clamp: break the grout" + Motion.how(p, Motion.STRIKE), float(c.get("crack", 0.0)), true)
+				if not p.bot:
+					p.gold(Motion.ring_closed(p))
+				var cr: float = Motion.work(p, Motion.STRIKE, delta, 0.8)
+				_hammer(p, cr > 0.0, _hit_point(c, "b"))
+				if cr > 0.0:
+					var was_c: float = c.get("crack", 0.0)
+					c["crack"] = minf(1.0, was_c + cr)
+					if floor(was_c * 3.0) != floor(float(c["crack"]) * 3.0):
+						game.sfx.hit("tink")
+						game.haptic(p, "25")
+						chunks.position = c["pos"]
+						chunks.restart()
+						chunks.emitting = true
+						p.bounce()
 			else:
-				# Wedge free: the halves come apart by hand
+				# Wedge free, grout broken: the halves come apart by hand
 				fix_prog = minf(1.0, fix_prog + delta / 0.35)
 				p.pose_arms(Vector3(-1.7, 0, -0.4), Vector3(-1.7, 0, 0.4))
 				_set_open(c, fix_prog)
 				if fix_prog >= 1.0:
+					c["crack"] = 0.0
 					game.sfx.hit("clank")
 					p.bounce()
 					game.score.award(p, 5, "Line repairs", c["pos"] + Vector3(0, 0.8, 0))
@@ -4027,8 +4170,27 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			if float(c["open"]) > 0.0:
 				p.cue("action", "halves shut, bolts in" if bolts else "halves shut, wedge in", 1.0 - float(c["open"]))
 				c["drive"] = 0.0
+				c["seat"] = 0.0
 				_set_open(c, maxf(0.0, float(c["open"]) - delta / 0.35))
 				p.pose_arms(Vector3(-1.7, 0, -0.4), Vector3(-1.7, 0, 0.4))
+			elif float(c.get("seat", 1.0)) < 1.0:
+				# Hammer both halves down tight onto the pipe's collars before the wedge
+				# (or the bolts) go in: they sit proud and crooked till they're seated
+				Motion.ask(p, Motion.STRIKE, 1)
+				var side := "this half" if float(c["seat"]) < 0.5 else "the other half"
+				p.cue("action", "hammer %s down tight" % side + Motion.how(p, Motion.STRIKE), float(c["seat"]), true)
+				if not p.bot:
+					p.gold(Motion.ring_closed(p))
+				var st: float = Motion.work(p, Motion.STRIKE, delta, 1.0)
+				_hammer(p, st > 0.0, _hit_point(c, "a" if float(c["seat"]) < 0.5 else "b"))
+				if st > 0.0:
+					var was_s: float = c["seat"]
+					c["seat"] = minf(1.0, was_s + st)
+					WedgeClamp.pose(c)
+					if floor(was_s * 4.0) != floor(float(c["seat"]) * 4.0):
+						game.sfx.hit("tink")
+						game.haptic(p, "25")
+						p.bounce()
 			elif bolts:
 				# The mast's 2-bolt clamp: do both nuts up (TWIST clockwise)
 				Motion.ask(p, Motion.TWIST, 1)
@@ -4050,11 +4212,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var down: float = Motion.work(p, Motion.STRIKE, delta, 1.1)
+				_hammer(p, down > 0.0, _hit_point(c, "head"))
 				if down > 0.0:
 					var was: float = c["drive"]
 					c["drive"] = minf(1.0, was + down)
 					WedgeClamp.pose(c)
-					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3 + 1.0 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
 					if floor(was * 4.0) != floor(float(c["drive"]) * 4.0):
 						game.sfx.hit("tink")
 						game.haptic(p, "25")
@@ -4070,6 +4232,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			if not p.bot:
 				p.gold(Motion.ring_closed(p))
 			var blow: float = Motion.hit(p)
+			_hammer(p, blow > 0.0, c["pos"])
 			if blow > 0.0:
 				c["crust_amt"] = maxf(0.0, c["crust_amt"] - 0.25 * blow)
 				var cr: Node3D = c["crust"]
@@ -4080,14 +4243,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				chunks.emitting = true
 				game.sfx.hit("tink")
 				game.haptic(p, "25")
-				p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3, 0, 0.3))
 				p.bounce()
 				if c["crust_amt"] <= 0.0:
 					game.score.award(p, 5, "Line repairs", c["pos"] + Vector3(0, 0.8, 0))
 					cr.visible = false
 					_advance()
-			else:
-				p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-1.6, 0, 0.3))
 		"kit":
 			if p.held_kind != "clamp":
 				p.cue("!", "need clamp kit", -1.0, true)
@@ -4109,6 +4269,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					(c["node"] as Node3D).position = c["pos"]
 					if kit == "truck":
 						(c["node"] as Node3D).rotation.z = PI * 0.5
+					else:
+						(c["node"] as Node3D).rotation.y = RISER_CLAMP_YAW
 					add_child(c["node"])
 					(c["gasket"] as Node3D).visible = true
 					c["present"] = true
@@ -4179,7 +4341,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			else:
 				fix_prog = maxf(0.0, fix_prog - delta)
 			pin.visible = true
-			pin.position.z = (1.0 - fix_prog) * 0.2
+			pin.position.y = (1.0 - fix_prog) * 0.2
 			var through: bool = thread >= 1.0 and fix_prog < 1.0
 			var how := Motion.how(p, Motion.CLIP)
 			p.cue("action", ("flick it over" if through else ("safety pin through the wedge" + ("" if how != "" else " (hold)"))) + how, fix_prog, true)
@@ -4188,7 +4350,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			if fix_prog >= 1.0:
 				Motion.clip_reset(p)
 				c["pinned"] = true
-				pin.position.z = 0.0
+				pin.position.y = 0.0
 				game.sfx.hit("tink")
 				game.score.award(p, 10, "Safety pins in", c["pos"] + Vector3(0, 0.8, 0))
 				p.bounce()
@@ -4198,7 +4360,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				Motion.clip_reset(p)
 				c["pinned"] = false
 				pin.visible = false
-				pin.position.z = 0.0
+				pin.position.y = 0.0
 				stats["unpinned"] += 1
 				game.pop("No safety pin!", c["pos"] + Vector3(0, 0.8, 0), Color("ff4d4d"))
 				(c["gasket"] as Node3D).visible = false
