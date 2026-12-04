@@ -2295,7 +2295,8 @@ func _build_walkway() -> void:
 	for at in [STAIRS_AT, STAIRS_B_AT]:
 		var st := StairTower.new()
 		st.setup(at, Vector2(at.x + StairTower.LAND * 0.5, RiverlightDeck.street_mid(at.x + StairTower.LAND * 0.5, WALK_W)))
-		st.name = "StairTower%s" % ("A" if at == STAIRS_AT else "B")
+		st.letter = "A" if at == STAIRS_AT else "B"
+		st.name = "StairTower" + st.letter
 		add_child(st)
 		stair_towers.append(st)
 		gaps.append([at.x - 0.05, at.x + StairTower.LAND + 0.05])
