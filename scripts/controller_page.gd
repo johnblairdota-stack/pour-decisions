@@ -780,10 +780,13 @@ function drawSteps() {
   const steps = now.climb && card.climbsteps.length ? card.climbsteps : card.steps;
   const pump = $('ticket').classList.contains('pump');
   let html = '';
+  // never say the same step twice: a ticket line that matches the live step is left out
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
   steps.forEach((s, i) => {
     const on = i === now.i;
     if (pump && now.i >= 0 && !on && i !== now.i + 1) return;
-    html += '<div class="st' + (on ? ' now' : '') + (s[2] ? ' past' : '') + '">' + chip(s[0]) + '<span>' + esc(s[1]) + (on && now.verb ? '<span class="v">Now: ' + esc(now.verb) + '</span>' : '') + '</span></div>';
+    if (now.i < 0 && now.verb && same(s[1], now.verb)) return;
+    html += '<div class="st' + (on ? ' now' : '') + (s[2] ? ' past' : '') + '">' + chip(s[0]) + '<span>' + esc(s[1]) + (on && now.verb && !same(s[1], now.verb) ? '<span class="v">Now: ' + esc(now.verb) + '</span>' : '') + '</span></div>';
   });
   if (now.i < 0 && now.verb) html = '<div class="st now' + (now.arrow ? ' arw' : '') + '">' + (now.arrow ? '<b>' + now.arrow + '</b>' : chip(now.btn || 'A')) + '<span>' + esc(now.verb) + '</span></div>' + (pump ? '' : html);
   // Nothing to press yet, but the job wants you somewhere: say where
