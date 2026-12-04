@@ -173,12 +173,12 @@ def ground_meshes(G, col, bpy, roads=(), paint=None):
             edge.interpolation_type = "SMOOTHSTEP"
             edge.inputs[1].default_value, edge.inputs[2].default_value = 0.4, 0.5
             nt.links.new(mask.outputs["Color"], edge.inputs[0])
-            paint = nt.nodes.new("ShaderNodeMix")
-            paint.data_type = "RGBA"
-            paint.inputs[7].default_value = (0.82, 0.82, 0.8, 1)
-            nt.links.new(edge.outputs[0], paint.inputs[0])
-            nt.links.new(mix.outputs[2], paint.inputs[6])
-            nt.links.new(paint.outputs[2], bs.inputs["Base Color"])
+            pmix = nt.nodes.new("ShaderNodeMix")
+            pmix.data_type = "RGBA"
+            pmix.inputs[7].default_value = (0.82, 0.82, 0.8, 1)
+            nt.links.new(edge.outputs[0], pmix.inputs[0])
+            nt.links.new(mix.outputs[2], pmix.inputs[6])
+            nt.links.new(pmix.outputs[2], bs.inputs["Base Color"])
             bump = nt.nodes.new("ShaderNodeBump")
             bump.inputs["Strength"].default_value = 0.35
             bump.inputs["Distance"].default_value = 0.01
@@ -564,6 +564,8 @@ def build(col=None):
     paint = []
     objs = ground_meshes(G, col, bpy, doc["roads"], paint)
     for x, y, ln, wd, h in paint:                           # the real white paint, found in the aerial photo
+        if ln > 1.2 and wd < 0.45:                          # a lane or edge line: one photo pixel wide, really 0.12 m
+            wd = 0.12
         dx, dy = math.cos(h) * ln / 2, math.sin(h) * ln / 2
         B["paint"].beam((x - dx, y - dy, G.z(x - dx, y - dy) + 0.012), (x + dx, y + dy, G.z(x + dx, y + dy) + 0.012), wd, 0.008)
     out["paint_marks"] = len(paint)
