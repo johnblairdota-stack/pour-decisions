@@ -1,0 +1,375 @@
+{
+ "note": "Building fronts noted by eye from street-level imagery, one entry a building. 'at' is the building's centre in Spire local metres: LiDAR-traced buildings (negative ids) are matched by it, because their ids can change when the data is rebuilt. Colours and counts are read by eye; no image is copied into the model.",
+ "source": "Google Street View, Racecourse Road, June 2026 imagery, noted by eye (no image copied)",
+ "also_seen": [
+  "East side between about y 2940 and 3030 (67 to 76 Racecourse Rd) is a building site in June 2026: hoardings, a tower crane and a tower under blue scaffold mesh, at least 8 storeys. The 2019 LiDAR has the old low buildings there. Height not known yet, so not changed.",
+  "West side at about y 2905: an open timber park shelter with a dark shingle roof."
+ ],
+ "buildings": [
+  {
+   "osm": -56270,
+   "at": [
+    3375.1,
+    2904.7
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "single-storey shop strip, charcoal fascia with white signs, glass shopfronts, footpath awning",
+   "look": {
+    "shader": "render",
+    "wall": "3a3d42",
+    "glass": "20262c",
+    "pattern": "punched",
+    "awning": true
+   }
+  },
+  {
+   "osm": -56171,
+   "at": [
+    3403.7,
+    3050.9
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "bank and medical centre behind a car park: white render, terracotta roof",
+   "look": {
+    "shader": "render",
+    "wall": "f1ede4",
+    "glass": "2c3440",
+    "pattern": "strip",
+    "band": "f6f3ec"
+   }
+  },
+  {
+   "osm": -56118,
+   "at": [
+    3406.8,
+    3103.0
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "three-storey walk-up flats, tan brick, striped window awnings",
+   "look": {
+    "shader": "brick",
+    "wall": "a9825a",
+    "glass": "2c3038",
+    "pattern": "balcony",
+    "band": "ece8de",
+    "balcony": "white_solid"
+   }
+  },
+  {
+   "osm": -56092,
+   "at": [
+    3409.4,
+    3120.5
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "three-storey walk-up flats, cream brick, white balconies",
+   "look": {
+    "shader": "brick",
+    "wall": "d8c7a0",
+    "glass": "2c3038",
+    "pattern": "balcony",
+    "band": "f2efe8",
+    "balcony": "white_solid"
+   }
+  },
+  {
+   "osm": -56047,
+   "at": [
+    3417.4,
+    3150.9
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "two-storey white shop strip set behind parking, white awnings",
+   "look": {
+    "shader": "render",
+    "wall": "f3f1ec",
+    "glass": "2a3038",
+    "pattern": "punched",
+    "awning": true
+   }
+  },
+  {
+   "osm": 418527092,
+   "at": [
+    3424.3,
+    3217.0
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "Coles Local: pale grey stone cladding over a dark glazed ground floor",
+   "look": {
+    "shader": "render",
+    "wall": "c9c6bf",
+    "glass": "14181c",
+    "pattern": "none",
+    "ground": "1c2024"
+   }
+  },
+  {
+   "osm": 418527093,
+   "at": [
+    3416.7,
+    3235.9
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "single-storey shop strip, beige render, dark footpath awnings",
+   "look": {
+    "shader": "render",
+    "wall": "d9cdb6",
+    "glass": "20262c",
+    "pattern": "punched",
+    "awning": true
+   }
+  },
+  {
+   "osm": -55872,
+   "at": [
+    3425.9,
+    3304.4
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "two-storey cream corner building with a wrap-around verandah and a sign parapet",
+   "look": {
+    "shader": "render",
+    "wall": "efe6d0",
+    "glass": "2c3038",
+    "pattern": "punched",
+    "verandah": true,
+    "cornice": true
+   }
+  },
+  {
+   "osm": -55801,
+   "at": [
+    3432.2,
+    3344.7
+   ],
+   "street": "Racecourse Road",
+   "side": "E",
+   "seen": "single-storey white doctors' surgery with a teal fascia",
+   "look": {
+    "shader": "render",
+    "wall": "f2f0ea",
+    "glass": "2c3440",
+    "pattern": "punched",
+    "awning": true
+   }
+  },
+  {
+   "osm": 1324052475,
+   "at": [
+    3313.7,
+    2854.7
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "single-storey red brick building in the park",
+   "look": {
+    "shader": "brick",
+    "wall": "8f4a38",
+    "glass": "2c3038",
+    "pattern": "punched"
+   }
+  },
+  {
+   "osm": 1111222612,
+   "at": [
+    3326.5,
+    2939.9
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "single-storey cream rendered shop with a gable",
+   "look": {
+    "shader": "render",
+    "wall": "ebe3cf",
+    "glass": "2c3038",
+    "pattern": "punched"
+   }
+  },
+  {
+   "osm": 1324052508,
+   "at": [
+    3339.0,
+    3007.4
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "two-storey white weatherboard building, navy awning fascia, glass shopfront",
+   "look": {
+    "shader": "render",
+    "wall": "f4f3ef",
+    "glass": "1c2430",
+    "pattern": "punched",
+    "awning": true
+   }
+  },
+  {
+   "osm": -56168,
+   "at": [
+    3339.3,
+    3050.1
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "three-storey walk-up flats, orange-tan brick, set back behind a white wall",
+   "look": {
+    "shader": "brick",
+    "wall": "b88a55",
+    "glass": "2c3038",
+    "pattern": "balcony",
+    "band": "efe9da",
+    "balcony": "white_solid"
+   }
+  },
+  {
+   "osm": -56133,
+   "at": [
+    3344.4,
+    3085.4
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "three-storey white rendered townhouses",
+   "look": {
+    "shader": "render",
+    "wall": "f1efea",
+    "glass": "2c3440",
+    "pattern": "balcony",
+    "band": "f5f4f0",
+    "balcony": "white_solid"
+   }
+  },
+  {
+   "osm": -56104,
+   "at": [
+    3348.7,
+    3109.4
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "cream rendered flats with red-brown balcony rails and a green curved roof",
+   "look": {
+    "shader": "render",
+    "wall": "e8dcc0",
+    "glass": "2c3038",
+    "pattern": "balcony",
+    "band": "7a4636",
+    "balcony": "white_solid"
+   }
+  },
+  {
+   "osm": -56012,
+   "at": [
+    3356.6,
+    3169.9
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "three-storey white rendered apartments with timber panels",
+   "look": {
+    "shader": "render",
+    "wall": "f2f0ec",
+    "glass": "2c3440",
+    "pattern": "balcony",
+    "band": "b08f6a",
+    "balcony": "white_solid"
+   }
+  },
+  {
+   "osm": -55954,
+   "at": [
+    3364.1,
+    3219.7
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "four-storey white apartments, deep balconies behind white columns",
+   "look": {
+    "shader": "render",
+    "wall": "f4f2ee",
+    "glass": "2c3440",
+    "pattern": "balcony",
+    "band": "f6f5f1",
+    "balcony": "white_solid"
+   }
+  },
+  {
+   "osm": -55916,
+   "at": [
+    3368.6,
+    3259.8
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "glass shops under a wide dark steel awning, two dark grey concrete storeys above",
+   "look": {
+    "shader": "render",
+    "wall": "4a4d52",
+    "glass": "1c2228",
+    "pattern": "strip",
+    "band": "2e3136",
+    "awning": true
+   }
+  },
+  {
+   "osm": 567645993,
+   "at": [
+    3390.1,
+    3314.9
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "two-storey white weatherboard restaurant, black and white striped awnings",
+   "look": {
+    "shader": "render",
+    "wall": "f1f0ec",
+    "glass": "1c2024",
+    "pattern": "punched",
+    "awning": true
+   }
+  },
+  {
+   "osm": 567645992,
+   "at": [
+    3382.9,
+    3329.9
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "two-storey white weatherboard restaurant, black and white striped awnings",
+   "look": {
+    "shader": "render",
+    "wall": "f1f0ec",
+    "glass": "1c2024",
+    "pattern": "punched",
+    "awning": true
+   }
+  },
+  {
+   "osm": 567645991,
+   "at": [
+    3381.4,
+    3348.1
+   ],
+   "street": "Racecourse Road",
+   "side": "W",
+   "seen": "two-storey tan brick interwar building with sash windows, shops below",
+   "look": {
+    "shader": "brick",
+    "wall": "b39a72",
+    "glass": "2c3038",
+    "pattern": "punched",
+    "awning": true,
+    "cornice": true
+   }
+  }
+ ]
+}
