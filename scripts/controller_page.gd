@@ -1686,14 +1686,28 @@ function drawMove() {
     pushShow += ((pg >= 0 ? pg : pushHold) - pushShow) * .18;
     const homeY = cy - r * .3, py = cy + r * .35 - pushShow * (cy + r * .35 - homeY), ink = on ? '#ffd23f' : '#c4c0b6';
     if (/clamp/.test(v)) {
+      const cY = cy - r * .05;
       // the pipe joint: two pipe ends with their collars, a gap where the clamp goes
-      mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .62, homeY - r * .1, r * .55, r * .2); mg.fillRect(cx + r * .07, homeY - r * .1, r * .55, r * .2);
-      mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .1, homeY - r * .14, r * .06, r * .28); mg.fillRect(cx + r * .04, homeY - r * .14, r * .06, r * .28);
-      // the clamp's two halves: they come up round the collars and close as it seats
-      const open = (1 - pushShow) * .9;
-      mg.strokeStyle = ink; mg.lineWidth = r * .06; mg.lineCap = 'round';
-      mg.beginPath(); mg.arc(cx, py, r * .17, Math.PI * (.5 + open * .5), Math.PI * 1.5); mg.stroke();
-      mg.beginPath(); mg.arc(cx, py, r * .17, -Math.PI * .5, Math.PI * (.5 - open * .5)); mg.stroke();
+      mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .66, cY - r * .13, r * .58, r * .26); mg.fillRect(cx + r * .08, cY - r * .13, r * .58, r * .26);
+      mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .13, cY - r * .18, r * .07, r * .36); mg.fillRect(cx + r * .06, cY - r * .18, r * .07, r * .36);
+      // the wedge clamp, side on: a band square across the joint (round both collars), hinged
+      // at the bottom, its two lugs at the top with the tapered wedge standing in them (it
+      // stays with the clamp, captive in one lug). It comes up round the joint and the lugs
+      // close together as it seats; the next step hammers the wedge down
+      const open = 1 - pushShow, yo = (1 - pushShow) * r * .4, bw = r * .36, top = cY - r * .25 + yo, bot = cY + r * .25 + yo;
+      mg.fillStyle = '#5d606b'; mg.strokeStyle = ink; mg.lineWidth = r * .035; mg.lineJoin = 'round';
+      mg.beginPath(); mg.rect(cx - bw / 2, top, bw, bot - top); mg.fill(); mg.stroke();
+      mg.lineWidth = r * .015; mg.beginPath(); mg.moveTo(cx - bw / 2, (top + bot) / 2); mg.lineTo(cx + bw / 2, (top + bot) / 2); mg.stroke();
+      mg.fillStyle = ink; mg.beginPath(); mg.arc(cx, bot + r * .02, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
+      const gap = r * (.02 + open * .12), lw = r * .12, lh = r * .13;
+      mg.fillStyle = '#9a978f'; mg.lineWidth = r * .025;
+      mg.beginPath(); mg.rect(cx - gap / 2 - lw, top - lh, lw, lh); mg.fill(); mg.stroke();
+      mg.beginPath(); mg.rect(cx + gap / 2, top - lh, lw, lh); mg.fill(); mg.stroke();
+      // the wedge: wide head up, taper down through the slot, a hole for its safety pin
+      const wx = cx - gap / 2 - open * lw * .5, wt = top - lh - r * .24, wb = top + r * .01;
+      mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
+      mg.beginPath(); mg.moveTo(wx - r * .075, wt); mg.lineTo(wx + r * .075, wt); mg.lineTo(wx + r * .028, wb); mg.lineTo(wx - r * .028, wb); mg.closePath(); mg.fill(); mg.stroke();
+      mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(wx, wt + r * .07, r * .024, 0, Math.PI * 2); mg.fill();
     } else {
       mg.strokeStyle = 'rgba(255,210,63,.8)'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
       mg.strokeRect(cx - r * .26, homeY - r * .14, r * .52, r * .28); mg.setLineDash([]);
