@@ -620,11 +620,17 @@ def build(col=None):
     out["furniture"] = furniture(B, doc["points"], R, G)
     out["railway"] = railway(B, doc, G)
     import street_trees
-    out["trees"] = street_trees.build(doc.get("trees", []), G, col, bpy, R)
+    import street_hero
+    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)]      # no LiDAR "tree" grows through a modelled roof
+    trees = [t for t in doc.get("trees", []) if not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
+    out["trees"] = street_trees.build(trees, G, col, bpy, R)
     import street_fronts
-    fronts = street_fronts.build(T, G, R, col)
+    fronts = street_fronts.build(T, G, R, col, skip={b["osm"] for b in street_hero.specs()})
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts
+    hero = street_hero.build(T, G, col)                     # buildings modelled piece by piece
+    objs += hero.pop("objects", [])
+    out["hero"] = hero
     for k, buf in B.items():
         ob = buf.object("street_" + k, col, "road")
         if ob:
@@ -647,7 +653,10 @@ def after_load(argv):
         if tile.split(".")[0] in keys and name.startswith(HIDE):
             ob.hide_render = ob.hide_viewport = True
             hidden += 1
+    import street_hero
+    cut = street_hero.clear(bpy, Ground(json.load(L.ropen(os.path.join(DIR, "features.json.gz")))))
     out = build()
+    out["hero_faces_cleared"] = cut
     bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
     out["hidden_coarse_objects"] = hidden
     out.pop("objects", None)
