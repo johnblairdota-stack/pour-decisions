@@ -206,6 +206,7 @@ Howard Smith Wharves, 1 William St, Queen's Wharf, Skytower and The Tannery (Wes
 - **Truck-mounted boom pump.** Outriggers before every pour, no climbing, and on the top floors the far corners are out of reach.
 - **Water tower (tutorial).** A short guided job, below.
 - **Boom truck (tutorial).** A small footing poured off an SCP truck boom at Bowen Hills, below. It has its own card in the hand of towers, after Spire.
+- **Spire's boom kit.** On Spire's card, **X** swaps the placing boom (the phone says which is picked): SCP's white Putzmeister on its square column (the default), or a **Schwing SPB 35 on its octagonal mast**, the one SCP's crew took delivery of in 2026. The Schwing has four arms that *roll and fold* (arm 2 swings up and over onto arm 1, arms 3 and 4 fold in on top), 9.33, 8.56, 8.38 and 8.38 m long, slews 550 degrees before its stop, and its white octagonal mast is bolted together from 6 m sections (16 bolts a joint) with climbing rails down two faces, held at the slabs in floor frames with wedges at the top and bottom frames only. Its own set-up day and its hydraulic jacking climb are still to come: with the Schwing, Spire starts with the mast already up, and the climb days lift it on the crane.
 - **Line pump** and **floor-climbing mast**: coming in later chapters.
 
 ## The water tower tutorial
@@ -457,6 +458,7 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | `scripts/poker.gd` | The poker: drive unit and shaft, plunge cycle, the tremble and air bubbles, the drone, over-vibration |
 | `scripts/pour.gd` | The slab: concrete flow, open time and cold joints, vibration and bleed, bays, reach, rebar, screed |
 | `scripts/crane_day.gd` | The tower crane's pour day: lifts for the bot trades (Spire), the horn and shadow over the deck, the crane's wind stop |
+| `scripts/schwing_boom.gd`, `scripts/schwing_mast.gd` | Spire's other boom kit: the Schwing SPB 35 (Roll & Fold, on zboom.gd's rig) and its octagonal mast, floor frames and cross frame |
 | `scripts/climb.gd` | The boom climb: frame, tower crane, swinging load, wind, dogman radio calls and hand signals, tag line, pinning props |
 | `scripts/phones.gd`, `scripts/controller_page.gd` | The phone controller web server and the controller page |
 | `scripts/qr.gd` | QR code generator for the join address |
@@ -497,6 +499,7 @@ Each slab prints its points and report, and the run ends with `TOPPED OUT with N
 | `--blocktest` | Forces a blockage, to test the tap test and the pipe swap |
 | `--skip` | Jumps straight to the first climb |
 | `--nophones` | Turns off the phone server |
+| `--boomkit=schwing` | Spire with the Schwing SPB 35 on its octagonal mast (`--boomkit=scp`: the Putzmeister, the default). Not `--kit=`, which picks tower or truck |
 | `--dbg` | Prints pump, truck and crew state |
 | `--human=<job>` | Leaves that job to an idle "person", to see how the rest of the crew copes (a crewmate covers after 15 s) |
 | `--nocover` | With `--human`, nobody covers the idle person, to test the line looking after itself |

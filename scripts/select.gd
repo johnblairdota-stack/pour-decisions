@@ -1148,12 +1148,14 @@ func _process(delta: float) -> void:
 				return
 		var v := Vector2.ZERO
 		var pressed := false
+		var alt := false
 		for p in game.crew.humans():
 			var mv: Vector2 = p.move_input()
 			if mv.length() > v.length():
 				v = mv
 			pressed = pressed or p.action_pressed()
-		_tower_page.step(delta, v, pressed)
+			alt = alt or p.alt_pressed()
+		_tower_page.step(delta, v, pressed, alt)
 	elif page == "crew":
 		_process_crew(delta)
 	elif page == "soon":

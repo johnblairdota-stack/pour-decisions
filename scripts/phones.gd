@@ -607,6 +607,8 @@ func _send_state(c: Dictionary) -> void:
 	if scr == "tower":
 		var hand = game.selector._tower_page
 		st["tower"] = String(hand.TOWERS[hand.focus]["name"]) if hand != null else ""
+		if hand != null and String(hand.TOWERS[hand.focus]["id"]) == "spire":
+			st["tower"] += " · " + hand._kit_text() + " · X SWAPS IT"     # (Spire's boom kit)
 		st["flying"] = game.selector.page == "arrive" or game.selector.arriving
 		if game.selector.page == "soon" and game.selector._soon != null:
 			st["tower"] = game.selector._soon.phone_line()      # (not open yet: coming_soon.gd)
