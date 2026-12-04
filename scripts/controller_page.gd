@@ -1126,7 +1126,7 @@ mpad.addEventListener('pointermove', (e) => {
   { const r = mcenter()[2], dy = e.clientY - my0;
     if (mkind === 'push' && dy > r * .3) nope('PUSH IT UP');
     else if (mkind === 'pull' && dy < -r * .3) nope('PULL IT BACK');
-    else if (mkind === 'steady' && performance.now() - downAt > 400 && !holdOn() && Math.hypot(e.clientY - my0, e.clientX - cx0) > r * .3) nope('KEEP IT STILL');
+    else if (mkind === 'steady' && !(now && now.prog >= .85) && performance.now() - downAt > 400 && !holdOn() && Math.hypot(e.clientY - my0, e.clientX - cx0) > r * .3) nope('KEEP IT STILL');
     else if (mkind === 'lever' && levDraw < -.4) nope('WRONG WAY'); }
   if (mkind === 'lever') {
     // (rock the podger's handle: thumb up or down from where it landed; the game reads it like a stick)
@@ -1373,9 +1373,10 @@ function drawMove() {
     mg.lineWidth = r * .035; mg.beginPath(); mg.moveTo(cx, cy - r * .55 + dip); mg.quadraticCurveTo(cx + r * .3, cy - r * .7, cx + r * .5, cy - r * .5); mg.stroke();
     if (on) { mg.fillStyle = '#f4f2ec'; for (let i = 0; i < 7; i++) { const ph = ((performance.now() / 650) + i / 7) % 1; mg.globalAlpha = 1 - ph; mg.beginPath(); mg.arc(cx + Math.sin(i * 2.1) * r * .45, cy + r * .6 - ph * r * .5, r * .04 + ph * r * .02, 0, Math.PI * 2); mg.fill(); } mg.globalAlpha = 1; }
     const settled = now && now.prog >= .85;
-    if (!on) marrow(cx + r * .45, cy - r * .35, cx + r * .45, cy + r * .1);
-    else if (settled) { marrow(cx + r * .45, cy + r * .1, cx + r * .45, cy - r * .4); }
-    if (!mdown) ghost([cx - r * .3, cy - r * .1, cx - r * .3, cy - r * .1], true);
+    // (once the bubbles stop, the only way is up: lifting it out is right, not a wobble)
+    if (settled) marrow(cx + r * .45, cy + r * .1, cx + r * .45, cy - r * .4);
+    else if (!on) marrow(cx + r * .45, cy - r * .35, cx + r * .45, cy + r * .1);
+    if (!mdown && !settled) ghost([cx - r * .3, cy - r * .1, cx - r * .3, cy - r * .1], true);
   } else if (mkind === 'pull' || mkind === 'sweep') {
     // on the wet slab: the screed board (or broom) dragged back towards you, or the bull
     // float's blade worked out and back on its long handle
