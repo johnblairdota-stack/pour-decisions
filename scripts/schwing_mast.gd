@@ -81,11 +81,11 @@ static func dress(col: Node3D, length: float, bare := false) -> void:
 			col.add_child(F.box(Vector3(0.09, 0.09, 0.01), dark, Vector3(0, y, sz * (h + 0.081))))
 			y += STROKE
 	# The delivery line up the +x flat, in galvanised tube supports with U-bolt stirrups every 3 m
-	col.add_child(F.cylinder(0.075, length, red, Vector3(h + 0.16, length * 0.5, 0), 10))
+	col.add_child(F.cylinder(0.07, length, red, Vector3(h + 0.1, length * 0.5, 0), 10))
 	var sy := 1.5
 	while sy < length - 0.5:
-		col.add_child(F.box(Vector3(0.26, 0.08, 0.36), galv, Vector3(h + 0.1, sy, 0)))
-		var u := F.cylinder(0.1, 0.03, galv, Vector3(h + 0.16, sy + 0.06, 0), 10)
+		col.add_child(F.box(Vector3(0.2, 0.08, 0.32), galv, Vector3(h + 0.06, sy, 0)))
+		var u := F.cylinder(0.095, 0.03, galv, Vector3(h + 0.1, sy + 0.06, 0), 10)
 		col.add_child(u)
 		sy += 3.0
 	if bare:
