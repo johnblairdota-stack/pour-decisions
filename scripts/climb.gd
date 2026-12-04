@@ -2603,6 +2603,10 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 							p.bounce()
 					"align":
 						var v: Vector2 = p.move_input()
+						# (or the podger's handle rocked on the phone's pad, or the right stick: Motion LEVER)
+						var lv := Motion.lever(p) if not p.bot_hands() else 0.0
+						if absf(lv) > absf(v.y):
+							v.y = lv
 						if absf(v.y) > 0.3:
 							_inch(-v.y, delta)
 						_lever = move_toward(_lever, clampf(-v.y, -1.0, 1.0) if absf(v.y) > 0.3 else 0.0, delta * 5.0)
@@ -2615,6 +2619,11 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 							p.say("holes lined up")
 						else:
 							p.say("stick %s to line up the holes" % ("up" if hole_off < 0.0 else "down"))
+							# (the phone's pad: the podger's tip in the offset holes, rocked the way
+							# that closes them; progress is how near they are)
+							Motion.ask(p, Motion.LEVER, -1 if hole_off < 0.0 else 1)
+							if not p.bot:
+								p.cue("action", "line up the holes" + Motion.how(p, Motion.LEVER), clampf(1.0 - absf(hole_off) / 0.12, 0.0, 1.0), false)
 						if p.action_pressed() or Motion.stab(p):
 							_podger()
 							p.bounce()
@@ -2695,10 +2704,12 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		var hand: Vector3 = p.global_position + Vector3(0, 1.0, 0)
 		var span := hand.distance_to(corner)
 		# Walking's their own (the stick); A hauls in the slack, X pays it out
+		# (A held: the old steady pull; or hand over hand, Motion HAUL: each hand a pull of rope)
+		var tag_w: float = 0.0 if p.bot else Motion.work(p, Motion.HAUL, delta, 1.0)
 		if p.bot:
 			_tag_bot(p, n, delta, corner, span)
-		elif p.action_held():
-			tag_len[n] = maxf(1.0, float(tag_len[n]) - TAG_IN * delta)
+		elif tag_w > 0.0:
+			tag_len[n] = maxf(1.0, float(tag_len[n]) - TAG_IN * tag_w)
 		elif p.alt_held():
 			tag_len[n] = minf(TAG_LEN, float(tag_len[n]) + TAG_OUT * delta)
 		tag_on[n] = true
@@ -2724,11 +2735,12 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 			p.cue("alt", "give slack: it's pulling through!", -1.0, true, Vector2(-1, -1), true)
 			p.say("%.0f m of line left" % left if left < 4.0 else "it's pulling!")
 		elif slack > 1.2:
-			p.cue("action", "take in the slack", -1.0, true)
+			p.cue("action", Motion.prompt(p, "take in the slack"), -1.0, true)
 			p.cue("alt", "give slack")
 			p.say("too much slack")
 		else:
-			p.cue("action", "pull", -1.0, false)
+			Motion.ask(p, Motion.HAUL)
+			p.cue("action", "pull" + Motion.how(p, Motion.HAUL), -1.0, false)
 			p.cue("alt", "give slack")
 			p.gold(taut)
 			if left < 4.0:
@@ -2867,9 +2879,11 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 				return true
 		"pinsets":
 			if bundle_state == "ground" and p.held == null and p.tool == "":
-				p.cue("action", "haul up the pin sets", haul_prog, true)
-				if p.action_held():
-					haul(p, delta)
+				# Hand over hand up the gin wheel's rope (Motion HAUL), or hold A
+				p.cue("action", Motion.prompt(p, "haul up the pin sets"), haul_prog, true)
+				var hw: float = Motion.work(p, Motion.HAUL, delta, 1.0)
+				if hw > 0.0:
+					haul(p, hw)
 				return true
 		"rigger":
 			p.cue("action", "climb frame", -1.0, stage in ["jack", "roll", "pin"])

@@ -120,6 +120,7 @@ Total: **8 of 24.** The core-loop month aims for 16.
 - [ ] Trade highlight on pour day (orange vs green): needs an icon or word
 - [ ] Gold cue vs normal cue: gold also has a ring and pulse? check on the TV
 - [ ] Slump spec band on the tape: check
+- [x] Phone move timing (3 Dec, `controller_page.gd`): the hammer swing and the strike ring said "now" only by gold on yellow. They now write the word (HOLD / WAIT / NOW! / LATE) and change shape (dashed white ring with ticks, then a solid ring and a burst; edge ticks on the swing band).
 - [x] What the slab needs next (30 Nov, `finish_crew.gd`): each step has a pattern as well as a colour (purple dots poke, green bands screed, blue hatching float, orange lines broom) and its word over the patch (1 POKE ... 4 BROOM). Before, the purple and green were colour only.
 **To reach 3.** Every item ticked, and the colour-blind screenshot still tells every mark apart.
 

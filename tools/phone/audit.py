@@ -696,6 +696,17 @@ class Follower(threading.Thread):
             # The other move-pad moves (motion.gd): a jack stroke, a podger flick, shoving the
             # section in, and drawing the hammer back to let go on gold
             mv = nw.get("move")
+            # Hand over hand on a rope: left, right, left...
+            if mv == "haul":
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                r["moves"]["haul"] = r["moves"].get("haul", 0) + 1
+                r["hand"] = -r.get("hand", 1)
+                ph.move("haul", r["hand"])
+                time.sleep(0.3)
+                continue
             if mv in ("pump", "stab", "push", "swing"):
                 if held:
                     ph.release(held)

@@ -4118,9 +4118,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					p.bounce()
 					_advance()
 		"lower":
-			p.cue("action", "lower old pipe", fix_prog)
-			if p.action_held():
-				fix_prog = minf(1.0, fix_prog + delta / 0.8)
+			# Down on its rope, hand over hand (Motion HAUL), or hold A
+			p.cue("action", Motion.prompt(p, "lower old pipe"), fix_prog)
+			var lw: float = Motion.work(p, Motion.HAUL, delta, 0.8)
+			if lw > 0.0:
+				fix_prog = minf(1.0, fix_prog + lw)
 				p.pose_arms(Vector3(-2.0, 0, -0.3), Vector3(-2.0, 0, 0.3))
 				if fix_prog >= 1.0:
 					var sec: Dictionary = sections[block_s]
