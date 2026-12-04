@@ -573,8 +573,9 @@ func handle_player(p, delta: float) -> bool:
 					pi.take(p)
 					game.score.award(p, 5, "Climb day")
 			else:
-				p.cue("action", "hold: seat the seal ring on the pipe's top", pi.seal_k, true)
-				if p.action_held():
+				# (pressed down onto the pipe's top: Motion PUSH, or hold A)
+				p.cue("action", Motion.prompt(p, "seat the seal ring on the pipe's top"), pi.seal_k, true)
+				if Motion.held(p, Motion.PUSH):
 					if pi.seal(delta / 0.8):
 						game.sfx.hit("tink")
 						game.score.award(p, 5, "Climb day")
