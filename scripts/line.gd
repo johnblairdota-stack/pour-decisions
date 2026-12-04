@@ -758,7 +758,7 @@ func _build_stores() -> void:
 	var sz := half + 0.09
 	_rack_sign(rk, "LIFTING GEAR", Vector3(-0.53, 1.62, sz))
 	_rack_sign(rk, "PIPE CLAMPS", Vector3(0.53, 1.62, sz))
-	_rack_sign(rk, "PIN BAG", Vector3(-0.53, 0.62, sz))
+	_rack_sign(rk, "BOLT BAG", Vector3(-0.53, 0.62, sz))
 	_rack_sign(rk, "PIPES", Vector3(0.53, 0.62, sz))
 	rk.visible = kit == "tower"
 	# The step-over: a yellow stile over the ground line, on the walkway from
@@ -786,12 +786,12 @@ func make_item(kind: String) -> Node3D:
 	if kind == "pipe":
 		n.add_child(F.prop("Pipe3m"))
 	elif kind == "pins":
-		# Four tower pins, each with its R-clip, sealed in a clear bag
-		for i in 4:
-			var x := -0.18 + i * 0.12
-			n.add_child(F.cylinder(0.035, 0.36, F.mat("steel", true), Vector3(x, 0.0, 0), 8))
-			n.add_child(F.cylinder(0.055, 0.04, F.mat("navy", true), Vector3(x, 0.19, 0), 8))
-			n.add_child(F.box(Vector3(0.02, 0.1, 0.08), F.color_mat(Color("e5383b")), Vector3(x, -0.12, 0.05)))
+		# The joint's eight tower bolts, each with its nut, in a clear bag (mast_bolts.gd)
+		for i in 8:
+			var x := -0.21 + i * 0.06
+			n.add_child(F.cylinder(0.022, 0.3, F.mat("steel", true), Vector3(x, 0.0, 0), 8))
+			n.add_child(F.cylinder(0.04, 0.03, F.color_mat(Color("23272c")), Vector3(x, -0.16, 0), 6))
+			n.add_child(F.cylinder(0.038, 0.035, F.color_mat(Color("23272c")), Vector3(x, 0.1, 0), 6))
 		var bag := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.62, 0.5, 0.2)

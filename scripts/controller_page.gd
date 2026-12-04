@@ -984,7 +984,7 @@ try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
 let cthread = 0, cx0 = 0, csent = 0, csnap = false;
-const HOLDS = {steady: 'HOLD STILL', pull: 'PULL BACK', sweep: 'FLOAT', push: 'ROLL IN', swing: 'WIND UP'};
+const HOLDS = {steady: 'HOLD STILL', pull: 'PULL BACK', sweep: 'FLOAT', push: 'ROLL IN', swing: 'WIND UP', torque: 'RUN THE WRENCH'};
 const MOVES = {pump: 'PUMP', stab: 'PODGER IN', haul: 'HAUL', lever: 'LINE UP'};
 // The one short label over the pad, worked out every frame. A hit's word (CLANG!) or the
 // finish word borrows its slot for a moment, so words never pile up on the drawing.
@@ -993,6 +993,7 @@ const MOVES = {pump: 'PUMP', stab: 'PODGER IN', haul: 'HAUL', lever: 'LINE UP'};
 function baseLabel() {
   const np = now && typeof now.prog === 'number' ? now.prog : -1;
   if (mkind === 'swing') return now && now.gold ? 'LET GO!' : (holdOn() ? 'WIND UP' : '');
+  if (mkind === 'torque') return now && now.gold ? 'LET GO!' : (holdOn() ? 'RUN THE WRENCH' : '');
   if (mkind === 'clip') return cthread >= 1 ? 'FLICK DOWN' : '';
   if (mkind === 'steady') return np >= .85 ? 'LIFT SLOWLY' : (holdOn() ? 'HOLD STILL' : '');
   return '';
@@ -1544,6 +1545,24 @@ function drawMove() {
     }
     marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
     if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+  } else if (mkind === 'torque') {
+    // the hydraulic torque wrench's dial: hold to run the pump, the needle climbs,
+    // lift off in the green (mast_bolts.gd; climb.gd SWEET .. SWEET + SWEET_W). Past it: over-tight
+    const k = now && now.prog > 0 ? now.prog : 0, gold = now && now.gold;
+    const a0 = Math.PI * .8, a1 = Math.PI * 2.2, ang = (f) => a0 + (a1 - a0) * Math.min(f, 1.12) / 1.12;
+    mg.lineWidth = r * .1; mg.lineCap = 'butt';
+    mg.strokeStyle = '#3a3d47'; mg.beginPath(); mg.arc(cx, cy, r * .62, a0, a1); mg.stroke();
+    mg.strokeStyle = '#4fc36b'; mg.beginPath(); mg.arc(cx, cy, r * .62, ang(.62), ang(.86)); mg.stroke();
+    mg.strokeStyle = '#e5383b'; mg.beginPath(); mg.arc(cx, cy, r * .62, ang(.86), a1); mg.stroke();
+    mg.fillStyle = '#c9ccd3'; mg.font = 'bold ' + Math.round(r * .14) + 'px sans-serif'; mg.textAlign = 'center';
+    mg.fillText('GREEN', cx + Math.cos(ang(.74)) * r * .86, cy + Math.sin(ang(.74)) * r * .86);
+    mg.fillText('OVER', cx + Math.cos(ang(1.0)) * r * .86, cy + Math.sin(ang(1.0)) * r * .86);
+    mg.save(); mg.translate(cx, cy); mg.rotate(ang(k));
+    mg.strokeStyle = gold ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .06; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(r * .55, 0); mg.stroke();
+    mg.restore();
+    mg.fillStyle = '#e5383b'; mg.beginPath(); mg.arc(cx, cy, r * .1, 0, Math.PI * 2); mg.fill();
+    if (!mdown) ghost([cx, cy + r * .3, cx, cy + r * .3]);
   } else if (mkind === 'swing') {
     // the sledgehammer and the pin it drives. Drag down to wind it up (it climbs back over
     // your shoulder as the power builds), let go in the hatched gold and it whips down

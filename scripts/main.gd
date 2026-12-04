@@ -94,7 +94,7 @@ const REAL_ORIGIN := Vector3(-15.8, 0, 9.5)
 const BIG_SLAB_TRUCKS := 1.35   # trucks come up to this much more often on a big slab
 const BIG_SLAB_LOAD := 1.3      # ...carrying up to this much more each
 const LS := 4.14
-const LW := 2.0
+const LW := 2.3   # the boom's Liebherr tower: 21 HC 290 sections, 2.30 m square (climb.LW)
 const LAT_X := 12.0
 const HEAD_TARGET := 9.5
 const SHOULDER := 1.7
@@ -128,7 +128,7 @@ const DECK_STATIONS := {
 	"rigger": {"pos": Vector3(13.4, 0, -1.6), "label": "RIGGER", "color": Color("ff7a1a")},
 	"poker": {"pos": Vector3(1.5, 0, 1.0), "label": "POKER", "color": Color("c49bff")},
 	"hoist": {"pos": Vector3(HOIST_X + 1.5, 0, 2.85), "label": "HOIST", "color": Color("9fb3c8")},
-	"pinsets": {"pos": Vector3(-3.0, 0, 1.1), "label": "PIN SETS", "color": Color("f4f7fa")},
+	"pinsets": {"pos": Vector3(-3.0, 0, 1.1), "label": "BOLT SETS", "color": Color("f4f7fa")},
 	"bin": {"pos": Vector3(5.2, 0, 2.85), "label": "BIN", "color": Color("ffc72c")},
 	"hose": {"pos": Vector3(0, 0, 0), "label": "END HOSE", "color": Color("2fd3e8")},
 }
@@ -151,7 +151,7 @@ var GROUND_STATIONS := {
 	"rig1": {"pos": Vector3(13.57, 0, 3.36), "label": "OUTRIGGER", "color": Color("ff7a1a")},
 	"rig2": {"pos": Vector3(21.06, 0, 4.07), "label": "OUTRIGGER", "color": Color("ff7a1a")},
 	"rig3": {"pos": Vector3(17.67, 0, 7.46), "label": "OUTRIGGER", "color": Color("ff7a1a")},
-	"pins": {"pos": Vector3(11.35, 0, 5.0), "label": "PINS · LIFTING GEAR", "color": Color("ff7a1a")},
+	"pins": {"pos": Vector3(11.35, 0, 5.0), "label": "BOLTS · LIFTING GEAR", "color": Color("ff7a1a")},
 	"sling": {"pos": Vector3(1.0, 0, 8.6), "label": "LAYDOWN", "color": Color("ff7a1a")},
 	"van": {"pos": Vector3(31.0, 0, 12.1), "label": "COFFEE VAN", "color": Color("f4f7fa")},
 }
@@ -5101,7 +5101,7 @@ func _grade() -> void:
 		safety.append("%d clamp without safety pin" % st["unpinned"])
 		spts += st["unpinned"] * 10.0
 	if climb_notes["unclipped"] > 0:
-		safety.append("%d tower pin without R-clip" % climb_notes["unclipped"])
+		safety.append("%d tower bolt not torque-marked" % climb_notes["unclipped"])
 		spts += climb_notes["unclipped"] * 8.0
 	if climb_notes["wind"] > 0:
 		safety.append("no dog-everything call in the wind")
@@ -5497,7 +5497,7 @@ func _process(delta: float) -> void:
 	pumping = false
 	_human_a = false
 	for p in players:
-		if p.zone == "deck" and p.busy != "rigger":
+		if p.zone == "deck" and not (p.busy in ["rigger", "mate"]):
 			# Standing on the wet concrete, boots just into it, not wading
 			# in up to the knees
 			var stand := work_y
@@ -7054,7 +7054,7 @@ func _jobs() -> Array:
 			# Riverlight L10 climb froze at "Crane's flying it in", 30 Nov critics)
 			add.call("sling", st_pos.call("sling") + up + Vector3(0, 1.0, 0), 1 if climb.hook_ready() else 0, "line", "SLING IT" if climb.gear_out else "GEAR TO THE LAYDOWN")
 		if climb.needs_pins() and not climb.pins_coming():
-			add.call("pins", st_pos.call("pins") + up, 2 if climb.pin_sub == "wait" and climb.stage == "pin" else (1 if climb.stage in ["roll", "pin"] else 0), "line", "PIN BAG")
+			add.call("pins", st_pos.call("pins") + up, 2 if climb.pin_sub == "wait" and climb.stage == "pin" else (1 if climb.stage in ["roll", "pin"] else 0), "line", "BOLT BAG")
 		elif climb.needs_pins() and crew.crew["line"].held_kind == "pins":
 			add.call("haul", st_pos.call("haul") + up, 1, "line", "SEND IT UP")
 	if phase != "pour":
@@ -7171,7 +7171,7 @@ func _footprints(p) -> void:
 	var screeding: bool = (String(p.tool) in ["screed", "float", "broom"] and p.action_held()) or String(p.tool) == "shovel"
 	# (nor a seat the leading hand's covering: he walks it like a bot does, and its prints went on the
 	# idle person's card, x63 -$1,280, 30 Nov critics)
-	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
+	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "mate", "dogman", "hose"] or screeding:
 		p.set_meta("foot_at", p.position)
 		return
 	var last: Vector3 = p.get_meta("foot_at") if p.has_meta("foot_at") else p.position
@@ -9425,7 +9425,7 @@ func _update_camera_views(delta: float) -> void:
 	if climb.active:
 		climb_frame = main_follow.is_empty()
 		for p in main_follow:
-			if p.busy in ["rigger", "dogman"] or p.busy in climb.TAG_KEYS:
+			if p.busy in ["rigger", "mate", "dogman"] or p.busy in climb.TAG_KEYS:
 				climb_frame = true
 		if not climb_frame:
 			for p in main_follow:
@@ -9766,7 +9766,7 @@ func _update_camera_views(delta: float) -> void:
 				eye = line.slump.eye(sl)
 			elif climb.active and climb.stage == "pin":
 				# Side on to the hammer swing, from the hammer-arm side
-				eye = climb.close_eye(target)
+				eye = climb.close_eye(target, p)
 			elif p != null and p.zone == "ladder":
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":
@@ -9817,7 +9817,7 @@ func _update_camera_views(delta: float) -> void:
 		badge.show_cues(list)
 		var key := str(v["close"]) + str(p)
 		if climb.active and climb.stage == "pin" and v["close"]:
-			key += climb.pin_sub   # cut to the new angle when the job changes
+			key += climb.cut_key(p)   # cut to the new angle when the job changes
 		if v["close"] and _slump_of(p) != null:
 			key += "slump" + str(line.slump.step_of(_slump_of(p)) in ["measure", "done"])
 		if inset.get("key") != key or cam.position.distance_to(eye) > 20.0:
@@ -9976,11 +9976,11 @@ func _maybe_shot() -> void:
 		key = "report"
 	elif climb.active and climb.stage == "guide" and k == 3 and climb.stage_t > 4.0:
 		key = "guide"
-	elif climb.active and climb.stage == "pin" and k == 3 and climb.pin_i == 1 and climb.pin_sub == "drive" and climb.winding and climb.power > 0.45:
+	elif climb.active and climb.stage == "pin" and k == 3 and climb.bolts.pass_n == 2 and climb.pin_sub == "torque" and climb.winding and climb.power > 0.45:
 		key = "pin"
-	elif climb.active and climb.stage == "pin" and k == 3 and climb.pin_i == 2 and climb.pin_sub == "drive" and climb._strike_t > 0.0:
+	elif climb.active and climb.stage == "pin" and k == 3 and climb.bolts.pass_n == 3 and climb.pin_sub == "mark" and float(climb.bolts.job_of_key("rigger").get("mark", 0.0)) > 0.3:
 		key = "strike"
-	elif climb.active and climb.stage == "pin" and k >= 3 and climb.pin_i >= 1 and climb.pin_sub == "align" and climb.podger.visible and absf(climb._lever) > 0.3:
+	elif climb.active and climb.stage == "pin" and k >= 3 and climb.pin_sub == "align" and absf(float(climb.bolts.job_of_key("rigger").get("lever", 0.0))) > 0.3:
 		key = "align"
 	elif climb.active and climb.stage == "jack" and k == 9 and climb.lifted > 2.0:
 		key = "jack"

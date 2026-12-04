@@ -18,7 +18,7 @@ extends RefCounted
 const F := preload("res://scripts/factory.gd")
 
 const EDGE_IN := 0.3        # m: people stay this far inside the rail (as the old walkway did)
-const TOWER_KEEP := 1.1     # m: half the tower's lattice (2 m square) and a little elbow room
+const TOWER_KEEP := 1.25    # m: half the tower's lattice (2.3 m square Liebherr HC) and a little elbow room
 const RISER_KEEP := 0.3     # m round the riser pipe on the tower's street face
 const CORE_KEEP := 0.3      # m round the other wing's lift core
 const POST_STEP := 2.0      # m between rail posts and scaffold standards

@@ -23,7 +23,7 @@ const RATE := {
 	"Blockage found by tap test": 2.0, "Safety pins in": 1.5, "Pump restarted": 1.0,
 	"Good loads in": 2.0, "Bad loads turned away": 3.0, "Slump tests": 1.5,
 	"Trucks spotted in": 2.0, "Tight changeovers": 2.0, "Called it on the dot": 2.0,
-	"Good call on the output": 1.5, "Sections landed": 2.0, "Tag line": 2.0, "R-clips on": 1.5,
+	"Good call on the output": 1.5, "Sections landed": 2.0, "Tag line": 2.0, "R-clips on": 1.5, "Bolts torqued and marked": 1.5,
 }
 
 ## The crew's ladder, in dollars banked over the chapter. A bronze crew

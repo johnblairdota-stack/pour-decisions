@@ -25,6 +25,9 @@
 ##           right stick forward. Phone: drag up and keep your thumb there.
 ##   STAB    one push (the podger into the holes). Pad: flick the right stick
 ##           forward. Phone: flick up.
+##   TORQUE  the hydraulic torque wrench on a tower bolt: hold while its pump
+##           runs, let go when the dial's in the green. Pad: hold the right
+##           stick back. Phone: hold your thumb on the dial, lift it off.
 ##   HAUL    a rope, hand over hand (tag lines, the pin sets, a pipe up the
 ##           rope, the old pipe down). Pad: L2, R2, L2, R2... Phone: pull down
 ##           on one half of the pad, then the other, in turn.
@@ -53,6 +56,7 @@ const PUMP := "pump"
 const PUSH := "push"
 const STAB := "stab"
 const SWING := "swing"
+const TORQUE := "torque"
 const HAUL := "haul"
 const LEVER := "lever"     # a podger in the offset holes, rocked to drift them into line
 const LEVER_T := 0.3       # s: a phone's lever lasts this long between its pings
@@ -320,7 +324,7 @@ static func held(p, kind: String) -> bool:
 	var on: bool = t - float(s["phone_on"]) < PHONE_ON_T
 	var rs: Vector2 = s["rs"]
 	match kind:
-		STEADY, PULL, SWING:
+		STEADY, PULL, SWING, TORQUE:
 			on = on or rs.y > STICK_ON
 		PUSH:
 			on = on or rs.y < -STICK_ON
@@ -404,6 +408,8 @@ static func how(p, kind: String) -> String:
 		return " · either stick: rock the podger up or down" if dev >= 0 else (" · rock the podger up or down" if p.remote_id > 0 else "")
 	if kind == STAB:
 		return " · R-stick: flick forward" if dev >= 0 else (" · flick up" if p.remote_id > 0 else "")
+	if kind == TORQUE:
+		return " · R-stick: hold back, let go in the green" if dev >= 0 else (" · hold, lift off in the green" if p.remote_id > 0 else "")
 	if kind == HAUL:
 		return " · L2, R2 in turn" if dev >= 0 else (" · pull down: left, right, left" if p.remote_id > 0 else "")
 	if kind == SWING:
