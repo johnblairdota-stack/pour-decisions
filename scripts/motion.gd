@@ -278,6 +278,7 @@ static func ask(p, kind: String, dir := 1) -> void:
 	s["ask"] = kind
 	s["dir"] = dir
 	s["ask_frame"] = Engine.get_process_frames()
+	MoveLog.asked(p, kind, dir)   # (the playtest log: move_log.gd)
 
 ## The move being asked of `p` right now ("" for none): phones.gd puts it on the phone.
 static func asked(p) -> Dictionary:

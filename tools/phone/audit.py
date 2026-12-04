@@ -159,6 +159,11 @@ class Game:
                 self.proc.kill()
         self._t.join(5)
         self.logf.close()
+        # (keep the phones' move log, user://move_log.csv, next to the game's log)
+        for root, _dirs, files in os.walk(self.home):
+            if "move_log.csv" in files:
+                shutil.copy(os.path.join(root, "move_log.csv"), self.log_path[:-4] + "_move_log.csv")
+                break
         shutil.rmtree(self.home, ignore_errors=True)
 
 

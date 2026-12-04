@@ -166,6 +166,11 @@ func _lan_addresses() -> Array:
 	return out
 
 ## (timed for the F4 readout's list of what the frame went on)
+func _notification(what: int) -> void:
+	# (the playtest log keeps each move till it's over: write out the last ones on the way out)
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		MoveLog.flush()
+
 func _process(delta: float) -> void:
 	var _t0 := Time.get_ticks_usec()
 	_frame_work(delta)
@@ -444,6 +449,10 @@ func _on_message(c: Dictionary, msg: String) -> void:
 					_uncover(c, p)
 				p.idle_in = 0.0
 				Motion.phone_event(p, parts[1], parts[2].to_float())
+		"ml":
+			# The phone's side of a move for the playtest log (move_log.gd): a fix-it word, a nudge...
+			if parts.size() >= 2:
+				MoveLog.phone(c["player"], parts[1], " ".join(parts.slice(2)))
 		"dash":
 			# knocked off, in a ute: a tap on the phone's dash (drive, lock, air)
 			if c["player"] != null and parts.size() >= 2 and game.explore != null:

@@ -945,7 +945,7 @@ let bHold = null;   // (B's hold-to-leave timer while a move's up)
     if (b === 'B' && document.body.classList.contains('mv')) {
       // (a move's up: B only lets go after a short hold)
       el.classList.add('holding'); buzz(BUZZ.press);
-      bHold = setTimeout(() => { bHold = null; el.classList.remove('holding'); el.classList.add('down'); send('d B'); buzz(BUZZ.done); }, 400);
+      bHold = setTimeout(() => { bHold = null; el.classList.remove('holding'); el.classList.add('down'); if (mkind) send('ml leave'); send('d B'); buzz(BUZZ.done); }, 400);
       return;
     }
     el.classList.remove('boing'); el.classList.add('down');
@@ -1072,7 +1072,7 @@ let swapHold = null;
 mswap.addEventListener('pointerdown', (e) => {
   e.preventDefault(); mswap.classList.add('holding');
   swapHold = setTimeout(() => {
-    swapHold = null; mswap.classList.remove('holding'); simpleA = !simpleA;
+    swapHold = null; mswap.classList.remove('holding'); simpleA = !simpleA; if (simpleA && mkind) send('ml simple');
     try { localStorage.setItem('pd_simple', simpleA ? '1' : '0'); } catch (err) {}
     buzz(BUZZ.press); moveAsk();
   }, 500);
@@ -1312,14 +1312,14 @@ function quietNow() { const n = performance.now(); return n - doneAt < 700 || n 
 function nope(t) {
   const n = performance.now();
   if (n - nopeAt < 700 || quietNow()) return;
-  nopeAt = n; misses++; flash(t, false); snd('nope'); buzz(BUZZ.press); shake(3);
+  nopeAt = n; misses++; flash(t, false); snd('nope'); buzz(BUZZ.press); shake(3); send('ml fix ' + t);
   redTrail = trail.slice(-14); redAt = n;
 }
 // a fault that lasts (thumb parked, float held still): thud once, then the word stays up while it lasts
 function fault(t) {
   if (quietNow()) return;
   const n = performance.now();
-  if (!faultOn || faultWord !== t) { faultOn = true; misses++; snd('nope'); buzz(BUZZ.press); redTrail = trail.slice(-14); redAt = n; }
+  if (!faultOn || faultWord !== t) { faultOn = true; misses++; snd('nope'); buzz(BUZZ.press); redTrail = trail.slice(-14); redAt = n; send('ml fix ' + t); }
   faultWord = t; faultAt = n;
 }
 let redTrail = [], redAt = -1e9, beatAt = -1e9;
@@ -1371,7 +1371,7 @@ function drawMove() {
   if (idle > 4 && idle < 30) {
     const ph = (idle - 4) % 2;
     if (ph < 1) { mg.strokeStyle = 'rgba(255,210,63,' + (1 - ph).toFixed(2) + ')'; mg.lineWidth = r * .06; mg.beginPath(); mg.arc(cx, cy, r * (.9 + ph * .08), 0, Math.PI * 2); mg.stroke(); }
-    if (idle > 8 && idleSnd < 1) { idleSnd++; snd('nudge'); buzz(BUZZ.press); }
+    if (idle > 8 && idleSnd < 1) { idleSnd++; snd('nudge'); buzz(BUZZ.press); send('ml nudge'); }
     if (idle > 15 && idleSnd < 2) { idleSnd++; snd('nudge'); mswap.classList.add('offer'); }
   }
   if (misses >= 3) mswap.classList.add('offer');
