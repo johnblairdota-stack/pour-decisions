@@ -9837,7 +9837,12 @@ func _update_camera_views(delta: float) -> void:
 		if v["close"] and _slump_of(p) != null:
 			cam.near = 0.3   # (nothing in the way: the whole plate's in shot)
 		if v["close"]:
-			_close_targets.append(target)
+			if p != null and p.zone == "ladder" and line.fix_i >= 0 and line.joint_near(p) == line.fix_i:
+				# (a clamp swap: the riser pipe the clamp's on is the work too, so the cut starts in
+				# front of it instead of dotting it grey. John, 4 Dec)
+				_close_targets.append(target + (cam.position - target).normalized() * 0.9)
+			else:
+				_close_targets.append(target)
 	_update_gauge_pop()
 
 # ------------------------------------------------------------------ autotest

@@ -2981,6 +2981,17 @@ func reject(t: Dictionary) -> void:
 func update(delta: float, in_pour: bool) -> void:
 	if _hammer_node != null and is_instance_valid(_hammer_node) and _hammer_node.visible and Engine.get_process_frames() - _hammer_frame > 2:
 		_hammer_node.visible = false
+	if _hammer_p != null and (_hammer_node == null or not _hammer_node.visible):
+		# (back in on the ladder, easing, not a snap: the halves shut by hand between blows)
+		var m: Node3D = _hammer_p.get("model") if is_instance_valid(_hammer_p) else null
+		if m == null:
+			_hammer_p = null
+		else:
+			var home := Vector3(0.0, m.position.y, 0.0)
+			m.position = m.position.lerp(home, minf(1.0, delta * 5.0))
+			if m.position.distance_to(home) < 0.01:
+				m.position = home
+				_hammer_p = null
 	_knock_phase += delta
 	_spawning = in_pour
 	_update_trucks(delta)
@@ -3922,6 +3933,7 @@ func _tap_found(at: Vector3) -> void:
 ## (wedge out, grout, halves down, wedge home): each blow is a full swing, up
 ## over the shoulder and down onto the clamp, so it reads on the TV (John, 4 Dec).
 var _hammer_node: Node3D
+var _hammer_p = null   # (who's leaning out with it)
 var _hammer_frame := -10
 var _blow_t := 9.0
 func _hammer(p, hit: bool, target: Vector3) -> void:
@@ -3963,12 +3975,27 @@ func _hammer(p, hit: bool, target: Vector3) -> void:
 		raise = 1.7
 		arm = -2.6
 	p.pose_arms(Vector3(-1.3, 0, -0.25), Vector3(arm, 0, 0.3))
+	# (the ladder's a long arm from the riser: the worker leans out off it towards the clamp,
+	# so the blows can land. update() puts them back when the hammer's put away)
+	var model: Node3D = p.get("model")
+	if model != null:
+		var flat := Vector3(target.x - p.global_position.x, 0.0, target.z - p.global_position.z)
+		var lean := flat.normalized() * clampf(flat.length() - 1.1, 0.0, 0.6)
+		var goal: Vector3 = p.global_transform.basis.inverse() * lean
+		goal.y = model.position.y
+		model.position = model.position.lerp(goal, minf(1.0, dt * 6.0))
+		_hammer_p = p
 	var grip: Vector3 = hand.global_position
 	var to := target - grip
 	if to.length() < 0.05:
 		return
+	# (a far target, the half round the back of the pipe: the grip leans out after it, a
+	# little, so the head still lands on it rather than short)
+	if to.length() > 0.9:
+		grip += to.normalized() * minf(to.length() - 0.9, 0.35)
+		to = target - grip
 	# (the handle's as long as the reach to the target, within reason, so the head lands on it)
-	var reach := clampf(to.length(), 0.35, 0.95)
+	var reach := clampf(to.length(), 0.35, 1.05)
 	var fwd := to.normalized()
 	var k := fwd.cross(Vector3.UP)
 	if k.length() < 0.05:
@@ -3994,9 +4021,13 @@ func _hit_point(c: Dictionary, what: String) -> Vector3:
 			return w.global_transform * Vector3(0, 0, -0.3)
 	var r := WedgeClamp.R
 	if what in ["a", "b"]:
+		# (each half on its own side of the pipe, the camera side of it, well apart on screen: A on
+		# the ladder side, B across on the far side, so the two blows read as two halves. John, 4 Dec)
 		var h: Node3D = c["ha"] if what == "a" else c["hb"]
 		if h.is_inside_tree():
-			return h.global_transform * Vector3(-r, 0.0, r if what == "a" else -r)
+			var hinge := Vector3(r, 0, 0)
+			var at := Vector3(-r * 0.3, 0.07, r * 0.95) if what == "a" else Vector3(-r * 0.6, 0.07, -r * 0.8)
+			return h.global_transform * (at - hinge)
 	return c["pos"]
 
 func _joint_work(p, j: int, delta: float) -> bool:
@@ -4097,7 +4128,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var cr: float = Motion.work(p, Motion.STRIKE, delta, 0.8)
-				_hammer(p, cr > 0.0, _hit_point(c, "a"))
+				_hammer(p, cr > 0.0, _hit_point(c, "b"))
 				if cr > 0.0:
 					var was_c: float = c.get("crack", 0.0)
 					c["crack"] = minf(1.0, was_c + cr)
