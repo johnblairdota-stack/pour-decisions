@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 5
+VERSION = 6
 
 
 def _split(px, py, out, rest, cell):
@@ -134,6 +134,22 @@ def prepare(photo, key, roads, cache, cover=None):
     cls = votes.argmax(axis=0).astype("u1")
     del votes
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
+    # --- kerbs: where the smoothed edge of the asphalt runs beside a road, as short pieces (x, y, heading)
+    F = ndimage.gaussian_filter((cls == ASPHALT).astype("f4"), 2.0)[::2, ::2] - 0.5
+    zone = lines(h // 2, px / 4, 6.0)
+    gy, gx = np.gradient(F)
+    pieces = []
+    for axis in (0, 1):
+        a0 = F[:-1, :] if axis == 0 else F[:, :-1]
+        a1 = F[1:, :] if axis == 0 else F[:, 1:]
+        ii, jj = np.nonzero((a0 * a1 < 0) & (zone[:-1, :] if axis == 0 else zone[:, :-1]))
+        t = a0[ii, jj] / (a0[ii, jj] - a1[ii, jj])
+        yy = ii + (t if axis == 0 else 0.0) + 0.5
+        xx = jj + (t if axis == 1 else 0.0) + 0.5
+        head = np.arctan2(gx[ii, jj], gy[ii, jj])           # along the edge, in local axes (y up)
+        pieces.append(np.stack([bx0 + xx * 0.5, by1 - yy * 0.5, head], axis=1))
+    kerbs = np.concatenate(pieces).astype("f4")
+    np.save(tag + "_kerbs.npy", kerbs)
     soft = np.stack([ndimage.gaussian_filter(np.where(shade, np.nan_to_num(a[idx[0], idx[1], c]), a[..., c]), 3.0) for c in range(3)], axis=2)
     out = soft.copy()                                       # 'other' keeps the photo's blurred colour
     for c in (CONCRETE, DRY):
@@ -148,6 +164,6 @@ def prepare(photo, key, roads, cache, cover=None):
     edges[..., 1] = np.clip(ndimage.gaussian_filter((cls == GRASS).astype("f4"), 1.0) * 255, 0, 255)
     Image.fromarray(edges).save(tag + "_edges.png")
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
-    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "paint": paint, "share": share}
+    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "paint": paint, "share": share}
     json.dump(doc, open(meta, "w"))
     return doc

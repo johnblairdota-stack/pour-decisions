@@ -33,6 +33,7 @@ OUT = os.path.join(L.REF, "street")
 E0, N0 = L.ORIGIN_MGA56
 PAD = 30.0                                                  # roads are kept this far past the tiles so junctions are whole
 CAR = RW.ROAD
+VEG_MIN = 2.5                                               # leaves this far above the ground are a tree crown
 POINT_KINDS = {("highway", "street_lamp"): "lamp", ("amenity", "bench"): "bench", ("amenity", "waste_basket"): "bin",
                ("amenity", "post_box"): "post_box", ("amenity", "telephone"): "phone", ("barrier", "bollard"): "bollard",
                ("man_made", "street_cabinet"): "cabinet", ("amenity", "bicycle_parking"): "bike_rack",
@@ -80,6 +81,38 @@ def ground(data, key):
     with gzip.GzipFile(os.path.join(OUT, "ground_%s.i16.gz" % key), "wb", mtime=0) as g:
         g.write(out.tobytes())
     return int(np.isfinite(a).sum())
+
+
+def tree_crowns(data, keys):
+    """Every LiDAR tree top in the street tiles with the real spread of its crown: the canopy cells (vegetation
+    more than 2 m up) that are nearer to this top than to any other, as a radius."""
+    import csv
+    from scipy.spatial import cKDTree
+    boxes = [tile_box(k) for k in keys]
+    tops = []
+    with L.ropen(os.path.join(L.REF, "wide", "tree_points_wide.csv.gz")) as f:
+        for r in csv.DictReader(f):
+            x, y = float(r["x_local"]), float(r["y_local"])
+            if inside(boxes, x, y, 12.0) and float(r["height_m"]) >= 3.0:
+                tops.append((x, y, float(r["height_m"]), float(r["ground_ahd"])))
+    if not tops:
+        return []
+    kd = cKDTree([(t[0], t[1]) for t in tops])
+    cells = np.zeros(len(tops))
+    for key, b in zip(keys, boxes):
+        e, n = [int(v) * 1000 for v in key.split("_")]
+        d = os.path.join(data, "cbd", "elvis", "grid2019", "%d_%d" % (e, n))
+        veg = np.fromfile(os.path.join(d, "veg.f32"), "<f4").reshape(1000, 1000)
+        gnd = np.frombuffer(gzip.open(os.path.join(OUT, "ground_%s.i16.gz" % key)).read(), "<i2").reshape(1000, 1000) / 100.0
+        rows, cols = np.nonzero(np.isfinite(veg) & (gnd > -300) & (veg - gnd > VEG_MIN))    # veg.f32 is the leaf top in AHD
+        dist, idx = kd.query(np.stack([b[0] + cols + 0.5, b[3] - rows - 0.5], axis=1), distance_upper_bound=12.0)
+        ok = np.isfinite(dist)
+        np.add.at(cells, idx[ok], 1)
+    out = []
+    for (x, y, h, g), c in zip(tops, cells):
+        if inside(boxes, x, y):
+            out.append([round(x, 1), round(y, 1), round(h, 1), round(float(min(max(math.sqrt(c / math.pi), 1.2), 11.0)), 1), round(g, 2)])
+    return out
 
 
 def main(data, street):
@@ -186,11 +219,13 @@ def main(data, street):
                         rows.append(dict({"pts": [[round(x, 2), round(y, 2)] for x, y in pts]}, **{k: ft["properties"].get(k) for k in keep}))
         council[name] = rows
     cells = {k: ground(data, k) for k in keys}
+    trees = tree_crowns(data, keys)
     doc = {"note": "Street-level data for the street-detail tiles (tools/sites/street_data.py), Spire local metres.",
            "credit": "(c) OpenStreetMap contributors (ODbL). Brisbane City Council open data, CC BY 4.0. "
                      "2019 LiDAR (c) State of Queensland, CC BY 4.0.",
            "tiles": keys, "boxes": [[round(v, 2) for v in b] for b in boxes], "roads": roads, "rail": rail, "platforms": platforms,
-           "points": points, "junctions": junctions, "council": council}
+           "points": points, "junctions": junctions, "council": council,
+           "trees_note": "x, y, height, crown radius (from the LiDAR canopy nearest each tree top), ground AHD", "trees": trees}
     with L.wopen(os.path.join(OUT, "features.json.gz")) as f:
         json.dump(doc, f, separators=(",", ":"))
     kinds = {}
