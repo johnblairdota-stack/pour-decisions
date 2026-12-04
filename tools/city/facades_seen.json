@@ -1,5 +1,5 @@
 {
- "note": "Building fronts noted by eye from street-level imagery, one entry a building. 'at' is the building's centre in Spire local metres: LiDAR-traced buildings (negative ids) are matched by it, because their ids can change when the data is rebuilt. Colours and counts are read by eye; no image is copied into the model.",
+ "note": "Building fronts noted by eye from street-level imagery, one entry a building. 'at' is the building's centre in Spire local metres: LiDAR-traced buildings (negative ids) are matched by it, because their ids can change when the data is rebuilt. Colours and counts are read by eye; no image is copied into the model. 'front': 'shop' asks for a shopfront on the street face (street_fronts.py): 'fascia' is the sign band colour, 'signs' the names read on it, 'bay' the shop width in metres.",
  "source": "Google Street View, Racecourse Road, June 2026 imagery, noted by eye (no image copied)",
  "also_seen": [
   "East side between about y 2940 and 3030 (67 to 76 Racecourse Rd) is a building site in June 2026: hoardings, a tower crane and a tower under blue scaffold mesh, at least 8 storeys. The 2019 LiDAR has the old low buildings there. Height not known yet, so not changed.",
@@ -21,7 +21,12 @@
     "glass": "20262c",
     "pattern": "punched",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "2e3035",
+   "signs": [
+    "Racecourse Road Central"
+   ]
   },
   {
    "osm": -56171,
@@ -91,7 +96,10 @@
     "glass": "2a3038",
     "pattern": "punched",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "f3f1ec",
+   "signs": []
   },
   {
    "osm": 418527092,
@@ -108,7 +116,13 @@
     "glass": "14181c",
     "pattern": "none",
     "ground": "1c2024"
-   }
+   },
+   "front": "shop",
+   "fascia": "c9c6bf",
+   "signs": [
+    "Coles Local"
+   ],
+   "bay": 8
   },
   {
    "osm": 418527093,
@@ -125,7 +139,12 @@
     "glass": "20262c",
     "pattern": "punched",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "26282c",
+   "signs": [
+    "Ascot Central"
+   ]
   },
   {
    "osm": -55872,
@@ -143,7 +162,12 @@
     "pattern": "punched",
     "verandah": "f4f2ec",
     "cornice": true
-   }
+   },
+   "front": "shop",
+   "fascia": "efe6d0",
+   "signs": [
+    "Ascot Psychology"
+   ]
   },
   {
    "osm": -55801,
@@ -160,7 +184,12 @@
     "glass": "2c3440",
     "pattern": "punched",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "2f8f8a",
+   "signs": [
+    "Doctors"
+   ]
   },
   {
    "osm": 1324052475,
@@ -192,7 +221,10 @@
     "wall": "ebe3cf",
     "glass": "2c3038",
     "pattern": "punched"
-   }
+   },
+   "front": "shop",
+   "fascia": "ebe3cf",
+   "signs": []
   },
   {
    "osm": 1324052508,
@@ -209,7 +241,12 @@
     "glass": "1c2430",
     "pattern": "punched",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "1c2748",
+   "signs": [
+    "Sales & Rentals"
+   ]
   },
   {
    "osm": -56168,
@@ -317,7 +354,13 @@
     "pattern": "strip",
     "band": "2e3136",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "2a2c30",
+   "signs": [
+    "Ascot Physiotherapy",
+    "carolina"
+   ]
   },
   {
    "osm": 567645993,
@@ -334,7 +377,12 @@
     "glass": "1c2024",
     "pattern": "punched",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "1e1e1e",
+   "signs": [
+    "5 Boroughs"
+   ]
   },
   {
    "osm": 567645992,
@@ -351,7 +399,12 @@
     "glass": "1c2024",
     "pattern": "punched",
     "awning": true
-   }
+   },
+   "front": "shop",
+   "fascia": "1e1e1e",
+   "signs": [
+    "5 Boroughs"
+   ]
   },
   {
    "osm": 567645991,
@@ -369,7 +422,10 @@
     "pattern": "punched",
     "awning": true,
     "cornice": true
-   }
+   },
+   "front": "shop",
+   "fascia": "b39a72",
+   "signs": []
   }
  ]
 }

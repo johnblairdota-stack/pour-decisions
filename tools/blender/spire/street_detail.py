@@ -610,6 +610,10 @@ def build(col=None):
     out["parking_signs"] = parking_signs(B, T, cn.get("parking-sign-locations", []), R, G)
     out["furniture"] = furniture(B, doc["points"], R, G)
     out["railway"] = railway(B, doc, G)
+    import street_fronts
+    fronts = street_fronts.build(T, G, R, col)
+    objs += fronts.pop("objects", [])
+    out["fronts"] = fronts
     for k, buf in B.items():
         ob = buf.object("street_" + k, col, "road")
         if ob:
