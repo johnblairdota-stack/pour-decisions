@@ -54,6 +54,8 @@ const PUSH := "push"
 const STAB := "stab"
 const SWING := "swing"
 const HAUL := "haul"
+const LEVER := "lever"     # a podger in the offset holes, rocked to drift them into line
+const LEVER_T := 0.3       # s: a phone's lever lasts this long between its pings
 const HAUL_WORK := 0.4      # s of held-A work one hand over hand is worth
 const HAUL_MAX := 4.0       # hands a second that count (faster is just flapping)
 const HAND_GAP := 1.5       # s: after a rest either hand can start again
@@ -103,7 +105,7 @@ static func _s(p) -> Dictionary:
 	if not _st.has(id):
 		_st[id] = {"frame": -1, "prev": Vector2.ZERO, "up_t": -10.0, "last_hit": -10.0, "hits": [], "turn": 0.0, "ang": INF,
 			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0, "rs": Vector2.ZERO, "swing": -10.0, "phone_on": -10.0,
-			"t": -1.0, "thread": 0.0, "snap": false, "strokes": 0, "phone_strokes": 0, "stroke_up": false, "stabs": 0, "phone_stabs": 0, "hands": 0, "phone_hands": 0, "hand": 0, "trig": Vector2.ZERO, "last_hand": -10.0, "hand_t": -10.0}
+			"t": -1.0, "thread": 0.0, "snap": false, "strokes": 0, "phone_strokes": 0, "stroke_up": false, "stabs": 0, "phone_stabs": 0, "hands": 0, "phone_hands": 0, "hand": 0, "trig": Vector2.ZERO, "last_hand": -10.0, "hand_t": -10.0, "lever": 0.0, "lever_t": -10.0}
 	return _st[id]
 
 static func _now() -> float:
@@ -225,6 +227,11 @@ static func phone_event(p, kind: String, value: float) -> void:
 	elif kind == STAB:
 		s["phone_stabs"] = int(s["phone_stabs"]) + 1
 		s["moved"] = _now()
+	elif kind == LEVER:
+		# (`g lever -1..1`: the podger's handle rocked; the stick's sign, so up is negative)
+		s["lever"] = clampf(value, -1.0, 1.0)
+		s["lever_t"] = _now()
+		s["moved"] = _now()
 	elif kind == "on":
 		# (a thumb on the pad doing the move: the phone says so every 0.2 s while it lasts)
 		s["phone_on"] = _now() if value > 0.0 else -10.0
@@ -336,6 +343,15 @@ static func strokes(p) -> int:
 	return n
 
 ## A podger stab this frame (the stick flicked forward or the phone flicked up).
+## The podger rocked (LEVER): -1..1 like a stick's y (up negative), from the phone's
+## pad or the right stick; 0 when nothing's levering it.
+static func lever(p) -> float:
+	var s := _s(p)
+	if _now() - float(s["lever_t"]) < LEVER_T:
+		return float(s["lever"])
+	var rs := right_stick(p)
+	return rs.y if absf(rs.y) > 0.3 else 0.0
+
 static func stab(p) -> bool:
 	var n := int(_sample(p, STAB)["stabs"])
 	if n > 0:
@@ -384,6 +400,8 @@ static func how(p, kind: String) -> String:
 		return " · R-stick: up, down" if dev >= 0 else (" · swipe up and down" if p.remote_id > 0 else "")
 	if kind == PUSH:
 		return " · R-stick: hold forward" if dev >= 0 else (" · drag up and hold" if p.remote_id > 0 else "")
+	if kind == LEVER:
+		return " · either stick: rock the podger up or down" if dev >= 0 else (" · rock the podger up or down" if p.remote_id > 0 else "")
 	if kind == STAB:
 		return " · R-stick: flick forward" if dev >= 0 else (" · flick up" if p.remote_id > 0 else "")
 	if kind == HAUL:

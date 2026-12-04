@@ -2603,6 +2603,10 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 							p.bounce()
 					"align":
 						var v: Vector2 = p.move_input()
+						# (or the podger's handle rocked on the phone's pad, or the right stick: Motion LEVER)
+						var lv := Motion.lever(p) if not p.bot_hands() else 0.0
+						if absf(lv) > absf(v.y):
+							v.y = lv
 						if absf(v.y) > 0.3:
 							_inch(-v.y, delta)
 						_lever = move_toward(_lever, clampf(-v.y, -1.0, 1.0) if absf(v.y) > 0.3 else 0.0, delta * 5.0)
@@ -2615,6 +2619,11 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 							p.say("holes lined up")
 						else:
 							p.say("stick %s to line up the holes" % ("up" if hole_off < 0.0 else "down"))
+							# (the phone's pad: the podger's tip in the offset holes, rocked the way
+							# that closes them; progress is how near they are)
+							Motion.ask(p, Motion.LEVER, -1 if hole_off < 0.0 else 1)
+							if not p.bot:
+								p.cue("action", "line up the holes" + Motion.how(p, Motion.LEVER), clampf(1.0 - absf(hole_off) / 0.12, 0.0, 1.0), false)
 						if p.action_pressed() or Motion.stab(p):
 							_podger()
 							p.bounce()

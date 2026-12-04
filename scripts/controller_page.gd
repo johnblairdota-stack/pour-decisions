@@ -974,8 +974,28 @@ try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
 let cthread = 0, cx0 = 0, csent = 0, csnap = false;
-const HOLDS = {steady: 'HOLD IT IN, STILL', pull: 'PULL IT BACK', sweep: 'PUSH OUT, DRAW BACK', push: 'PUSH IT IN, KEEP GOING', swing: 'DRAW IT BACK'};
-const MOVES = {pump: 'PUMP THE HANDLE', stab: 'FLICK UP: PODGER IN', haul: 'HAND OVER HAND'};
+const HOLDS = {steady: 'HOLD STILL', pull: 'PULL BACK', sweep: 'FLOAT', push: 'ROLL IN', swing: 'WIND UP'};
+const MOVES = {pump: 'PUMP', stab: 'PODGER IN', haul: 'HAUL', lever: 'LINE UP'};
+// The one short label over the pad, worked out every frame. A hit's word (CLANG!) or the
+// finish word borrows its slot for a moment, so words never pile up on the drawing.
+function baseLabel() {
+  const np = now && typeof now.prog === 'number' ? now.prog : -1, broom = /broom/i.test((now && now.verb) || '');
+  if (mkind === 'strike') return 'STRIKE';
+  if (mkind === 'twist') return mdir > 0 ? 'DO IT UP' : 'UNDO IT';
+  if (mkind === 'swing') return now && now.gold ? 'SWING!' : 'WIND UP';
+  if (mkind === 'clip') return cthread >= 1 ? 'FLICK DOWN' : 'SLIDE IN';
+  if (mkind === 'pull') return broom ? 'BROOM BACK' : 'SAW IT BACK';
+  if (mkind === 'steady') return np >= .85 ? 'LIFT SLOWLY' : (holdOn() ? 'HOLD STILL' : 'PLUNGE IT IN');
+  return HOLDS[mkind] || MOVES[mkind] || '';
+}
+let lblShown = '';
+function showLabel() {
+  const fl = performance.now() - flashAt < (flashLong ? 900 : 600), t = fl ? flashWord : baseLabel();
+  const k = t + (fl ? (flashGood ? '+' : '-') : '');
+  if (k === lblShown) return;
+  lblShown = k; mlbl.textContent = t;
+  mlbl.style.color = fl ? (flashGood ? '#7cd992' : '#ff8a8d') : '';
+}
 // HAUL: two thumbs (or one) pulling down on each half of the pad in turn; each pull is a hand of rope
 const hptr = {}; let hlast = 0, rope = 0;
 let pumpUp = false, pumpY = 0, strokes = 0, stabbed = false, pumpAt = -1e9, mxNow = 0;
@@ -985,10 +1005,12 @@ function holdOn() {
   if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
   if (mkind === 'push') return my0 - myNow > r * 0.25;
   if (mkind === 'sweep') return performance.now() - mmoved < 300;
+  if (mkind === 'swing') return myNow - my0 > r * 0.15;
   return true;
 }
 // (while the move's going the game hears it every 0.15 s; letting go stops it at once)
 setInterval(() => {
+  if (mkind === 'lever' && mdown && lev !== 0) { send('g lever ' + lev.toFixed(2)); levSent = performance.now(); }
   const on = holdOn();
   if (on) send('g on 1'); else if (mon) send('g on 0');
   if (on && !mon) buzz(BUZZ.press);
@@ -998,7 +1020,7 @@ function moveAsk() {
   const was = mkind;
   mkind = (now && now.move) || '';
   const np = now && typeof now.prog === 'number' ? now.prog : -1;
-  if (was && was !== 'swing' && lastProg >= .85 && (mkind !== was || np < .3)) finish(was);
+  if (was && was !== 'swing' && was !== 'lever' && lastProg >= .85 && (mkind !== was || np < .3)) finish(was);
   lastProg = mkind ? np : -1;
   if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; }
   if (mkind === 'pump' && was !== 'pump') strokes = 0;
@@ -1009,8 +1031,10 @@ function moveAsk() {
   const linger = !mkind && performance.now() - doneAt < 600;
   document.body.classList.toggle('mv', (!!mkind || linger) && !simpleA);
   if (linger) setTimeout(() => { if (!mkind) document.body.classList.remove('mv'); }, 620 - (performance.now() - doneAt));
-  mswap.textContent = simpleA ? 'HOLD: USE MOVES' : 'HOLD: USE A INSTEAD';
-  mlbl.textContent = mkind === 'strike' ? 'STRIKE THE PIN' : (mkind === 'twist' ? (mdir > 0 ? 'TWIST: DO IT UP' : 'TWIST: UNDO IT') : (mkind === 'swing' && now.gold ? 'LET GO!' : mkind === 'clip' ? (cthread >= 1 ? 'FLICK DOWN: SNAP IT OVER' : 'R-CLIP: SLIDE IT THROUGH') : (mkind === 'pull' && !/broom/i.test((now && now.verb) || '') ? 'SAW IT BACK' : mkind === 'steady' && np >= .85 ? 'NOW LIFT IT SLOWLY' : (HOLDS[mkind] || MOVES[mkind] || ''))));
+  mswap.textContent = simpleA ? 'HOLD ⇄ MOVES' : 'HOLD ⇄ A';
+  if (mkind === 'lever' && was !== 'lever') { lev = 0; levSent = 0; }
+  if (mkind === 'swing' && was !== 'swing') pinIn = 0;
+  if (mkind) showLabel();
 }
 // (held for half a second, so a swipe that slides off the pad onto it can't switch by accident)
 let swapHold = null;
@@ -1029,7 +1053,7 @@ function strike() {
   lastHit = t;
   send('g strike ' + (clean ? 1 : 0));
   buzz(clean ? BUZZ.gold : BUZZ.press); snd(clean ? 'clink' : 'tick');
-  flash(clean ? 'CLANG!' : 'TOO SOON', clean);
+  flash(clean ? 'CLANG!' : 'TOO SOON', clean); shake(clean ? 7 : 3);
   if (clean) {
     const [cx, cy, r] = mcenter();
     for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx + Math.cos(a) * r * .3, y: cy + Math.sin(a) * r * .3, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160 - 60, life: 0, max: .5, size: 6, rot: 0}); }
@@ -1045,7 +1069,7 @@ function clipMove(e) {
       cthread = k;
       const t = performance.now();
       if (cthread >= 1 || t - csent > 60) { send('g clip ' + cthread.toFixed(2)); csent = t; }
-      if (cthread >= 1) { buzz(BUZZ.press); snd('tick'); my0 = e.clientY; mlbl.textContent = 'FLICK DOWN: SNAP IT OVER'; }
+      if (cthread >= 1) { buzz(BUZZ.press); snd('tick'); my0 = e.clientY; }
     }
   } else if (!csnap && e.clientY - my0 > r * .35) {
     csnap = true;
@@ -1073,12 +1097,20 @@ mpad.addEventListener('pointermove', (e) => {
   if (Math.abs(e.clientY - myNow) > 2 || Math.abs(e.clientX - mxNow) > 2) mmoved = performance.now();
   myNow = e.clientY; mxNow = e.clientX;
   if (mkind === 'clip') { clipMove(e); return; }
+  if (mkind === 'lever') {
+    // (rock the podger's handle: thumb up or down from where it landed; the game reads it like a stick)
+    const r = mcenter()[2];
+    lev = Math.max(-1, Math.min(1, (e.clientY - my0) / (r * .4)));
+    const t = performance.now();
+    if (t - levSent > 90) { send('g lever ' + lev.toFixed(2)); levSent = t; }
+    return;
+  }
   if (mkind === 'pump' || mkind === 'stab') { const r = mcenter()[2];
-    if (mkind === 'stab' && !stabbed && my0 - e.clientY > r * .3) { stabbed = true; send('g stab 1'); snd('clack'); finish('stab'); }
+    if (mkind === 'stab' && !stabbed && (my0 - e.clientY > r * .3 || cx0 - e.clientX > r * .3)) { stabbed = true; send('g stab 1'); snd('clack'); finish('stab'); }
     if (mkind === 'pump') {
       // (a stroke is the handle up then back down, each leg a third of the pad or more)
       if (!pumpUp && pumpY - e.clientY > r * .3) { pumpUp = true; pumpY = e.clientY; }
-      else if (pumpUp && e.clientY - pumpY > r * .3) { pumpUp = false; pumpY = e.clientY; strokes++; pumpAt = performance.now(); send('g pump 1'); buzz(BUZZ.press); snd('creak'); }
+      else if (pumpUp && e.clientY - pumpY > r * .3) { pumpUp = false; pumpY = e.clientY; strokes++; pumpAt = performance.now(); shake(3); send('g pump 1'); buzz(BUZZ.press); snd('creak'); }
       else if (pumpUp ? e.clientY < pumpY : e.clientY > pumpY) pumpY = e.clientY;
     }
     return; }
@@ -1097,6 +1129,8 @@ const mup = (e) => {
   // (the swing: the game's gold says if that was a good one; a pump leg cut short doesn't count)
   if (mkind === 'swing' && now && now.prog > 0) flash(now.gold ? 'CLANG!' : (now.prog < .6 ? 'TOO EARLY' : 'TOO LATE'), !!now.gold);
   if (mkind === 'pump' && Math.abs(e.clientY - my0) > mcenter()[2] * .12 && Math.abs(e.clientY - pumpY) < mcenter()[2] * .3 && performance.now() - pumpAt > 400) flash('FULL STROKES', false);
+  if (mkind === 'lever' && lev !== 0) { lev = 0; send('g lever 0'); }
+  if (mkind === 'swing' && now && now.prog > 0) { swingAt = performance.now(); swingFrom = now.prog; swingGood = !!now.gold; }
   mptr = null; mdown = false; sendTwist(true);
   if (mon) { send('g on 0'); mon = false; }
 };
@@ -1143,19 +1177,23 @@ function snd(kind) {
   } catch (e) {}
 }
 // (each move finishes with its own word, and steel throws sparks while concrete throws wet grey splashes)
-const DONE_WORD = {clip: 'CLIPPED!', pump: 'JACKED UP!', push: 'ROLLED IN!', stab: 'LINED UP!', swing: 'PIN HOME!', haul: 'HAULED IN!',
+const DONE_WORD = {clip: 'CLIPPED!', pump: 'JACKED UP!', push: 'ROLLED IN!', stab: 'PODGER IN!', swing: 'PIN HOME!', haul: 'HAULED IN!',
   strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'STRUCK OFF!', sweep: 'FLOATED!'};
 const WET = {steady: 1, pull: 1, sweep: 1};
-let doneWord = '', flashAt = -1e9, flashWord = '', flashGood = true;
+let doneWord = '', flashAt = -1e9, flashWord = '', flashGood = true, flashLong = false, shakeAt = -1e9, shakeAmp = 0, shook = false;
+let lev = 0, levSent = 0, pinIn = 0, swingAt = -1e9, swingFrom = 0, swingGood = false, swingHit = false;
 function finish(kind) {
   kind = kind || mkind;
   doneAt = performance.now(); snd('done'); buzz(BUZZ.done);
   doneWord = kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
+  flash(doneWord, true); flashLong = true; shake(6);
   const [cx, cy, r] = mcenter(), wet = WET[kind];
   for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 140; parts.push({x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: 0, max: .6, size: wet ? 8 : 7, rot: 0, c: wet ? '#9a9da6' : (i % 3 ? '#ffd23f' : '#fff4c2'), round: !!wet}); }
 }
 // a short word on the pad for one hit: good (CLANG!) or how to fix it (TOO SOON, FULL STROKES)
-function flash(t, good) { flashAt = performance.now(); flashWord = t; flashGood = good; }
+function flash(t, good) { flashAt = performance.now(); flashWord = t; flashGood = good; flashLong = false; if (mkind) showLabel(); }
+// (a hit lands: the pad jolts for a tenth of a second)
+function shake(px) { shakeAt = performance.now(); shakeAmp = px; }
 function word(t, hot, x, y) {
   const r = mcv.clientWidth / 2;
   mg.font = '800 ' + Math.round(r * .2) + 'px "Barlow Condensed","Arial Narrow",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
@@ -1186,6 +1224,10 @@ function drawMove() {
   mg.setTransform(dpr, 0, 0, dpr, 0, 0);
   mg.clearRect(0, 0, w, h);
   const cx = w / 2, cy = h / 2, r = w / 2;
+  if (mkind) showLabel();
+  const sk = performance.now() - shakeAt;
+  if (sk < 130) { const a = shakeAmp * (1 - sk / 130); mpad.style.transform = 'translate(' + ((Math.random() - .5) * 2 * a).toFixed(1) + 'px,' + ((Math.random() - .5) * 2 * a).toFixed(1) + 'px)'; shook = true; }
+  else if (shook) { mpad.style.transform = ''; shook = false; }
   if (mkind === 'strike') {
     // a pin end and the hammer over it; the ring closes on the pin, NOW! once it's there
     const k = Math.min(1, (performance.now() - lastHit) / RING_MS), ready = k >= 1;
@@ -1194,13 +1236,12 @@ function drawMove() {
     mg.lineWidth = r * (ready ? .1 : .05); mg.strokeStyle = ready ? '#ffd23f' : '#f4f2ec';
     if (!ready) mg.setLineDash([r * .08, r * .06]);
     mg.beginPath(); mg.arc(cx, cy + r * .1, r * (.34 + .5 * (1 - k)), 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
-    // the hammer, raised while the ring closes, then down on the pin
-    const lift = ready ? 0 : 1 - k;
+    // the hammer: it whips down onto the pin on a tap (90 ms), then winds back up as the ring closes
+    const since = performance.now() - lastHit, lift = since < 90 ? 1 - since / 90 : Math.min(1, (since - 90) / (RING_MS - 90));
     mg.save(); mg.translate(cx + r * .55, cy + r * .1); mg.rotate(-.5 - lift * .9);
     mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .07; mg.lineCap = 'round';
     mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(-r * .5, 0); mg.stroke();
     mg.fillStyle = '#f4f2ec'; mg.fillRect(-r * .62, -r * .12, r * .16, r * .24); mg.restore();
-    if (performance.now() - flashAt > 450) word(ready ? 'TAP NOW!' : 'WAIT', ready, cx, cy - r * .62);
     if (!mdown && ready) ghost([cx, cy + r * .1, cx, cy + r * .1], true);
   } else if (mkind === 'twist') {
     // a bolt end-on with its nut (or the shackle pin), turning with your thumb, and the way to go
@@ -1211,11 +1252,7 @@ function drawMove() {
       mg.beginPath(); mg.moveTo(cx - r * .3, cy); mg.lineTo(cx - r * .3, cy + r * .18); mg.arc(cx, cy + r * .18, r * .3, Math.PI, 0, true); mg.lineTo(cx + r * .3, cy); mg.stroke();
     }
     mg.save(); mg.translate(cx, cy); mg.rotate(nutAng);
-    if (shackle) {
-      mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.arc(0, 0, r * .2, 0, Math.PI * 2); mg.fill();
-      mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(0, 0, r * .08, 0, Math.PI * 2); mg.fill();
-      mg.strokeStyle = '#15171d'; mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(-r * .17, 0); mg.lineTo(r * .17, 0); mg.stroke();
-    } else {
+    {
       mg.fillStyle = '#9a978f'; mg.beginPath();
       for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; mg.lineTo(Math.cos(a) * r * .32, Math.sin(a) * r * .32); }
       mg.closePath(); mg.fill();
@@ -1241,7 +1278,7 @@ function drawMove() {
     mg.lineWidth = r * .035; mg.beginPath(); mg.moveTo(cx, cy - r * .55 + dip); mg.quadraticCurveTo(cx + r * .3, cy - r * .7, cx + r * .5, cy - r * .5); mg.stroke();
     if (on) { mg.fillStyle = '#f4f2ec'; for (let i = 0; i < 7; i++) { const ph = ((performance.now() / 650) + i / 7) % 1; mg.globalAlpha = 1 - ph; mg.beginPath(); mg.arc(cx + Math.sin(i * 2.1) * r * .45, cy + r * .6 - ph * r * .5, r * .04 + ph * r * .02, 0, Math.PI * 2); mg.fill(); } mg.globalAlpha = 1; }
     const settled = now && now.prog >= .85;
-    if (!on) { word('PLUNGE IT IN', false, cx, cy - r * .72); marrow(cx + r * .45, cy - r * .35, cx + r * .45, cy + r * .1); }
+    if (!on) marrow(cx + r * .45, cy - r * .35, cx + r * .45, cy + r * .1);
     else if (settled) { marrow(cx + r * .45, cy + r * .1, cx + r * .45, cy - r * .4); }
     if (!mdown) ghost([cx - r * .3, cy - r * .1, cx - r * .3, cy - r * .1], true);
   } else if (mkind === 'pull' || mkind === 'sweep') {
@@ -1263,7 +1300,7 @@ function drawMove() {
       if (broom) { mg.lineWidth = r * .02; for (let i = -10; i <= 10; i++) { mg.beginPath(); mg.moveTo(cx + i * r * .05, y); mg.lineTo(cx + i * r * .05, y - r * .1); mg.stroke(); } }
       mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(cx + sx, y); mg.lineTo(cx + sx * .4, y + r * .45); mg.stroke();
       marrow(cx + r * .68, cy - r * .5, cx + r * .68, cy + r * .45);
-      if (!broom) { marrow(cx - r * .5, cy + r * .58, cx + r * .3, cy + r * .58, true); if (mdown && !on && myNow - my0 > r * .25) word('KEEP SAWING', false, cx, cy - r * .62); }
+      if (!broom) { marrow(cx - r * .5, cy + r * .58, cx + r * .3, cy + r * .58, true); if (mdown && !on && myNow - my0 > r * .25 && performance.now() - flashAt > 900) flash('KEEP SAWING', false); }
     } else {
       mg.fillStyle = ink; mg.beginPath(); mg.ellipse(cx, y, r * .42, r * .1, 0, 0, Math.PI * 2); mg.fill();
       mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(cx, y); mg.lineTo(cx, cy + r * .95); mg.stroke();
@@ -1298,7 +1335,6 @@ function drawMove() {
     const next = hlast === -1 ? 1 : -1;
     mg.save(); mg.beginPath(); mg.arc(cx, cy, r * .9, 0, Math.PI * 2); mg.clip();
     mg.fillStyle = 'rgba(255,210,63,.13)'; mg.fillRect(next < 0 ? cx - r : cx + r * .06, cy - r, r * .94, r * 2); mg.restore();
-    word(next < 0 ? 'LEFT' : 'RIGHT', true, cx + next * r * .5, cy - r * .6);
     for (const side of [-1, 1]) {
       const held = Object.values(hptr).some(h => h.side === side), big = side === next ? 1.35 : 1;
       mg.fillStyle = side === next ? '#ffd23f' : (held ? '#f4f2ec' : '#5d606b');
@@ -1310,28 +1346,48 @@ function drawMove() {
   } else if (mkind === 'pump') {
     // the jack's pump handle on its ram, where your thumb has it; up then down is one stroke
     const pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .6, Math.min(r * .6, myNow - pr.top - h / 2)) : 0;
-    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .55, cy, r * .28, r * .55);
+    // (the ram: its polished rod climbs out of the cylinder and lifts the frame as the job goes)
+    const lift = (now && now.prog > 0 ? Math.min(1, now.prog) : 0) * r * .35;
+    mg.fillStyle = '#c4c0b6'; mg.fillRect(cx - r * .48, cy - r * .1 - lift, r * .14, r * .2 + lift);
+    mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .62, cy - r * .2 - lift, r * .42, r * .1);
+    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .55, cy + r * .1, r * .28, r * .48);
     mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .1; mg.lineCap = 'round';
-    mg.beginPath(); mg.moveTo(cx - r * .41, cy); mg.lineTo(cx + r * .3, cy + fy * .8); mg.stroke();
+    mg.beginPath(); mg.moveTo(cx - r * .41, cy + r * .1); mg.lineTo(cx + r * .3, cy + r * .1 + fy * .8); mg.stroke();
     marrow(cx + r * .6, cy + r * .45, cx + r * .6, cy - r * .45, true);
-    mg.fillStyle = '#ffd23f'; mg.font = '800 ' + Math.round(r * .2) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center';
-    mg.fillText(strokes + (strokes === 1 ? ' stroke' : ' strokes'), cx - r * .3, cy - r * .62);
     if (!mdown) ghost([cx + r * .3, cy + r * .35, cx + r * .3, cy - r * .35], true);
-  } else if (mkind === 'stab') {
-    // the podger: a steel spike, pushed up into the lined-up holes
-    const up = stabbed ? -r * .3 : 0;
-    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .5, cy - r * .55, r * .8, r * .2);
-    mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(cx - r * .1, cy - r * .45, r * .07, 0, Math.PI * 2); mg.fill();
-    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .09; mg.lineCap = 'round';
-    mg.beginPath(); mg.moveTo(cx - r * .1, cy + r * .55 + up); mg.lineTo(cx - r * .1, cy - r * .15 + up); mg.stroke();
-    if (!stabbed) marrow(cx + r * .45, cy + r * .45, cx + r * .45, cy - r * .45);
-    if (!mdown && !stabbed) ghost([cx + r * .2, cy + r * .4, cx + r * .2, cy - r * .3]);
+  } else if (mkind === 'stab' || mkind === 'lever') {
+    // the podger, side on: two lug plates (the frame's, then the new section's) with their
+    // holes. Lining up, its tip's in the holes on an angle and you rock the handle to drift
+    // the plates into line; lined up, it's pushed home through both.
+    const lv = mkind === 'lever', pg = now && now.prog > 0 ? Math.min(1, now.prog) : 0;
+    const off = lv ? (1 - pg) * r * .2 * (mdir < 0 ? 1 : -1) : 0, hy = cy - r * .05;
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .62, cy - r * .45, r * .3, r * .8);
+    mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .3, cy - r * .45 + off, r * .3, r * .8);
+    mg.fillStyle = '#15171d';
+    mg.fillRect(cx - r * .62, hy - r * .07, r * .3, r * .14); mg.fillRect(cx - r * .3, hy - r * .07 + off, r * .3, r * .14);
+    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .015;
+    mg.strokeRect(cx - r * .62, hy - r * .07, r * .3, r * .14); mg.strokeRect(cx - r * .3, hy - r * .07 + off, r * .3, r * .14);
+    const home = stabbed ? r * .32 : 0, tipX = cx - r * .4 - home, tipY = hy + off * .5;
+    const ang = lv ? (lev * .35 + (mdown ? 0 : (mdir < 0 ? -.3 : .3))) : 0;
+    const hx = tipX + Math.cos(ang) * r * 1.05, hyy = tipY + Math.sin(ang) * r * 1.05;
+    mg.strokeStyle = '#f4f2ec'; mg.lineCap = 'round'; mg.lineWidth = r * .1;
+    mg.beginPath(); mg.moveTo(tipX + Math.cos(ang) * r * .25, tipY + Math.sin(ang) * r * .25); mg.lineTo(hx, hyy); mg.stroke();
+    mg.lineWidth = r * .05; mg.beginPath(); mg.moveTo(tipX, tipY); mg.lineTo(tipX + Math.cos(ang) * r * .25, tipY + Math.sin(ang) * r * .25); mg.stroke();
+    if (lv) {
+      // rock the handle the way that closes the holes
+      const up = mdir < 0;
+      marrow(cx + r * .62, up ? cy + r * .35 : cy - r * .35, cx + r * .62, up ? cy - r * .4 : cy + r * .4);
+      if (!mdown) ghost([cx + r * .45, cy, cx + r * .45, up ? cy - r * .35 : cy + r * .35], true);
+    } else if (!stabbed) {
+      marrow(cx + r * .55, cy + r * .45, cx - r * .15, cy + r * .45);
+      if (!mdown) ghost([cx + r * .5, hy, cx - r * .05, hy]);
+    }
   } else if (mkind === 'push') {
     // the new section on its rollers: shove it up and keep your thumb going
     const on = holdOn(), pg0 = now && now.prog > 0 ? Math.min(1, now.prog) : 0, fy = -pg0 * r * .3 + (mdown ? Math.max(-r * .08, Math.min(0, myNow - my0) * .15) : 0);
     mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
     mg.beginPath(); mg.moveTo(cx - r * .45, cy - r * .52); mg.lineTo(cx + r * .45, cy - r * .52); mg.stroke(); mg.setLineDash([]);
-    word('STOP', false, cx - r * .62, cy - r * .52);
+    mg.fillStyle = '#ff8a8d'; for (const sx2 of [-1, 1]) { mg.beginPath(); mg.moveTo(cx + sx2 * r * .5, cy - r * .52); mg.lineTo(cx + sx2 * r * .38, cy - r * .62); mg.lineTo(cx + sx2 * r * .62, cy - r * .62); mg.closePath(); mg.fill(); }
     // the tower section: a lattice frame, four legs and zig-zag bracing
     const sx = cx - r * .28, sy = cy - r * .2 + fy, sw = r * .56, sh = r * .6;
     mg.strokeStyle = on ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .05; mg.lineCap = 'round';
@@ -1343,28 +1399,41 @@ function drawMove() {
     marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
     if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
   } else if (mkind === 'swing') {
-    // the sledgehammer: hold to draw it back (the power builds), lift off in the gold
-    const k = now && now.prog > 0 ? now.prog : 0, gold = now && now.gold;
-    const px = cx + r * .2, py = cy + r * .35;
-    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx + r * .2, cy + r * .5, r * .08, 0, Math.PI * 2); mg.fill();
-    // the gold band on an arc behind the hammer, so you can see where to let go
-    mg.lineWidth = r * .08; mg.strokeStyle = '#3a3d47';
-    mg.beginPath(); mg.arc(px, py, r * .7, -Math.PI / 2, -Math.PI / 2 - Math.PI * .8, true); mg.stroke();
-    mg.strokeStyle = '#ffd23f';
-    mg.beginPath(); mg.arc(px, py, r * .7, -Math.PI / 2 - Math.PI * .8 * .6, -Math.PI / 2 - Math.PI * .8 * .88, true); mg.stroke();  // (climb.gd SWEET .. SWEET + SWEET_W)
-    // (the band's edges get white ticks and the word says it: not colour alone)
-    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .03;
-    for (const e of [.6, .88]) { const a = -Math.PI / 2 - Math.PI * .8 * e; mg.beginPath(); mg.moveTo(px + Math.cos(a) * r * .6, py + Math.sin(a) * r * .6); mg.lineTo(px + Math.cos(a) * r * .8, py + Math.sin(a) * r * .8); mg.stroke(); }
-    mg.save(); mg.beginPath(); mg.arc(px, py, r * .74, -Math.PI / 2 - Math.PI * .8 * .6, -Math.PI / 2 - Math.PI * .8 * .88, true); mg.arc(px, py, r * .66, -Math.PI / 2 - Math.PI * .8 * .88, -Math.PI / 2 - Math.PI * .8 * .6, false); mg.closePath(); mg.clip();
+    // the sledgehammer and the pin it drives. Drag down to wind it up (it climbs back over
+    // your shoulder as the power builds), let go in the hatched gold and it whips down
+    // onto the pin, which steps in.
+    const tnow = performance.now(), gold = now && now.gold, px = cx + r * .25, py = cy + r * .05, L = r * .55, A = Math.PI * .8;
+    let k = now && now.prog > 0 ? now.prog : 0;
+    if (mdown && k <= 0) k = Math.max(0, Math.min(1, (myNow - my0) / (r * .15))) * .06;
+    const ss = tnow - swingAt;
+    if (ss < 90) k = swingFrom * (1 - (ss / 90) * (ss / 90));
+    else if (ss < 260) {
+      if (swingAt > 0 && !swingHit) { swingHit = true; pinIn = Math.min(1, pinIn + (swingGood ? .34 : .1)); shake(swingGood ? 9 : 4); snd(swingGood ? 'clink' : 'tick');
+        const [gx, gy, gr] = mcenter(); for (let i = 0; i < (swingGood ? 14 : 5); i++) { const q = -Math.PI / 2 + (Math.random() - .5) * 2.4; parts.push({x: gx - gr * .3, y: gy + gr * .25, vx: Math.cos(q) * 170, vy: Math.sin(q) * 170, life: 0, max: .45, size: 6, rot: 0, c: i % 3 ? '#ffd23f' : '#fff4c2'}); } }
+      k = .05 * Math.sin((ss - 90) / 170 * Math.PI);
+    } else swingHit = false;
+    // the lug plate and the pin standing out of it, less each good blow
+    const plateY = py + r * .42;
+    mg.fillStyle = '#7d8088'; mg.fillRect(px - L - r * .25, plateY, r * .5, r * .3);
+    mg.fillStyle = '#c4c0b6'; mg.fillRect(px - L - r * .07, plateY - (1 - pinIn) * r * .25 - r * .02, r * .14, (1 - pinIn) * r * .25 + r * .02);
+    // the arc the head travels, the gold window hatched (climb.gd SWEET .. SWEET + SWEET_W)
+    const ang = (e) => Math.PI + A * e;
+    mg.lineWidth = r * .07; mg.strokeStyle = '#3a3d47';
+    mg.beginPath(); mg.arc(px, py, L, ang(0), ang(1)); mg.stroke();
+    mg.strokeStyle = '#ffd23f'; mg.beginPath(); mg.arc(px, py, L, ang(.6), ang(.88)); mg.stroke();
+    mg.save(); mg.beginPath(); mg.arc(px, py, L + r * .035, ang(.6), ang(.88)); mg.arc(px, py, L - r * .035, ang(.88), ang(.6), true); mg.closePath(); mg.clip();
     mg.strokeStyle = '#15171d'; mg.lineWidth = r * .02; for (let i = -20; i <= 20; i++) { mg.beginPath(); mg.moveTo(px + i * r * .06, py - r); mg.lineTo(px + i * r * .06 + r * .3, py + r * .2); mg.stroke(); }
     mg.restore();
-    if (k > 0 && performance.now() - flashAt > 450) word(k < .6 ? 'WAIT' : (k <= .88 ? 'NOW!' : 'LATE'), k >= .6 && k <= .88, cx + r * .35, cy - r * .55);
-    mg.save(); mg.translate(px, py); mg.rotate(-k * Math.PI * .8);
-    mg.strokeStyle = gold ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .07; mg.lineCap = 'round';
-    mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(0, -r * .55); mg.stroke();
-    mg.fillStyle = mg.strokeStyle; mg.fillRect(-r * .17, -r * .7, r * .34, r * .18);
+    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .03;
+    for (const e of [.6, .88]) { const q = ang(e); mg.beginPath(); mg.moveTo(px + Math.cos(q) * (L - r * .07), py + Math.sin(q) * (L - r * .07)); mg.lineTo(px + Math.cos(q) * (L + r * .07), py + Math.sin(q) * (L + r * .07)); mg.stroke(); }
+    // the hammer: handle from your hands (the dot) out to the head
+    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(px, py, r * .07, 0, Math.PI * 2); mg.fill();
+    mg.save(); mg.translate(px, py); mg.rotate(A * k);
+    mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .065; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(-L, 0); mg.stroke();
+    mg.fillStyle = gold ? '#ffd23f' : '#f4f2ec'; mg.fillRect(-L - r * .09, -r * .17, r * .18, r * .34);
     mg.restore();
-    if (!mdown) ghost([cx - r * .3, cy + r * .1, cx - r * .3, cy + r * .1]);
+    if (!mdown && ss > 260) { marrow(cx + r * .68, cy - r * .35, cx + r * .68, cy + r * .35); ghost([cx + r * .35, cy - r * .3, cx + r * .35, cy + r * .3]); }
 
   } else if (HOLDS[mkind]) {
     const on = holdOn(), pr = mpad.getBoundingClientRect();
@@ -1397,12 +1466,9 @@ function drawMove() {
     mg.beginPath(); mg.arc(cx, cy, r * .95, 0, Math.PI * 2); mg.stroke();
     mg.strokeStyle = '#7cd992'; mg.beginPath(); mg.arc(cx, cy, r * .95, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, pg)); mg.stroke();
   }
-  const fl = (performance.now() - flashAt) / 600;
-  if (fl < 1) { mg.globalAlpha = 1 - fl * fl; word(flashWord, flashGood, cx, cy - r * .62 - fl * r * .1); mg.globalAlpha = 1; }
   const dt = (performance.now() - doneAt) / 900;
   if (dt < 1) {
-    mg.globalAlpha = Math.min(1, (1 - dt) * 2.5); mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(cx, cy, r * .92, 0, Math.PI * 2); mg.fill();
-    word(doneWord, true, cx, cy + r * .5);
+    mg.globalAlpha = Math.min(.8, (1 - dt) * 2); mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(cx, cy, r * .92, 0, Math.PI * 2); mg.fill();
     mg.globalAlpha = 1 - dt; mg.strokeStyle = '#7cd992'; mg.lineWidth = r * .12 * (1 - dt);
     mg.beginPath(); mg.arc(cx, cy, r * (.5 + .45 * dt), 0, Math.PI * 2); mg.stroke();
     mg.lineWidth = r * .12; mg.lineCap = 'round'; mg.lineJoin = 'round'; mg.beginPath();
