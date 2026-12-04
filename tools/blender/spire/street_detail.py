@@ -145,7 +145,9 @@ def ground_meshes(G, col, bpy, roads=(), paint=None):
         f = os.path.join(AERIAL, k + ".jpg")
         if os.path.exists(f):
             tex = m.node_tree.nodes.new("ShaderNodeTexImage")
-            prep = SG.prepare(f, k, roads, CACHE)              # the photo read into clean surfaces and real paint
+            cf = os.path.join(DIR, "cover_%s.bits.gz" % k)
+            cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
+            prep = SG.prepare(f, k, roads, CACHE, cover)              # the photo read into clean surfaces and real paint
             if paint is not None:
                 paint += prep["paint"]
             tex.image = bpy.data.images.load(prep["albedo"])

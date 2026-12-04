@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 4
+VERSION = 5
 
 
 def _split(px, py, out, rest, cell):
@@ -54,7 +54,7 @@ def _split(px, py, out, rest, cell):
     rest.append((px, py))
 
 
-def prepare(photo, key, roads, cache):
+def prepare(photo, key, roads, cache, cover=None):
     tag = os.path.join(cache, "ground_%s" % key)
     meta = tag + ".json"
     if os.path.exists(meta) and os.path.getmtime(meta) >= os.path.getmtime(photo):
@@ -123,6 +123,11 @@ def prepare(photo, key, roads, cache):
     cls[(r > g) & (g > b) & (sat >= 26) & (sat < 80) & (lum > 95) & (lum < 190)] = DRY
     cls[green] = GRASS
     shade = lum < 62                                        # shadow: take the class of the nearest lit ground
+    if cover is not None:                                   # and so is ground under a roof or a tree crown (LiDAR)
+        big = np.kron(cover, np.ones((h // cover.shape[0],) * 2, bool))
+        shade |= ndimage.binary_dilation(big, iterations=3)
+    if shade.all():
+        shade[:] = False
     idx = ndimage.distance_transform_edt(shade, return_distances=False, return_indices=True)
     cls = cls[idx[0], idx[1]]
     votes = np.stack([ndimage.uniform_filter((cls == c).astype("f4"), 7) for c in range(5)])

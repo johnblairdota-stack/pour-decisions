@@ -12,6 +12,7 @@ Tiles: tools/city/street_tiles.json (1 km MGA56 tiles, "E_N" in km). Inputs:
 Writes reference/sites/spire/street/:
   features.json.gz          roads, rail, and every point thing, in Spire local metres
   ground_<E>_<N>.i16.gz     the 1 m ground in centimetres AHD (rows north to south), -32768 = no ground (water)
+  cover_<E>_<N>.bits.gz     1 bit a metre: something stands more than 2 m over this ground (a roof, a tree crown)
 """
 import gzip
 import json
@@ -73,6 +74,9 @@ def ground(data, key):
         a = np.where(hole, soft, a)
     a = np.where(hole & ~np.isfinite(dsm), np.nan, a)
     out = np.where(np.isfinite(a), np.clip(np.round(a * 100), -32000, 32000), -32768).astype("<i2")
+    cover = np.isfinite(a) & np.isfinite(dsm) & (dsm - a > 2.0)     # a roof or a tree crown above: the aerial does not show this ground
+    with gzip.GzipFile(os.path.join(OUT, "cover_%s.bits.gz" % key), "wb", mtime=0) as g:
+        g.write(np.packbits(cover).tobytes())
     with gzip.GzipFile(os.path.join(OUT, "ground_%s.i16.gz" % key), "wb", mtime=0) as g:
         g.write(out.tobytes())
     return int(np.isfinite(a).sum())
