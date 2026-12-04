@@ -245,13 +245,18 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				_show(t)
 				return false
 			var u: float = st["u"]
-			p.cue("action", ("done: let go" if u >= 1.0 else "hold: fill and rod"), u, true)
+			# (rodding is strokes of the rod: Motion PUMP, up and down on the phone or the stick;
+			# holding A still does the lot at the old pace)
+			if not auto and u < 1.0:
+				Motion.ask(p, Motion.PUMP)
+			var rod_k: float = Motion.work(p, Motion.PUMP, delta, FILLROD_T) if not auto else (delta / FILLROD_T if held else 0.0)
+			p.cue("action", ("done: let go" if u >= 1.0 else ("fill and rod" + Motion.how(p, Motion.PUMP) if not auto and Motion.how(p, Motion.PUMP) != "" else "hold: fill and rod")), u, true)
 			p.big()
 			p.gold(not p.bot)
-			if held and u < 1.0:
+			if rod_k > 0.0 and u < 1.0:
 				var before := int(float(st["rods"]))
 				var was_layer: int = st["layer"]
-				st["u"] = minf(1.0, u + delta / FILLROD_T)
+				st["u"] = minf(1.0, u + rod_k)
 				_fill_at(st, float(st["u"]))
 				var draw: String = st["draw"]
 				if draw == "rod" and int(float(st["rods"])) != before:
@@ -273,7 +278,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 					game.sfx.hit("ding")
 					game.haptic(p, "12")
 					game.score.award(p, 3, "Slump tests")
-			elif u >= 1.0 and not held:
+			elif u >= 1.0 and not held and (auto or not Motion.held(p, Motion.PUSH)):
 				st["step"] = "lift"
 				st["draw"] = "lift"
 				st["lift"] = 0.0
@@ -290,7 +295,13 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				_show(t)
 				return false
 			var paused: float = st.get("pause", 0.0)
-			p.cue("action", ("keep holding, steady!" if paused > 0.0 else "hold: lift it straight up"), st["lift"], true, Vector2(-1, -1), paused > 0.0)
+			# (a slow, steady lift straight up: Motion PUSH, drag up and keep going, or hold A)
+			if not auto:
+				Motion.ask(p, Motion.PUSH)
+				held = Motion.held(p, Motion.PUSH)
+			var lhow: String = Motion.how(p, Motion.PUSH) if not auto else ""
+			# (paused: the same words, flagged urgent, so the phone's drawing stays the cone)
+			p.cue("action", ("lift it straight up" + lhow if lhow != "" else ("keep holding, steady!" if paused > 0.0 else "hold: lift it straight up")), st["lift"], true, Vector2(-1, -1), paused > 0.0)
 			p.big()
 			p.gold(not p.bot and paused <= 0.0)
 			if held:

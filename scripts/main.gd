@@ -6894,8 +6894,8 @@ func _handle_player(p, delta: float) -> void:
 	if phase == "inspect" and not defect_fixed and p.zone == "deck":
 		var dd := Vector2(p.position.x - defect.position.x, p.position.z - defect.position.z).length()
 		if dd < 1.3:
-			p.cue("action", "fit chair", _defect_prog, true)
-			if p.action_held():
+			p.cue("action", Motion.prompt(p, "fit chair"), _defect_prog, true)
+			if Motion.held(p, Motion.PUSH):
 				_defect_prog += delta / 1.2
 				p.pose_arms(Vector3(-0.6, 0, -0.2), Vector3(-0.6 + 0.3 * sin(phase_t * 20.0), 0, 0.2))
 				if _defect_prog >= 1.0:

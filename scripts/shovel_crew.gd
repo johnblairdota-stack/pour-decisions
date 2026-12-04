@@ -145,7 +145,14 @@ func _work(p, delta: float) -> void:
 	var blade: Vector3 = p.global_position + fwd * BLADE
 	var bl: Vector3 = blade - pour.global_position
 	bl.y = 0.0
-	var hold: bool = p.action_held()
+	# A shovelful is dig in, then throw (Motion SHOVEL on the phone's pad or the stick):
+	# each one goes straight to the throw. Holding A still digs and throws at the old pace
+	var dug: int = Motion.scoops(p) if not p.bot_hands() else 0
+	if not p.bot_hands():
+		Motion.ask(p, Motion.SHOVEL)
+	var hold: bool = p.action_held() or dug > 0
+	if dug > 0:
+		st["t"] = maxf(float(st["t"]), SCOOP_T - delta)
 	if hold:
 		_ok_t[id] = float(_ok_t.get(id, 0.0)) + delta
 	var at_heap: bool = _heap_near(bl, BLADE_R) > 0
@@ -175,7 +182,7 @@ func _work(p, delta: float) -> void:
 				game.score.trickle(p, r.y * 120.0, "Spreading the extra")
 		elif not p.bot and at_heap:
 			game.hud.toast("Nowhere low in reach: the screed takes the rest", 1.4)
-	p.cue("action", ("keep shovelling" if hold else "shovel"), u if hold else -1.0, at_heap and not hold)
+	p.cue("action", ("keep shovelling" if hold else "shovel") + Motion.how(p, Motion.SHOVEL), u if hold else -1.0, at_heap and not hold)
 	p.gold(not p.bot and at_heap)
 
 ## One shovelful off the heap round `bl` (pour-local), thrown to the lowest

@@ -2397,10 +2397,22 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 						p.say("lifting gear first: it's on the racking")
 					return true
 				if hook_ready():
-					p.cue("action", "sling it", sling_prog, true)
+					# Each of the 4 legs: slide its hook onto a lug, flick the latch shut
+					# (Motion CLIP), or hold A at the old pace
+					Motion.ask(p, Motion.CLIP)
+					p.cue("action", "sling it" + Motion.how(p, Motion.CLIP), sling_prog, true)
 					p.gold(not p.bot and hook_ready())
 					if p.action_held():
 						sling(p, delta)
+					elif not p.bot_hands():
+						var hk: Dictionary = Motion.clip(p)
+						var leg: float = floorf(sling_prog * 4.0 + 0.001)
+						var want: float = (leg + (1.0 if hk["snap"] else float(hk["thread"]) * 0.8)) / 4.0
+						if want > sling_prog:
+							sling(p, (want - sling_prog) * SLING_TIME)
+						if hk["snap"]:
+							Motion.clip_reset(p)
+							game.sfx.hit("tink")
 				else:
 					p.say("hook's coming down…")
 				return true

@@ -253,7 +253,7 @@ body.mv #A{display:none}
 /* during a move, B ("let go") goes up out of the pad's way and needs a short hold, so a flick can't drop the job */
 body.mv #B{left:auto;right:1%;top:1%;width:13vmin;height:13vmin}
 body.mv #B .face span{font-size:6vmin}
-body.mv #B::after{content:"HOLD";position:absolute;left:50%;top:100%;transform:translate(-50%,.5vmin);font:800 2.8vmin "Barlow Condensed","Arial Narrow",sans-serif;color:#ff8a8d;white-space:nowrap;pointer-events:none}
+body.mv #B::after{content:"HOLD";position:absolute;right:0;top:100%;transform:translate(0,.5vmin);text-align:right;font:800 2.8vmin "Barlow Condensed","Arial Narrow",sans-serif;color:#ff8a8d;white-space:nowrap;pointer-events:none}
 body.mv #B.nope::after{content:"HOLD IT";color:#ff5a5f;font-size:3.6vmin;white-space:nowrap}
 body.mv #B.nope{animation:bnope .35s}
 @keyframes bnope{0%,100%{transform:translateX(0)}25%{transform:translateX(-1vmin)}75%{transform:translateX(1vmin)}}
@@ -983,8 +983,11 @@ let simpleA = false;
 try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
-let cthread = 0, cx0 = 0, csent = 0, csnap = false;
-const HOLDS = {steady: 'HOLD STILL', pull: 'PULL BACK', sweep: 'FLOAT', push: 'ROLL IN', swing: 'WIND UP', torque: 'RUN THE WRENCH'};
+let cthread = 0, cx0 = 0, csent = 0, csnap = false, cflip = false, snapAt = -1e9, dug = false, digY = 0, mmovedX = -1e9, pushHold = 0, pushShow = 0, lastVb = '';
+let mmovedY = -1e9, slingLegs = 0, tossAt = -1e9, beepAt = -1e9, liftY = 0, liftT = 0, meshUp = 0;
+// (which drawing and words a move gets, from the step's own words: a slump rod, a sling hook...)
+function vb() { return ((now && now.verb) || '').toLowerCase(); }
+const HOLDS = {steady: 'HOLD STILL', pull: 'PULL BACK', sweep: 'FLOAT', push: 'ROLL IN', swing: 'WIND UP', torque: 'RUN THE WRENCH', wave: 'WAVE'};
 const MOVES = {pump: 'PUMP', stab: 'PODGER IN', haul: 'HAUL', lever: 'LINE UP'};
 // The one short label over the pad, worked out every frame. A hit's word (CLANG!) or the
 // finish word borrows its slot for a moment, so words never pile up on the drawing.
@@ -994,19 +997,25 @@ function baseLabel() {
   const np = now && typeof now.prog === 'number' ? now.prog : -1;
   if (mkind === 'swing') return now && now.gold ? 'LET GO!' : (holdOn() ? 'WIND UP' : '');
   if (mkind === 'torque') return now && now.gold ? 'LET GO!' : (holdOn() ? 'RUN THE WRENCH' : '');
-  if (mkind === 'clip') return cthread >= 1 ? 'FLICK DOWN' : '';
+  if (mkind === 'clip') return mdir < 0 ? (cflip ? 'SLIDE IT OUT' : 'FLICK UP') : (cthread >= 1 ? (/sling|hook/.test(vb()) ? 'LATCH IT' : 'FLICK DOWN') : '');
+  if (mkind === 'wave') return now && now.gold && !/stop/.test(vb()) ? 'STOP!' : '';
+  if (mkind === 'shovel') return dug ? 'PLACE IT' : '';
   if (mkind === 'steady') return np >= .85 ? 'LIFT SLOWLY' : (holdOn() ? 'HOLD STILL' : '');
   return '';
 }
 let lblShown = '';
+// (a ✕ marks what went wrong (TOO EARLY, WRONG WAY). A word that says what to do next has no
+// mark and shows pale gold, so "KEEP IT MOVING" can't read as "don't")
+function xw(w) { return /^(TOO|WRONG|HALF|MISS|NOT|STILL)/.test(w) ? '✕ ' + w : w; }
 function showLabel() {
   const tn = performance.now(), flt = performance.now() - flashAt < (flashLong ? 1000 : 900);
   const fault = tn - faultAt < 200, fl = fault || flt;
-  const t = fault ? '✕ ' + faultWord : (flt ? (flashGood ? flashWord : '✕ ' + flashWord) : baseLabel());
+  const t = fault ? xw(faultWord) : (flt ? (flashGood ? flashWord : xw(flashWord)) : baseLabel());
   const k = t + (fl ? ((fault ? false : flashGood) ? '+' : '-') : '');
   if (k === lblShown) return;
   lblShown = k; mlbl.textContent = t;
-  mlbl.style.color = fl ? ((!fault && flashGood) ? '#7cd992' : '#ff8a8d') : '';
+  // (green: done well; red with a ✕: what went wrong; pale gold, no mark: what to do next)
+  mlbl.style.color = fl ? ((!fault && flashGood) ? '#7cd992' : (t.charAt(0) === '✕' ? '#ff8a8d' : '#fff4c2')) : '';
 }
 // HAUL: two thumbs (or one) pulling down on each half of the pad in turn; each pull is a hand of rope
 const hptr = {}; let hlast = 0, rope = 0;
@@ -1017,6 +1026,7 @@ function holdOn() {
   if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
   if (mkind === 'push') return my0 - myNow > r * 0.25;
   if (mkind === 'sweep') return performance.now() - mmoved < 300;
+  if (mkind === 'wave') return mdir < 0 ? performance.now() - mmovedY < 350 : performance.now() - mmovedX < 300;
   if (mkind === 'swing') return myNow - my0 > r * 0.15;
   if (mkind === 'steady') return Math.abs(myNow - my0) < r * .3 && Math.abs(mxNow - cx0) < r * .3;
   return true;
@@ -1037,7 +1047,10 @@ function moveAsk() {
   // (the sledge's ring is its swing power, not the job: the pin's home when the step moves on after good blows)
   if (was === 'swing' && mkind !== 'swing' && pinIn >= .6) finish('swing');
   lastProg = mkind ? np : -1;
-  if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; }
+  if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; cflip = false; slingLegs = 0; }
+  if (mkind === 'shovel' && was !== 'shovel') dug = false;
+  if (mkind === 'push' && was !== 'push') { pushHold = 0; pushShow = 0; }
+  if (mkind) lastVb = vb();
   if (mkind === 'pump' && was !== 'pump') strokes = 0;
   if (mkind === 'haul' && was !== 'haul') hlast = 0;
   mdir = (now && now.dir) || 1;
@@ -1086,6 +1099,22 @@ function strike() {
 // pad's width is all the way); once it's through, a flick down snaps it over.
 function clipMove(e) {
   const [, , r] = mcenter();
+  if (mdir < 0) {
+    // taking it off: flick the loop up off the pin, then slide the leg out to the left
+    if (!cflip) {
+      if (my0 - e.clientY > r * .35) { cflip = true; my0 = e.clientY; cx0 = e.clientX; snd('tick'); buzz(BUZZ.press); beat(); }
+      else if (e.clientY - my0 > r * .35 || cx0 - e.clientX > r * .35) nope('FLICK UP FIRST');
+      return;
+    }
+    const k = Math.max(0, Math.min(1, (cx0 - e.clientX) / r));
+    if (k > cthread && !csnap) {
+      cthread = k;
+      const t = performance.now();
+      if (cthread >= 1 || t - csent > 60) { send('g clip ' + cthread.toFixed(2)); csent = t; }
+      if (cthread >= 1) { csnap = true; snapAt = t; snd('clink'); finish('clip'); }
+    }
+    return;
+  }
   if (cthread < 1) {
     if (e.clientY - my0 > r * .35 && e.clientX - cx0 < r * .3) nope('SLIDE IN FIRST');
     const k = Math.max(0, Math.min(1, (e.clientX - cx0) / r));
@@ -1097,9 +1126,11 @@ function clipMove(e) {
     }
   }
   if (cthread >= 1 && !csnap && e.clientY - my0 > r * .35) {
-    csnap = true;
+    csnap = true; snapAt = performance.now();
     send('g clip 2');
-    finish('clip');
+    // (a sling has four legs: each one hooked on is a beat, the last one's the finish)
+    if (/sling|hook/.test(vb())) { slingLegs = Math.min(4, slingLegs + 1); flash('LATCHED!', true); beat(); snd('clink'); buzz(BUZZ.gold); shake(4); }
+    else finish('clip');
     const [cx, cy] = mcenter();
     for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 50, life: 0, max: .45, size: 5, rot: 0}); }
   }
@@ -1121,12 +1152,35 @@ mpad.addEventListener('pointerdown', (e) => {
 mpad.addEventListener('pointermove', (e) => {
   if (e.pointerId !== mptr) return;
   if (Math.abs(e.clientY - myNow) > 2 || Math.abs(e.clientX - mxNow) > 2) mmoved = performance.now();
+  if (Math.abs(e.clientX - mxNow) > 2) mmovedX = performance.now();
+  if (Math.abs(e.clientY - myNow) > 2) mmovedY = performance.now();
   { const pr = mpad.getBoundingClientRect(); trail.push([e.clientX - pr.left, e.clientY - pr.top]); if (trail.length > 30) trail.shift(); }
   myNow = e.clientY; mxNow = e.clientX;
   if (mkind === 'clip') { clipMove(e); return; }
+  if (mkind === 'shovel') {
+    // dig in (down), then throw it up and over (up): one shovelful
+    const r = mcenter()[2];
+    if (!dug && e.clientY - my0 > r * .3) { dug = true; digY = e.clientY; snd('tick'); }
+    else if (dug) {
+      digY = Math.max(digY, e.clientY);
+      if (digY - e.clientY > r * .35) {
+        dug = false; my0 = e.clientY; send('g shovel 1'); beat(); shake(3); snd('whoosh'); buzz(BUZZ.press); tossAt = performance.now();
+      }
+    } else if (my0 - e.clientY > r * .35) { nope('DIG IN FIRST'); my0 = e.clientY; }
+    myNow = e.clientY; mxNow = e.clientX;
+    return;
+  }
   { const r = mcenter()[2], dy = e.clientY - my0;
-    if (mkind === 'push' && dy > r * .3) nope('PUSH IT UP');
-    else if (mkind === 'pull' && dy < -r * .3) nope('PULL IT BACK');
+    if (mkind === 'wave' && mdir > 0 && Math.abs(dy) > r * .45 && Math.abs(e.clientX - cx0) < r * .15) nope('SIDE TO SIDE');
+    if (mkind === 'wave' && mdir < 0 && Math.abs(e.clientX - cx0) > r * .45 && Math.abs(dy) < r * .15) nope('TOWARD YOU');
+    if (mkind === 'push' && /lift/.test(vb())) {
+      // (the cone comes up in about 5 s: a thumb racing up is a jerked cone)
+      const tl = performance.now();
+      if (tl - liftT > 120) { if (liftT > 0 && tl - liftT < 400 && (liftY - e.clientY) / (tl - liftT) * 1000 > r * 2.2) nope('TOO FAST'); liftY = e.clientY; liftT = tl; }
+    }
+    if (mkind === 'push' && dy > r * .3 && !/lift/.test(vb())) nope('WRONG WAY');
+    else if (mkind === 'pull' && dy < -r * .3) nope('WRONG WAY');
+    else if (mkind === 'push' && /lift/.test(vb()) && dy > r * .3) nope('WRONG WAY');
     else if (mkind === 'steady' && !(now && now.prog >= .85) && performance.now() - downAt > 400 && !holdOn() && Math.hypot(e.clientY - my0, e.clientX - cx0) > r * .3) nope('KEEP IT STILL');
     else if (mkind === 'lever' && levDraw < -.4) nope('WRONG WAY'); }
   if (mkind === 'lever') {
@@ -1172,6 +1226,7 @@ const mup = (e) => {
     if (mkind === 'swing' && !(now && now.prog > 0)) nope('DRAG DOWN');
     else if (mkind === 'steady' && np >= 0 && np < .85 && performance.now() - downAt > 300) nope('STILL BUBBLING');
     else if ((mkind === 'pull' || mkind === 'push' || mkind === 'sweep' || mkind === 'steady' || mkind === 'pump' || mkind === 'lever') && quick && Math.abs(dy) < r * .1) nope(mkind === 'steady' ? 'PRESS AND HOLD' : (mkind === 'pump' ? 'UP AND DOWN' : mkind === 'lever' ? 'ROCK IT' : 'DRAG IT'));
+    else if ((mkind === 'shovel' || mkind === 'wave') && quick && Math.abs(dy) < r * .1 && Math.abs(e.clientX - cx0) < r * .1) nope(mkind === 'shovel' ? 'DRAG DOWN' : 'SWIPE IT');
     else if (mkind === 'stab' && !stabbed && (dy > r * .3 || e.clientX - cx0 > r * .3)) nope('ALONG THE BAR');
   }
   if (mkind === 'swing' && now && now.prog > 0) { swingAt = performance.now(); swingFrom = now.prog; swingGood = !!now.gold; }
@@ -1221,7 +1276,8 @@ function snd(kind) {
     const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
     const v = {clink: [1800, 900, .07, 'square', .12], clack: [420, 160, .09, 'square', .18], tick: [1200, 1200, .03, 'square', .07],
       whoosh: [300, 120, .18, 'sawtooth', .07], done: [660, 990, .22, 'triangle', .2], creak: [180, 260, .12, 'sawtooth', .06],
-      nope: [150, 90, .16, 'square', .12], nudge: [520, 520, .06, 'sine', .08]}[kind] || [800, 800, .05, 'sine', .1];
+      nope: [150, 90, .16, 'square', .12], nudge: [520, 520, .06, 'sine', .08],
+      splat: [220, 90, .1, 'sine', .14], beep: [1040, 1040, .14, 'square', .05]}[kind] || [800, 800, .05, 'sine', .1];
     o.type = v[3]; o.frequency.setValueAtTime(v[0], t); o.frequency.exponentialRampToValueAtTime(v[1], t + v[2]);
     g.gain.setValueAtTime(v[4], t); g.gain.exponentialRampToValueAtTime(.001, t + v[2] + .05);
     o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + v[2] + .06);
@@ -1229,17 +1285,20 @@ function snd(kind) {
 }
 // (each move finishes with its own word, and steel throws sparks while concrete throws wet grey splashes)
 const DONE_WORD = {clip: 'CLIPPED!', pump: 'JACKED UP!', push: 'ROLLED IN!', stab: 'PODGER IN!', swing: 'PIN HOME!', haul: 'HAULED IN!',
-  strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'STRUCK OFF!', sweep: 'FLOATED!'};
-const WET = {steady: 1, pull: 1, sweep: 1};
+  strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'STRUCK OFF!', sweep: 'FLOATED!', shovel: 'SPREAD!', wave: 'DONE!'};
+const WET = {steady: 1, pull: 1, sweep: 1, shovel: 1};
 let doneWord = '', flashAt = -1e9, flashWord = '', flashGood = true, flashLong = false, shakeAt = -1e9, shakeAmp = 0, shook = false;
 let jackShow = 0, bigGhost = false, rollShow = 0, haulShow = 0, lev = 0, levDraw = 0, levSent = 0, pinIn = 0, swingAt = -1e9, swingFrom = 0, swingGood = false, swingHit = false, swingWord = '';
 function finish(kind) {
   kind = kind || mkind;
   doneAt = performance.now(); snd('done'); buzz(BUZZ.done);
-  doneWord = kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
+  const fv = lastVb;
+  const VWORD = kind === 'pump' && /rod/.test(fv) ? 'RODDED!' : (kind === 'push' ? (/lift/.test(fv) ? 'LIFTED!' : /seal/.test(fv) ? 'SEATED!' : /chair/.test(fv) ? 'CHAIR IN!' : /feet/.test(fv) ? (/ in$/.test(fv) ? 'FEET IN!' : 'FEET OUT!') : /fit|stand/.test(fv) ? 'FITTED!' : '') : kind === 'clip' ? (mdir < 0 ? (/hook|sling/.test(fv) ? 'HOOK OFF!' : 'CLIP OFF!') : /sling|hook/.test(fv) ? 'SLUNG!' : '') : kind === 'wave' ? (/hose/.test(fv) ? 'HOSED DOWN!' : 'SPOTTED!') : '');
+  doneWord = VWORD ? VWORD : kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
   flash(doneWord, true); flashLong = true; shake(6);
-  const [cx, cy, r] = mcenter(), wet = WET[kind];
-  for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 140; parts.push({x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: 0, max: .6, size: wet ? 8 : 7, rot: 0, c: wet ? '#9a9da6' : (i % 3 ? '#ffd23f' : '#fff4c2'), round: !!wet}); }
+  // (water ends in spray, a truck in a puff of exhaust)
+  const [cx, cy, r] = mcenter(), tone = kind === 'wave' ? (/hose/.test(fv) ? '#a0d2ff' : '#8a8f98') : (WET[kind] || (kind === 'push' && /lift|chair/.test(fv)) || (kind === 'pump' && /rod/.test(fv)) ? '#9a9da6' : '');
+  for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 140; parts.push({x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: 0, max: .6, size: tone ? 8 : 7, rot: 0, c: tone || (i % 3 ? '#ffd23f' : '#fff4c2'), round: !!tone}); }
 }
 // a short word on the pad for one hit: good (CLANG!) or how to fix it (TOO SOON, FULL STROKES)
 function flash(t, good) { flashAt = performance.now(); flashWord = t; flashGood = good; flashLong = false; showLabel(); }
@@ -1265,6 +1324,16 @@ function fault(t) {
 }
 let redTrail = [], redAt = -1e9, beatAt = -1e9;
 function beat() { beatAt = performance.now(); }
+// a row of n pips, `done` of them filled with a tick: legs hooked, layers rodded (a shape, not just a colour)
+function pips(n, done, x, y, r) {
+  for (let i = 0; i < n; i++) {
+    const px = x + (i - (n - 1) / 2) * r * .2, pr = r * .065;
+    mg.lineWidth = r * .02; mg.strokeStyle = '#f4f2ec'; mg.fillStyle = i < done ? '#7cd992' : 'rgba(0,0,0,0)';
+    mg.beginPath(); mg.arc(px, y, pr, 0, Math.PI * 2); mg.fill(); mg.stroke();
+    if (i < done) { mg.strokeStyle = '#15171d'; mg.lineWidth = r * .025; mg.beginPath(); mg.moveTo(px - pr * .5, y); mg.lineTo(px - pr * .1, y + pr * .4); mg.lineTo(px + pr * .55, y - pr * .4); mg.stroke(); }
+  }
+}
+function hookPips() { return mdir > 0 && /sling/.test(vb()); }
 function word(t, hot, x, y) {
   const r = mcv.clientWidth / 2;
   mg.font = '800 ' + Math.round(r * .2) + 'px "Barlow Condensed","Arial Narrow",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
@@ -1318,7 +1387,7 @@ function drawMove() {
     mg.strokeStyle = '#fff'; mg.lineWidth = r * .04; mg.beginPath(); mg.moveTo(ex - xs, ey - xs); mg.lineTo(ex + xs, ey + xs); mg.moveTo(ex + xs, ey - xs); mg.lineTo(ex - xs, ey + xs); mg.stroke();
     mg.globalAlpha = 1;
   }
-  if (mkind === 'sweep' && mdown && !holdOn() && performance.now() - downAt > 600) fault('KEEP IT MOVING');
+  if ((mkind === 'sweep' || mkind === 'wave') && mdown && !holdOn() && !(now && now.gold) && performance.now() - downAt > 600) fault('KEEP IT MOVING');
   if (performance.now() - faultAt > 200) faultOn = false;
   const sk = performance.now() - shakeAt;
   if (sk < 130) { const a = shakeAmp * (1 - sk / 130); mpad.style.transform = 'translate(' + ((Math.random() - .5) * 2 * a).toFixed(1) + 'px,' + ((Math.random() - .5) * 2 * a).toFixed(1) + 'px)'; shook = true; }
@@ -1409,6 +1478,41 @@ function drawMove() {
       ghost([gx, gy, gx, gy], true);
     } else if (!mdown) ghost(mkind === 'pull' ? [cx - r * .25, cy - r * .35, cx - r * .25, cy + r * .4] : [cx - r * .25, cy + r * .35, cx - r * .25, cy - r * .35], mkind === 'sweep');
 
+  } else if (mkind === 'clip' && (mdir < 0 || /sling|hook/.test(vb()))) {
+    // a sling's hook onto a lifting lug (slide it in, flick the latch shut), or taking
+    // a clip or hook off (flick it up off, slide it out to the left)
+    if (csnap && performance.now() - snapAt > 950 && mdir > 0) { cthread = 0; csnap = false; }
+    // (four legs: a pip for each, a tick in the ones that are on)
+    if (hookPips()) pips(4, slingLegs, cx, cy - r * .82, r);
+    const hookJob = /sling|hook/.test(vb());
+    if (hookJob && mdir > 0) {
+      // a lifting lug (padeye) welded on the section's top: a round-topped plate with its eye
+      mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .45, cy + r * .12, r * .9, r * .12);
+      mg.fillStyle = '#9a978f'; mg.beginPath(); mg.moveTo(cx - r * .14, cy + r * .12); mg.lineTo(cx - r * .14, cy - r * .05); mg.arc(cx, cy - r * .05, r * .14, Math.PI, 0); mg.lineTo(cx + r * .14, cy + r * .12); mg.closePath(); mg.fill();
+    } else { mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .12, cy - r * .5, r * .24, r * .62); }
+    mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(cx, cy - r * .05, r * .07, 0, Math.PI * 2); mg.fill();
+    if (mdir > 0) {
+      const tip = cx - r * .35 + r * .4 * Math.min(1, cthread), shut = csnap;
+      mg.strokeStyle = shut ? '#7cd992' : (cthread >= 1 ? '#ffd23f' : '#c4c0b6'); mg.lineWidth = r * .1; mg.lineCap = 'round';
+      // the hook: a heavy forged shank from the sling, the bowl through the lug's eye
+      mg.beginPath(); mg.moveTo(tip - r * .3, cy - r * .5); mg.lineTo(tip - r * .3, cy - r * .05); mg.arc(tip - r * .15, cy - r * .05, r * .15, Math.PI, 0, true); mg.stroke();
+      // the chain sling leg going up to the crane: three links
+      mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .025;
+      for (let k = 0; k < 3; k++) { mg.beginPath(); mg.ellipse(tip - r * .3, cy - r * .58 - k * r * .1, k % 2 ? r * .025 : r * .04, r * .06, 0, 0, Math.PI * 2); mg.stroke(); }
+      // the latch: open (up) until flicked shut across the hook's mouth
+      mg.strokeStyle = shut ? '#7cd992' : '#f4f2ec'; mg.lineWidth = r * .035;
+      mg.beginPath(); mg.moveTo(tip - r * .3, cy - r * .2); mg.lineTo(shut ? tip : tip - r * .22, shut ? cy - r * .05 : cy - r * .45); mg.stroke();
+      if (!shut) { if (cthread < 1) marrow(cx - r * .55, cy + r * .5, cx + r * .55, cy + r * .5); else marrow(cx + r * .55, cy - r * .5, cx + r * .55, cy + r * .5); }
+      if (!mdown && !shut) ghost(cthread >= 1 ? [cx + r * .3, cy - r * .3, cx + r * .3, cy + r * .4] : [cx - r * .5, cy + r * .25, cx + r * .4, cy + r * .25]);
+    } else {
+      // coming off: up first, then out to the left
+      const out = Math.min(1, cthread), lx = cx + r * .25 - out * r * .7, up = cflip ? r * .22 : 0;
+      mg.strokeStyle = csnap ? '#7cd992' : (cflip ? '#ffd23f' : '#f4f2ec'); mg.lineWidth = r * .07; mg.lineCap = 'round';
+      if (hookJob) { mg.beginPath(); mg.moveTo(lx - r * .1, cy - r * .55 - up); mg.lineTo(lx - r * .1, cy - r * .05 - up); mg.arc(lx + r * .05, cy - r * .05 - up, r * .15, Math.PI, 0, true); mg.stroke(); }
+      else { mg.beginPath(); mg.moveTo(lx - r * .45, cy - r * .05); mg.lineTo(lx, cy - r * .05); mg.stroke(); mg.beginPath(); mg.moveTo(lx - r * .45, cy - r * .05); mg.quadraticCurveTo(lx - r * .45, cy - r * .3 - up, lx - r * .1, cy - r * .3 - up); mg.lineTo(lx, cy - r * .3 - up); mg.stroke(); }
+      if (!csnap) { if (!cflip) marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5); else marrow(cx + r * .55, cy + r * .5, cx - r * .55, cy + r * .5); }
+      if (!mdown && !csnap) ghost(cflip ? [cx + r * .4, cy + r * .25, cx - r * .5, cy + r * .25] : [cx + r * .3, cy + r * .3, cx + r * .3, cy - r * .3]);
+    }
   } else if (mkind === 'clip') {
     // top-down: the pin (with its hole) and the R-clip. Its straight leg slides in from the
     // left through the hole; once it's through, the loop flicks down round the pin.
@@ -1463,6 +1567,24 @@ function drawMove() {
     }
     marrow(cx + next * r * .55, cy - r * .3, cx + next * r * .55, cy + r * .45);
     if (!Object.keys(hptr).length) ghost([cx + next * r * .38, cy - r * .25, cx + next * r * .38, cy + r * .35]);
+  } else if (mkind === 'pump' && /rod/.test(vb())) {
+    // the slump cone on its plate: the rod goes in and out with your thumb, a stroke a rod;
+    // the concrete climbs in three layers as the job goes
+    const pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .45, Math.min(r * .45, myNow - pr.top - h / 2)) : 0;
+    const pg = now && now.prog > 0 ? Math.min(1, now.prog) : 0, tY = cy - r * .35, bY = cy + r * .45;
+    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .55, bY, r * 1.1, r * .06);
+    mg.save(); mg.beginPath(); mg.moveTo(cx - r * .14, tY); mg.lineTo(cx + r * .14, tY); mg.lineTo(cx + r * .3, bY); mg.lineTo(cx - r * .3, bY); mg.closePath(); mg.clip();
+    mg.fillStyle = '#9a9da6'; mg.fillRect(cx - r * .4, bY - pg * (bY - tY), r * .8, pg * (bY - tY));
+    mg.strokeStyle = '#7d8088'; mg.lineWidth = r * .015; for (let i = 1; i < 3; i++) { const ly = bY - (bY - tY) * i / 3; if (pg * 3 > i) { mg.beginPath(); mg.moveTo(cx - r * .4, ly); mg.lineTo(cx + r * .4, ly); mg.stroke(); } }
+    mg.restore();
+    mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .035; mg.beginPath(); mg.moveTo(cx - r * .14, tY); mg.lineTo(cx + r * .14, tY); mg.lineTo(cx + r * .3, bY); mg.moveTo(cx - r * .14, tY); mg.lineTo(cx - r * .3, bY); mg.stroke();
+    // the 16 mm rod
+    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .045; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(cx + r * .02, tY - r * .3 + fy * .6); mg.lineTo(cx + r * .02, tY + r * .35 + fy * .6); mg.stroke();
+    // (three layers, each rodded: a pip for each)
+    pips(3, Math.min(3, Math.floor(pg * 3 + .001)), cx - r * .62, cy - r * .15, r * .9);
+    marrow(cx + r * .6, cy + r * .45, cx + r * .6, cy - r * .45, true);
+    if (!mdown) ghost([cx + r * .3, cy + r * .35, cx + r * .3, cy - r * .35], true);
   } else if (mkind === 'pump') {
     // the jack's pump handle on its ram, where your thumb has it; up then down is one stroke
     const pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .6, Math.min(r * .6, myNow - pr.top - h / 2)) : 0;
@@ -1522,6 +1644,170 @@ function drawMove() {
     } else if (!stabbed) {
       marrow(cx + r * .6, cy + r * .5, cx - r * .05, cy + r * .5);
       if (!mdown) ghost([cx + r * .5, fy, cx + r * .05, fy]);
+    }
+  } else if (mkind === 'push' && /lift/.test(vb())) {
+    // the slump cone lifted straight up, slow and steady; the concrete slumps under it
+    const on = holdOn(), pg = now && now.prog > 0 ? Math.min(1, now.prog) : 0, bY = cy + r * .45;
+    pushShow += (pg - pushShow) * .15;
+    const lift = pushShow * r * .55 + (mdown && on ? r * .03 : 0), tY = cy - r * .3;
+    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .55, bY, r * 1.1, r * .06);
+    // the concrete: a cone shape that settles lower and wider as the cone comes off
+    const sl = pushShow * r * .3;
+    mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.moveTo(cx - r * (.3 + pushShow * .1), bY); mg.quadraticCurveTo(cx - r * .2, tY + sl, cx, tY + sl); mg.quadraticCurveTo(cx + r * .2, tY + sl, cx + r * (.3 + pushShow * .1), bY); mg.closePath(); mg.fill();
+    mg.strokeStyle = on ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .035;
+    mg.beginPath(); mg.moveTo(cx - r * .14, tY - lift); mg.lineTo(cx + r * .14, tY - lift); mg.lineTo(cx + r * .3, bY - lift); mg.moveTo(cx - r * .14, tY - lift); mg.lineTo(cx - r * .3, bY - lift); mg.stroke();
+    // the slump: once it's off, the drop from the cone's height (dashed) to the top of the concrete
+    if (pushShow > .5) { const a = Math.min(1, (pushShow - .5) * 2), mx = cx + r * .36;
+      mg.globalAlpha = a; mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .018; mg.setLineDash([r * .04, r * .03]);
+      mg.beginPath(); mg.moveTo(cx - r * .1, tY); mg.lineTo(mx + r * .05, tY); mg.stroke(); mg.setLineDash([]);
+      mg.beginPath(); mg.moveTo(mx, tY); mg.lineTo(mx, tY + sl); mg.moveTo(mx - r * .03, tY + r * .03); mg.lineTo(mx, tY); mg.lineTo(mx + r * .03, tY + r * .03);
+      mg.moveTo(mx - r * .03, tY + sl - r * .03); mg.lineTo(mx, tY + sl); mg.lineTo(mx + r * .03, tY + sl - r * .03); mg.stroke(); mg.globalAlpha = 1; }
+    // (its two handles, a third of the way down: what you lift it by)
+    const hy = tY + (bY - tY) * .35 - lift, hx = r * .2;
+    mg.beginPath(); mg.moveTo(cx - hx, hy); mg.lineTo(cx - hx - r * .12, hy); mg.moveTo(cx + hx, hy); mg.lineTo(cx + hx + r * .12, hy); mg.stroke();
+    marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
+    if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+  } else if (mkind === 'push' && /chair/.test(vb())) {
+    // a bar chair under the mesh: push up lifts the mesh off the deck, and the chair slides
+    // in under it while you hold it up; at the end the mesh comes down onto the chair
+    const on = holdOn(), pg = now && typeof now.prog === 'number' && now.prog >= 0 ? Math.min(1, now.prog) : -1;
+    if (on) pushHold = Math.min(1, pushHold + 1 / 60 / .6);
+    if (pg < 0 && pushHold >= 1 && performance.now() - doneAt > 1500) { pushHold = 0; pushShow = 1; finish('push'); }
+    pushShow += ((pg >= 0 ? pg : pushHold) - pushShow) * .18;
+    meshUp += ((on && pushShow < .97 ? 1 : 0) - meshUp) * .2;
+    const deckY = cy + r * .4, chH = r * .22, meshY = deckY - chH - (1 - pushShow) * r * .1 * (1 - meshUp) - meshUp * r * .14 + (pushShow >= .97 ? 0 : 0);
+    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .62, deckY, r * 1.24, r * .05);
+    // the chair, sliding in from the left to its place under the middle of the mesh
+    const chx = cx - r * .55 + pushShow * r * .55;
+    mg.strokeStyle = on ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .05; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(chx - r * .12, deckY); mg.lineTo(chx, deckY - chH); mg.lineTo(chx + r * .12, deckY); mg.moveTo(chx - r * .1, deckY - chH); mg.lineTo(chx + r * .1, deckY - chH); mg.stroke();
+    // the mesh: bars and the cross wires, sagging when nothing holds it
+    const sag = (1 - meshUp) * (1 - pushShow) * r * .1;
+    mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .035;
+    mg.beginPath(); mg.moveTo(cx - r * .6, meshY - sag * .2); mg.quadraticCurveTo(cx, meshY + sag, cx + r * .6, meshY - sag * .2); mg.stroke();
+    mg.lineWidth = r * .02; for (let i = -2; i <= 2; i++) { const mx = cx + i * r * .22; mg.beginPath(); mg.arc(mx, meshY + sag * (1 - (i * i) / 6) * .8, r * .03, 0, Math.PI * 2); mg.stroke(); }
+    marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
+    if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+  } else if (mkind === 'push' && /fit|seat|feet|stand/.test(vb())) {
+    // a part pushed home into its place: a clamp closed round the pipe joint, a pipe, a seal
+    // ring, a foot onto its pad. Keep it going till it seats
+    const on = holdOn(), v = vb(), pg = now && typeof now.prog === 'number' && now.prog >= 0 ? Math.min(1, now.prog) : -1;
+    if (on) pushHold = Math.min(1, pushHold + 1 / 60 / .6);
+    // (a part with no progress of its own from the game is home when the push is: the finish plays here)
+    if (pg < 0 && pushHold >= 1 && performance.now() - doneAt > 1500) { pushHold = 0; pushShow = 1; finish('push'); }
+    pushShow += ((pg >= 0 ? pg : pushHold) - pushShow) * .18;
+    const homeY = cy - r * .3, py = cy + r * .35 - pushShow * (cy + r * .35 - homeY), ink = on ? '#ffd23f' : '#c4c0b6';
+    if (/clamp/.test(v)) {
+      const cY = cy - r * .05;
+      // (drawn big, and a little left, so the thumb on the pad doesn't hide it)
+      mg.save(); mg.translate(cx - r * .08, cY); mg.scale(1.3, 1.3); mg.translate(-cx, -cY);
+      // the pipe joint: two pipe ends with their collars, a gap where the clamp goes
+      mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .66, cY - r * .13, r * .58, r * .26); mg.fillRect(cx + r * .08, cY - r * .13, r * .58, r * .26);
+      mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .13, cY - r * .18, r * .07, r * .36); mg.fillRect(cx + r * .06, cY - r * .18, r * .07, r * .36);
+      // the wedge clamp, side on: a band square across the joint (round both collars), hinged
+      // at the bottom, its two lugs at the top with the tapered wedge standing in them (it
+      // stays with the clamp, captive in one lug). It comes up round the joint and the lugs
+      // close together as it seats; the next step hammers the wedge down
+      const open = 1 - pushShow, yo = (1 - pushShow) * r * .4, bw = r * .36, top = cY - r * .25 + yo, bot = cY + r * .25 + yo;
+      mg.fillStyle = '#5d606b'; mg.strokeStyle = ink; mg.lineWidth = r * .035; mg.lineJoin = 'round';
+      mg.beginPath(); mg.rect(cx - bw / 2, top, bw, bot - top); mg.fill(); mg.stroke();
+      mg.lineWidth = r * .015; mg.beginPath(); mg.moveTo(cx - bw / 2, (top + bot) / 2); mg.lineTo(cx + bw / 2, (top + bot) / 2); mg.stroke();
+      mg.fillStyle = ink; mg.beginPath(); mg.arc(cx, bot + r * .02, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
+      const gap = r * (.02 + open * .12), lw = r * .12, lh = r * .13;
+      mg.fillStyle = '#9a978f'; mg.lineWidth = r * .025;
+      mg.beginPath(); mg.rect(cx - gap / 2 - lw, top - lh, lw, lh); mg.fill(); mg.stroke();
+      mg.beginPath(); mg.rect(cx + gap / 2, top - lh, lw, lh); mg.fill(); mg.stroke();
+      // the wedge: wide head up, taper down through the slot, a hole for its safety pin
+      const wx = cx - gap / 2 - open * lw * .5, wt = top - lh - r * .24, wb = top + r * .01;
+      mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
+      mg.beginPath(); mg.moveTo(wx - r * .075, wt); mg.lineTo(wx + r * .075, wt); mg.lineTo(wx + r * .028, wb); mg.lineTo(wx - r * .028, wb); mg.closePath(); mg.fill(); mg.stroke();
+      mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(wx, wt + r * .07, r * .024, 0, Math.PI * 2); mg.fill();
+      mg.restore();
+    } else {
+      mg.strokeStyle = 'rgba(255,210,63,.8)'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
+      mg.strokeRect(cx - r * .26, homeY - r * .14, r * .52, r * .28); mg.setLineDash([]);
+      mg.fillStyle = ink; mg.strokeStyle = ink; mg.lineWidth = r * .06; mg.lineCap = 'round';
+      if (/seal/.test(v)) { mg.lineWidth = r * .05; mg.beginPath(); mg.ellipse(cx, py, r * .22, r * .08, 0, 0, Math.PI * 2); mg.stroke(); }
+      else if (/feet/.test(v)) { mg.fillStyle = on ? '#ffd23f' : '#ff5a5f'; mg.fillRect(cx - r * .22, py - r * .1, r * .44, r * .2); }
+      else { mg.fillRect(cx - r * .12, py - r * .14, r * .24, r * .3); mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .15, py - r * .16, r * .3, r * .05); }
+    }
+    marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
+    if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+  } else if (mkind === 'shovel') {
+    // the heap of extra on the left, the low spot (dashed) on the right: dig in (down), then
+    // carry it over and tip it in (up). Each shovelful lands in the low spot and fills it
+    const pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .5, Math.min(r * .5, myNow - pr.top - h / 2)) : 0;
+    const pg = now && now.prog > 0 ? Math.min(1, now.prog) : 0, deckY = cy + r * .5;
+    mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.moveTo(cx - r * .62, deckY); mg.quadraticCurveTo(cx - r * .38, cy + r * (.1 + pg * .25), cx - r * .1, deckY); mg.closePath(); mg.fill();
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .62, deckY, r * 1.24, r * .05);
+    // the low spot: a dip in the deck, filling as you go
+    const lx = cx + r * .3, lw = r * .26;
+    mg.fillStyle = '#15171d'; mg.beginPath(); mg.ellipse(lx, deckY + r * .02, lw, r * .08, 0, 0, Math.PI); mg.fill();
+    mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.ellipse(lx, deckY + r * .02, lw * Math.min(1, pg + .05), r * .08 * Math.min(1, pg + .05), 0, 0, Math.PI); mg.fill();
+    mg.strokeStyle = 'rgba(244,242,236,.7)'; mg.lineWidth = r * .02; mg.setLineDash([r * .04, r * .035]); mg.beginPath(); mg.ellipse(lx, deckY + r * .02, lw, r * .08, 0, 0, Math.PI); mg.stroke(); mg.setLineDash([]);
+    const bx = cx - r * .3, by = cy + r * .15 + fy * .6;
+    mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .05; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(bx, by); mg.lineTo(bx + r * .42, by - r * .5); mg.stroke();
+    mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.moveTo(bx - r * .14, by); mg.lineTo(bx + r * .06, by - r * .1); mg.lineTo(bx + r * .12, by + r * .08); mg.lineTo(bx - r * .06, by + r * .16); mg.closePath(); mg.fill();
+    if (dug) { mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.arc(bx, by + r * .02, r * .08, 0, Math.PI * 2); mg.fill(); }
+    // the shovelful in the air: an arc from the blade to the low spot, then a splat
+    const ft = (performance.now() - tossAt) / 420;
+    if (ft >= 0 && ft < 1) { const fx2 = bx + (lx - bx) * ft, fy2 = (by + (deckY - by) * ft) - Math.sin(ft * Math.PI) * r * .35;
+      mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.arc(fx2, fy2, r * .08, 0, Math.PI * 2); mg.fill(); }
+    else if (ft >= 1 && ft < 1.05) { snd('splat'); for (let i = 0; i < 6; i++) { const q = -Math.PI * (.2 + Math.random() * .6); parts.push({x: lx, y: deckY - r * .02, vx: Math.cos(q) * 90, vy: Math.sin(q) * 90, life: 0, max: .35, size: 6, rot: 0, c: '#9a9da6', round: true}); } tossAt -= 1000; }
+    if (!dug) marrow(cx + r * .62, cy - r * .45, cx + r * .62, cy + r * .4); else marrow(cx + r * .62, cy + r * .4, cx + r * .62, cy - r * .45);
+    if (!mdown) ghost([cx + r * .05, cy - r * .3, cx + r * .05, cy + r * .35], true);
+  } else if (mkind === 'wave') {
+    const on = holdOn(), pr = mpad.getBoundingClientRect(), tn = performance.now();
+    const pg = now && now.prog > 0 ? Math.min(1, now.prog) : 0, gold = now && now.gold;
+    if (/hose/.test(vb())) {
+      // the hose's jet played side to side across the hopper's caked streaks
+      const fx = mdown ? Math.max(-r * .5, Math.min(r * .5, mxNow - pr.left - w / 2)) : Math.sin(tn / 500) * r * .3;
+      mg.fillStyle = '#5d606b'; mg.beginPath(); mg.moveTo(cx - r * .5, cy - r * .35); mg.lineTo(cx + r * .5, cy - r * .35); mg.lineTo(cx + r * .25, cy + r * .15); mg.lineTo(cx - r * .25, cy + r * .15); mg.closePath(); mg.fill();
+      mg.fillStyle = '#8a7a5c'; for (let i = 0; i < 5; i++) { const sx = cx - r * .36 + i * r * .18; mg.globalAlpha = Math.max(0, 1 - pg * 1.2 + (i % 2) * .1); mg.fillRect(sx, cy - r * .31, r * .05, r * .3); } mg.globalAlpha = 1;
+      // the nozzle in your hand at the bottom, the jet out of it, and spray where it hits
+      const nx = cx + fx * .3, ny = cy + r * .5, hx = cx + fx * .9, hy = cy - r * .15;
+      mg.fillStyle = '#2f6fd0'; mg.fillRect(nx - r * .04, ny, r * .08, r * .14);
+      mg.strokeStyle = on ? 'rgba(160,210,255,.95)' : 'rgba(160,210,255,.45)'; mg.lineWidth = r * .08; mg.lineCap = 'round';
+      mg.beginPath(); mg.moveTo(nx, ny); mg.lineTo(hx, hy); mg.stroke();
+      if (on) { mg.fillStyle = 'rgba(200,230,255,.9)'; for (let i = 0; i < 6; i++) { const a = tn / 90 + i * 1.1; mg.beginPath(); mg.arc(hx + Math.cos(a) * r * .1, hy + Math.sin(a) * r * .06 - r * .03, r * .025, 0, Math.PI * 2); mg.fill(); } }
+      marrow(cx - r * .5, cy + r * .72, cx + r * .5, cy + r * .72, true);
+      if (!mdown) ghost([cx - r * .3, cy + r * .3, cx + r * .3, cy + r * .3], true);
+    } else {
+      // spotting a truck back: its back end comes down the pad toward the gold mark (the
+      // hopper) while you beckon it on; on the mark, hand up flat and let go
+      const markY = cy + r * .2, k = Math.min(1, pg / .93), tw = r * (.36 + k * .2);
+      const rearY = cy - r * .5 + k * (markY - (cy - r * .5));
+      mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .035; mg.setLineDash([r * .07, r * .05]);
+      mg.beginPath(); mg.moveTo(cx - r * .5, markY); mg.lineTo(cx + r * .5, markY); mg.stroke(); mg.setLineDash([]);
+      mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .14, markY + r * .02, r * .28, r * .1);       // (the hopper, under the mark)
+      // the agitator from behind: chassis and wheels, the big drum's round back end with its fins, the chute
+      mg.fillStyle = '#2b2e36'; mg.fillRect(cx - tw * .55, rearY - tw * .12, tw * .22, tw * .2); mg.fillRect(cx + tw * .33, rearY - tw * .12, tw * .22, tw * .2);
+      mg.fillStyle = '#5d606b'; mg.fillRect(cx - tw / 2, rearY - tw * .3, tw, tw * .22);
+      mg.fillStyle = '#e4e0d4'; mg.beginPath(); mg.arc(cx, rearY - tw * .62, tw * .4, 0, Math.PI * 2); mg.fill();
+      mg.strokeStyle = '#9a978f'; mg.lineWidth = tw * .04; for (let k = 0; k < 3; k++) { const a0 = tn / 700 + k * 2.1; mg.beginPath(); mg.arc(cx, rearY - tw * .62, tw * .26, a0, a0 + 1.2); mg.stroke(); }
+      mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, rearY - tw * .62, tw * .1, 0, Math.PI * 2); mg.fill();
+      mg.fillStyle = '#7d8088'; mg.beginPath(); mg.moveTo(cx - tw * .1, rearY - tw * .3); mg.lineTo(cx + tw * .1, rearY - tw * .3); mg.lineTo(cx + tw * .05, rearY); mg.lineTo(cx - tw * .05, rearY); mg.closePath(); mg.fill();   // (the chute)
+      mg.fillStyle = '#ff5a5f'; mg.fillRect(cx - tw / 2, rearY - tw * .3, tw * .12, tw * .08); mg.fillRect(cx + tw / 2 - tw * .12, rearY - tw * .3, tw * .12, tw * .08);
+      // the reversing beeper, quicker as it closes on the mark
+      if (on && !gold && pg < .97 && tn - beepAt > 650 - k * 480) { beepAt = tn; snd('beep'); }
+      const gx = cx - r * .45, gy = cy + r * .5 + (mdown ? Math.max(-r * .12, Math.min(r * .12, (myNow - my0) * .3)) : Math.sin(tn / 300) * r * .06);
+      if (gold) {
+        // hand up flat: stop (it pulses)
+        const pu = 1 + Math.sin(tn / 120) * .08, hr = r * .13 * pu;
+        mg.fillStyle = '#f4f2ec'; mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .03;
+        mg.beginPath(); mg.roundRect ? mg.roundRect(cx + r * .3 - hr, cy + r * .38 - hr, hr * 2, hr * 2.2, hr * .4) : mg.rect(cx + r * .3 - hr, cy + r * .38 - hr, hr * 2, hr * 2.2); mg.fill(); mg.stroke();
+        for (let i = 0; i < 4; i++) { mg.fillRect(cx + r * .3 - hr + i * hr * .5 + hr * .05, cy + r * .38 - hr * 1.6, hr * .38, hr * .7); }
+      } else {
+        // your hand, palm up, fingers curling toward you: come back
+        const curl = mdown ? Math.max(0, Math.min(1, (myNow - my0) / (r * .4))) : (Math.sin(tn / 300) + 1) / 2;
+        mg.fillStyle = on ? '#ffd23f' : '#f4f2ec';
+        mg.beginPath(); mg.ellipse(gx, gy, r * .1, r * .075, 0, 0, Math.PI * 2); mg.fill();
+        for (let k = 0; k < 4; k++) { const fx2 = gx - r * .075 + k * r * .05, fl = r * (.12 - curl * .07); mg.fillRect(fx2 - r * .018, gy - r * .05 - fl, r * .036, fl); }
+        mg.fillRect(gx - r * .03, gy + r * .05, r * .06, r * .16);
+        marrow(cx + r * .6, cy - r * .2, cx + r * .6, cy + r * .5);
+        if (!mdown) ghost([cx + r * .3, cy - r * .1, cx + r * .3, cy + r * .4], true);
+      }
     }
   } else if (mkind === 'push') {
     // the new section on its rollers: shove it up and keep your thumb going
@@ -1978,7 +2264,7 @@ const awake = document.createElement('video');
 awake.setAttribute('playsinline', ''); awake.setAttribute('muted', ''); awake.muted = true; awake.loop = true;
 awake.setAttribute('title', 'Keeping the screen on');
 awake.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
-for (const [t, d] of [['video/mp4', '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ACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYwLjE2LjEwMAAAAAhmcmVlAAAEPm1kYXTeAgBMYXZjNjAuMzEuMTAyAAIwQA4AAAJyBgX//27cRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMTA4IDMxZTE5ZjkgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIzIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MyBkZWJsb2NrPTE6LTM6LTMgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTIuMDA6MC43MCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTQgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjIwAIAAAAAPZYiEBfOf//8PRQABV5+AARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAHQZo4C+c6gAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAB0GaVAL5zqABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmmAXznUBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmoAXznUBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmqAXznUBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGawBfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGa4BfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGbABfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGbIBfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAH'], ['video/webm', 'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAABZOEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsgguRTbuMU6uEHFO7a1OsghY47AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiEDDmAAAAAAAFlSua0qzrgEAAAAAAAA414EBc8WIoeS3rljMGh2cgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4Q7msoA4ImwgRC6gRCagQKuAQAAAAAACmnXgQJzxYiqvqnwDjtV+pyBACK1nIN1bmSIgQCGiEFfVk9SQklTg4EC4ZGfgQG1iEC/QAAAAAAAYmSBIGOiSioCHl0Bdm9yYmlzAAAAAAFAHwAAAAAAAIBXAAAAAAAAmQEDdm9yYmlzNAAAAFhpcGguT3JnIGxpYlZvcmJpcyBJIDIwMjAwNzA0IChSZWR1Y2luZyBFbnZpcm9ubWVudCkBAAAAFQAAAGVuY29kZXI9TGF2YzYwLjMxLjEwMgEFdm9yYmlzEkJDVgEAAAEADFIUISUZU0pjCJVSUikFHWNQW0cdY9Q5RiFkEFOISRmle08qlVhKyBFSWClFHVNMU0mVUpYpRR1jFFNIIVPWMWWhcxRLhkkJJWxNrnQWS+iZY5YxRh1jzlpKnWPWMUUdY1JSSaFzGDpmJWQUOkbF6GJ8MDqVokIovsfeUukthYpbir3XGlPrLYQYS2nBCGFz7bXV3EpqxRhjjDHGxeJTKILQkFUAAAEAAEAEAUJDVgEACgAAwlAMRVGA0JBVAEAGAIAAFEVxFMdxHEeSJMsCQkNWAQBAAAACAAAojuEokiNJkmRZlmVZlqZ5lqi5qi/7ri7rru3qug6EhqwEAMgAABiGIYfeScyQU5BJJilVzDkIofUOOeUUZNJSxphijFHOkFMMMQUxhtAphRDUTjmlDCIIQ0idZM4gSz3o4GLnOBAasiIAiAIAAIxBjCHGkHMMSgYhco5JyCBEzjkpnZRMSiittJZJCS2V1iLnnJROSialtBZSy6SU1kIrBQAABDgAAARYCIWGrAgAogAAEIOQUkgpxJRiTjGHlFKOKceQUsw5xZhyjDHoIFTMMcgchEgpxRhzTjnmIGQMKuYchAwyAQAAAQ4AAAEWQqEhKwKAOAEAgyRpmqVpomhpmih6pqiqoiiqquV5pumZpqp6oqmqpqq6rqmqrmx5nml6pqiqnimqqqmqrmuqquuKqmrLpqvatumqtuzKsm67sqzbnqrKtqm6sm6qrm27smzrrizbuuR5quqZput6pum6quvasuq6su2ZpuuKqivbpuvKsuvKtq3Ksq5rpum6oqvarqm6su3Krm27sqz7puvqturKuq7Ksu7btq77sq0Lu+i6tq7Krq6rsqzrsi3rtmzbQsnzVNUzTdf1TNN1Vde1bdV1bVszTdc1XVeWRdV1ZdWVdV11ZVv3TNN1TVeVZdNVZVmVZd12ZVeXRde1bVWWfV11ZV+Xbd33ZVnXfdN1dVuVZdtXZVn3ZV33hVm3fd1TVVs3XVfXTdfVfVvXfWG2bd8XXVfXVdnWhVWWdd/WfWWYdZ0wuq6uq7bs66os676u68Yw67owrLpt/K6tC8Or68ax676u3L6Patu+8Oq2Mby6bhy7sBu/7fvGsamqbZuuq+umK+u6bOu+b+u6cYyuq+uqLPu66sq+b+u68Ou+Lwyj6+q6Ksu6sNqyr8u6Lgy7rhvDatvC7tq6cMyyLgy37yvHrwtD1baF4dV1o6vbxm8Lw9I3dr4AAIABBwCAABPKQKEhKwKAOAEABiEIFWMQKsYghBBSCiGkVDEGIWMOSsYclBBKSSGU0irGIGSOScgckxBKaKmU0EoopaVQSkuhlNZSai2m1FoMobQUSmmtlNJaaim21FJsFWMQMuekZI5JKKW0VkppKXNMSsagpA5CKqWk0kpJrWXOScmgo9I5SKmk0lJJqbVQSmuhlNZKSrGl0kptrcUaSmktpNJaSam11FJtrbVaI8YgZIxByZyTUkpJqZTSWuaclA46KpmDkkopqZWSUqyYk9JBKCWDjEpJpbWSSiuhlNZKSrGFUlprrdWYUks1lJJaSanFUEprrbUaUys1hVBSC6W0FkpprbVWa2ottlBCa6GkFksqMbUWY22txRhKaa2kElspqcUWW42ttVhTSzWWkmJsrdXYSi051lprSi3W0lKMrbWYW0y5xVhrDSW0FkpprZTSWkqtxdZaraGU1koqsZWSWmyt1dhajDWU0mIpKbWQSmyttVhbbDWmlmJssdVYUosxxlhzS7XVlFqLrbVYSys1xhhrbjXlUgAAwIADAECACWWg0JCVAEAUAABgDGOMQWgUcsw5KY1SzjknJXMOQggpZc5BCCGlzjkIpbTUOQehlJRCKSmlFFsoJaXWWiwAAKDAAQAgwAZNicUBCg1ZCQBEAQAgxijFGITGIKUYg9AYoxRjECqlGHMOQqUUY85ByBhzzkEpGWPOQSclhBBCKaWEEEIopZQCAAAKHAAAAmzQlFgcoNCQFQFAFAAAYAxiDDGGIHRSOikRhExKJ6WREloLKWWWSoolxsxaia3E2EgJrYXWMmslxtJiRq3EWGIqAADswAEA7MBCKDRkJQCQBwBAGKMUY845ZxBizDkIITQIMeYchBAqxpxzDkIIFWPOOQchhM455yCEEELnnHMQQgihgxBCCKWU0kEIIYRSSukghBBCKaV0EEIIoZRSCgAAKnAAAAiwUWRzgpGgQkNWAgB5AACAMUo5JyWlRinGIKQUW6MUYxBSaq1iDEJKrcVYMQYhpdZi7CCk1FqMtXYQUmotxlpDSq3FWGvOIaXWYqw119RajLXm3HtqLcZac865AADcBQcAsAMbRTYnGAkqNGQlAJAHAEAgpBRjjDmHlGKMMeecQ0oxxphzzinGGHPOOecUY4w555xzjDHnnHPOOcaYc84555xzzjnnoIOQOeecc9BB6JxzzjkIIXTOOecchBAKAAAqcAAACLBRZHOCkaBCQ1YCAOEAAIAxlFJKKaWUUkqoo5RSSimllFICIaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKZVSSimllFJKKaWUUkoppQAg3woHAP8HG2dYSTorHA0uNGQlABAOAAAYwxiEjDknJaWGMQildE5KSSU1jEEopXMSUkopg9BaaqWk0lJKGYSUYgshlZRaCqW0VmspqbWUUigpxRpLSqml1jLnJKSSWkuttpg5B6Wk1lpqrcUQQkqxtdZSa7F1UlJJrbXWWm0tpJRaay3G1mJsJaWWWmupxdZaTKm1FltLLcbWYkutxdhiizHGGgsA4G5wAIBIsHGGlaSzwtHgQkNWAgAhAQAEMko555yDEEIIIVKKMeeggxBCCCFESjHmnIMQQgghhIwx5yCEEEIIoZSQMeYchBBCCCGEUjrnIIRQSgmllFJK5xyEEEIIpZRSSgkhhBBCKKWUUkopIYQQSimllFJKKSWEEEIopZRSSimlhBBCKKWUUkoppZQQQiillFJKKaWUEkIIoZRSSimllFJCCKWUUkoppZRSSighhFJKKaWUUkoJJZRSSimllFJKKSGUUkoppZRSSimlAACAAwcAgAAj6CSjyiJsNOHCAxAAAAACAAJMAIEBgoJRCAKEEQgAAAAAAAgA+AAASAqAiIho5gwOEBIUFhgaHB4gIiQAAAAAAAAAAAAAAAAEElTDZ0DYc3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYih5LeuWMwaHWfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MTAuMDMyMDAwMDAwAHNz2WPAi2PFiKq+qfAOO1X6Z8ikRaOHRU5DT0RFUkSHl0xhdmM2MC4zMS4xMDIgbGlidm9yYmlzZ8ihRaOIRFVSQVRJT05Eh5MwMDowMDoxMC4wMzIwMDAwMDAAH0O2dUTY54EAo4WCAACAAKOjgQAggBACAJ0BKhAAEAAARwiFhYiZhIgCAgAMDWAA/v+rUICjhYIAIIAAo4WCAECAAKOFggBggACjhYIAgIAAo4WCAKCAAKOFggDAgACjhYIA4IAAo4WCAQCAAKOFggEggACjhYIBQIAAo4WCAWCAAKOFggGAgACjhYIBoIAAo4WCAcCAAKOFggHggACjhYICAIAAo4WCAiCAAKOFggJAgACjhYICYIAAo4WCAoCAAKOFggKggACjhYICwIAAo4WCAuCAAKOFggMAgACjhYIDIIAAo4WCA0CAAKOFggNggACjhYIDgIAAo4WCA6CAAKOFggPAgACjhYID4IAAo4WCBACAAKOZgQQIALEBAAEQEAAYADA/9AwAAAD+/6tQgKOFggQggACjhYIEQIAAo4WCBGCAAKOFggSAgACjhYIEoIAAo4WCBMCAAKOFggTggACjhYIFAIAAo4WCBSCAAKOFggVAgACjhYIFYIAAo4WCBYCAAKOFggWggACjhYIFwIAAo4WCBeCAAKOFggYAgACjhYIGIIAAo4WCBkCAAKOFggZggACjhYIGgIAAo4WCBqCAAKOFggbAgACjhYIG4IAAo4WCBwCAAKOFggcggACjhYIHQIAAo4WCB2CAAKOFggeAgACjhYIHoIAAo4WCB8CAAKOFggfggACjmYEH8ACxAQABEBAAGAAwP/QMAAAA/v+rUICjhYIIAIAAo4WCCCCAAKOFgghAgACjhYIIYIAAo4WCCICAAKOFggiggACjhYIIwIAAo4WCCOCAAKOFggkAgACjhYIJIIAAo4WCCUCAAKOFgglggACjhYIJgIAAo4WCCaCAAKOFggnAgACjhYIJ4IAAo4WCCgCAAKOFggoggACjhYIKQIAAo4WCCmCAAKOFggqAgACjhYIKoIAAo4WCCsCAAKOFggrggACjhYILAIAAo4WCCyCAAKOFggtAgACjhYILYIAAo4WCC4CAAKOFgguggACjhYILwIAAo5mBC9gAsQEAARAQABgAMD/0DAAAAP7/q1CAo4WCC+CAAKOFggwAgACjhYIMIIAAo4WCDECAAKOFggxggACjhYIMgIAAo4WCDKCAAKOFggzAgACjhYIM4IAAo4WCDQCAAKOFgg0ggACjhYINQIAAo4WCDWCAAKOFgg2AgACjhYINoIAAo4WCDcCAAKOFgg3ggACjhYIOAIAAo4WCDiCAAKOFgg5AgACjhYIOYIAAo4WCDoCAAKOFgg6ggACjhYIOwIAAo4WCDuCAAKOFgg8AgACjhYIPIIAAo4WCD0CAAKOFgg9ggACjhYIPgIAAo4WCD6CAAKOZgQ/AALEBAAEQEAAYADA/9AwAAAD+/6tQgKOFgg/AgACjhYIP4IAAo4WCEACAAKOFghAggACjhYIQQIAAo4WCEGCAAKOFghCAgACjhYIQoIAAo4WCEMCAAKOFghDggACjhYIRAIAAo4WCESCAAKOFghFAgACjhYIRYIAAo4WCEYCAAKOFghGggACjhYIRwIAAo4WCEeCAAKOFghIAgACjhYISIIAAo4WCEkCAAKOFghJggACjhYISgIAAo4WCEqCAAKOFghLAgACjhYIS4IAAo4WCEwCAAKOFghMggACjhYITQIAAo4WCE2CAAB9DtnVEzueCE4CjhYIAAIAAo4WCACCAAKOZgQAoALEBAAEQEAAYADA/9AwAAAD+/6tQgKOFggBAgACjhYIAYIAAo4WCAICAAKOFggCggACjhYIAwIAAo4WCAOCAAKOFggEAgACjhYIBIIAAo4WCAUCAAKOFggFggACjhYIBgIAAo4WCAaCAAKOFggHAgACjhYIB4IAAo4WCAgCAAKOFggIggACjhYICQIAAo4WCAmCAAKOFggKAgACjhYICoIAAo4WCAsCAAKOFggLggACjhYIDAIAAo4WCAyCAAKOFggNAgACjhYIDYIAAo4WCA4CAAKOFggOggACjhYIDwIAAo4WCA+CAAKOFggQAgACjmYEEEACxAQABEBAAGAAwP/QMAAAA/v+rUICjhYIEIIAAo4WCBECAAKOFggRggACjhYIEgIAAo4WCBKCAAKOFggTAgACjhYIE4IAAo4WCBQCAAKOFggUggACjhYIFQIAAo4WCBWCAAKOFggWAgACjhYIFoIAAo4WCBcCAAKOFggXggACjhYIGAIAAo4WCBiCAAKOFggZAgACjhYIGYIAAo4WCBoCAAKOFggaggACjhYIGwIAAo4WCBuCAAKOFggcAgACjhYIHIIAAo4WCB0CAAKOFggdggACjhYIHgIAAo4WCB6CAAKOFggfAgACjhYIH4IAAo5iBB/gAkQEAARAQFGAAwP/QMAAA/v+rUICjhYIIAIAAo4WCCCCAAKOFgghAgACjhYIIYIAAo4WCCICAAKOFggiggACjhYIIwIAAo4WCCOCAAKOFggkAgACjhYIJIIAAo4WCCUCAAKOFgglggACjhYIJgIAAo4WCCaCAAKOFggnAgACjhYIJ4IAAo4WCCgCAAKOFggoggACjhYIKQIAAo4WCCmCAAKOFggqAgACjhYIKoIAAo4WCCsCAAKOFggrggACjhYILAIAAo4WCCyCAAKOFggtAgACjhYILYIAAo4WCC4CAAKOFgguggACjhYILwIAAo5mBC+AAsQEAARAQABgAMD/0DAAAAP7/q1CAo4WCC+CAAKOFggwAgACjhYIMIIAAo4WCDECAAKOFggxggACjhYIMgIAAo4WCDKCAAKOFggzAgACjhYIM4IAAo4WCDQCAAKOFgg0ggACjhYINQIAAo4WCDWCAAKOFgg2AgACjhYINoIAAo4WCDcCAAKOFgg3ggACjhYIOAIAAo4WCDiCAAKOFgg5AgACjhYIOYIAAo4WCDoCAAKOFgg6ggACjhYIOwIAAo4WCDuCAAKOFgg8AgACjhYIPIIAAo4WCD0CAAKOFgg9ggACjhYIPgIAAo4WCD6CAAKOFgg/AgACjmYEPyACxAQABEBAAGAAwP/QMAAAA/v+rUICjhYIP4IAAo4WCEACAAKOFghAggACjhYIQQIAAo4WCEGCAAKOFghCAgACjhYIQoIAAo4WCEMCAAKOFghDggACjhYIRAIAAo4WCESCAAKOFghFAgACjhYIRYIAAo4WCEYCAAKOFghGggACjhYIRwIAAo4WCEeCAAKOFghIAgACjhYISIIAAo4WCEkCAAKOFghJggACjhYISgIAAo4WCEqCAAKOFghLAgACjhYIS4IAAo4WCEwCAAKOFghMggACjhYITQIAAo4WCE2CAAB9DtnWS54InAKOFggAAgACjhYIAIIAAHFO7a5G7j7OBILeK94EB8YIMb/CBCg==']]) { const so = document.createElement('source'); so.type = t; so.src = 'data:' + t + ';base64,' + d; awake.appendChild(so); }
+for (const [t, d] of [['video/mp4', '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ACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYwLjE2LjEwMAAAAAhmcmVlAAAEPm1kYXTeAgBMYXZjNjAuMzEuMTAyAAIwQA4AAAJyBgX//27cRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMTA4IDMxZTE5ZjkgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIzIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MyBkZWJsb2NrPTE6LTM6LTMgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTIuMDA6MC43MCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTQgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjIwAIAAAAAPZYiEBfOf//8PRQABV5+AARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcAAAAHQZo4C+c6gAEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAAB0GaVAL5zqABGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmmAXznUBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmoAXznUBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwAAAAZBmqAXznUBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGawBfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGa4BfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGbABfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHAAAABkGbIBfOdQEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAH'], ['video/webm', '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']]) { const so = document.createElement('source'); so.type = t; so.src = 'data:' + t + ';base64,' + d; awake.appendChild(so); }
 document.body.appendChild(awake);
 function keepAwake() {
   if ('wakeLock' in navigator && window.isSecureContext) {

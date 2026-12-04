@@ -255,6 +255,7 @@ var wash: Node3D
 # never runs low between trucks)
 const SPOT_LEN := 2.4                    # s of reversing, waved on the whole way
 const SPOT_SLOW := 0.8                   # past this share of the way it creeps
+const FIT_T := 0.6        # s: a part pushed home on the phone pad or stick (Motion PUSH; a press of A still does it)
 const SPOT_BAND := Vector2(0.95, 1.035)  # let go in here: the chute's over the hopper
 const SPOT_M := 8.0                      # m of the back-in the readout counts down (the last bit of it)
 const SPOT_BUMP := 1.06                  # this far and it backs into the hopper
@@ -4092,8 +4093,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				p.cue("!", "need clamp kit", -1.0, true)
 				p.say("waiting on a clamp…" if part_coming("clamp", p) else "spares bin ↓")
 			else:
-				p.cue("action", "fit clamp")
-				if p.action_pressed():
+				# (offer it up and push it home: Motion PUSH, or a press of A)
+				p.cue("action", Motion.prompt(p, "fit clamp"))
+				c["fit_k"] = float(c.get("fit_k", 0.0)) + (delta / FIT_T if not p.bot_hands() and Motion.held(p, Motion.PUSH) and not p.action_held() else 0.0)
+				if p.action_pressed() or float(c["fit_k"]) >= 1.0:
+					c["fit_k"] = 0.0
 					var it: Node3D = p.release_item()
 					it.queue_free()
 					# Fresh clamp and gasket go on, open, ready to close
@@ -4145,8 +4149,10 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				p.cue("!", "need new pipe", -1.0, true)
 				p.say("waiting on a pipe…" if part_coming("pipe", p) else "pipe rack ↓")
 			else:
-				p.cue("action", "fit pipe")
-				if p.action_pressed():
+				p.cue("action", Motion.prompt(p, "fit pipe"))
+				c["fit_k"] = float(c.get("fit_k", 0.0)) + (delta / FIT_T if not p.bot_hands() and Motion.held(p, Motion.PUSH) and not p.action_held() else 0.0)
+				if p.action_pressed() or float(c["fit_k"]) >= 1.0:
+					c["fit_k"] = 0.0
 					var it2: Node3D = p.release_item()
 					it2.queue_free()
 					(sections[block_s]["node"] as Node3D).visible = true
@@ -4247,12 +4253,16 @@ func _bay(p, delta: float) -> void:
 			tr["spot_seen"] = game.phase_t   # (still here, waiting for it to come round)
 		if tr["state"] == "back" and tr.get("spotter") == p:
 			tr["spot_seen"] = game.phase_t
-			tr["spot_hold"] = p.action_held()
+			# (beckoning it back, the hand pulled toward you again and again: Motion WAVE dir -1,
+			# or hold A; stop on the mark)
+			if not p.bot_hands():
+				Motion.ask(p, Motion.WAVE, -1)
+			tr["spot_hold"] = Motion.held(p, Motion.WAVE)
 			var su: float = tr.get("su", 0.0)
 			p.face((tr["node"] as Node3D).position)
 			var in_band: bool = su >= SPOT_BAND.x and su <= SPOT_BAND.y
 			var past: bool = su > SPOT_BAND.y
-			p.cue("action", "LET GO: STOP IT!" if in_band else ("too far!" if past else "hold: wave it back"), su / SPOT_BUMP, true, Vector2(SPOT_BAND.x, SPOT_BAND.y) / SPOT_BUMP, past)
+			p.cue("action", "LET GO: STOP IT!" if in_band else ("too far!" if past else ("beckon it back" + Motion.how(p, Motion.WAVE) if Motion.how(p, Motion.WAVE) != "" else "hold: beckon it back")), su / SPOT_BUMP, true, Vector2(SPOT_BAND.x, SPOT_BAND.y) / SPOT_BUMP, past)
 			p.big()
 			if not p.bot:
 				_spot_show(tr, su, in_band, past)
