@@ -4259,6 +4259,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				p.cue("action", Motion.prompt(p, "fit clamp"), pk if pk > 0.0 else -1.0)
 				c["fit_k"] = pk / 0.95
 				if p.action_pressed() or float(c["fit_k"]) >= 1.0:
+					# (pinched shut, it goes on closed: the next step is hammering the halves down)
+					var pinched := float(c["fit_k"]) >= 1.0
 					c["fit_k"] = 0.0
 					var it: Node3D = p.release_item()
 					it.queue_free()
@@ -4279,7 +4281,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					c["pinned"] = false
 					c["crust_amt"] = 1.0
 					c["drive"] = 0.0
-					_set_open(c, 1.0)
+					c["seat"] = 0.0
+					_set_open(c, 0.0 if pinched else 1.0)
 					game.sfx.hit("clank")
 					game.haptic(p, "50,30,50")
 					game.score.award(p, 10, "Line repairs", c["pos"] + Vector3(0, 0.8, 0))
