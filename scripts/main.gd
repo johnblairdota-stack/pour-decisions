@@ -202,6 +202,18 @@ func schwing_kit() -> bool:
 		return false
 	return String(Settings.value("spire_kit")) == "schwing"
 
+## Spire's climb days by hydraulic jacking (jack_climb.gd) instead of the tower crane. Picked with the
+## boom kit on the Spire card, or `--climb=jack` / `--climb=crane`.
+func spire_jack() -> bool:
+	if not spire:
+		return false
+	var args := OS.get_cmdline_user_args()
+	if args.has("--climb=jack"):
+		return true
+	if args.has("--climb=crane") or args.has("--autotest"):
+		return false
+	return String(Settings.value("spire_climb")) == "jack"
+
 ## Where this site's medals are saved (Spire's 34 levels mustn't overwrite Riverlight's 11).
 func medal_key() -> String:
 	return "medals_spire" if spire else "medals"

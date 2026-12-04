@@ -87,7 +87,8 @@ static func plan(g, role: String) -> Array:
 		return out
 	var order: Array = d.STEP_ORDER
 	var ci: int = order.find(d.step)
-	var loop_end: int = order.find("fit_pipe")
+	var loop: Array = d.get("loop_steps") if d.get("loop_steps") is Array else LOOP
+	var loop_end: int = order.find(loop[-1])
 	for i in order.size():
 		var id := String(order[i])
 		if String(d.STEP_ROLE.get(id, "")) != role:
@@ -95,7 +96,7 @@ static func plan(g, role: String) -> Array:
 		var over: Dictionary = d.get("say_over") if d.get("say_over") is Dictionary else {}
 		var words := String(over.get(id, SPIRE_SAY.get(id, String(d.STEP_SAY.get(id, id)).capitalize())))
 		var done := i < ci
-		if id in LOOP:
+		if id in loop:
 			# (round and round, a pipe at a time: done when the last pipe's in)
 			done = ci > loop_end
 			if not done:

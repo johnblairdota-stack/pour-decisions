@@ -87,16 +87,26 @@ var _play_t := -1.0           # playing the focused card
 var _pics: Array = []         # per card: its picture window (the face page's Panel)
 var _kit_pill: Control        # "X  BOOM: ..." while Spire's card is up
 
-## Spire's boom kit, as the X prompt says it (main.schwing_kit() reads the setting)
+## Spire's boom kit and how its climb days go, as the X prompt says it (main.schwing_kit() and
+## main.spire_jack() read the settings)
 const KITS := {"scp": "BOOM: SCP PUTZMEISTER", "schwing": "BOOM: SCHWING SPB 35"}
+const CLIMBS := {"crane": "CRANE CLIMB", "jack": "JACKING CLIMB"}
+## What X steps through: [kit, climb].
+const KIT_ROUND := [["scp", "crane"], ["scp", "jack"], ["schwing", "crane"], ["schwing", "jack"]]
 
 static func _kit_text() -> String:
-	return KITS.get(String(Settings.value("spire_kit")), KITS["scp"])
+	return "%s · %s" % [KITS.get(String(Settings.value("spire_kit")), KITS["scp"]), CLIMBS.get(String(Settings.value("spire_climb")), CLIMBS["crane"])]
 
-## X on Spire's card: the other boom kit.
+## X on Spire's card: the next boom kit and climb.
 func swap_kit() -> void:
-	var now := String(Settings.value("spire_kit"))
-	Settings.put("spire_kit", "scp" if now == "schwing" else "schwing")
+	var now := [String(Settings.value("spire_kit")), String(Settings.value("spire_climb"))]
+	var i := 0
+	for n in KIT_ROUND.size():
+		if KIT_ROUND[n] == now:
+			i = n
+	var nx: Array = KIT_ROUND[(i + 1) % KIT_ROUND.size()]
+	Settings.put("spire_kit", nx[0])
+	Settings.put("spire_climb", nx[1])
 	var l := _kit_pill.find_children("*", "Label", true, false)
 	if l.size() > 0:
 		(l[-1] as Label).text = _kit_text()

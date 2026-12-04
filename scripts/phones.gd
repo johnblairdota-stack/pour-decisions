@@ -751,7 +751,7 @@ func roster() -> Dictionary:
 			e["seat"] = String(((Trades.CLIMB_SEAT[kind] as Dictionary).get(role, ["", role]) as Array)[1])
 			if Trades.COL.has(tr):
 				e["col"] = (Trades.COL[tr] as Color).to_html(false)
-			var does := String(MastClimb.CLIMB_JOB.get(role, "")) if kind == "spire" else String(UI.ROLE_CLIMB.get(role, "")).trim_prefix("Climb days: ")
+			var does := MastClimb.climb_job(game, role) if kind == "spire" else String(UI.ROLE_CLIMB.get(role, "")).trim_prefix("Climb days: ")
 			if kind in ["pen", "erect"] and game.get("erect") != null:
 				# (install and erection days: that day's own jobs, not Riverlight's)
 				does = String((game.erect.JOBS_PEN if kind == "pen" else game.erect.JOBS).get(role, ""))
@@ -842,7 +842,7 @@ func card(role: String, who = null) -> Dictionary:
 	if kind != "":
 		# (a climb day: today's trade and seat, not the pour-day hat)
 		var tr := Trades.climb_trade(role, kind)
-		var does := String(MastClimb.CLIMB_JOB.get(role, "")) if kind == "spire" else String(UI.ROLE_CLIMB.get(role, "")).trim_prefix("Climb days: ")
+		var does := MastClimb.climb_job(game, role) if kind == "spire" else String(UI.ROLE_CLIMB.get(role, "")).trim_prefix("Climb days: ")
 		if kind in ["pen", "erect"] and game.get("erect") != null:
 			does = String((game.erect.JOBS_PEN if kind == "pen" else game.erect.JOBS).get(role, does))
 		var mine: Dictionary = ClimbPhone.state(game, who) if who != null else {}
@@ -856,7 +856,7 @@ func card(role: String, who = null) -> Dictionary:
 			"climb": "", "climbsteps": []}
 	return {"t": "card", "role": role, "name": UI.job_full(role), "trade": UI.trade(role), "col": UI.ROLE.get(role, Color.WHITE).to_html(false),
 		"goal": jc.get("goal", ""), "steps": UI.how(role), "watch": jc.get("watch", ""),
-		"climb": ("Climb days: %s, %s" % [Trades.climb_full(role, "spire"), MastClimb.CLIMB_JOB.get(role, "")]) if game.spire else UI.ROLE_CLIMB.get(role, ""),
+		"climb": ("Climb days: %s, %s" % [Trades.climb_full(role, "spire"), MastClimb.climb_job(game, role)]) if game.spire else UI.ROLE_CLIMB.get(role, ""),
 		"climbsteps": UI.how(role, "climb")}
 
 func _toast(c: Dictionary, msg: String) -> void:
