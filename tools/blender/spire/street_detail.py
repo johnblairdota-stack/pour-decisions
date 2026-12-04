@@ -23,9 +23,11 @@ import numpy as np
 
 import layout as L
 import common as C
+import street_ground as SG
 
 DIR = os.path.join(L.REF, "street")
 AERIAL = os.environ.get("STREET_AERIAL", "/mnt/project-files/street-data/aerial_hi")
+CACHE = os.environ.get("STREET_CACHE", "/tmp/street_cache")
 E0, N0 = L.ORIGIN_MGA56
 GAUGE = 1.067
 COL = {"steel": (0.42, 0.44, 0.46), "galv": (0.6, 0.61, 0.62), "black": (0.02, 0.02, 0.02), "white": (0.9, 0.9, 0.88),
@@ -33,7 +35,7 @@ COL = {"steel": (0.42, 0.44, 0.46), "galv": (0.6, 0.61, 0.62), "black": (0.02, 0
        "concrete": (0.58, 0.57, 0.54), "ballast": (0.33, 0.3, 0.27), "sleeper": (0.5, 0.49, 0.46), "rail": (0.3, 0.2, 0.15),
        "railtop": (0.6, 0.6, 0.6), "grate": (0.08, 0.08, 0.08), "glass": (0.55, 0.65, 0.68), "timber": (0.35, 0.22, 0.12),
        "lens_red": (0.6, 0.03, 0.02), "lens_amber": (0.7, 0.4, 0.02), "lens_green": (0.03, 0.5, 0.15), "lamp": (0.9, 0.88, 0.8),
-       "postbox": (0.7, 0.04, 0.04), "cabinet": (0.3, 0.4, 0.32), "platform": (0.5, 0.5, 0.49), "tactile": (0.8, 0.65, 0.1)}
+       "postbox": (0.7, 0.04, 0.04), "cabinet": (0.3, 0.4, 0.32), "platform": (0.5, 0.5, 0.49), "paint": (0.8, 0.8, 0.78), "tactile": (0.8, 0.65, 0.1)}
 HIDE = ("far_ground_real", "far_path_", "far_roads_asphalt", "far_roads_motorway", "far_roads_paint", "far_roads_rail",
         "far_roads_pole", "far_roads_lamp", "far_roads_signal", "far_roads_lens", "city_detail_line")
 
@@ -111,7 +113,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
     buf.add(front + back, [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)])
 
 
-def ground_meshes(G, col, bpy):
+def ground_meshes(G, col, bpy, roads=(), paint=None):
     """One mesh a tile: a vertex at every 1 m cell centre (one row and column past the tile, so tiles meet)."""
     objs = []
     H, W = G.Z.shape
@@ -143,8 +145,11 @@ def ground_meshes(G, col, bpy):
         f = os.path.join(AERIAL, k + ".jpg")
         if os.path.exists(f):
             tex = m.node_tree.nodes.new("ShaderNodeTexImage")
-            tex.image = bpy.data.images.load(f)
-            tex.extension = "EXTEND"
+            prep = SG.prepare(f, k, roads, CACHE)              # the photo read into clean surfaces and real paint
+            if paint is not None:
+                paint += prep["paint"]
+            tex.image = bpy.data.images.load(prep["albedo"])
+            tex.extension, tex.interpolation = "EXTEND", "Cubic"
             nt = m.node_tree                                 # the photo is 12.5 cm a pixel: fine grain on top so it is not mush underfoot
             geo = nt.nodes.new("ShaderNodeNewGeometry")
             grain = nt.nodes.new("ShaderNodeTexNoise")
@@ -153,14 +158,27 @@ def ground_meshes(G, col, bpy):
             nt.links.new(geo.outputs["Position"], grain.inputs["Vector"])
             ramp = nt.nodes.new("ShaderNodeMapRange")
             ramp.inputs[1].default_value, ramp.inputs[2].default_value = 0.3, 0.7
-            ramp.inputs[3].default_value, ramp.inputs[4].default_value = 0.84, 1.12
+            ramp.inputs[3].default_value, ramp.inputs[4].default_value = 0.8, 1.16
             nt.links.new(grain.outputs["Fac"], ramp.inputs[0])
             mix = nt.nodes.new("ShaderNodeMix")
             mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
             mix.inputs[0].default_value = 1.0
             nt.links.new(tex.outputs["Color"], mix.inputs[6])
             nt.links.new(ramp.outputs[0], mix.inputs[7])
-            nt.links.new(mix.outputs[2], bs.inputs["Base Color"])
+            mask = nt.nodes.new("ShaderNodeTexImage")
+            mask.image = bpy.data.images.load(prep["mask"])
+            mask.image.colorspace_settings.name = "Non-Color"
+            mask.extension, mask.interpolation = "EXTEND", "Cubic"
+            edge = nt.nodes.new("ShaderNodeMapRange")       # a hard edge through the soft mask: crisp at any distance
+            edge.interpolation_type = "SMOOTHSTEP"
+            edge.inputs[1].default_value, edge.inputs[2].default_value = 0.4, 0.5
+            nt.links.new(mask.outputs["Color"], edge.inputs[0])
+            paint = nt.nodes.new("ShaderNodeMix")
+            paint.data_type = "RGBA"
+            paint.inputs[7].default_value = (0.82, 0.82, 0.8, 1)
+            nt.links.new(edge.outputs[0], paint.inputs[0])
+            nt.links.new(mix.outputs[2], paint.inputs[6])
+            nt.links.new(paint.outputs[2], bs.inputs["Base Color"])
             bump = nt.nodes.new("ShaderNodeBump")
             bump.inputs["Strength"].default_value = 0.35
             bump.inputs["Distance"].default_value = 0.01
@@ -543,7 +561,12 @@ def build(col=None):
     T = []                                                  # (words, position, facing, size, colour)
     cn = doc["council"]
     out = {"module": "street_detail", "tiles": doc["tiles"]}
-    objs = ground_meshes(G, col, bpy)
+    paint = []
+    objs = ground_meshes(G, col, bpy, doc["roads"], paint)
+    for x, y, ln, wd, h in paint:                           # the real white paint, found in the aerial photo
+        dx, dy = math.cos(h) * ln / 2, math.sin(h) * ln / 2
+        B["paint"].beam((x - dx, y - dy, G.z(x - dx, y - dy) + 0.012), (x + dx, y + dy, G.z(x + dx, y + dy) + 0.012), wd, 0.008)
+    out["paint_marks"] = len(paint)
     out["signal_posts"] = signals(B, doc["points"], G, arms_of(doc["roads"]))
     out["stop_give_way_signs"] = control_signs(B, T, doc["points"], G)
     out["street_name_posts"] = name_blades(B, T, doc["junctions"], G)
