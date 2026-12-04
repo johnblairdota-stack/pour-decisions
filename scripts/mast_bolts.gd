@@ -693,6 +693,10 @@ func handle(p, key: String, delta: float) -> void:
 			p.say("section secured")
 		"align":
 			var v: Vector2 = p.move_input()
+			# (or the podger's handle rocked on the phone's pad, or the right stick: Motion LEVER)
+			var lv := Motion.lever(p) if not p.bot_hands() else 0.0
+			if absf(lv) > absf(v.y):
+				v.y = lv
 			if absf(v.y) > 0.3:
 				climb._inch(-v.y, delta)
 			j["lever"] = move_toward(float(j["lever"]), clampf(-v.y, -1.0, 1.0) if absf(v.y) > 0.3 else 0.0, delta * 5.0)
@@ -704,6 +708,11 @@ func handle(p, key: String, delta: float) -> void:
 				p.say("holes lined up")
 			else:
 				p.say("stick %s: sit it down till the holes line up" % ("up" if climb.hole_off < 0.0 else "down"))
+				# (the phone's pad: the podger's tip in the offset holes, rocked the way
+				# that closes them; progress is how near they are)
+				Motion.ask(p, Motion.LEVER, -1 if climb.hole_off < 0.0 else 1)
+				if not p.bot:
+					p.cue("action", "line up the holes" + Motion.how(p, Motion.LEVER), clampf(1.0 - absf(climb.hole_off) / 0.12, 0.0, 1.0), false)
 			if p.action_pressed() or Motion.stab(p):
 				podger(key)
 				p.bounce()

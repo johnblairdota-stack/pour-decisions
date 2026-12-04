@@ -1,0 +1,4 @@
+{
+ "note": "1 km tiles (MGA56 km of the south-west corner) built to street-view detail by tools/blender/spire/street_detail.py. The pilot is the streets around Riverlight at Hamilton, with the Doomben line.",
+ "tiles": ["506_6964", "507_6964", "506_6965", "507_6965"]
+}

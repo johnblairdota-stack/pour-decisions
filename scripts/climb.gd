@@ -2231,10 +2231,12 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		var hand: Vector3 = p.global_position + Vector3(0, 1.0, 0)
 		var span := hand.distance_to(corner)
 		# Walking's their own (the stick); A hauls in the slack, X pays it out
+		# (A held: the old steady pull; or hand over hand, Motion HAUL: each hand a pull of rope)
+		var tag_w: float = 0.0 if p.bot else Motion.work(p, Motion.HAUL, delta, 1.0)
 		if p.bot:
 			_tag_bot(p, n, delta, corner, span)
-		elif p.action_held():
-			tag_len[n] = maxf(1.0, float(tag_len[n]) - TAG_IN * delta)
+		elif tag_w > 0.0:
+			tag_len[n] = maxf(1.0, float(tag_len[n]) - TAG_IN * tag_w)
 		elif p.alt_held():
 			tag_len[n] = minf(TAG_LEN, float(tag_len[n]) + TAG_OUT * delta)
 		tag_on[n] = true
@@ -2260,11 +2262,12 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 			p.cue("alt", "give slack: it's pulling through!", -1.0, true, Vector2(-1, -1), true)
 			p.say("%.0f m of line left" % left if left < 4.0 else "it's pulling!")
 		elif slack > 1.2:
-			p.cue("action", "take in the slack", -1.0, true)
+			p.cue("action", Motion.prompt(p, "take in the slack"), -1.0, true)
 			p.cue("alt", "give slack")
 			p.say("too much slack")
 		else:
-			p.cue("action", "pull", -1.0, false)
+			Motion.ask(p, Motion.HAUL)
+			p.cue("action", "pull" + Motion.how(p, Motion.HAUL), -1.0, false)
 			p.cue("alt", "give slack")
 			p.gold(taut)
 			if left < 4.0:
@@ -2403,9 +2406,11 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 				return true
 		"pinsets":
 			if bundle_state == "ground" and p.held == null and p.tool == "":
-				p.cue("action", "haul up the bolt sets", haul_prog, true)
-				if p.action_held():
-					haul(p, delta)
+				# Hand over hand up the gin wheel's rope (Motion HAUL), or hold A
+				p.cue("action", Motion.prompt(p, "haul up the bolt sets"), haul_prog, true)
+				var hw: float = Motion.work(p, Motion.HAUL, delta, 1.0)
+				if hw > 0.0:
+					haul(p, hw)
 				return true
 		"rigger":
 			if _rigger != null and _rigger != p and stage == "pin" and bolts.mate_wanted():
