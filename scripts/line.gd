@@ -4093,9 +4093,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				p.cue("!", "need clamp kit", -1.0, true)
 				p.say("waiting on a clamp…" if part_coming("clamp", p) else "spares bin ↓")
 			else:
-				# (offer it up and push it home: Motion PUSH, or a press of A)
-				p.cue("action", Motion.prompt(p, "fit clamp"))
-				c["fit_k"] = float(c.get("fit_k", 0.0)) + (delta / FIT_T if not p.bot_hands() and Motion.held(p, Motion.PUSH) and not p.action_held() else 0.0)
+				# (round the joint and pinch it shut: Motion PINCH, two thumbs or L2 + R2;
+				# let go part way and it springs open again. Or a press of A)
+				var pk := Motion.pinch(p) if not p.bot_hands() else 0.0
+				p.cue("action", Motion.prompt(p, "fit clamp"), pk if pk > 0.0 else -1.0)
+				c["fit_k"] = pk / 0.95
 				if p.action_pressed() or float(c["fit_k"]) >= 1.0:
 					c["fit_k"] = 0.0
 					var it: Node3D = p.release_item()

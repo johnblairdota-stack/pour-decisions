@@ -713,6 +713,31 @@ class Follower(threading.Thread):
                 ph.move("haul", r["hand"])
                 time.sleep(0.3)
                 continue
+            # Two-thumb moves and the cone lift: pinch a clamp shut, hold the mesh and slide the
+            # chair in, shove the section along, keep to the cone's rising band
+            if mv in ("pinch", "chair", "shove", "lift"):
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                r["moves"][mv] = r["moves"].get(mv, 0) + 1
+                if mv == "pinch":
+                    for k in (0.4, 0.8, 1.0):
+                        ph.move("pinch", k)
+                        time.sleep(0.08)
+                    time.sleep(0.3)
+                elif mv == "chair":
+                    r["chair"] = min(1.0, r.get("chair", 0.0) + 0.1)
+                    ph.move("on", 1)
+                    ph.move("chair", r["chair"])
+                    time.sleep(0.12)
+                elif mv == "shove":
+                    ph.move("shove", 1)
+                    time.sleep(0.4)
+                else:
+                    ph.move("on", 1)
+                    time.sleep(0.12)
+                continue
             if mv in ("pump", "stab", "push", "swing", "torque", "twist", "pull"):
                 if held:
                     ph.release(held)

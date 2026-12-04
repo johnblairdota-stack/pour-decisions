@@ -36,6 +36,17 @@
 ##   WAVE    side to side: waving a truck back, playing the hose across the
 ##           hopper. Pad: work the right stick left and right. Phone: swipe
 ##           side to side and keep it going.
+##   LIFT    the slump cone, slow and steady straight up. Pad: right stick
+##           half forward (all the way is too fast). Phone: drag up, keeping
+##           your thumb in the gold band as it rises.
+##   PINCH   a pipe clamp closed round the joint. Pad: squeeze L2 and R2
+##           together. Phone: two thumbs pinched together.
+##   CHAIR   a bar chair under the mesh, two hands: one holds the mesh up, the
+##           other slides the chair in. Pad: hold L2, right stick left. Phone:
+##           left thumb holds, right thumb slides left.
+##   SHOVE   rolling something heavy: short shoves in a rhythm; stop and it
+##           stops. Pad: flick the right stick forward, again and again.
+##           Phone: flick up, again and again.
 ##   SWING   a big hammer: draw it back, let it go in the gold. Pad: hold the
 ##           right stick back (down) to draw it, let go to swing. Phone: hold
 ##           your thumb on the hammer, lift it off to swing.
@@ -65,9 +76,15 @@ const TORQUE := "torque"
 const HAUL := "haul"
 const SHOVEL := "shovel"
 const WAVE := "wave"
+const LIFT := "lift"
+const PINCH := "pinch"
+const CHAIR := "chair"
+const SHOVE := "shove"
 const LEVER := "lever"     # a podger in the offset holes, rocked to drift them into line
 const LEVER_T := 0.3       # s: a phone's lever lasts this long between its pings
 const PUMP_WORK := 0.35     # s of held-A work one full stroke is worth (rodding, a pump handle)
+const SHOVE_GAP := 0.25     # s: shoves faster than this are just flapping
+const CHAIR_T := 0.9        # s of right stick held left to slide a bar chair in
 const SCOOP_GAP := 0.45     # s: shovelfuls faster than this are just flapping
 const HAUL_WORK := 0.4      # s of held-A work one hand over hand is worth
 const HAUL_MAX := 4.0       # hands a second that count (faster is just flapping)
@@ -103,6 +120,10 @@ static func kind_for(verb: String) -> String:
 	for w in ["nut", "bolt", "clamp", "shackle", "unbolt"]:
 		if v.contains(w):
 			return TWIST
+	if v.contains("fit clamp"):
+		return PINCH
+	if v.contains("chair"):
+		return CHAIR
 	for w in ["feet", "seat the", "fit ", "stand the pipe"]:
 		if v.contains(w):
 			return PUSH
@@ -124,7 +145,8 @@ static func _s(p) -> Dictionary:
 	if not _st.has(id):
 		_st[id] = {"frame": -1, "prev": Vector2.ZERO, "up_t": -10.0, "last_hit": -10.0, "hits": [], "turn": 0.0, "ang": INF,
 			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0, "rs": Vector2.ZERO, "swing": -10.0, "phone_on": -10.0,
-			"t": -1.0, "thread": 0.0, "snap": false, "strokes": 0, "phone_strokes": 0, "stroke_up": false, "stabs": 0, "phone_stabs": 0, "hands": 0, "phone_hands": 0, "hand": 0, "trig": Vector2.ZERO, "last_hand": -10.0, "hand_t": -10.0, "lever": 0.0, "lever_t": -10.0, "scoops": 0, "phone_scoops": 0, "dig": false, "last_scoop": -10.0, "flipped": false}
+			"t": -1.0, "thread": 0.0, "snap": false, "strokes": 0, "phone_strokes": 0, "stroke_up": false, "stabs": 0, "phone_stabs": 0, "hands": 0, "phone_hands": 0, "hand": 0, "trig": Vector2.ZERO, "last_hand": -10.0, "hand_t": -10.0, "lever": 0.0, "lever_t": -10.0, "scoops": 0, "phone_scoops": 0, "dig": false, "last_scoop": -10.0, "flipped": false,
+			"shoves": 0, "phone_shoves": 0, "last_shove": -10.0, "pinch": 0.0, "pinch_t": -10.0, "slide": 0.0, "fast": false}
 	return _st[id]
 
 static func _now() -> float:
@@ -162,6 +184,8 @@ static func _sample(p, kind: String) -> Dictionary:
 	s["phone_hands"] = 0
 	s["scoops"] = s["phone_scoops"]
 	s["phone_scoops"] = 0
+	s["shoves"] = s["phone_shoves"]
+	s["phone_shoves"] = 0
 	var t := _now()
 	var rs := right_stick(p)
 	var dev := pad_of(p)
@@ -212,9 +236,17 @@ static func _sample(p, kind: String) -> Dictionary:
 				s["hand_t"] = t
 				s["hands"] = int(s["hands"]) + 1
 		s["trig"] = tr
-		# STAB: the stick flicked forward
+		# STAB, SHOVE: the stick flicked forward
 		if rs.y < -STICK_ON and (s["prev"] as Vector2).y >= -STICK_ON:
 			s["stabs"] = int(s["stabs"]) + 1
+			s["shoves"] = int(s["shoves"]) + 1
+		# PINCH: both triggers squeezed (the clamp closes as far as the lighter one)
+		if minf(tr.x, tr.y) > 0.05:
+			s["pinch"] = clampf(minf(tr.x, tr.y) / 0.9, 0.0, 1.0)
+			s["pinch_t"] = t
+		# CHAIR: L2 holds the mesh up; the right stick held left slides the chair in under it
+		if tr.x > 0.5 and rs.x < -STICK_ON:
+			s["slide"] = minf(1.0, float(s["slide"]) + dt / CHAIR_T)
 		# SWEEP: the stick on the move, out of the middle
 		if rs.length() > 0.3 and rs.distance_to(s["prev"]) > 0.04:
 			s["swing"] = t
@@ -223,7 +255,7 @@ static func _sample(p, kind: String) -> Dictionary:
 	s["t"] = t
 	if not (s["hits"] as Array).is_empty():
 		s["last_hit"] = t
-	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON or int(s["strokes"]) > 0 or int(s["stabs"]) > 0 or int(s["hands"]) > 0 or int(s["scoops"]) > 0:
+	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON or int(s["strokes"]) > 0 or int(s["stabs"]) > 0 or int(s["hands"]) > 0 or int(s["scoops"]) > 0 or int(s["shoves"]) > 0:
 		s["moved"] = t
 	s["ring"] = clampf((t - float(s["last_hit"])) / RING_T, 0.0, 1.0)
 	return s
@@ -253,6 +285,19 @@ static func phone_event(p, kind: String, value: float) -> void:
 			s["hand"] = side
 			s["hand_t"] = _now()
 			s["phone_hands"] = int(s["phone_hands"]) + 1
+		s["moved"] = _now()
+	elif kind == SHOVE:
+		s["phone_shoves"] = int(s["phone_shoves"]) + 1
+		s["moved"] = _now()
+	elif kind == PINCH:
+		# (`g pinch 0..1`: how far two thumbs have closed the clamp)
+		s["pinch"] = clampf(value, 0.0, 1.0)
+		s["pinch_t"] = _now()
+		s["moved"] = _now()
+	elif kind == CHAIR:
+		# (`g chair 0..1`: how far the right thumb's slid the chair in; the page only
+		# sends it while the left thumb's holding the mesh up)
+		s["slide"] = maxf(float(s["slide"]), clampf(value, 0.0, 1.0))
 		s["moved"] = _now()
 	elif kind == SHOVEL:
 		s["phone_scoops"] = int(s["phone_scoops"]) + 1
@@ -344,7 +389,7 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 			got += t
 			clip_reset(p)
 			s["thread_seen"] = 0.0
-	elif kind in [PUSH, PULL, STEADY, SWEEP, WAVE] and not held and Motion.held(p, kind):
+	elif kind in [PUSH, PULL, STEADY, SWEEP, WAVE, LIFT] and not held and Motion.held(p, kind):
 		got += delta
 	if got > 0.0:
 		_woke(p)
@@ -374,6 +419,13 @@ static func held(p, kind: String) -> bool:
 			on = on or rs.y > STICK_ON
 		PUSH:
 			on = on or rs.y < -STICK_ON
+		LIFT:
+			# (half forward lifts; shoved all the way it's a jerked cone: it waits till you ease off)
+			s["fast"] = rs.y < -0.92
+			on = on or (rs.y < -0.25 and not bool(s["fast"]))
+		CHAIR:
+			# (the mesh held up: the phone's left thumb, or L2)
+			on = on or (pad_of(p) >= 0 and float((s["trig"] as Vector2).x) > 0.5)
 		SWEEP, WAVE:
 			on = on or t - float(s["swing"]) < SWING_T
 	if on:
@@ -391,6 +443,38 @@ static func strokes(p) -> int:
 	if n > 0:
 		_woke(p)
 	return n
+
+## Shoves this frame (rolling something heavy), at most one per SHOVE_GAP.
+static func shoves(p) -> int:
+	var s := _sample(p, SHOVE)
+	var n := int(s["shoves"])
+	if n <= 0 or _now() - float(s["last_shove"]) < SHOVE_GAP:
+		return 0
+	s["last_shove"] = _now()
+	_woke(p)
+	return 1
+
+## How far two thumbs (or L2 + R2) have closed a clamp, 0..1. It springs back
+## open when they let go.
+static func pinch(p) -> float:
+	var s := _sample(p, PINCH)
+	if _now() - float(s["pinch_t"]) > 0.5:
+		return 0.0
+	if float(s["pinch"]) > 0.0:
+		_woke(p)
+	return float(s["pinch"])
+
+## How far the bar chair's slid in under the mesh, 0..1 (CHAIR). It stays where
+## it got to; call slide_reset() once it's in.
+static func slide(p) -> float:
+	return float(_sample(p, CHAIR)["slide"])
+
+static func slide_reset(p) -> void:
+	_s(p)["slide"] = 0.0
+
+## The cone's being yanked up too fast on the stick (LIFT): the TV says ease off.
+static func too_fast(p) -> bool:
+	return bool(_s(p)["fast"])
 
 ## Shovelfuls this frame (dig then throw, on the stick or the phone's pad),
 ## at most one per SCOOP_GAP: faster is just flapping.
@@ -464,6 +548,14 @@ static func how(p, kind: String) -> String:
 		return " · R-stick: hold forward" if dev >= 0 else (" · drag up and hold" if p.remote_id > 0 else "")
 	if kind == LEVER:
 		return " · either stick: rock the podger up or down" if dev >= 0 else (" · rock the podger up or down" if p.remote_id > 0 else "")
+	if kind == LIFT:
+		return " · R-stick: half forward, steady" if dev >= 0 else (" · drag up, stay in the band" if p.remote_id > 0 else "")
+	if kind == PINCH:
+		return " · squeeze L2 + R2" if dev >= 0 else (" · two thumbs: pinch it shut" if p.remote_id > 0 else "")
+	if kind == CHAIR:
+		return " · hold L2, R-stick left" if dev >= 0 else (" · left thumb holds mesh, right slides chair" if p.remote_id > 0 else "")
+	if kind == SHOVE:
+		return " · R-stick: flick forward, again" if dev >= 0 else (" · flick up, again and again" if p.remote_id > 0 else "")
 	if kind == STAB:
 		return " · R-stick: flick forward" if dev >= 0 else (" · flick up" if p.remote_id > 0 else "")
 	if kind == TORQUE:
