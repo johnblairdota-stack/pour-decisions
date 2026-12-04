@@ -9475,8 +9475,10 @@ func _update_camera_views(delta: float) -> void:
 		var gap: float = (focus - (mf[0] as Vector3)).length() if not main_follow.is_empty() else 0.0
 		# (someone a long way from it, down on the street or halfway up the ladder, keeps their own
 		# camera: half way between them and the job shows neither. John, 22 Nov)
-		if mf.size() > 3 and bool(mf[3]):
-			# (the install day's legs, pads and wedges on the floor below: right in on them, whoever's followed)
+		if mf.size() > 3 and bool(mf[3]) and main_follow.all(func(q): return q.position.y < work_y - 1.0):
+			# (the install day's legs, pads and wedges on the floor below: right in on them, when everyone
+			# followed is down there under the deck. Anyone up on the deck stays in the shot: a top rigger
+			# or a dogger swapped in mid-job was left off screen, 28 Nov role swap test)
 			focus = mf[0]
 			dist = float(mf[1])
 			mast_view = bool(mf[2])
