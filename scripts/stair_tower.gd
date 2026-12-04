@@ -8,7 +8,8 @@
 ## through the edge screens onto the walkway. Standards at the corners, handrails along every flight,
 ## shade mesh on the two faces away from the camera, so you can always watch people climbing.
 ##
-## Someone at the foot (or at the top, on the deck) presses A and walks the stairs, flight by flight.
+## Someone at the foot (or at the top, on the deck) presses A to step on, then holds the stick up or
+## down to climb or go down, flight by flight, and lets go to stop (bots just walk them).
 ## While they're on them their zone is "hoist" (on the move between the ground and the deck, as in
 ## the hoist's cage) with the meta "stair_s": how far along the stairs they are, in metres.
 ## main.gd builds it, calls handle() for each player and update() once a frame.
@@ -129,7 +130,19 @@ func update(players: Array, delta: float, work_y: float) -> void:
 		if not rides(p):
 			continue
 		var dir: float = p.get_meta("stair_dir")
-		var s: float = float(p.get_meta("stair_s")) + dir * SPEED * p.pace * delta
+		var speed: float = SPEED * p.pace
+		if not p.ai:
+			# A person climbs them: hold up to go up, down to go down, let go to stop on a flight or a
+			# landing (John's pick, 4 Dec: the stairs are played, not watched). Off at either end.
+			var push: float = -p.move_input().y
+			if absf(push) < 0.25:
+				p.say("L%d ▲▼" % (int(p.position.y / _storey + 0.15) + 1))
+				p.animate(0.0)
+				continue
+			dir = signf(push)
+			p.set_meta("stair_dir", dir)
+			speed = SPEED * minf(1.0, absf(push) * 1.25)
+		var s: float = float(p.get_meta("stair_s")) + dir * speed * delta
 		var end := length() if dir > 0.0 else 0.0
 		var done := (dir > 0.0 and s >= end) or (dir < 0.0 and s <= end)
 		s = clampf(s, 0.0, length())
