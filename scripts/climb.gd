@@ -958,7 +958,7 @@ func _finish_section() -> void:
 	sections_left -= 1
 	game.sfx.hit("ding")
 	game.pop("Section %d on!" % game.section_count, Vector3(LAT_X, game.head.position.y + 1.0, 0), Color("ffc72c"))
-	game.hud.toast("Section %d pinned off" % game.section_count, 1.6)
+	game.hud.toast("Section %d bolted off" % game.section_count, 1.6)
 	if sections_left > 0:
 		_begin_section()
 	else:

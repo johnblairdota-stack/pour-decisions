@@ -135,7 +135,14 @@ func build(owner_climb) -> void:
 		ring.visible = false
 		add_child(ring)
 		var arrow: Node3D = climb._arrow(Color("ff3b2f"), 0.28)
-		rings.append({"ring": ring, "arrow": arrow})
+		var tag := F.label3d("NO MARK!", 64, Color("ff3b2f"))
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.outline_size = 18
+		tag.no_depth_test = true
+		tag.pixel_size = 0.004
+		tag.visible = false
+		add_child(tag)
+		rings.append({"ring": ring, "arrow": arrow, "tag": tag})
 
 ## A bolting kit for one person: the hydraulic torque wrench (a red body round
 ## a hex socket, a big dial on top with its green window and a needle, and the
@@ -266,6 +273,7 @@ func hide_all() -> void:
 	for r in rings:
 		(r["ring"] as Node3D).visible = false
 		(r["arrow"] as Node3D).visible = false
+		(r["tag"] as Node3D).visible = false
 	if chart != null:
 		chart.visible = false
 	walk.clear()
@@ -637,7 +645,8 @@ func draw_mark(key: String, amount: float) -> void:
 		if j["who"] != null and paid:
 			climb.game.score.award(j["who"], 5, "Bolts torqued and marked")
 		st[b] = 3
-		climb.game.pop("marked", work_point(key) + Vector3(0, 0.4, 0), Color("ffd23f"))
+		if not paid:
+			climb.game.pop("marked", work_point(key) + Vector3(0, 0.4, 0), Color("ffd23f"))
 		climb.game.sfx.hit("tink")
 		if walk.has(b):
 			walk.erase(b)
@@ -961,6 +970,7 @@ func update(delta: float) -> void:
 			var bare: bool = walk.has(b) and sb < 3
 			(rg["ring"] as Node3D).visible = bare
 			(rg["arrow"] as Node3D).visible = bare
+			(rg["tag"] as Node3D).visible = bare
 			if bare:
 				var pulse := 1.0 + 0.2 * sin(climb._t * 8.0)
 				(rg["ring"] as Node3D).position = hp + Vector3(0, 0.11, 0)
@@ -968,6 +978,7 @@ func update(delta: float) -> void:
 				var ar: Node3D = rg["arrow"]
 				ar.position = hp + Vector3(0, 0.45 + 0.08 * sin(climb._t * 6.0), 0)
 				climb._point(ar, Vector3.DOWN)
+				(rg["tag"] as Node3D).position = hp + Vector3(0, 0.85, 0)
 	# Each person's kit: the podger, the wrench and the pen
 	for n in KEYS.size():
 		var key: String = KEYS[n]

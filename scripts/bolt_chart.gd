@@ -59,8 +59,16 @@ func _draw() -> void:
 	# What's on now, in big letters
 	var title: String = "SECTION SECURED" if done else ("WALK-ROUND" if not bolts.walk.is_empty() else "PASS %d OF 3" % bolts.pass_n)
 	var sub: String = "8 of 8 torqued and marked" if done else bolts.pass_word()
+	var sub_col := UI.BONE
+	if not done and not bolts.walk.is_empty():
+		# (which bolts, in big red: the chart rings them below too)
+		var names := []
+		for wb in bolts.walk:
+			names.append(str(int(wb) + 1))
+		sub = "NO MARK: bolt " + " & ".join(names)
+		sub_col = UI.ALARM
 	draw_string(head, Vector2(14, 38), title, HORIZONTAL_ALIGNMENT_CENTER, W - 28, 32, UI.GOLD if not done else UI.WHITE)
-	draw_string(body, Vector2(14, 64), sub, HORIZONTAL_ALIGNMENT_CENTER, W - 28, 19, UI.BONE)
+	draw_string(head if sub_col == UI.ALARM else body, Vector2(14, 66), sub, HORIZONTAL_ALIGNMENT_CENTER, W - 28, 26 if sub_col == UI.ALARM else 19, sub_col)
 	# The joint from above
 	var c := Vector2(W * 0.5, 80 + (H - 80) * 0.5 - 8)
 	var half := 72.0
