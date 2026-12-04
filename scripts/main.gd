@@ -53,6 +53,7 @@ const Surrounds := preload("res://scripts/surrounds.gd")
 const Street := preload("res://scripts/street.gd")
 const Wildlife := preload("res://scripts/wildlife.gd")
 const Yard := preload("res://scripts/yard.gd")
+const GroundRoute := preload("res://scripts/ground_route.gd")
 const WestWing := preload("res://scripts/west_wing.gd")
 const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 const RiverlightWrap := preload("res://scripts/riverlight_wrap.gd")
@@ -2300,6 +2301,9 @@ func _build_walkway() -> void:
 		add_child(st)
 		stair_towers.append(st)
 		gaps.append([at.x - 0.05, at.x + StairTower.LAND + 0.05])
+	# The painted walking route from the sheds to stair A, and B's keep-clear box (ground_route.gd)
+	if yard != null and yard.get_node_or_null("GroundRoute") == null:
+		GroundRoute.build(yard, stair_towers[0].foot(), stair_towers[1].foot())
 	_rect_rails.append(RiverlightDeck.build(rig, gaps, SC.z + oz, WALK_W, FH))
 	# The boom tower ladder's cage and rest platforms (tower_ladder.gd)
 	if _tower_ladder != null:
