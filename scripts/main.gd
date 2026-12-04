@@ -1858,11 +1858,12 @@ func _set_fixings(foot_y: float, wedge_y: float, col_y: float, feet := true, wed
 	var h := SpireSite.COLUMN * 0.5
 	if schwing_kit():
 		# (the octagonal mast: on its cross frame while it free-stands, then held in floor frames, wedged
-		# at the top and bottom frames only, its supporting pins on the bottom one)
-		if seated and free:
+		# at the top and bottom frames only, its supporting pins on the bottom one. The frames stay in the
+		# slabs while the crane has it, their guide rollers round it: mast_climb.gd + schwing_climb.gd)
+		if free:
 			_spire_fixings.add_child(SchwingMast.cross_frame())
 			_spire_fixings.get_child(-1).position.y = foot_y
-		elif seated or wedged:
+		else:
 			SchwingMast.floor_frame(_spire_fixings, foot_y, wedged, seated)
 			if wedge_y - foot_y > FH * 1.5:
 				SchwingMast.floor_frame(_spire_fixings, foot_y + FH, false)

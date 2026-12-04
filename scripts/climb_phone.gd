@@ -92,7 +92,8 @@ static func plan(g, role: String) -> Array:
 		var id := String(order[i])
 		if String(d.STEP_ROLE.get(id, "")) != role:
 			continue
-		var words := String(SPIRE_SAY.get(id, String(d.STEP_SAY.get(id, id)).capitalize()))
+		var over: Dictionary = d.get("say_over") if d.get("say_over") is Dictionary else {}
+		var words := String(over.get(id, SPIRE_SAY.get(id, String(d.STEP_SAY.get(id, id)).capitalize())))
 		var done := i < ci
 		if id in LOOP:
 			# (round and round, a pipe at a time: done when the last pipe's in)
