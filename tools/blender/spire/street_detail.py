@@ -37,7 +37,7 @@ COL = {"steel": (0.42, 0.44, 0.46), "galv": (0.6, 0.61, 0.62), "black": (0.02, 0
        "lens_red": (0.6, 0.03, 0.02), "lens_amber": (0.7, 0.4, 0.02), "lens_green": (0.03, 0.5, 0.15), "lamp": (0.9, 0.88, 0.8),
        "postbox": (0.7, 0.04, 0.04), "cabinet": (0.3, 0.4, 0.32), "platform": (0.5, 0.5, 0.49), "paint": (0.8, 0.8, 0.78), "tactile": (0.8, 0.65, 0.1)}
 HIDE = ("far_ground_real", "far_path_", "far_roads_asphalt", "far_roads_motorway", "far_roads_paint", "far_roads_rail",
-        "far_roads_pole", "far_roads_lamp", "far_roads_signal", "far_roads_lens", "city_detail_line")
+        "far_roads_pole", "far_roads_lamp", "far_roads_signal", "far_roads_lens", "city_detail_line", "wide_tree_")
 
 
 class Ground:
@@ -113,7 +113,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
     buf.add(front + back, [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)])
 
 
-def ground_meshes(G, col, bpy, roads=(), paint=None):
+def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None):
     """One mesh a tile: a vertex at every 1 m cell centre (one row and column past the tile, so tiles meet)."""
     objs = []
     H, W = G.Z.shape
@@ -150,6 +150,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None):
             prep = SG.prepare(f, k, roads, CACHE, cover)              # the photo read into clean surfaces and real paint
             if paint is not None:
                 paint += prep["paint"]
+            if kerbs is not None and prep.get("kerbs"):
+                kerbs.append(np.load(prep["kerbs"]))
             tex.image = bpy.data.images.load(prep["albedo"])
             tex.extension, tex.interpolation = "EXTEND", "Cubic"
             nt = m.node_tree
@@ -590,7 +592,14 @@ def build(col=None):
     cn = doc["council"]
     out = {"module": "street_detail", "tiles": doc["tiles"]}
     paint = []
-    objs = ground_meshes(G, col, bpy, doc["roads"], paint)
+    kerbs = []
+    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs)
+    nk = 0
+    for arr in kerbs:                                       # the kerb stone, built: 150 high along the real edge of the asphalt
+        for x, y, h in arr.tolist():
+            B["concrete"].box(x, y, G.z(x, y) - 0.03, 0.62, 0.16, 0.17, h)
+            nk += 1
+    out["kerb_pieces"] = nk
     for x, y, ln, wd, h in paint:                           # the real white paint, found in the aerial photo
         if ln > 1.2:                                        # a few photo pixels give a rough width and heading
             hr = R.near(x, y)[1]
@@ -610,6 +619,12 @@ def build(col=None):
     out["parking_signs"] = parking_signs(B, T, cn.get("parking-sign-locations", []), R, G)
     out["furniture"] = furniture(B, doc["points"], R, G)
     out["railway"] = railway(B, doc, G)
+    import street_trees
+    out["trees"] = street_trees.build(doc.get("trees", []), G, col, bpy, R)
+    import street_fronts
+    fronts = street_fronts.build(T, G, R, col)
+    objs += fronts.pop("objects", [])
+    out["fronts"] = fronts
     for k, buf in B.items():
         ob = buf.object("street_" + k, col, "road")
         if ob:
@@ -633,6 +648,7 @@ def after_load(argv):
             ob.hide_render = ob.hide_viewport = True
             hidden += 1
     out = build()
+    bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
     out["hidden_coarse_objects"] = hidden
     out.pop("objects", None)
     return out

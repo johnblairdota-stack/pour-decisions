@@ -101,7 +101,43 @@ def assign_looks(recs):
         if osm in out:
             out[osm] = ("gen_w_%s_r0" % name, dict(LK.GENERIC["office"], roof=out[osm][1]["roof"], src="city_wide.NAMED (Commons photos)",
                                                 **{k: LK.hx(v) for k, v in over.items()}))
+    seen = seen_fronts(recs)                                # fronts noted by eye from the street beat every recipe
+    for osm, (key, rec) in seen.items():
+        roof = out[osm][1]["roof"] if osm in out else tuple(c * ROOF_GAIN for c in ROOFS[2])
+        out[osm] = (key, dict(rec, roof=roof))
+    count["seen"] = len(seen)
     return out, count
+
+
+def seen_fronts(recs):
+    """tools/city/facades_seen.json -> {osm: (key, recipe)}. An entry finds its building by id when that building is
+    still within 15 m of where it was seen, else by the nearest building centre within 15 m."""
+    import looks as LK
+    fp = os.path.join(L.REPO, "tools", "city", "facades_seen.json")
+    if not os.path.exists(fp):
+        return {}
+    doc = json.load(open(fp))
+
+    def centre(b):
+        r = b["tiers"][0]["ring"]
+        return sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r)
+
+    by = {b["osm"]: b for b in recs}
+    near = None
+    out = {}
+    for i, e in enumerate(doc["buildings"]):
+        x, y = e["at"]
+        b = by.get(e["osm"])
+        if b is None or math.dist(centre(b), (x, y)) > 15:
+            if near is None:
+                near = [(centre(q), q) for q in recs if abs(q["tiers"][0]["ring"][0][0] - x) < 2000]
+            d, b = min(((math.dist(c, (x, y)), q) for c, q in near), key=lambda t: t[0], default=(1e9, None))
+            if d > 15:
+                continue
+        rec = {k: (LK.hx(v) if k in ("wall", "glass", "band", "ground", "spandrel", "verandah") else v) for k, v in e["look"].items()}
+        rec["src"] = "facades_seen.json: %s (%s)" % (e["seen"], doc["source"])
+        out[b["osm"]] = ("seen_%03d" % i, rec)
+    return out
 
 
 NAMED = {481145058: ("abian", {"wall": "2a3340", "glass": "0c1420", "spandrel": "0a1018"})}    # dark mirror glass by the gardens
