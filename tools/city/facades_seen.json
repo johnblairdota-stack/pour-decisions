@@ -141,7 +141,7 @@
     "wall": "efe6d0",
     "glass": "2c3038",
     "pattern": "punched",
-    "verandah": true,
+    "verandah": "f4f2ec",
     "cornice": true
    }
   },

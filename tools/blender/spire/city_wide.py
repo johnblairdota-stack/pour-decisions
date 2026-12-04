@@ -134,7 +134,7 @@ def seen_fronts(recs):
             d, b = min(((math.dist(c, (x, y)), q) for c, q in near), key=lambda t: t[0], default=(1e9, None))
             if d > 15:
                 continue
-        rec = {k: (LK.hx(v) if k in ("wall", "glass", "band", "ground", "spandrel") else v) for k, v in e["look"].items()}
+        rec = {k: (LK.hx(v) if k in ("wall", "glass", "band", "ground", "spandrel", "verandah") else v) for k, v in e["look"].items()}
         rec["src"] = "facades_seen.json: %s (%s)" % (e["seen"], doc["source"])
         out[b["osm"]] = ("seen_%03d" % i, rec)
     return out
