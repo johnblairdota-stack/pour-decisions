@@ -1986,21 +1986,32 @@ func _update_pins(delta: float) -> void:
 	if _pinning:
 		_pinning.position.y = gap_bottom() + (maxf(hole_off, 0.0) if not bolts.seated else 0.0)
 
-## Close-up camera eye for the bolting: from inside the tower, on the far side
-## of the flange from whoever's bolting, a little above, looking out across
-## the bolt at their hands (4 Dec critics: from outside, their head hid it).
+## Close-up camera eye for the bolting: outside the corner, on the far side of
+## the flange from whoever's bolting, a little above the nut and looking across
+## the flange face at their hands. (4 Dec critics: from behind them their hard
+## hat hid the joint; from inside the tower the lattice filled the shot.)
 func close_eye(target: Vector3, p = null) -> Vector3:
 	var key := "rigger"
 	if p != null and String(p.busy) in ["rigger", "mate"]:
 		key = String(p.busy)
-	var c: int = bolts.corner_at(key) if bolts != null else -1
-	if c < 0:
-		c = 0
+	var j: Dictionary = bolts.job_of_key(key) if bolts != null else {}
+	var b: int = j.get("b", -1)
+	var c: int = maxi(0, b / MastBolts.PER) if b >= 0 else 0
 	if lugs.is_empty() or not lugs[c].has("dir"):
 		return target + Vector3(0, 1, 2)
 	var d: Vector3 = lugs[c]["dir"]
 	var side := d.cross(Vector3.UP).normalized()
-	return target - d * 0.95 + side * 0.25 + Vector3(0, 0.55, 0)
+	# (the side of the corner away from where they're actually stood)
+	var who = p if p != null else _rigger
+	var away := -side
+	if who != null:
+		var rv: Vector3 = (who as Node3D).global_position - target
+		if absf(rv.dot(side)) > 0.05:
+			away = -side * signf(rv.dot(side))
+	# (round the corner from them, so they stand behind the joint facing the
+	# camera, their hands on the nut in the middle of the shot)
+	# (at the nut's own height, so their hard hat stays above the shot)
+	return target + d * 0.9 + away * 1.3 + Vector3(0, 0.08, 0)
 
 ## The step the close-up should cut on (a new angle when it changes).
 func cut_key(p) -> String:

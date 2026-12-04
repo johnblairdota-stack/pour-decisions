@@ -817,19 +817,19 @@ func pose(who, key: String) -> void:
 			var top: Vector3 = pg.global_transform * Vector3(0, 0, 0.27) if pg.visible else base + Vector3(0, 0.4, 0)
 			_aim(al, top)
 			_aim(ar, top + Vector3(0, 0.05 * sin(t * 9.0), 0))
-			lean = 0.3
+			lean = 0.12
 		"bolt":
 			# Crouched, the bolt pushed up from under the flange
 			crouch = 1.0
 			var under: Vector3 = bolt_pos(b) + Vector3(0, -0.3 + 0.15 * clampf(float(j["bolt_t"]) / BOLT_T, 0.0, 1.0), 0)
 			_aim(ar, under)
 			_aim(al, base + d * 0.15 + Vector3(0, -0.05, 0))
-			lean = 0.15
+			lean = 0.05
 		"nut":
 			# Both hands at the nut, spinning it on
 			_aim(ar, at + Vector3(0.05 * sin(t * 14.0), 0.02, 0.05 * cos(t * 14.0)))
 			_aim(al, at + Vector3(-0.05 * sin(t * 14.0), 0.0, -0.05 * cos(t * 14.0)))
-			lean = 0.4
+			lean = 0.15
 		"torque":
 			# Stood back, both hands on the wrench's handle; a jolt when it clicks
 			var w: Node3D = kit["wrench"]
@@ -845,7 +845,7 @@ func pose(who, key: String) -> void:
 			var pen: Node3D = kit["pen"]
 			_aim(ar, pen.global_position if pen.visible else at)
 			_aim(al, base + d * 0.25 + Vector3(0, 0.05, 0))
-			lean = 0.55
+			lean = 0.22
 	_body(m, lean, crouch)
 
 func _body(m: Node3D, lean: float, crouch: float) -> void:
