@@ -112,6 +112,8 @@ func call_now() -> String:
 		return String(_call_fn.call())
 	if mast == null or mast.cab == null or not mast.active:
 		return ""
+	if mast.step == "fit_pipe" and String(mast.hoist) == "lowering":
+		return "DOWN SLOW"
 	if mast.step == "lift":
 		match String(mast.hoist):
 			"up": return "HOIST UP"
