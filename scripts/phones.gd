@@ -639,6 +639,9 @@ func _send_state(c: Dictionary) -> void:
 			now["prog"] = snappedf(float(cu[2]), 0.01)
 			# (the pad shows how; the ticket keeps just the step, not the "· thumb: ..." how)
 			now["verb"] = str(cu[1]).get_slice(" · ", 0)
+			# (the sledge's phases, WIND UP and LET GO!, are on the pad; the ticket keeps the step)
+			if mv["move"] == Motion.SWING:
+				now["verb"] = "swing the hammer"
 	# In the crane cab: the dogger's call as an arrow, the way to push (cab_signal.gd)
 	if scr == "play" and CabSeat.holder(game) == p and CabSeat.host(game).signal_fx != null:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
