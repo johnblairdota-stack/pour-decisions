@@ -1809,7 +1809,7 @@ func _force_finish() -> void:
 			(ck["gasket"] as Node3D).visible = false
 			ck["pinned"] = true
 			(ck["pin"] as Node3D).visible = true
-			(ck["pin"] as Node3D).position.z = 0.0
+			(ck["pin"] as Node3D).position.y = 0.0
 			ck["drive"] = 1.0
 			_set_open(ck, 0.0)
 	if job_kind == "block" and block_s < sections.size():
@@ -3954,9 +3954,10 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				grout_spray.restart()
 				grout_spray.emitting = true
 		"open":
-			# A wedge clamp comes off in three goes, as on site: the safety pin out
-			# of the wedge (pull it), the wedge knocked back up out of the lugs
-			# with the hammer, then the halves swung open by hand.
+			# A wedge clamp comes off as on site: the safety pin out of the wedge
+			# (pull it), the wedge knocked back across the lugs with the hammer (it
+			# stays captive in one lug), a few smacks on the halves to break the set
+			# grout's grip, then the halves swung open by hand.
 			var pin_n: Node3D = c["pin"]
 			var bolted: bool = c.get("bolted", false)
 			if c["pinned"] and not bolted:
@@ -3965,11 +3966,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if Motion.held(p, Motion.PULL):
 					fix_prog = minf(1.0, fix_prog + delta / 0.45)
 					p.pose_arms(Vector3(-1.5, 0, -0.2), Vector3(-1.2, 0, 0.3))
-				pin_n.position.z = fix_prog * 0.2
+				pin_n.position.y = fix_prog * 0.2
 				if fix_prog >= 1.0:
 					c["pinned"] = false
 					pin_n.visible = false
-					pin_n.position.z = 0.0
+					pin_n.position.y = 0.0
 					game.sfx.hit("tink")
 					fix_prog = 0.0
 			elif bolted and float(c.get("drive", 1.0)) > 0.0:
@@ -3997,12 +3998,31 @@ func _joint_work(p, j: int, delta: float) -> bool:
 						game.sfx.hit("tink")
 						game.haptic(p, "25")
 						p.bounce()
+			elif float(c.get("crack", 0.0)) < 1.0:
+				# Smack the halves to break the grout that's set in the joint
+				Motion.ask(p, Motion.STRIKE, 1)
+				p.cue("action", "smack the clamp: break the grout" + Motion.how(p, Motion.STRIKE), float(c.get("crack", 0.0)), true)
+				if not p.bot:
+					p.gold(Motion.ring_closed(p))
+				var cr: float = Motion.work(p, Motion.STRIKE, delta, 0.8)
+				if cr > 0.0:
+					var was_c: float = c.get("crack", 0.0)
+					c["crack"] = minf(1.0, was_c + cr)
+					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3 + 1.0 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
+					if floor(was_c * 3.0) != floor(float(c["crack"]) * 3.0):
+						game.sfx.hit("tink")
+						game.haptic(p, "25")
+						chunks.position = c["pos"]
+						chunks.restart()
+						chunks.emitting = true
+						p.bounce()
 			else:
-				# Wedge free: the halves come apart by hand
+				# Wedge free, grout broken: the halves come apart by hand
 				fix_prog = minf(1.0, fix_prog + delta / 0.35)
 				p.pose_arms(Vector3(-1.7, 0, -0.4), Vector3(-1.7, 0, 0.4))
 				_set_open(c, fix_prog)
 				if fix_prog >= 1.0:
+					c["crack"] = 0.0
 					game.sfx.hit("clank")
 					p.bounce()
 					game.score.award(p, 5, "Line repairs", c["pos"] + Vector3(0, 0.8, 0))
@@ -4026,8 +4046,27 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			if float(c["open"]) > 0.0:
 				p.cue("action", "halves shut, bolts in" if bolts else "halves shut, wedge in", 1.0 - float(c["open"]))
 				c["drive"] = 0.0
+				c["seat"] = 0.0
 				_set_open(c, maxf(0.0, float(c["open"]) - delta / 0.35))
 				p.pose_arms(Vector3(-1.7, 0, -0.4), Vector3(-1.7, 0, 0.4))
+			elif float(c.get("seat", 1.0)) < 1.0:
+				# Hammer both halves down tight onto the pipe's collars before the wedge
+				# (or the bolts) go in: they sit proud and crooked till they're seated
+				Motion.ask(p, Motion.STRIKE, 1)
+				var side := "this half" if float(c["seat"]) < 0.5 else "the other half"
+				p.cue("action", "hammer %s down tight" % side + Motion.how(p, Motion.STRIKE), float(c["seat"]), true)
+				if not p.bot:
+					p.gold(Motion.ring_closed(p))
+				var st: float = Motion.work(p, Motion.STRIKE, delta, 1.0)
+				if st > 0.0:
+					var was_s: float = c["seat"]
+					c["seat"] = minf(1.0, was_s + st)
+					WedgeClamp.pose(c)
+					p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-2.3 + 1.0 * fmod(_knock_phase * 3.0, 1.0), 0, 0.3))
+					if floor(was_s * 4.0) != floor(float(c["seat"]) * 4.0):
+						game.sfx.hit("tink")
+						game.haptic(p, "25")
+						p.bounce()
 			elif bolts:
 				# The mast's 2-bolt clamp: do both nuts up (TWIST clockwise)
 				Motion.ask(p, Motion.TWIST, 1)
@@ -4171,7 +4210,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			else:
 				fix_prog = maxf(0.0, fix_prog - delta)
 			pin.visible = true
-			pin.position.z = (1.0 - fix_prog) * 0.2
+			pin.position.y = (1.0 - fix_prog) * 0.2
 			var through: bool = thread >= 1.0 and fix_prog < 1.0
 			var how := Motion.how(p, Motion.CLIP)
 			p.cue("action", ("flick it over" if through else ("safety pin through the wedge" + ("" if how != "" else " (hold)"))) + how, fix_prog, true)
@@ -4180,7 +4219,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			if fix_prog >= 1.0:
 				Motion.clip_reset(p)
 				c["pinned"] = true
-				pin.position.z = 0.0
+				pin.position.y = 0.0
 				game.sfx.hit("tink")
 				game.score.award(p, 10, "Safety pins in", c["pos"] + Vector3(0, 0.8, 0))
 				p.bounce()
@@ -4190,7 +4229,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				Motion.clip_reset(p)
 				c["pinned"] = false
 				pin.visible = false
-				pin.position.z = 0.0
+				pin.position.y = 0.0
 				stats["unpinned"] += 1
 				game.pop("No safety pin!", c["pos"] + Vector3(0, 0.8, 0), Color("ff4d4d"))
 				(c["gasket"] as Node3D).visible = false
