@@ -2255,6 +2255,7 @@ func _build_walkway() -> void:
 	# deck height, so there's a lap round the tower and the building (riverlight_deck.gd)
 	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
 		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
+	RiverlightDeck.crane = Vector2(ClimbScript.RIVERLIGHT_CRANE.x, ClimbScript.RIVERLIGHT_CRANE.z)
 	# Two stair towers from the street up to the walkway (stair_tower.gd): A beside the hoist, B at the
 	# pump end against the other wing, the code's two ways up on a building this long
 	for old in stair_towers:
@@ -4694,7 +4695,7 @@ func _start_floor() -> void:
 		if west == null:
 			west = WestWing.new()
 			add_child(west)
-			west.build(self, PackedVector2Array(OTHER_WING))
+			west.build(self, RiverlightDeck.crane_cut(PackedVector2Array(OTHER_WING)))
 		west.start_level(k)
 	crane_day.start_level(k)
 	_set_phase("columns")
@@ -5299,7 +5300,8 @@ const NOTCH_E := 17.3
 func _other_crew_floor(level: int, instant: bool) -> void:
 	if tutorial:
 		return
-	var plan := PackedVector2Array(OTHER_WING)
+	# (round the tower crane's slot: it stands inside this wing, riverlight_deck.gd)
+	var plan := RiverlightDeck.crane_cut(PackedVector2Array(OTHER_WING))
 	var plate := F.prism(plan, FH - 0.3, 0.3, F.color_mat(Color("b5b6b3")))
 	floor_nodes[level].add_child(plate)
 	var core: Array = Geometry2D.offset_polygon(plan, -1.5)
@@ -5330,7 +5332,7 @@ func _glaze(level: int, instant: bool) -> void:
 	wall.append(Vector2(10.7, -1.15))
 	var inset: Array = Geometry2D.offset_polygon(wall, -0.2)
 	if not inset.is_empty():
-		var ofac := F.prism(inset[0], 0.0, FH - 0.3, F.riverlight_mat(), false)
+		var ofac := F.prism(RiverlightDeck.crane_cut(inset[0]), 0.0, FH - 0.3, F.riverlight_mat(), false)
 		ofac.name = "OtherFacade"
 		ofac.scale.y = 1.0 if instant else 0.01
 		floor_nodes[level].add_child(ofac)

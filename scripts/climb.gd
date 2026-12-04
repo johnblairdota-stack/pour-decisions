@@ -59,7 +59,10 @@ const WIND_STOP := 36.0     # km/h gust at the boom head: climbing stops (Safe W
 const WIND_K := 36.0 / 54.0
 var wind_k := 1.0
 const RUNWAY_Z := 4.0
-var MAST := Vector3(11.0, 0.0, -23.0)   # off the south side of the link, between the wings (Spire: on Ann St, main._spire_crane)
+## Riverlight's tower crane stands inside the other wing's footprint, as the July 2017 aerial of the
+## real job shows (John, 4 Dec), up a slot through its floors near the south face (riverlight_deck.gd)
+const RIVERLIGHT_CRANE := Vector3(24.0, 0.0, -18.5)
+var MAST := RIVERLIGHT_CRANE   # (Spire: on Ann St, main._spire_crane)
 var CRANE_H := 66.0
 const JIB := 52.0
 const SLING := 2.4
