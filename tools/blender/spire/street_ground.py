@@ -7,7 +7,7 @@ shadows baked in. So each tile becomes
   - the white road paint as real rectangles (centre, length, width, heading) found in the photo where it really
     is: lane dashes, edge lines, stop lines, crossing bars. Arrows and letters stay as a hard-edged mask.
 
-    prepare(photo, key, roads, cache) -> {"albedo": png, "mask": png, "paint": [[x, y, length, width, heading]]}
+    prepare(photo, key, roads, cache) -> {"albedo": png, "edges": png (R asphalt, G grass, soft), "mask": png, "paint": [[x, y, length, width, heading]]}
 """
 import json
 import math
@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 3
+VERSION = 4
 
 
 def _split(px, py, out, rest, cell):
@@ -105,6 +105,8 @@ def prepare(photo, key, roads, cache):
     for qx, qy in rest:
         if len(qx) >= 12:                                   # arrows, letters, hatching: kept as a mask
             left[qy.astype(int), qx.astype(int)] = True
+    fat = ndimage.binary_dilation(ndimage.binary_erosion(left, iterations=3), iterations=5)
+    left &= ~fat                                            # paint is never a solid patch: that is a car roof or a slab
     Image.fromarray(np.clip(ndimage.gaussian_filter(left.astype("f4"), 0.8) * 255, 0, 255).astype("u1")).save(tag + "_mask.png")
     del lab, left
 
@@ -129,15 +131,18 @@ def prepare(photo, key, roads, cache):
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
     soft = np.stack([ndimage.gaussian_filter(np.where(shade, np.nan_to_num(a[idx[0], idx[1], c]), a[..., c]), 3.0) for c in range(3)], axis=2)
     out = soft.copy()                                       # 'other' keeps the photo's blurred colour
-    tone = ndimage.gaussian_filter(np.where(shade, lum[idx[0], idx[1]], lum), 16.0)
-    for c, rgb in TONE.items():
-        sel = cls == c
-        med = float(np.median(tone[sel])) if sel.any() else 1.0
-        gain = np.clip(tone[sel] / max(med, 1.0), 0.88, 1.12)[:, None]          # a little of the real light and dark
-        out[sel] = np.array(rgb, "f4")[None, :] * gain
+    for c in (CONCRETE, DRY):
+        out[cls == c] = np.array(TONE[c], "f4")
+    for c in (ASPHALT, GRASS):                              # these two are cut to a hard edge by the shader (edges.png)
+        fill = ndimage.distance_transform_edt(cls == c, return_distances=False, return_indices=True)
+        out[cls == c] = out[fill[0], fill[1]][cls == c]     # under them: the neighbouring surface, so the cut edge is clean
     out = np.stack([ndimage.gaussian_filter(out[..., c], 0.7) for c in range(3)], axis=2)
     Image.fromarray(np.clip(out, 0, 255).astype("u1")).save(tag + "_albedo.png")
+    edges = np.zeros((h, h, 3), "u1")
+    edges[..., 0] = np.clip(ndimage.gaussian_filter((cls == ASPHALT).astype("f4"), 1.0) * 255, 0, 255)
+    edges[..., 1] = np.clip(ndimage.gaussian_filter((cls == GRASS).astype("f4"), 1.0) * 255, 0, 255)
+    Image.fromarray(edges).save(tag + "_edges.png")
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
-    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "paint": paint, "share": share}
+    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "paint": paint, "share": share}
     json.dump(doc, open(meta, "w"))
     return doc

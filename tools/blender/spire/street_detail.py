@@ -150,40 +150,66 @@ def ground_meshes(G, col, bpy, roads=(), paint=None):
                 paint += prep["paint"]
             tex.image = bpy.data.images.load(prep["albedo"])
             tex.extension, tex.interpolation = "EXTEND", "Cubic"
-            nt = m.node_tree                                 # the photo is 12.5 cm a pixel: fine grain on top so it is not mush underfoot
-            geo = nt.nodes.new("ShaderNodeNewGeometry")
+            nt = m.node_tree
+            ln = nt.links.new
+
+            def img(path):
+                t = nt.nodes.new("ShaderNodeTexImage")
+                t.image = bpy.data.images.load(path)
+                t.image.colorspace_settings.name = "Non-Color"
+                t.extension, t.interpolation = "EXTEND", "Cubic"
+                return t
+
+            def cut(sock, lo, hi):                           # a hard edge through a soft mask: crisp at any distance
+                e = nt.nodes.new("ShaderNodeMapRange")
+                e.interpolation_type = "SMOOTHSTEP"
+                e.inputs[1].default_value, e.inputs[2].default_value = lo, hi
+                ln(sock, e.inputs[0])
+                return e.outputs[0]
+
+            def over(fac, under, rgb):
+                x = nt.nodes.new("ShaderNodeMix")
+                x.data_type = "RGBA"
+                x.inputs[7].default_value = tuple(rgb) + (1,)
+                ln(fac, x.inputs[0])
+                ln(under, x.inputs[6])
+                return x.outputs[2]
+
+            sep = nt.nodes.new("ShaderNodeSeparateColor")
+            ln(img(prep["edges"]).outputs["Color"], sep.inputs[0])
+            colr = over(cut(sep.outputs[1], 0.46, 0.54), tex.outputs["Color"], (0.075, 0.115, 0.04))     # lawn
+            colr = over(cut(sep.outputs[0], 0.34, 0.4), colr, (0.42, 0.41, 0.38))                        # the kerb: a pale band
+            colr = over(cut(sep.outputs[0], 0.5, 0.56), colr, (0.05, 0.05, 0.053))                       # asphalt
+            colr = over(cut(img(prep["mask"]).outputs["Color"], 0.4, 0.5), colr, COL["paint"])           # arrows and letters
+            geo = nt.nodes.new("ShaderNodeNewGeometry")     # fine grain, so flat tones are not plastic underfoot
             grain = nt.nodes.new("ShaderNodeTexNoise")
             grain.inputs["Scale"].default_value = 28.0
             grain.inputs["Detail"].default_value = 6.0
-            nt.links.new(geo.outputs["Position"], grain.inputs["Vector"])
+            ln(geo.outputs["Position"], grain.inputs["Vector"])
             ramp = nt.nodes.new("ShaderNodeMapRange")
             ramp.inputs[1].default_value, ramp.inputs[2].default_value = 0.3, 0.7
             ramp.inputs[3].default_value, ramp.inputs[4].default_value = 0.8, 1.16
-            nt.links.new(grain.outputs["Fac"], ramp.inputs[0])
+            ln(grain.outputs["Fac"], ramp.inputs[0])
             mix = nt.nodes.new("ShaderNodeMix")
             mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
             mix.inputs[0].default_value = 1.0
-            nt.links.new(tex.outputs["Color"], mix.inputs[6])
-            nt.links.new(ramp.outputs[0], mix.inputs[7])
-            mask = nt.nodes.new("ShaderNodeTexImage")
-            mask.image = bpy.data.images.load(prep["mask"])
-            mask.image.colorspace_settings.name = "Non-Color"
-            mask.extension, mask.interpolation = "EXTEND", "Cubic"
-            edge = nt.nodes.new("ShaderNodeMapRange")       # a hard edge through the soft mask: crisp at any distance
-            edge.interpolation_type = "SMOOTHSTEP"
-            edge.inputs[1].default_value, edge.inputs[2].default_value = 0.4, 0.5
-            nt.links.new(mask.outputs["Color"], edge.inputs[0])
-            pmix = nt.nodes.new("ShaderNodeMix")
-            pmix.data_type = "RGBA"
-            pmix.inputs[7].default_value = (0.82, 0.82, 0.8, 1)
-            nt.links.new(edge.outputs[0], pmix.inputs[0])
-            nt.links.new(mix.outputs[2], pmix.inputs[6])
-            nt.links.new(pmix.outputs[2], bs.inputs["Base Color"])
+            ln(colr, mix.inputs[6])
+            ln(ramp.outputs[0], mix.inputs[7])
+            ln(mix.outputs[2], bs.inputs["Base Color"])
+            high = nt.nodes.new("ShaderNodeMath")           # the road sits 0.13 m below the kerb: shade that step
+            high.operation = "MULTIPLY_ADD"
+            high.inputs[1].default_value, high.inputs[2].default_value = -0.13, 0.0
+            ln(cut(sep.outputs[0], 0.4, 0.52), high.inputs[0])
+            fine = nt.nodes.new("ShaderNodeMath")
+            fine.operation = "MULTIPLY_ADD"
+            fine.inputs[1].default_value = 0.004
+            ln(grain.outputs["Fac"], fine.inputs[0])
+            ln(high.outputs[0], fine.inputs[2])
             bump = nt.nodes.new("ShaderNodeBump")
-            bump.inputs["Strength"].default_value = 0.35
-            bump.inputs["Distance"].default_value = 0.01
-            nt.links.new(grain.outputs["Fac"], bump.inputs["Height"])
-            nt.links.new(bump.outputs["Normal"], bs.inputs["Normal"])
+            bump.inputs["Strength"].default_value = 1.0
+            bump.inputs["Distance"].default_value = 1.0
+            ln(fine.outputs[0], bump.inputs["Height"])
+            ln(bump.outputs["Normal"], bs.inputs["Normal"])
         else:
             bs.inputs["Base Color"].default_value = (0.2, 0.2, 0.2, 1)
         ob.data.materials.clear()
@@ -564,8 +590,13 @@ def build(col=None):
     paint = []
     objs = ground_meshes(G, col, bpy, doc["roads"], paint)
     for x, y, ln, wd, h in paint:                           # the real white paint, found in the aerial photo
-        if ln > 1.2 and wd < 0.45:                          # a lane or edge line: one photo pixel wide, really 0.12 m
-            wd = 0.12
+        if ln > 1.2:                                        # a few photo pixels give a rough width and heading
+            hr = R.near(x, y)[1]
+            df = (h - hr + math.pi / 2) % math.pi - math.pi / 2
+            if abs(df) < 0.3:                               # runs with its road: a lane or edge line, really 0.12 m wide
+                h, wd = hr, (0.12 if wd < 0.45 else 0.2)
+            elif abs(abs(df) - math.pi / 2) < 0.3:          # square across it: a stop line or crossing bar, as measured
+                h = hr + math.pi / 2
         dx, dy = math.cos(h) * ln / 2, math.sin(h) * ln / 2
         B["paint"].beam((x - dx, y - dy, G.z(x - dx, y - dy) + 0.012), (x + dx, y + dy, G.z(x + dx, y + dy) + 0.012), wd, 0.008)
     out["paint_marks"] = len(paint)
