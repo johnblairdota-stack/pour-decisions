@@ -1289,7 +1289,7 @@ mpad.addEventListener('pointermove', (e) => {
   const all = Object.values(tptr), tn = performance.now();
   if (mkind === 'pinch') {
     if (all.length < 2) { if (Math.abs(tp.x - tp.px) > r * .35 && tn - tp.t > 300) nope('TWO THUMBS'); return; }
-    const [a, b] = all, d = Math.hypot(a.x - b.x, a.y - b.y), goal = Math.min(pinchD0 * .45, r * .3);
+    const [a, b] = all, d = Math.hypot(a.x - b.x, a.y - b.y), goal = Math.min(pinchD0 * .5, r * .6);
     const k = Math.max(0, Math.min(1, (pinchD0 - d) / Math.max(1, pinchD0 - goal)));
     if (k >= 1 && pinchK < 1) { snd('clink'); shake(5); }
     else if (Math.floor(k * 4) > pinchTick) { beat(); snd('tick'); buzz(BUZZ.press); }
@@ -1782,31 +1782,35 @@ function drawMove() {
     pushShow += ((pg >= 0 ? pg : pushHold) - pushShow) * (pinch ? .4 : .18);
     const homeY = cy - r * .3, py = cy + r * .35 - pushShow * (cy + r * .35 - homeY), ink = on ? '#ffd23f' : '#c4c0b6';
     if (/clamp/.test(v)) {
-      const cY = cy - r * .05;
-      // (drawn big, and a little left, so the thumb on the pad doesn't hide it)
-      mg.save(); mg.translate(cx - r * .08, cY); mg.scale(1.3, 1.3); mg.translate(-cx, -cY);
-      // the pipe joint: two pipe ends with their collars, a gap where the clamp goes
-      mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .66, cY - r * .13, r * .58, r * .26); mg.fillRect(cx + r * .08, cY - r * .13, r * .58, r * .26);
-      mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .13, cY - r * .18, r * .07, r * .36); mg.fillRect(cx + r * .06, cY - r * .18, r * .07, r * .36);
-      // the wedge clamp, side on: a band square across the joint (round both collars), hinged
-      // at the bottom, its two lugs at the top with the tapered wedge standing in them (it
-      // stays with the clamp, captive in one lug). It comes up round the joint and the lugs
-      // close together as it seats; the next step hammers the wedge down
-      const open = 1 - pushShow, yo = pinch ? 0 : (1 - pushShow) * r * .4, bw = r * .36, top = cY - r * .25 + yo, bot = cY + r * .25 + yo;
-      mg.fillStyle = '#5d606b'; mg.strokeStyle = ink; mg.lineWidth = r * .035; mg.lineJoin = 'round';
-      mg.beginPath(); mg.rect(cx - bw / 2, top, bw, bot - top); mg.fill(); mg.stroke();
-      mg.lineWidth = r * .015; mg.beginPath(); mg.moveTo(cx - bw / 2, (top + bot) / 2); mg.lineTo(cx + bw / 2, (top + bot) / 2); mg.stroke();
-      mg.fillStyle = ink; mg.beginPath(); mg.arc(cx, bot + r * .02, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
-      const gap = r * (.02 + open * .12), lw = r * .12, lh = r * .13;
-      mg.fillStyle = '#9a978f'; mg.lineWidth = r * .025;
-      mg.beginPath(); mg.rect(cx - gap / 2 - lw, top - lh, lw, lh); mg.fill(); mg.stroke();
-      mg.beginPath(); mg.rect(cx + gap / 2, top - lh, lw, lh); mg.fill(); mg.stroke();
-      // the wedge: wide head up, taper down through the slot, a hole for its safety pin
-      const wx = cx - gap / 2 - open * lw * .5, wt = top - lh - r * .24, wb = top + r * .01;
-      mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
-      mg.beginPath(); mg.moveTo(wx - r * .075, wt); mg.lineTo(wx + r * .075, wt); mg.lineTo(wx + r * .028, wb); mg.lineTo(wx - r * .028, wb); mg.closePath(); mg.fill(); mg.stroke();
-      mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(wx, wt + r * .07, r * .024, 0, Math.PI * 2); mg.fill();
-      mg.restore();
+      // the wedge clamp seen looking down the pipe: the pipe end-on (its wall, the concrete in
+      // it, the rubber gasket round the joint), and the clamp's two half-rings hinged at the
+      // bottom. Open, they're swung apart; your two thumbs push the lugs at the top together
+      // and the halves close round the pipe. The wedge rides captive in the left lug, standing
+      // up through both lugs once they meet; the next step hammers it down
+      const cY = cy + r * .14, Rc = r * .42, hy = cY + Rc, a = (1 - pushShow) * .5, lw = r * .13, lh = r * .14;
+      mg.fillStyle = '#7d8088'; mg.beginPath(); mg.arc(cx, cY, r * .35, 0, Math.PI * 2); mg.fill();
+      mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.arc(cx, cY, r * .27, 0, Math.PI * 2); mg.fill();
+      mg.strokeStyle = '#15171d'; mg.lineWidth = r * .025; mg.beginPath(); mg.arc(cx, cY, r * .365, 0, Math.PI * 2); mg.stroke();
+      for (const sd of [-1, 1]) {
+        mg.save(); mg.translate(cx, hy); mg.rotate(sd * a);
+        // the half-ring: from the hinge round its side to the top
+        mg.strokeStyle = '#5d606b'; mg.lineWidth = r * .1; mg.lineCap = 'butt';
+        mg.beginPath(); mg.arc(0, -Rc, Rc, Math.PI / 2, sd < 0 ? Math.PI * 1.5 - .05 : -Math.PI / 2 + .05, sd > 0); mg.stroke();
+        mg.strokeStyle = ink; mg.lineWidth = r * .022;
+        mg.beginPath(); mg.arc(0, -Rc, Rc + r * .05, Math.PI / 2, sd < 0 ? Math.PI * 1.5 - .05 : -Math.PI / 2 + .05, sd > 0); mg.stroke();
+        // its lug at the top, where your thumb pushes
+        mg.fillStyle = '#9a978f'; mg.strokeStyle = ink; mg.lineWidth = r * .022;
+        mg.beginPath(); mg.rect(sd < 0 ? -lw - r * .005 : r * .005, -2 * Rc - lh + r * .03, lw, lh); mg.fill(); mg.stroke();
+        if (sd < 0) {
+          // the wedge: wide head up, tapering down through the lugs, its safety-pin hole near the tip
+          const wt = -2 * Rc - lh - r * .2, wb = -2 * Rc + r * .03;
+          mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
+          mg.beginPath(); mg.moveTo(-r * .09, wt); mg.lineTo(r * .09, wt); mg.lineTo(r * .035, wb); mg.lineTo(-r * .035, wb); mg.closePath(); mg.fill(); mg.stroke();
+          mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(0, wb - r * .05, r * .018, 0, Math.PI * 2); mg.fill();
+        }
+        mg.restore();
+      }
+      mg.fillStyle = ink; mg.beginPath(); mg.arc(cx, hy, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
     } else {
       mg.strokeStyle = 'rgba(255,210,63,.8)'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
       mg.strokeRect(cx - r * .26, homeY - r * .14, r * .52, r * .28); mg.setLineDash([]);
@@ -1817,8 +1821,10 @@ function drawMove() {
     }
     if (pinch) {
       // two arrows closing in from the sides, and two ghost thumbs doing it
-      if (pinchK < 1) { marrow(cx - r * .72, cy + r * .62, cx - r * .22, cy + r * .62); marrow(cx + r * .72, cy + r * .62, cx + r * .22, cy + r * .62); }
-      if (!on && pinchK < 1) { ghost([cx - r * .6, cy + r * .45, cx - r * .15, cy + r * .45]); ghost([cx + r * .6, cy + r * .45, cx + r * .15, cy + r * .45]); }
+      // (at the lugs' height: push them together)
+      const ly = cy - r * .62;
+      if (pinchK < 1) { marrow(cx - r * .8, ly, cx - r * .45, ly); marrow(cx + r * .8, ly, cx + r * .45, ly); }
+      if (!on && pinchK < 1) { ghost([cx - r * .7, cy - r * .25, cx - r * .27, cy - r * .25]); ghost([cx + r * .7, cy - r * .25, cx + r * .27, cy - r * .25]); }
     } else {
       marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
       if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
