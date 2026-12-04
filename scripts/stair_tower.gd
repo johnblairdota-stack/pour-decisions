@@ -1,7 +1,7 @@
 ## A scaffold stair tower (John's pick C for Riverlight, 2 Dec 2026): the way most of the crew get
 ## between the street and the deck on a real job, up flight after flight of temporary stairs. The
 ## Queensland scaffolding code wants stairs "wherever possible" and two ways up on a building this
-## long; this is the first, beside the hoist.
+## long: main.gd builds two, one beside the hoist and one at the pump end, and bots.gd walks them.
 ##
 ## Two flights a storey in a switchback: up the building side, turn on the landing at the far end,
 ## back up the outside, turn at the near end, and so on to the deck, where a short bridge crosses
@@ -19,7 +19,7 @@ const F := preload("res://scripts/factory.gd")
 const LAND := 0.9          # m, each landing's length
 const RUN := 2.4           # m, each flight's run (one 2.4 m scaffold bay)
 const LANE := 1.0          # m, each flight's width
-const SPEED := 2.6         # m/s along the stairs: game-quick, about 1.1 m of height a second
+const SPEED := 4.2         # m/s along the stairs: game-quick, about 1.4 m of height a second (L9 in ~20 s)
 const REACH := 1.0         # m from the foot or the top to step on
 
 var corner := Vector2.ZERO          # the near (low x) end, building side (x, z)
@@ -94,11 +94,16 @@ func at(s: float) -> Array:
 	return [path[path.size() - 1], Vector3.FORWARD]
 
 func rides(p) -> bool:
-	return p.zone == "hoist" and p.has_meta("stair_s")
+	return p.zone == "hoist" and p.has_meta("stair_s") and p.get_meta("stair_of", 0) == get_instance_id()
+
+## Whether `at` (on the ground) is inside the tower's footprint, with a little room round it.
+func blocks(at: Vector3) -> bool:
+	return at.x > corner.x - 0.3 and at.x < corner.x + LAND * 2.0 + RUN + 0.3 \
+			and at.y < 1.0 and at.z > corner.y - 0.3 and at.z < corner.y + LANE * 2.0 + 0.3
 
 ## At the foot or the top: A steps on. True while it's dealt with them (the cue's up).
 func handle(p, near: String) -> bool:
-	if not visible or rides(p) or p.busy != "" or near != "":
+	if not visible or p.has_meta("stair_s") or p.busy != "" or near != "":
 		return false
 	var up: bool = p.zone == "ground" and _flat(p.position).distance_to(_flat(foot())) < REACH
 	var down: bool = p.zone == "deck" and _flat(p.position).distance_to(_flat(top())) < REACH
@@ -109,6 +114,7 @@ func handle(p, near: String) -> bool:
 		p.zone = "hoist"
 		p.set_meta("stair_s", 0.0 if up else length())
 		p.set_meta("stair_dir", 1.0 if up else -1.0)
+		p.set_meta("stair_of", get_instance_id())
 	return true
 
 ## Walks everyone on the stairs along them; off at the top onto the deck, or at the foot.
@@ -133,8 +139,7 @@ func update(players: Array, delta: float, work_y: float) -> void:
 		p._walk += delta * 11.0
 		p.animate(0.0)
 		if done:
-			p.remove_meta("stair_s")
-			p.remove_meta("stair_dir")
+			off(p)
 			if dir > 0.0:
 				p.zone = "deck"
 				p.position = Vector3(deck_at.x, work_y, deck_at.y)
@@ -149,6 +154,7 @@ static func off(p) -> void:
 	if p.has_meta("stair_s"):
 		p.remove_meta("stair_s")
 		p.remove_meta("stair_dir")
+		p.remove_meta("stair_of")
 
 static func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
