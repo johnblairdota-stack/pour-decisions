@@ -305,6 +305,7 @@ func _reset(j: Dictionary) -> void:
 	j["lever"] = 0.0
 	j["retry"] = 0.0
 	j["click"] = 0.0
+	j["then"] = ""
 
 func _log(text: String) -> void:
 	if climb.game.autotest:
@@ -395,34 +396,46 @@ func pick(key: String) -> void:
 			j["sub"] = "done"
 			return
 	var mine: Array = SIDE[key] if jobs.size() > 1 else [0, 1, 2, 3]
-	for own in [true, false]:
-		for b in ORDER[mini(pass_n, 3)]:
-			var c := corner_of(b)
-			if (c in mine) != own or not _need(b) or _taken(c, key):
-				continue
-			# (a bot sometimes walks past without the paint pen: the walk-round finds it.
-			# Test only, `--missmark`: bolt 6 always gets missed the first time round)
-			var forced: bool = pass_n == 3 and b == 5 and not asked[b] and _miss_test
-			if forced or (pass_n == 3 and j["who"] != null and j["who"].bot and not asked[b] \
-					and randf() < MISS[clampi(climb.game.score.bot_tier, 0, 2)]):
-				skipped[b] = true
-				continue
-			j["b"] = b
-			match pass_n:
-				1:
-					if ready_c[c]:
-						j["sub"] = "bolt"
-					else:
-						_start_corner(j, c)
-				2:
-					j["sub"] = "torque"
-				_:
-					j["sub"] = "mark"
-			return
+	# (the last of the torque pass is your mate's: start marking your own side's torqued nuts)
+	var passes := [pass_n, 3] if pass_n == 2 else [pass_n]
+	for pn in passes:
+		for own in [true, false]:
+			for b in ORDER[mini(pn, 3)]:
+				var c := corner_of(b)
+				if (c in mine) != own or _taken(c, key):
+					continue
+				if pn == pass_n and not _need(b):
+					continue
+				if pn != pass_n and (int(st[b]) != 2 or skipped[b]):
+					continue
+				if pn == 3 and not asked[b] and _misses(j, b):
+					continue
+				j["b"] = b
+				match pn:
+					1:
+						if ready_c[c]:
+							j["sub"] = "bolt"
+						else:
+							_start_corner(j, c)
+					2:
+						j["sub"] = "torque"
+					_:
+						# (one the walk-round sent them back to: check its torque before the mark)
+						j["sub"] = "torque" if asked[b] else "mark"
+				return
 	if _pass_done():
 		pick(key)
 		return
 	j["why"] = "your mate's on the last of this pass"
+
+## A bot sometimes walks past a nut without the paint pen: the walk-round finds
+## it. (Test only, `--missmark`: bolt 6 is always missed the first time round.)
+func _misses(j: Dictionary, b: int) -> bool:
+	var forced: bool = b == 5 and _miss_test
+	if forced or (j["who"] != null and j["who"].bot and randf() < MISS[clampi(climb.game.score.bot_tier, 0, 2)]):
+		skipped[b] = true
+		return true
+	return false
 
 ## A corner's bolt set off the tray, then the podger.
 func _start_corner(j: Dictionary, c: int) -> void:
@@ -609,13 +622,19 @@ func torque_release(key: String) -> void:
 	var pw: float = j["power"]
 	var at := work_point(key)
 	if pw >= climb.SWEET and pw <= climb.SWEET + climb.SWEET_W:
-		climb.game.pop("TORQUED", at + Vector3(0, 0.45, 0), Color("7cd992"))
+		# (no pop-up: the click, the kick, the dial in the green and the chart say it)
 		climb.game.sfx.hit("clang")
 		climb.game.shake = maxf(climb.game.shake, 0.06)
+		var b: int = j["b"]
 		if j["who"] != null:
-			climb.game.score.award(j["who"], 5, "Bolts torqued and marked")
+			if not asked[b]:
+				climb.game.score.award(j["who"], 5, "Bolts torqued and marked")
 			climb.game.haptic(j["who"], "90")
-		st[int(j["b"])] = 2
+		st[b] = maxi(int(st[b]), 2)
+		if asked[b]:
+			# (checked: the wrench clicked without the nut turning. Now the mark)
+			j["then"] = "mark"
+			climb.game.pop("torque checked", at + Vector3(0, 0.45, 0), Color("7cd992"))
 		# (the wrench clicks off: it stays on the nut a beat, dial in the green, before it moves on)
 		j["click"] = 0.35
 		j["cool"] = 0.35
@@ -899,7 +918,12 @@ func update(delta: float) -> void:
 		if j["click"] > 0.0:
 			j["click"] = float(j["click"]) - delta
 			if j["click"] <= 0.0:
-				pick(key)
+				if j.get("then", "") == "mark":
+					j["then"] = ""
+					j["mark"] = 0.0
+					j["sub"] = "mark"
+				else:
+					pick(key)
 		if j["podger_t"] >= 0.0:
 			j["podger_t"] = float(j["podger_t"]) + delta
 			if j["podger_t"] >= PODGER_T:

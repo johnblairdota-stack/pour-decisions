@@ -13,8 +13,8 @@ extends Control
 
 const UI := preload("res://scripts/ui.gd")
 
-const W := 250.0
-const H := 290.0
+const W := 300.0
+const H := 350.0
 
 var bolts                 # mast_bolts.gd
 var _t := 0.0
@@ -57,7 +57,7 @@ func _draw() -> void:
 	var head := UI.font("head")
 	var body := UI.font("body")
 	# What's on now, in big letters
-	var title: String = "SECTION SECURED" if done else ("WALK-ROUND" if not bolts.walk.is_empty() else "PASS %d OF 3" % bolts.pass_n)
+	var title: String = "SECTION SECURED" if done else ("WALK-ROUND" if not bolts.walk.is_empty() else "PASS %d OF 3" % mini(bolts.pass_n, 3))
 	var sub: String = "8 of 8 torqued and marked" if done else bolts.pass_word()
 	var sub_col := UI.BONE
 	if not done and not bolts.walk.is_empty():
@@ -67,11 +67,11 @@ func _draw() -> void:
 			names.append(str(int(wb) + 1))
 		sub = "NO MARK: bolt " + " & ".join(names)
 		sub_col = UI.ALARM
-	draw_string(head, Vector2(14, 38), title, HORIZONTAL_ALIGNMENT_CENTER, W - 28, 32, UI.GOLD if not done else UI.WHITE)
-	draw_string(head if sub_col == UI.ALARM else body, Vector2(14, 66), sub, HORIZONTAL_ALIGNMENT_CENTER, W - 28, 26 if sub_col == UI.ALARM else 19, sub_col)
+	draw_string(head, Vector2(14, 42), title, HORIZONTAL_ALIGNMENT_CENTER, W - 28, 38, UI.GOLD if not done else UI.WHITE)
+	draw_string(head if sub_col == UI.ALARM else body, Vector2(14, 74), sub, HORIZONTAL_ALIGNMENT_CENTER, W - 28, 28 if sub_col == UI.ALARM else 23, sub_col)
 	# The joint from above
-	var c := Vector2(W * 0.5, 80 + (H - 80) * 0.5 - 8)
-	var half := 72.0
+	var c := Vector2(W * 0.5, 92 + (H - 92) * 0.5 - 6)
+	var half := 88.0
 	draw_rect(Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), Color(1, 1, 1, 0.35), false, 3.0)
 	for b in bolts.N:
 		var at: Vector2 = c + bolts.chart_pos(b) * half
@@ -82,16 +82,16 @@ func _draw() -> void:
 		if int(j["b"]) >= 0 and j["who"] != null:
 			var at2: Vector2 = c + bolts.chart_pos(int(j["b"])) * half
 			var pc: Color = UI.P_COLORS[(int(j["who"].index) - 1 + UI.P_COLORS.size()) % UI.P_COLORS.size()]
-			draw_arc(at2, 21.0, 0.0, TAU, 28, pc, 4.0)
+			draw_arc(at2, 25.0, 0.0, TAU, 28, pc, 4.0)
 	# Bolt numbers, small, so "bolt 5" in the alert can be found here
 	for b in bolts.N:
 		var at3: Vector2 = c + bolts.chart_pos(b) * half
-		var out: Vector2 = bolts.chart_pos(b).normalized() * 30.0
-		draw_string(body, at3 + out + Vector2(-6, 7), str(b + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.MUTED)
+		var out: Vector2 = bolts.chart_pos(b).normalized() * 34.0
+		draw_string(body, at3 + out + Vector2(-6, 7), str(b + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, UI.MUTED)
 
 func _bolt(b: int, at: Vector2) -> void:
 	var s: int = bolts.st[b]
-	var r := 14.0
+	var r := 17.0
 	var white := UI.WHITE
 	if bolts.walk.has(b) and s < 3:
 		# The walk-round's found this one bare: a big ring that throbs, and a "!"
@@ -104,7 +104,7 @@ func _bolt(b: int, at: Vector2) -> void:
 			draw_arc(at, r, 0.0, TAU, 24, Color(1, 1, 1, 0.55), 3.0)
 		1:
 			draw_arc(at, r, 0.0, TAU, 24, white, 3.0)
-			draw_circle(at, 5.0, white)
+			draw_circle(at, 8.0, white)
 		2:
 			draw_circle(at, r, white)
 		_:
