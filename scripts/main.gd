@@ -69,6 +69,8 @@ const SpireFloorCycle := preload("res://scripts/spire_floor_cycle.gd")
 const SpireBoxOut := preload("res://scripts/spire_boxout.gd")
 const BoomBumpFx := preload("res://scripts/boom_bump_fx.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const SchwingBoom := preload("res://scripts/schwing_boom.gd")
+const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
@@ -186,6 +188,19 @@ static func _pick_site() -> String:
 	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial") or args.has("--boomtruck"):
 		return "riverlight"
 	return "spire" if Settings.value("site") == "spire" else "riverlight"
+
+## Spire's boom kit: SCP's Putzmeister on its square RS 850 column (the default), or the Schwing SPB 35 on
+## its octagonal mast (schwing_boom.gd, schwing_mast.gd). Picked on the Spire card (tower_hand.gd, X) or
+## `--boomkit=schwing` / `--boomkit=scp` (not --kit=: that one picks tower or truck).
+func schwing_kit() -> bool:
+	if not spire:
+		return false
+	var args := OS.get_cmdline_user_args()
+	if args.has("--boomkit=schwing"):
+		return true
+	if args.has("--boomkit=scp") or args.has("--autotest"):
+		return false
+	return String(Settings.value("spire_kit")) == "schwing"
 
 ## Where this site's medals are saved (Spire's 34 levels mustn't overwrite Riverlight's 11).
 func medal_key() -> String:
@@ -1752,6 +1767,9 @@ func _build_column(length: float, bare := false) -> void:
 		# same frame would get an auto-renamed one that spire_adaptor() can't find)
 		_spire_mast.remove_child(c)
 		c.queue_free()
+	if schwing_kit():
+		SchwingMast.dress(_spire_mast, length, bare)
+		return
 	if bare:
 		# (a section or two stood, nothing on top yet: mast_erect.gd)
 		_spire_mast.add_child(F.box(Vector3(SpireSite.COLUMN, length, SpireSite.COLUMN), F.color_mat(Color("eceeed")), Vector3(0, length * 0.5, 0)))
@@ -1838,6 +1856,18 @@ func _set_fixings(foot_y: float, wedge_y: float, col_y: float, feet := true, wed
 	var wedge := F.mat("yellow")
 	var leg_red := F.color_mat(Color("d3202f"))
 	var h := SpireSite.COLUMN * 0.5
+	if schwing_kit():
+		# (the octagonal mast: on its cross frame while it free-stands, then held in floor frames, wedged
+		# at the top and bottom frames only, its supporting pins on the bottom one)
+		if seated and free:
+			_spire_fixings.add_child(SchwingMast.cross_frame())
+			_spire_fixings.get_child(-1).position.y = foot_y
+		elif seated or wedged:
+			SchwingMast.floor_frame(_spire_fixings, foot_y, wedged, seated)
+			if wedge_y - foot_y > FH * 1.5:
+				SchwingMast.floor_frame(_spire_fixings, foot_y + FH, false)
+			SchwingMast.floor_frame(_spire_fixings, wedge_y, wedged)
+		return
 	if seated and free:
 		# (free-standing: bolted down on its X base, no feet out and no wedges)
 		var xb := ZBoom.xbase()
@@ -2355,7 +2385,7 @@ func _build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
 		# arms 1 + 2 and arms 3 + 4.
 		_slew_mid = NAN
 		_slew_unwind = 0.0
-		zboom = ZBoom.new()
+		zboom = SchwingBoom.new() if schwing_kit() else ZBoom.new()
 		zboom.name = "ZBoom"
 		yaw_node.add_child(zboom)
 		zboom.build(SHOULDER, HOSE, stretch)
@@ -5628,7 +5658,7 @@ func _process(delta: float) -> void:
 
 	match phase:
 		"columns":
-			if phase_t > 0.3 and ((spire and k == 0 and mast != null and _start_level <= 1) or (tutorial and k == TUT_FIRST)) and not _erected and not OS.get_cmdline_user_args().has("--noerect"):
+			if phase_t > 0.3 and ((spire and k == 0 and mast != null and _start_level <= 1) or (tutorial and k == TUT_FIRST)) and not _erected and not OS.get_cmdline_user_args().has("--noerect") and not schwing_kit():
 				# (the first day: the boom's not up yet. The X base, the column and the boom go up on
 				# the crane, then the mobilisation test)
 				_erected = true
@@ -8271,13 +8301,14 @@ func _slew_stop(hp: Vector3, h: Vector2) -> Vector2:
 			slew -= _slew_unwind * 0.5 * dt
 			return _slew_put(hp, h)
 	var to := slew + step
-	if absf(to) <= ZBoom.SLEW:
+	var stop: float = zboom.slew_max   # (each make's own: the Schwing's 550 degrees, the Putzmeister's 540)
+	if absf(to) <= stop:
 		slew = to
-		if human and absf(slew) > ZBoom.SLEW - 0.6 and _slew_say_t <= 0.0:
+		if human and absf(slew) > stop - 0.6 and _slew_say_t <= 0.0:
 			_slew_say_t = 2.5
-			op.say("slew stop in %d°" % int(rad_to_deg(ZBoom.SLEW - absf(slew))))
+			op.say("slew stop in %d°" % int(rad_to_deg(stop - absf(slew))))
 		return h
-	slew = clampf(to, -ZBoom.SLEW, ZBoom.SLEW)
+	slew = clampf(to, -stop, stop)
 	if human:
 		if _slew_say_t <= 1.5:
 			_slew_say_t = 3.0

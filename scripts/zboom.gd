@@ -34,6 +34,22 @@ const RATE := [0.22, 0.30, 0.36, 0.45]
 
 var arms: Array[Node3D] = []
 var lens: Array = L.duplicate()                    # this boom's arms, m: L, or L stretched (build's `stretch`)
+# This boom's own tables (the constants above for the Putzmeister; another make sets its own in
+# _init: schwing_boom.gd)
+var base_l: Array = L.duplicate()
+var arm_h: Array = H.duplicate()
+var arm_w: Array = W.duplicate()
+var lim: Array = LIM.duplicate(true)
+var stowed: Array = STOWED.duplicate()
+var carry: Array = CARRY.duplicate()
+var curl: Array = CURL.duplicate()
+var curl_max := CURL_MAX
+var rate: Array = RATE.duplicate()
+var slew_max := SLEW
+# Each knuckle's step from the arm before (in the arm before's frame, + to its left: up, laid out
+# straight), so the arms stack when folded. The Putzmeister's alternate (a Z); 0 = worked out in build.
+var step_off: Array = []
+var body_col := Color("e3e5e2")
 var tip: Node3D
 var hose_end: Node3D
 var hose_held := false                             # the line hand has the end hose (main sets it)
@@ -247,9 +263,9 @@ static func reach() -> float:
 ## 40 m reach, so it still gets to the far corner of the east wing from the notch.
 func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 	for i in 4:
-		lens[i] = float(L[i]) * stretch
+		lens[i] = float(base_l[i]) * stretch
 	# (the Tannery's, from John's photo of it on the hook: light grey arms, red line and rams)
-	var body := F.color_mat(Color("e3e5e2"))
+	var body := F.color_mat(body_col)
 	var dark := F.color_mat(Color("4a5058"))
 	var pipe := F.color_mat(Color("c4281c"))
 	var chrome := F.color_mat(Color("d5dade"))
@@ -263,26 +279,24 @@ func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 		else:
 			# (each knuckle steps the next arm off to the far side from the one before: that's what lets
 			# them stack)
-			_off[i] = (H[i - 1] + H[i]) * 0.5 + 0.06
-			if i % 2 == 1:
-				_off[i] = -_off[i]
+			_off[i] = _knuckle(i)
 			a.position = Vector3(lens[i - 1], _off[i], 0)
 		parent.add_child(a)
 		arms.append(a)
 		parent = a
 		var ln: float = lens[i]
 		# The box section, its knuckle plates and pin, and the line along its side
-		a.add_child(F.box(Vector3(ln, H[i], W[i]), body, Vector3(ln * 0.5, 0, 0)))
+		a.add_child(F.box(Vector3(ln, arm_h[i], arm_w[i]), body, Vector3(ln * 0.5, 0, 0)))
 		for side in [-1.0, 1.0]:
-			a.add_child(F.box(Vector3(0.7, H[i] + 0.22, 0.04), dark, Vector3(0.2, 0, side * (W[i] * 0.5 + 0.03))))
+			a.add_child(F.box(Vector3(0.7, arm_h[i] + 0.22, 0.04), dark, Vector3(0.2, 0, side * (arm_w[i] * 0.5 + 0.03))))
 			if i < 3:
 				var nxt: float = _next_off(i)
-				a.add_child(F.box(Vector3(0.6, absf(nxt) + H[i] * 0.5 + 0.2, 0.04), dark,
-					Vector3(ln - 0.05, nxt * 0.5, side * (W[i] * 0.5 + 0.03))))
-		var pin := F.cylinder(0.09, W[i] + 0.5, dark, Vector3.ZERO, 8)
+				a.add_child(F.box(Vector3(0.6, absf(nxt) + arm_h[i] * 0.5 + 0.2, 0.04), dark,
+					Vector3(ln - 0.05, nxt * 0.5, side * (arm_w[i] * 0.5 + 0.03))))
+		var pin := F.cylinder(0.09, arm_w[i] + 0.5, dark, Vector3.ZERO, 8)
 		pin.rotation.x = PI * 0.5
 		a.add_child(pin)
-		var pz: float = W[i] * 0.5 + 0.13
+		var pz: float = arm_w[i] * 0.5 + 0.13
 		var run := F.cylinder(0.07, ln - 0.5, pipe, Vector3(ln * 0.5, 0, pz), 8)
 		run.rotation.z = PI * 0.5
 		a.add_child(run)
@@ -302,7 +316,7 @@ func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 	tip.add_child(hose_end)
 	# The slewing head's work platform, behind arm 1's pivot: a checker-plate deck with a handrail
 	# round it. It rides on the boom when the crane lifts the lot.
-	var deck_y := shoulder + H[0] * 0.5 + 0.04
+	var deck_y: float = shoulder + float(arm_h[0]) * 0.5 + 0.04
 	add_child(F.box(Vector3(1.9, 0.06, 1.3), dark, Vector3(-0.85, deck_y, 0)))
 	for px in [-1.78, -0.85, 0.08]:
 		for pz in [-0.63, 0.63]:
@@ -313,16 +327,22 @@ func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 		add_child(F.box(Vector3(0.04, 0.04, 1.3), body, Vector3(-1.78, deck_y + ry, 0)))
 	# The rams: one a joint. Arm 1's stands on the pedestal under it; the others lie along the outside
 	# of their knuckle, so they close up as the joint folds.
-	_ram(barrel, chrome, 0.11, 2.1, self, Vector3(1.25, shoulder - 0.95, 0), arms[0], Vector3(3.4, -H[0] * 0.5 - 0.06, 0))
+	_ram(barrel, chrome, 0.11, 2.1, self, Vector3(1.25, shoulder - 0.95, 0), arms[0], Vector3(3.4, -arm_h[0] * 0.5 - 0.06, 0))
 	for i in range(1, 4):
 		var s := -signf(_off[i])
-		_ram(barrel, chrome, 0.1 - 0.012 * i, 1.4, arms[i - 1], Vector3(lens[i - 1] - 2.0, s * (H[i - 1] * 0.5 + 0.12), 0),
-			arms[i], Vector3(1.3, s * (H[i] * 0.5 + 0.12), 0))
+		_ram(barrel, chrome, 0.1 - 0.012 * i, 1.4, arms[i - 1], Vector3(lens[i - 1] - 2.0, s * (arm_h[i - 1] * 0.5 + 0.12), 0),
+			arms[i], Vector3(1.3, s * (arm_h[i] * 0.5 + 0.12), 0))
 	_apply()
 
 func _next_off(i: int) -> float:
-	var o: float = (H[i] + H[i + 1]) * 0.5 + 0.06
-	return -o if (i + 1) % 2 == 1 else o
+	return _knuckle(i + 1)
+
+## Arm `i`'s step off the arm before it: step_off's, or the Putzmeister's alternating Z.
+func _knuckle(i: int) -> float:
+	if step_off.size() > i:
+		return float(step_off[i])
+	var o: float = (arm_h[i - 1] + arm_h[i]) * 0.5 + 0.06
+	return -o if i % 2 == 1 else o
 
 func _ram(barrel: Material, rod: Material, r: float, body: float, na: Node3D, la: Vector3, nb: Node3D, lb: Vector3) -> void:
 	var b := F.cylinder(r, 1.0, barrel, Vector3.ZERO, 8)
@@ -343,13 +363,13 @@ func _tip_of(q: Array) -> Vector2:
 	return p
 
 ## How far out the tip is, and how far its line sits off arm 1's, with the boom curled `c` (0 dead
-## straight .. CURL_MAX wound right in).
+## straight .. curl_max wound right in).
 func _curl(c: float) -> Vector2:
 	var p := Vector2.ZERO
 	var dir := 0.0
 	for i in 4:
 		if i > 0:
-			dir -= c * float(CURL[i - 1])
+			dir -= c * float(curl[i - 1])
 		p += Vector2(cos(dir), sin(dir)) * float(lens[i])
 	return Vector2(p.length(), atan2(p.y, p.x))
 
@@ -388,7 +408,7 @@ func _tuck(n: int, ty: float) -> Array:
 	if d < md:
 		var cost := INF
 		for i in 21:
-			var a1 := lerpf(0.5, float(LIM[0][1]), i / 20.0)
+			var a1 := lerpf(0.5, float(lim[0][1]), i / 20.0)
 			var e1 := Vector2(cos(a1), sin(a1)) * float(lens[0])
 			for j in 41:
 				var a2 := a1 - lerpf(0.3, 2.9, j / 40.0)
@@ -406,7 +426,7 @@ func _tuck(n: int, ty: float) -> Array:
 					var okq := true
 					var c := 0.0
 					for m in 4:
-						if float(q[m]) < float(LIM[m][0]) or float(q[m]) > float(LIM[m][1]):
+						if float(q[m]) < float(lim[m][0]) or float(q[m]) > float(lim[m][1]):
 							okq = false
 						c += pow(float(q[m]) - float(ref[m]), 2.0)
 					if okq and c < cost and _tidy(q, ty):
@@ -416,19 +436,19 @@ func _tuck(n: int, ty: float) -> Array:
 	return best
 
 func _roll(d: float, ty: float) -> Array:
-	var dist := clampf(sqrt(d * d + ty * ty), _curl(CURL_MAX).x, lens[0] + lens[1] + lens[2] + lens[3] - 0.05)
+	var dist := clampf(sqrt(d * d + ty * ty), _curl(curl_max).x, lens[0] + lens[1] + lens[2] + lens[3] - 0.05)
 	var phi := atan2(ty, d)
 	var lo := 0.0
-	var hi := CURL_MAX
+	var hi := curl_max
 	for it in 20:
 		var m := (lo + hi) * 0.5
 		if _curl(m).x > dist:
 			lo = m
 		else:
 			hi = m
-	var q := [phi - _curl(lo).y, lo * float(CURL[0]), lo * float(CURL[1]), lo * float(CURL[2])]
+	var q := [phi - _curl(lo).y, lo * float(curl[0]), lo * float(curl[1]), lo * float(curl[2])]
 	for i in 4:
-		q[i] = clampf(q[i], LIM[i][0], LIM[i][1])
+		q[i] = clampf(q[i], lim[i][0], lim[i][1])
 	return q
 
 ## The nearest the tip can come in at height `ty` on the one rolled arch before the boom would have
@@ -500,19 +520,19 @@ func pose(d: float, ty: float, fold := 0.0, shake := 0.0, dt := 0.0) -> void:
 	if fold > 0.0:
 		var up := smoothstep(0.0, 0.22, fold)
 		for i in 4:
-			q[i] = lerpf(q[i], CARRY[i], up)
+			q[i] = lerpf(q[i], carry[i], up)
 		# (4, then 3, then 2, then arm 1 down)
 		for n in 4:
 			var i := 3 - n
 			var f := smoothstep(0.22 + 0.195 * n, 0.22 + 0.195 * (n + 1), fold)
-			q[i] = lerpf(q[i], STOWED[i], f)
+			q[i] = lerpf(q[i], stowed[i], f)
 	# (rams only move so fast: each joint follows at its own rate, so a big move plays out as the
 	# real thing does rather than snapping)
 	if dt > 0.0:
 		# (folding's paced by `fold` itself, so there the joints just keep up)
 		var k := lerpf(1.0, 14.0, smoothstep(0.0, 0.08, fold))
 		for i in 4:
-			_at[i] = move_toward(_at[i], q[i], float(RATE[i]) * k * dt)
+			_at[i] = move_toward(_at[i], q[i], float(rate[i]) * k * dt)
 	else:
 		_at = q.duplicate()
 	# (folded for a lift, its end hose is off)
