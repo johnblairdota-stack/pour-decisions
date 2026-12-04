@@ -8852,8 +8852,8 @@ func _update_see_through(delta: float) -> void:
 			roots += line.ladder_rails + line.brackets + [line.ladder_rungs]
 			for sec in line.sections:
 				roots.append(sec["node"])
-			for c in line.clamps:
-				roots.append(c["node"])
+			# (not the clamps: they're the work in the close-up, and the cut dithered the wedge
+			# grey. John, 4 Dec)
 		for r in roots:
 			if r != null and is_instance_valid(r):
 				_give_cut(r)

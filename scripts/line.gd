@@ -3924,22 +3924,25 @@ func _tap_found(at: Vector3) -> void:
 var _hammer_node: Node3D
 var _hammer_frame := -10
 var _blow_t := 9.0
-func _hammer(p, hit: bool) -> void:
+func _hammer(p, hit: bool, target: Vector3) -> void:
+	# (a lump hammer, held at the worker's right hand and swung so its head lands ON the part
+	# being hit: the wedge, a half, the grout. John, 4 Dec: in the clip it swung at thin air)
 	if _hammer_node != null and not is_instance_valid(_hammer_node):
 		_hammer_node = null
 	if _hammer_node == null:
 		_hammer_node = Node3D.new()
-		_hammer_node.add_child(F.box(Vector3(0.05, 0.5, 0.05), F.mat("trunk"), Vector3(0, -0.22, 0)))
-		_hammer_node.add_child(F.box(Vector3(0.28, 0.15, 0.15), F.color_mat(Color("3a4048"), true), Vector3(0, -0.48, 0)))
+		_hammer_node.top_level = true
+		var handle: Node3D = F.box(Vector3(0.05, 1.0, 0.05), F.mat("trunk"), Vector3.ZERO)
+		handle.name = "Handle"
+		_hammer_node.add_child(handle)
+		# (the head's long axis lies in the swing: its faces strike)
+		var head: Node3D = F.box(Vector3(0.15, 0.15, 0.3), F.color_mat(Color("3a4048"), true), Vector3.ZERO)
+		head.name = "Head"
+		_hammer_node.add_child(head)
+		add_child(_hammer_node)
 	var hand: Node3D = p.hand_r if p.get("hand_r") != null else null
-	if hand == null:
+	if hand == null or not hand.is_inside_tree():
 		return
-	if _hammer_node.get_parent() != hand:
-		if _hammer_node.get_parent():
-			_hammer_node.get_parent().remove_child(_hammer_node)
-		hand.add_child(_hammer_node)
-		_hammer_node.position = Vector3.ZERO
-		_hammer_node.rotation = Vector3(PI * 0.5, 0, 0)
 	_hammer_node.visible = true
 	_hammer_frame = Engine.get_process_frames()
 	var dt := get_process_delta_time()
@@ -3948,14 +3951,53 @@ func _hammer(p, hit: bool) -> void:
 		_blow_t = 0.0
 	else:
 		_blow_t += dt
+	var raise: float   # 0 = the head on the target, up to 1.7 rad cocked back over the shoulder
 	var arm: float
 	if _blow_t < 0.12:
-		arm = lerpf(-2.9, -1.0, _blow_t / 0.12)      # the blow: down onto the clamp
+		raise = lerpf(1.7, 0.0, _blow_t / 0.12)
+		arm = lerpf(-2.9, -1.0, _blow_t / 0.12)
 	elif _blow_t < 0.32:
-		arm = lerpf(-1.0, -2.6, (_blow_t - 0.12) / 0.2)   # back up
+		raise = lerpf(0.0, 1.7, (_blow_t - 0.12) / 0.2)
+		arm = lerpf(-1.0, -2.6, (_blow_t - 0.12) / 0.2)
 	else:
-		arm = -2.6                                   # raised, ready
+		raise = 1.7
+		arm = -2.6
 	p.pose_arms(Vector3(-1.3, 0, -0.25), Vector3(arm, 0, 0.3))
+	var grip: Vector3 = hand.global_position
+	var to := target - grip
+	if to.length() < 0.05:
+		return
+	# (the handle's as long as the reach to the target, within reason, so the head lands on it)
+	var reach := clampf(to.length(), 0.35, 0.95)
+	var fwd := to.normalized()
+	var k := fwd.cross(Vector3.UP)
+	if k.length() < 0.05:
+		k = Vector3.RIGHT
+	k = k.normalized()
+	var dir := fwd.rotated(k, raise)
+	var y := -dir
+	var z := k.cross(y).normalized()
+	_hammer_node.global_transform = Transform3D(Basis(k, y, z), grip)
+	var handle_n: Node3D = _hammer_node.get_node("Handle")
+	handle_n.scale = Vector3(1.0, reach - 0.07, 1.0)
+	handle_n.position = Vector3(0, -(reach - 0.07) * 0.5, 0)
+	(_hammer_node.get_node("Head") as Node3D).position = Vector3(0, -reach, 0)
+
+## Where on clamp `c` the hammer lands: the wedge's head (driving it home) or its thin end
+## (knocking it out), half A or B's back (seating them, breaking the grout), or the joint.
+func _hit_point(c: Dictionary, what: String) -> Vector3:
+	var w: Node3D = c.get("wedge")
+	if w != null and is_instance_valid(w) and w.is_inside_tree():
+		if what == "head":
+			return w.global_transform * Vector3(0, 0, 0.36)
+		if what == "tip":
+			return w.global_transform * Vector3(0, 0, -0.3)
+	var r := WedgeClamp.R
+	if what in ["a", "b"]:
+		var h: Node3D = c["ha"] if what == "a" else c["hb"]
+		if h.is_inside_tree():
+			return h.global_transform * Vector3(-r, 0.0, r if what == "a" else -r)
+	return c["pos"]
 
 func _joint_work(p, j: int, delta: float) -> bool:
 	# A weeping clamp can be swapped before it goes
@@ -4039,7 +4081,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var up: float = Motion.work(p, Motion.STRIKE, delta, 0.9)
-				_hammer(p, up > 0.0)
+				_hammer(p, up > 0.0, _hit_point(c, "tip"))
 				if up > 0.0:
 					var before: float = c["drive"]
 					c["drive"] = maxf(0.0, before - up)
@@ -4055,7 +4097,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var cr: float = Motion.work(p, Motion.STRIKE, delta, 0.8)
-				_hammer(p, cr > 0.0)
+				_hammer(p, cr > 0.0, _hit_point(c, "a"))
 				if cr > 0.0:
 					var was_c: float = c.get("crack", 0.0)
 					c["crack"] = minf(1.0, was_c + cr)
@@ -4108,7 +4150,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var st: float = Motion.work(p, Motion.STRIKE, delta, 1.0)
-				_hammer(p, st > 0.0)
+				_hammer(p, st > 0.0, _hit_point(c, "a" if float(c["seat"]) < 0.5 else "b"))
 				if st > 0.0:
 					var was_s: float = c["seat"]
 					c["seat"] = minf(1.0, was_s + st)
@@ -4138,7 +4180,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if not p.bot:
 					p.gold(Motion.ring_closed(p))
 				var down: float = Motion.work(p, Motion.STRIKE, delta, 1.1)
-				_hammer(p, down > 0.0)
+				_hammer(p, down > 0.0, _hit_point(c, "head"))
 				if down > 0.0:
 					var was: float = c["drive"]
 					c["drive"] = minf(1.0, was + down)
@@ -4158,7 +4200,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			if not p.bot:
 				p.gold(Motion.ring_closed(p))
 			var blow: float = Motion.hit(p)
-			_hammer(p, blow > 0.0)
+			_hammer(p, blow > 0.0, c["pos"])
 			if blow > 0.0:
 				c["crust_amt"] = maxf(0.0, c["crust_amt"] - 0.25 * blow)
 				var cr: Node3D = c["crust"]
