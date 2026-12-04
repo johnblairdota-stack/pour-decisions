@@ -26,7 +26,7 @@ class_name WedgeClamp
 const F := preload("res://scripts/factory.gd")
 
 const R := 0.25              # the clamp's ring radius (line.gd CLAMP_R)
-const WEDGE_OUT := 0.2      # m the wedge slides back across the lugs when it's knocked out
+const WEDGE_OUT := 0.3      # m the wedge slides back across the lugs when it's knocked out
 const GAP_ROT := 0.12        # rad each half sits open by while the wedge is loose
 
 ## A fresh clamp (bright steel, a clean wedge) or one off the line (dull).
@@ -56,32 +56,34 @@ static func make(fresh := false, worn := false, bolted := false) -> Dictionary:
 	hb.add_child(F.box(Vector3(0.2, 0.13, 0.05), m, Vector3(lug_x - 0.035, 0.0, -0.032)))
 	# The wedge (Putzmeister ZX-type coupling, as on John's Bowen Hills photos, 1 Dec):
 	# a flat tapered steel bar lying ACROSS the lugs (square to the pipe, not along
-	# it). It's captive in half B's lug: knocked back it only clears half A's slot,
-	# so the halves can open, and it stays on the clamp. Driven home (towards +z)
-	# its taper pulls the halves together. Fat end and head on B's side for the hammer.
+	# it). It's captive in half A's lug: knocked back it only clears half B's slot,
+	# so the halves can open, and it stays on the clamp. Driven home (towards -z)
+	# its taper pulls the halves together. Fat end and head out on A's side (+z) for
+	# the hammer. (line.gd turns a riser clamp so the lugs face the close-up camera
+	# and the head faces the ladder.)
 	var wedge := Node3D.new()
 	# (through the lugs' outer tips, so it sits proud and reads from across the site: John, 4 Dec)
 	wedge.position = Vector3(lug_x - 0.1, 0.0, 0.0)
-	hb.add_child(wedge)
+	ha.add_child(wedge)
 	var bar := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.055
-	cm.bottom_radius = 0.026
-	cm.height = 0.44
+	cm.top_radius = 0.07
+	cm.bottom_radius = 0.032
+	cm.height = 0.6
 	cm.radial_segments = 4
 	cm.rings = 1
 	bar.mesh = cm
-	# (along -z: the fat end out on B's side, the thin end through A's lug)
-	bar.rotation.x = -PI * 0.5
+	# (along +z: the fat end out on A's side, the thin end through B's lug)
+	bar.rotation.x = PI * 0.5
 	bar.material_override = F.color_mat(Color("3b4046") if not fresh else Color("4a5058"), true)
 	wedge.add_child(bar)
 	# The head the hammer hits: square and true on a good one, spread out and
 	# rusty (mushroomed) on a worn one
 	wedge.add_child(_head(worn))
-	# The safety pin down through the hole in the wedge's thin end, past A's lug
+	# The safety pin down through the hole in the wedge's thin end, past B's lug
 	# (`pin` slides up out of its holder: 0 = home through the wedge)
 	var holder := Node3D.new()
-	holder.position = Vector3(0, 0, 0.18)
+	holder.position = Vector3(0, 0, -0.24)
 	wedge.add_child(holder)
 	var pin := Node3D.new()
 	holder.add_child(pin)
@@ -157,8 +159,8 @@ static func pose(c: Dictionary) -> void:
 	var w: Node3D = c.get("wedge")
 	if w:
 		# (driven home it's right through both lugs; knocked out it's slid back,
-		# clear of A's slot but still in B's lug, and it opens with B)
-		w.position.z = -(1.0 - d) * WEDGE_OUT
+		# clear of B's slot but still in A's lug, and it opens with A)
+		w.position.z = (1.0 - d) * WEDGE_OUT
 
 ## Swaps the wedge's head for a mushroomed one (a clamp that's started to weep).
 static func set_worn(c: Dictionary, worn: bool) -> void:
@@ -174,9 +176,9 @@ static func set_worn(c: Dictionary, worn: bool) -> void:
 static func _head(worn: bool) -> Node3D:
 	var head: Node3D
 	if worn:
-		head = F.cylinder(0.08, 0.04, F.color_mat(Color("8a5a3a"), true), Vector3(0, 0, -0.235), 10)
+		head = F.cylinder(0.1, 0.045, F.color_mat(Color("8a5a3a"), true), Vector3(0, 0, 0.315), 10)
 		head.rotation.x = PI * 0.5
 	else:
-		head = F.box(Vector3(0.1, 0.1, 0.04), F.color_mat(Color("2c3035"), true), Vector3(0, 0, -0.235))
+		head = F.box(Vector3(0.13, 0.13, 0.05), F.color_mat(Color("2c3035"), true), Vector3(0, 0, 0.315))
 	head.set_meta("head", true)
 	return head

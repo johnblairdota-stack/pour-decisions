@@ -318,6 +318,9 @@ const SAFE_BAR := 6.0                    # below this the line can be opened
 const FIND_AUTO := 30.0      # s a blockage hides before the line hand hears it
 const JOB_MAX := 80.0        # s a repair can drag before the leading hand helps finish it
 const CLAMP_R := 0.25
+# A riser clamp is turned so its lugs and wedge face the close-up camera (it looks from +z)
+# and the wedge's head points at the ladder (+x), where the hammer comes from (John, 4 Dec)
+const RISER_CLAMP_YAW := PI * 0.5
 const PLANT := "res://assets/plant/plant.glb"
 const PIN_T := 0.9           # s holding A to push a safety pin home
 # Pressure spikes: the line starts to pack (a stone bridge, a dry patch) and
@@ -1155,6 +1158,8 @@ func rebuild_riser() -> void:
 		node.position = want[i]
 		if kit == "truck":
 			node.rotation.z = PI * 0.5   # horizontal pipe
+		else:
+			node.rotation.y = RISER_CLAMP_YAW
 		add_child(node)
 		var lab := F.label3d("C%d" % (i + 1), 30, Color("cfd8e3"))
 		lab.position = want[i] + Vector3(0.0, 0.45, 0.45)
@@ -1799,6 +1804,8 @@ func _force_finish() -> void:
 		(c["node"] as Node3D).position = c["pos"]
 		if kit == "truck":
 			(c["node"] as Node3D).rotation.z = PI * 0.5
+		else:
+			(c["node"] as Node3D).rotation.y = RISER_CLAMP_YAW
 		add_child(c["node"])
 		c["present"] = true
 	for k in [j, j + 1]:
@@ -3216,7 +3223,9 @@ func work_focus(p) -> Vector3:
 	if game.phase != "pour":
 		return Vector3.INF
 	if fix_i >= 0 and joint_near(p) == fix_i and fix_step > 0:
-		return clamps[fix_i]["pos"]
+		# (a little toward the ladder, where the hammer swings, and low, so the clamp sits in
+		# the top of the box clear of the button cue: John, 4 Dec)
+		return clamps[fix_i]["pos"] + Vector3(0.3, -0.35, 0.0)
 	var bay_at: Vector3 = game.GROUND_STATIONS["bay"]["pos"]
 	var t = needs_check()
 	if p.zone == "ground" and t != null and t.get("tester") == p and Vector2(p.position.x - bay_at.x, p.position.z - bay_at.z).length() < 1.6:
@@ -4183,6 +4192,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					(c["node"] as Node3D).position = c["pos"]
 					if kit == "truck":
 						(c["node"] as Node3D).rotation.z = PI * 0.5
+					else:
+						(c["node"] as Node3D).rotation.y = RISER_CLAMP_YAW
 					add_child(c["node"])
 					(c["gasket"] as Node3D).visible = true
 					c["present"] = true

@@ -9767,6 +9767,10 @@ func _update_camera_views(delta: float) -> void:
 			elif climb.active and climb.stage == "pin":
 				# Side on to the hammer swing, from the hammer-arm side
 				eye = climb.close_eye(target)
+			elif p != null and p.zone == "ladder" and line.fix_i >= 0 and line.joint_near(p) == line.fix_i:
+				# A clamp job: further out and off to the side, the wedge side of the clamp
+				# square on and the worker's hammer arm beside it, not their face (John, 4 Dec)
+				eye = target + Vector3(-1.2, 1.0, 2.0)
 			elif p != null and p.zone == "ladder":
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":
