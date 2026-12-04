@@ -264,6 +264,9 @@ def main():
         print("tiles loaded:", json.dumps(st), flush=True)
     else:
         build_all.build_all(None, write_meta=False)
+    extra = next((a[6:] for a in argv if a.startswith("extra=")), None)
+    if extra:                                              # extra=<module>: a layer built on top of the loaded scene (street_detail pilot)
+        print("extra:", json.dumps(__import__(extra).after_load(argv)), flush=True)
     P.setup_morning()
     az, el = L.sun_position("2019-01", 11.5)               # the photos are clear late-morning summer days
     P.apply_light(az, el)
