@@ -607,6 +607,8 @@ func _send_state(c: Dictionary) -> void:
 	if scr == "tower":
 		var hand = game.selector._tower_page
 		st["tower"] = String(hand.TOWERS[hand.focus]["name"]) if hand != null else ""
+		if hand != null and String(hand.TOWERS[hand.focus]["id"]) == "spire":
+			st["tower"] += " · " + hand._kit_text() + " · X SWAPS IT"     # (Spire's boom kit)
 		st["flying"] = game.selector.page == "arrive" or game.selector.arriving
 		if game.selector.page == "soon" and game.selector._soon != null:
 			st["tower"] = game.selector._soon.phone_line()      # (not open yet: coming_soon.gd)
@@ -637,6 +639,11 @@ func _send_state(c: Dictionary) -> void:
 			now["dir"] = mv["dir"]
 			now["gold"] = p.is_gold(cu)
 			now["prog"] = snappedf(float(cu[2]), 0.01)
+			# (the pad shows how; the ticket keeps just the step, not the "· thumb: ..." how)
+			now["verb"] = str(cu[1]).get_slice(" · ", 0)
+			# (the sledge's phases, WIND UP and LET GO!, are on the pad; the ticket keeps the step)
+			if mv["move"] == Motion.SWING:
+				now["verb"] = "swing the hammer"
 	# In the crane cab: the dogger's call as an arrow, the way to push (cab_signal.gd)
 	if scr == "play" and CabSeat.holder(game) == p and CabSeat.host(game).signal_fx != null:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()

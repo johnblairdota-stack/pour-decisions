@@ -130,6 +130,8 @@ centre build; and each tile loads as hundreds of separate objects, which is most
 | `tools/city/showcase/` | the mega showcase builder, its photo camera lists and render jobs |
 | `tools/sites/` | data scripts: raw downloads to `reference/sites/` (river, roads, paths, buildings, roof colours) |
 | `tools/blender/spire/` | the Blender builders (`build_all.py` runs them in order) |
+| `tools/city/street_tiles.json`, `tools/sites/street_data.py` | the tiles with street-level detail, and their data (`reference/sites/spire/street/`) |
+| `tools/blender/spire/street_detail.py`, `street_ground.py` | the street layer: ground, paint, signs, stops, drains, railway |
 
 ## The plan
 
@@ -160,6 +162,25 @@ centre build; and each tile loads as hundreds of separate objects, which is most
 5. Landmarks as a list, in the order a local would miss them: City Hall, Suncorp Stadium, the Gabba,
    Riverlight, the Powerhouse, Roma Street Parkland.
 6. Measure with numbers: coverage table, plus a skyline-outline overlap number for each photo view.
+
+## Street-level detail (pilot, 4 Dec 2026)
+
+The aim is a model that holds up from 1.7 m, on any street. The pilot is four tiles at Hamilton
+(`tools/city/street_tiles.json`): Riverlight, Kingsford Smith Drive, Racecourse Road and the Doomben line.
+
+- Every street object is placed by a source, never scattered: signals, stop and give way signs, crossings,
+  lamps and street names from OpenStreetMap; bus stops, gully inlets, parking signs from Brisbane City Council
+  open data (CC BY 4.0, whole city, kept in the project files under `street-data/bcc/`).
+- The ground is the 2019 LiDAR at 1 m. The 12.5 cm Queensland aerial (CC BY 4.0, `street-data/aerial_hi/`,
+  not in git) is a source, not a texture: draped on the ground it is mush from eye height, with flat cars and
+  tree shadows baked in. `street_ground.py` reads it into surfaces (asphalt, concrete, lawn, dry ground) with
+  hard edges, and lifts the white paint out as real marks where it really is. LiDAR says where a roof or a
+  tree crown hides the ground, and those cells take the surface beside them.
+- The railway is built as a railway: sleepers, 1067 mm rails, ballast, masts and wires, platforms, boom gates.
+- See it: `render_pairs.py <views.json> <out> tiles=<tiles> extra=street_detail` puts the layer on saved
+  tiles and hides their coarse ground, road ribbons and paths. It is not in `build_all` or the tile bake yet.
+- Not done: walls from street photos, kerbs with real height, yellow lines and green bike lanes, arrows as
+  clean shapes, council parking bays.
 
 ## Baseline before the tile build (26 Nov 2026)
 

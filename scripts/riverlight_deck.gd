@@ -18,7 +18,7 @@ extends RefCounted
 const F := preload("res://scripts/factory.gd")
 
 const EDGE_IN := 0.3        # m: people stay this far inside the rail (as the old walkway did)
-const TOWER_KEEP := 1.1     # m: half the tower's lattice (2 m square) and a little elbow room
+const TOWER_KEEP := 1.25    # m: half the tower's lattice (2.3 m square Liebherr HC) and a little elbow room
 const RISER_KEEP := 0.3     # m round the riser pipe on the tower's street face
 const CORE_KEEP := 0.3      # m round the other wing's lift core
 const POST_STEP := 2.0      # m between rail posts and scaffold standards
@@ -33,6 +33,8 @@ static var core := Rect2()
 static var notch_x := Vector2(9.5, 17.3)   # the notch, x from our wing's walkway to the other wing
 static var slot_x := Vector2(9.4, 10.8)    # the gap between the wings south of the link...
 static var slot_z := -12.0                 # ...up to where the link starts
+static var crane := Vector2(INF, INF)      # the tower crane's mast, up through the other wing
+const CRANE_KEEP := 1.4    # m: half the crane's 2.2 m mast and a little room (and its slot's half width)
 
 ## The outline, from our slab (centre `sc`, `bw` x `bd`), the other wing's plan, the notch's
 ## east edge and the tower's spot.
@@ -99,9 +101,10 @@ static func walkable(p: Vector3) -> bool:
 		return false
 	if core.has_point(q):
 		return false
+	if absf(q.x - crane.x) < CRANE_KEEP and absf(q.y - crane.y) < CRANE_KEEP:
+		return false
 	return Geometry2D.is_point_in_polygon(q, inner)
 
-## The box the deck's walkable area sits in, for the bots' route search.
 ## The middle of the street-side walkway at `x` (`walk` wide): half a walkway in from the rail line's
 ## street-most crossing there.
 static func street_mid(x: float, walk: float) -> float:
@@ -114,6 +117,33 @@ static func street_mid(x: float, walk: float) -> float:
 			best = maxf(best, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
 	return best - walk * 0.5
 
+## `poly` (part of the other wing's floor) with the crane's slot cut out of it: from past the south
+## face in to just beyond the mast, so the floors stand round it.
+static func crane_cut(poly: PackedVector2Array) -> PackedVector2Array:
+	if crane.x == INF:
+		return poly
+	var slot := PackedVector2Array([Vector2(crane.x - CRANE_KEEP, crane.y - 4.0), Vector2(crane.x + CRANE_KEEP, crane.y - 4.0),
+		Vector2(crane.x + CRANE_KEEP, crane.y + CRANE_KEEP), Vector2(crane.x - CRANE_KEEP, crane.y + CRANE_KEEP)])
+	var best := poly
+	var area := -1.0
+	for part in Geometry2D.clip_polygons(poly, slot):
+		if Geometry2D.is_polygon_clockwise(part):
+			continue   # (a hole, which clip_polygons winds clockwise: the slot didn't reach the edge)
+		var a := absf(_area(part))
+		if a > area:
+			area = a
+			best = part
+	return best
+
+static func _area(poly: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		s += a.x * b.y - b.x * a.y
+	return s * 0.5
+
+## The box the deck's walkable area sits in, for the bots' route search.
 static func bounds() -> Rect2:
 	return box
 

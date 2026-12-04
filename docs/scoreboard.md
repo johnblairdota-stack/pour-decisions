@@ -42,6 +42,8 @@ Total: **8 of 24.** The core-loop month aims for 16.
 
 **27 Nov, John's playtest.** The bots' *method* was the complaint this time, not their luck: the line hand bot hopped about, over-poured and never took the hose in under the jump form, and the screeder couldn't keep up. A bot should show anyone watching how the job's done well, and still slip now and then. The line hand now fills a spot to level and steps to the next, under the form's edge first, and never pumps onto concrete that's over level (`hose_bot.gd`); the screeder takes whole strips before odd patches. All-bot top floors: concrete used 1.51x the slab down to 1.31x (Riverlight) and 1.39x (Spire). Slips, misreads and tier pace are untouched, so the score stays at 2.
 
+**3 Dec, the Liebherr bolt-up.** On Riverlight's climb day the tower joint is now 8 bolts (2 a corner) done up with a hydraulic torque wrench and paint-marked, not 4 pins (`mast_bolts.gd`). A bot rigger forgets a paint mark now and then (`MISS` 12% / 6% / 2% a bolt by tier), and the walk-round at the end of the joint finds it and notes it. Over-tight bolts have to be backed off and done again, people and bots alike. Score stays at 2: still not counted. **4 Dec:** the bolt-up goes in real passes (all in and nipped, torque across the diagonals, marks), and the walk-round now catches a missed mark before the boom settles and sends someone back. The poker hand's bot (or a second player) bolts the opposite corners, so the tag-line hand isn't idle once the section lands (theme 4). Scores unchanged: still not counted.
+
 **The number.** Count per pour, by tier: slips that happened, wrong slump calls, spike kills slower than 1 s. Print one line per slab.
 **To reach 3.** The number is in range at every tier, and on a TV playtest nobody says "the bots are better than us".
 
@@ -120,6 +122,7 @@ Total: **8 of 24.** The core-loop month aims for 16.
 - [ ] Trade highlight on pour day (orange vs green): needs an icon or word
 - [ ] Gold cue vs normal cue: gold also has a ring and pulse? check on the TV
 - [ ] Slump spec band on the tape: check
+- [x] Phone move timing (3 Dec, `controller_page.gd`): the hammer swing and the strike ring said "now" only by gold on yellow. They now write the word (HOLD / WAIT / NOW! / LATE) and change shape (dashed white ring with ticks, then a solid ring and a burst; edge ticks on the swing band).
 - [x] What the slab needs next (30 Nov, `finish_crew.gd`): each step has a pattern as well as a colour (purple dots poke, green bands screed, blue hatching float, orange lines broom) and its word over the patch (1 POKE ... 4 BROOM). Before, the purple and green were colour only.
 **To reach 3.** Every item ticked, and the colour-blind screenshot still tells every mark apart.
 

@@ -120,7 +120,7 @@ func _tip(p) -> String:
 				if climb.needs_pins():
 					if p.held_kind == "pins":
 						return "Take the bag to the HAUL ROPE: A."
-					return "Grab a PIN BAG off the racking: A."
+					return "Grab a BOLT BAG off the racking: A."
 				if game.line.wash.wanted():
 					return "Hose the hopper down: hold A at the hopper."
 				return "Done. Watch it fly."
@@ -141,6 +141,10 @@ func _tip(p) -> String:
 					if climb.tag_hand == p:
 						return "Keep holding A on the tag line."
 					return "Wait at TAG LINE, then hold A."
+				if p.busy == "mate":
+					return "Bolting the opposite corners: same buttons as the rigger."
+				if climb.stage == "pin" and climb.bolts.mate_wanted():
+					return "Go to RIGGER and press A: help bolt up."
 			"hose":
 				if climb.stage in ["fly", "guide"]:
 					if climb.tag_hand2 == p:
@@ -157,15 +161,19 @@ func _tip(p) -> String:
 					"pin":
 						match climb.pin_sub:
 							"wait":
-								return "Wait for the pins."
-							"split":
-								return "Press A to pull the R-clip."
+								return "Wait: your mate's on the bolts, or they're coming up."
 							"align":
-								return "Stick till the holes glow green, then A."
-							"drive":
-								return "Hold A, let go in the gold."
-							"clip":
-								return "R-clip: push it through, then snap it over (or hold A)."
+								return "Stick till the holes glow green, then A: podger."
+							"podger":
+								return "Press A: podger the holes true."
+							"bolt":
+								return "Press A: push the bolt up through."
+							"nut":
+								return "Hold A (or circle) to run the nut down."
+							"torque":
+								return "Hold A on the wrench, let go in the green."
+							"mark":
+								return "Hold A: paint mark across the nut."
 		return ""
 	if g.phase == "inspect":
 		if p.role == "line":

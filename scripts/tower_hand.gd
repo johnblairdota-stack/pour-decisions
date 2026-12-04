@@ -85,6 +85,23 @@ var _prompts: Control
 var _title: Label
 var _play_t := -1.0           # playing the focused card
 var _pics: Array = []         # per card: its picture window (the face page's Panel)
+var _kit_pill: Control        # "X  BOOM: ..." while Spire's card is up
+
+## Spire's boom kit, as the X prompt says it (main.schwing_kit() reads the setting)
+const KITS := {"scp": "BOOM: SCP PUTZMEISTER", "schwing": "BOOM: SCHWING SPB 35"}
+
+static func _kit_text() -> String:
+	return KITS.get(String(Settings.value("spire_kit")), KITS["scp"])
+
+## X on Spire's card: the other boom kit.
+func swap_kit() -> void:
+	var now := String(Settings.value("spire_kit"))
+	Settings.put("spire_kit", "scp" if now == "schwing" else "schwing")
+	var l := _kit_pill.find_children("*", "Label", true, false)
+	if l.size() > 0:
+		(l[-1] as Label).text = _kit_text()
+	if game != null:
+		game.sfx.hit("clank")
 
 const PLAY_OUT_T := 0.7       # s: out of the hand, a spin, face-on
 const PLAY_FADE_T := 0.45     # s: then the hand fades off the roof view
@@ -186,6 +203,9 @@ func _ready() -> void:
 	UI.place(_prompts, Vector2(1, 0), Vector2(-40, 34))
 	_prompts.add_child(_prompt("◀▶", "FAN THROUGH"))
 	_prompts.add_child(_prompt("A", "PLAY THIS CARD"))
+	# (Spire's boom kit: X swaps it, shown while Spire's card is up)
+	_kit_pill = _prompt("X", _kit_text())
+	_prompts.add_child(_kit_pill)
 	_layout(0.0)
 	_roof_view(0.0)
 
@@ -486,6 +506,8 @@ func _layout(delta: float) -> void:
 		n.scale = Vector3.ONE * s
 		(c["outline"] as Node3D).visible = on > 0.6 and flip >= 1.0 and _play_t < 0.0
 		(c["dmat"] as StandardMaterial3D).albedo_color.a = 0.35 * (1.0 - on)
+	if _kit_pill != null:
+		_kit_pill.visible = String(TOWERS[focus]["id"]) == "spire" and _play_t < 0.0
 
 func _process(delta: float) -> void:
 	if not visible:
@@ -541,7 +563,7 @@ func _demo(delta: float) -> void:
 		play()
 
 ## One frame of input from the crew (stick, A); select.gd calls it while the hand is up.
-func step(delta: float, mv: Vector2, pressed: bool) -> void:
+func step(delta: float, mv: Vector2, pressed: bool, alt := false) -> void:
 	if shots != "" and shots != "-" and not _busy:
 		_demo(delta)
 		return
@@ -558,6 +580,9 @@ func step(delta: float, mv: Vector2, pressed: bool) -> void:
 		_cool = 0.25
 	elif _cool <= 0.0 and pressed:
 		play()
+	elif _cool <= 0.0 and alt and String(TOWERS[focus]["id"]) == "spire":
+		swap_kit()
+		_cool = 0.25
 
 ## Plays the focused card: out of the hand, face-on, then into its picture.
 func play() -> void:

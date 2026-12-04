@@ -57,6 +57,7 @@ const WestWing := preload("res://scripts/west_wing.gd")
 const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 const RiverlightWrap := preload("res://scripts/riverlight_wrap.gd")
 const StairTower := preload("res://scripts/stair_tower.gd")
+const TowerLadder := preload("res://scripts/tower_ladder.gd")
 const ExploreScript := preload("res://scripts/explore.gd")
 const Look := preload("res://scripts/look.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -68,6 +69,8 @@ const SpireFloorCycle := preload("res://scripts/spire_floor_cycle.gd")
 const SpireBoxOut := preload("res://scripts/spire_boxout.gd")
 const BoomBumpFx := preload("res://scripts/boom_bump_fx.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const SchwingBoom := preload("res://scripts/schwing_boom.gd")
+const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
@@ -94,7 +97,7 @@ const REAL_ORIGIN := Vector3(-15.8, 0, 9.5)
 const BIG_SLAB_TRUCKS := 1.35   # trucks come up to this much more often on a big slab
 const BIG_SLAB_LOAD := 1.3      # ...carrying up to this much more each
 const LS := 4.14
-const LW := 2.0
+const LW := 2.3   # the boom's Liebherr tower: 21 HC 290 sections, 2.30 m square (climb.LW)
 const LAT_X := 12.0
 const HEAD_TARGET := 9.5
 const SHOULDER := 1.7
@@ -128,7 +131,7 @@ const DECK_STATIONS := {
 	"rigger": {"pos": Vector3(13.4, 0, -1.6), "label": "RIGGER", "color": Color("ff7a1a")},
 	"poker": {"pos": Vector3(1.5, 0, 1.0), "label": "POKER", "color": Color("c49bff")},
 	"hoist": {"pos": Vector3(HOIST_X + 1.5, 0, 2.85), "label": "HOIST", "color": Color("9fb3c8")},
-	"pinsets": {"pos": Vector3(-3.0, 0, 1.1), "label": "PIN SETS", "color": Color("f4f7fa")},
+	"pinsets": {"pos": Vector3(-3.0, 0, 1.1), "label": "BOLT SETS", "color": Color("f4f7fa")},
 	"bin": {"pos": Vector3(5.2, 0, 2.85), "label": "BIN", "color": Color("ffc72c")},
 	"hose": {"pos": Vector3(0, 0, 0), "label": "END HOSE", "color": Color("2fd3e8")},
 }
@@ -151,7 +154,7 @@ var GROUND_STATIONS := {
 	"rig1": {"pos": Vector3(13.57, 0, 3.36), "label": "OUTRIGGER", "color": Color("ff7a1a")},
 	"rig2": {"pos": Vector3(21.06, 0, 4.07), "label": "OUTRIGGER", "color": Color("ff7a1a")},
 	"rig3": {"pos": Vector3(17.67, 0, 7.46), "label": "OUTRIGGER", "color": Color("ff7a1a")},
-	"pins": {"pos": Vector3(11.35, 0, 5.0), "label": "PINS · LIFTING GEAR", "color": Color("ff7a1a")},
+	"pins": {"pos": Vector3(11.35, 0, 5.0), "label": "BOLTS · LIFTING GEAR", "color": Color("ff7a1a")},
 	"sling": {"pos": Vector3(1.0, 0, 8.6), "label": "LAYDOWN", "color": Color("ff7a1a")},
 	"van": {"pos": Vector3(31.0, 0, 12.1), "label": "COFFEE VAN", "color": Color("f4f7fa")},
 }
@@ -185,6 +188,19 @@ static func _pick_site() -> String:
 	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial") or args.has("--boomtruck"):
 		return "riverlight"
 	return "spire" if Settings.value("site") == "spire" else "riverlight"
+
+## Spire's boom kit: SCP's Putzmeister on its square RS 850 column (the default), or the Schwing SPB 35 on
+## its octagonal mast (schwing_boom.gd, schwing_mast.gd). Picked on the Spire card (tower_hand.gd, X) or
+## `--boomkit=schwing` / `--boomkit=scp` (not --kit=: that one picks tower or truck).
+func schwing_kit() -> bool:
+	if not spire:
+		return false
+	var args := OS.get_cmdline_user_args()
+	if args.has("--boomkit=schwing"):
+		return true
+	if args.has("--boomkit=scp") or args.has("--autotest"):
+		return false
+	return String(Settings.value("spire_kit")) == "schwing"
 
 ## Where this site's medals are saved (Spire's 34 levels mustn't overwrite Riverlight's 11).
 func medal_key() -> String:
@@ -1751,6 +1767,9 @@ func _build_column(length: float, bare := false) -> void:
 		# same frame would get an auto-renamed one that spire_adaptor() can't find)
 		_spire_mast.remove_child(c)
 		c.queue_free()
+	if schwing_kit():
+		SchwingMast.dress(_spire_mast, length, bare)
+		return
 	if bare:
 		# (a section or two stood, nothing on top yet: mast_erect.gd)
 		_spire_mast.add_child(F.box(Vector3(SpireSite.COLUMN, length, SpireSite.COLUMN), F.color_mat(Color("eceeed")), Vector3(0, length * 0.5, 0)))
@@ -1837,6 +1856,18 @@ func _set_fixings(foot_y: float, wedge_y: float, col_y: float, feet := true, wed
 	var wedge := F.mat("yellow")
 	var leg_red := F.color_mat(Color("d3202f"))
 	var h := SpireSite.COLUMN * 0.5
+	if schwing_kit():
+		# (the octagonal mast: on its cross frame while it free-stands, then held in floor frames, wedged
+		# at the top and bottom frames only, its supporting pins on the bottom one)
+		if seated and free:
+			_spire_fixings.add_child(SchwingMast.cross_frame())
+			_spire_fixings.get_child(-1).position.y = foot_y
+		elif seated or wedged:
+			SchwingMast.floor_frame(_spire_fixings, foot_y, wedged, seated)
+			if wedge_y - foot_y > FH * 1.5:
+				SchwingMast.floor_frame(_spire_fixings, foot_y + FH, false)
+			SchwingMast.floor_frame(_spire_fixings, wedge_y, wedged)
+		return
 	if seated and free:
 		# (free-standing: bolted down on its X base, no feet out and no wedges)
 		var xb := ZBoom.xbase()
@@ -2254,6 +2285,7 @@ func _build_walkway() -> void:
 	# deck height, so there's a lap round the tower and the building (riverlight_deck.gd)
 	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
 		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
+	RiverlightDeck.crane = Vector2(ClimbScript.RIVERLIGHT_CRANE.x, ClimbScript.RIVERLIGHT_CRANE.z)
 	# Two stair towers from the street up to the walkway (stair_tower.gd): A beside the hoist, B at the
 	# pump end against the other wing, the code's two ways up on a building this long
 	for old in stair_towers:
@@ -2268,6 +2300,12 @@ func _build_walkway() -> void:
 		stair_towers.append(st)
 		gaps.append([at.x - 0.05, at.x + StairTower.LAND + 0.05])
 	_rect_rails.append(RiverlightDeck.build(rig, gaps, SC.z + oz, WALK_W, FH))
+	# The boom tower ladder's cage and rest platforms (tower_ladder.gd)
+	if _tower_ladder != null:
+		_tower_ladder.queue_free()
+	_tower_ladder = TowerLadder.new()
+	_tower_ladder.setup(Vector3(LineScript.LADDER.x + 0.15, 0, LineScript.LADDER.z), LAT_X + LW * 0.5)
+	add_child(_tower_ladder)
 	# Blue edge screens right round both wings, as the 2017 aerial of the real job shows, open at the
 	# hoist's landing and across the boom tower's notch (riverlight_wrap.gd)
 	_screens = RiverlightWrap.build(rig, RiverlightDeck.outline, SC.z + oz,
@@ -2347,7 +2385,7 @@ func _build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
 		# arms 1 + 2 and arms 3 + 4.
 		_slew_mid = NAN
 		_slew_unwind = 0.0
-		zboom = ZBoom.new()
+		zboom = SchwingBoom.new() if schwing_kit() else ZBoom.new()
 		zboom.name = "ZBoom"
 		yaw_node.add_child(zboom)
 		zboom.build(SHOULDER, HOSE, stretch)
@@ -4687,7 +4725,7 @@ func _start_floor() -> void:
 		if west == null:
 			west = WestWing.new()
 			add_child(west)
-			west.build(self, PackedVector2Array(OTHER_WING))
+			west.build(self, RiverlightDeck.crane_cut(PackedVector2Array(OTHER_WING)))
 		west.start_level(k)
 	crane_day.start_level(k)
 	_set_phase("columns")
@@ -5101,7 +5139,7 @@ func _grade() -> void:
 		safety.append("%d clamp without safety pin" % st["unpinned"])
 		spts += st["unpinned"] * 10.0
 	if climb_notes["unclipped"] > 0:
-		safety.append("%d tower pin without R-clip" % climb_notes["unclipped"])
+		safety.append("%d tower bolt not torque-marked" % climb_notes["unclipped"])
 		spts += climb_notes["unclipped"] * 8.0
 	if climb_notes["wind"] > 0:
 		safety.append("no dog-everything call in the wind")
@@ -5275,6 +5313,7 @@ const FACADE_LAG := 3   # storeys of open frame under the deck before the skin
 var _other_stacks: Node3D
 var west: WestWing          # the other crew building their next deck as we pour ours
 var _screens: Node3D        # our deck's edge screens (on the rig)
+var _tower_ladder: TowerLadder   # the boom tower ladder's cage and rest platforms on Riverlight (tower_ladder.gd)
 var stair_towers: Array = []   # Riverlight's scaffold stair towers (stair_tower.gd); bots.gd walks them
 ## Their near ends, building side: A beside the hoist, clear of its gate and the climb day's laydown;
 ## B at the pump end of the pad against the other wing, clear of the trucks' lane
@@ -5291,7 +5330,8 @@ const NOTCH_E := 17.3
 func _other_crew_floor(level: int, instant: bool) -> void:
 	if tutorial:
 		return
-	var plan := PackedVector2Array(OTHER_WING)
+	# (round the tower crane's slot: it stands inside this wing, riverlight_deck.gd)
+	var plan := RiverlightDeck.crane_cut(PackedVector2Array(OTHER_WING))
 	var plate := F.prism(plan, FH - 0.3, 0.3, F.color_mat(Color("b5b6b3")))
 	floor_nodes[level].add_child(plate)
 	var core: Array = Geometry2D.offset_polygon(plan, -1.5)
@@ -5322,7 +5362,7 @@ func _glaze(level: int, instant: bool) -> void:
 	wall.append(Vector2(10.7, -1.15))
 	var inset: Array = Geometry2D.offset_polygon(wall, -0.2)
 	if not inset.is_empty():
-		var ofac := F.prism(inset[0], 0.0, FH - 0.3, F.riverlight_mat(), false)
+		var ofac := F.prism(RiverlightDeck.crane_cut(inset[0]), 0.0, FH - 0.3, F.riverlight_mat(), false)
 		ofac.name = "OtherFacade"
 		ofac.scale.y = 1.0 if instant else 0.01
 		floor_nodes[level].add_child(ofac)
@@ -5497,7 +5537,7 @@ func _process(delta: float) -> void:
 	pumping = false
 	_human_a = false
 	for p in players:
-		if p.zone == "deck" and p.busy != "rigger":
+		if p.zone == "deck" and not (p.busy in ["rigger", "mate"]):
 			# Standing on the wet concrete, boots just into it, not wading
 			# in up to the knees
 			var stand := work_y
@@ -5538,6 +5578,10 @@ func _process(delta: float) -> void:
 			if not p.bot:
 				trade_swap.offer(p, delta)
 		p.end_frame()
+	if _tower_ladder != null:
+		_tower_ladder.visible = _wrap_site() and kit == "tower" and not LineScript.STAIRS
+		if _tower_ladder.visible:
+			_tower_ladder.rise_to(line.riser_top, section_count, LS)
 	for st in stair_towers:
 		st.visible = _wrap_site()
 		if st.visible:
@@ -5614,7 +5658,7 @@ func _process(delta: float) -> void:
 
 	match phase:
 		"columns":
-			if phase_t > 0.3 and ((spire and k == 0 and mast != null and _start_level <= 1) or (tutorial and k == TUT_FIRST)) and not _erected and not OS.get_cmdline_user_args().has("--noerect"):
+			if phase_t > 0.3 and ((spire and k == 0 and mast != null and _start_level <= 1) or (tutorial and k == TUT_FIRST)) and not _erected and not OS.get_cmdline_user_args().has("--noerect") and not schwing_kit():
 				# (the first day: the boom's not up yet. The X base, the column and the boom go up on
 				# the crane, then the mobilisation test)
 				_erected = true
@@ -6882,8 +6926,8 @@ func _handle_player(p, delta: float) -> void:
 	if phase == "inspect" and not defect_fixed and p.zone == "deck":
 		var dd := Vector2(p.position.x - defect.position.x, p.position.z - defect.position.z).length()
 		if dd < 1.3:
-			p.cue("action", "fit chair", _defect_prog, true)
-			if p.action_held():
+			p.cue("action", Motion.prompt(p, "fit chair"), _defect_prog, true)
+			if Motion.held(p, Motion.PUSH):
 				_defect_prog += delta / 1.2
 				p.pose_arms(Vector3(-0.6, 0, -0.2), Vector3(-0.6 + 0.3 * sin(phase_t * 20.0), 0, 0.2))
 				if _defect_prog >= 1.0:
@@ -7054,7 +7098,7 @@ func _jobs() -> Array:
 			# Riverlight L10 climb froze at "Crane's flying it in", 30 Nov critics)
 			add.call("sling", st_pos.call("sling") + up + Vector3(0, 1.0, 0), 1 if climb.hook_ready() else 0, "line", "SLING IT" if climb.gear_out else "GEAR TO THE LAYDOWN")
 		if climb.needs_pins() and not climb.pins_coming():
-			add.call("pins", st_pos.call("pins") + up, 2 if climb.pin_sub == "wait" and climb.stage == "pin" else (1 if climb.stage in ["roll", "pin"] else 0), "line", "PIN BAG")
+			add.call("pins", st_pos.call("pins") + up, 2 if climb.pin_sub == "wait" and climb.stage == "pin" else (1 if climb.stage in ["roll", "pin"] else 0), "line", "BOLT BAG")
 		elif climb.needs_pins() and crew.crew["line"].held_kind == "pins":
 			add.call("haul", st_pos.call("haul") + up, 1, "line", "SEND IT UP")
 	if phase != "pour":
@@ -7171,7 +7215,7 @@ func _footprints(p) -> void:
 	var screeding: bool = (String(p.tool) in ["screed", "float", "broom"] and p.action_held()) or String(p.tool) == "shovel"
 	# (nor a seat the leading hand's covering: he walks it like a bot does, and its prints went on the
 	# idle person's card, x63 -$1,280, 30 Nov critics)
-	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
+	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "mate", "dogman", "hose"] or screeding:
 		p.set_meta("foot_at", p.position)
 		return
 	var last: Vector3 = p.get_meta("foot_at") if p.has_meta("foot_at") else p.position
@@ -8257,13 +8301,14 @@ func _slew_stop(hp: Vector3, h: Vector2) -> Vector2:
 			slew -= _slew_unwind * 0.5 * dt
 			return _slew_put(hp, h)
 	var to := slew + step
-	if absf(to) <= ZBoom.SLEW:
+	var stop: float = zboom.slew_max   # (each make's own: the Schwing's 550 degrees, the Putzmeister's 540)
+	if absf(to) <= stop:
 		slew = to
-		if human and absf(slew) > ZBoom.SLEW - 0.6 and _slew_say_t <= 0.0:
+		if human and absf(slew) > stop - 0.6 and _slew_say_t <= 0.0:
 			_slew_say_t = 2.5
-			op.say("slew stop in %d°" % int(rad_to_deg(ZBoom.SLEW - absf(slew))))
+			op.say("slew stop in %d°" % int(rad_to_deg(stop - absf(slew))))
 		return h
-	slew = clampf(to, -ZBoom.SLEW, ZBoom.SLEW)
+	slew = clampf(to, -stop, stop)
 	if human:
 		if _slew_say_t <= 1.5:
 			_slew_say_t = 3.0
@@ -8860,7 +8905,7 @@ func _update_see_through(delta: float) -> void:
 		if _wrap_site():
 			# (Riverlight: the walkway's rails and the screens round both wings take the see-through
 			# circle, so whoever's behind them, on the tower's ladder or the hoist, still shows)
-			for r in _rect_rails + stair_towers:
+			for r in _rect_rails + stair_towers + [_tower_ladder]:
 				if r != null and is_instance_valid(r):
 					_give_cut(r)
 		if spire:
@@ -8882,9 +8927,10 @@ func _update_see_through(delta: float) -> void:
 		var tl: Vector3 = _tour["look"]
 		ps.append(Vector4(tl.x, tl.y, tl.z, CUT_R_TOUR))
 	if not stair_towers.is_empty():
-		# (anyone on the stairs: the tower's own rails and the screens beside it fade round them)
+		# (anyone on the stairs or the boom tower's ladder: the rails, the screens and the cage round
+		# them fade, so you watch them climb)
 		for p in humans():
-			if p.has_meta("stair_s") and ps.size() < 4:
+			if (p.has_meta("stair_s") or p.zone == "ladder") and ps.size() < 4:
 				ps.append(Vector4(p.position.x, p.position.y + 1.0, p.position.z, CUT_R))
 	if spire and LineScript.STACK:
 		# (anyone on the ladder up the column's stack, or in the passage to it under the podium: and the
@@ -9425,7 +9471,7 @@ func _update_camera_views(delta: float) -> void:
 	if climb.active:
 		climb_frame = main_follow.is_empty()
 		for p in main_follow:
-			if p.busy in ["rigger", "dogman"] or p.busy in climb.TAG_KEYS:
+			if p.busy in ["rigger", "mate", "dogman"] or p.busy in climb.TAG_KEYS:
 				climb_frame = true
 		if not climb_frame:
 			for p in main_follow:
@@ -9475,8 +9521,10 @@ func _update_camera_views(delta: float) -> void:
 		var gap: float = (focus - (mf[0] as Vector3)).length() if not main_follow.is_empty() else 0.0
 		# (someone a long way from it, down on the street or halfway up the ladder, keeps their own
 		# camera: half way between them and the job shows neither. John, 22 Nov)
-		if mf.size() > 3 and bool(mf[3]):
-			# (the install day's legs, pads and wedges on the floor below: right in on them, whoever's followed)
+		if mf.size() > 3 and bool(mf[3]) and main_follow.all(func(q): return q.position.y < work_y - 1.0):
+			# (the install day's legs, pads and wedges on the floor below: right in on them, when everyone
+			# followed is down there under the deck. Anyone up on the deck stays in the shot: a top rigger
+			# or a dogger swapped in mid-job was left off screen, 28 Nov role swap test)
 			focus = mf[0]
 			dist = float(mf[1])
 			mast_view = bool(mf[2])
@@ -9766,7 +9814,7 @@ func _update_camera_views(delta: float) -> void:
 				eye = line.slump.eye(sl)
 			elif climb.active and climb.stage == "pin":
 				# Side on to the hammer swing, from the hammer-arm side
-				eye = climb.close_eye(target)
+				eye = climb.close_eye(target, p)
 			elif p != null and p.zone == "ladder" and line.fix_i >= 0 and line.joint_near(p) == line.fix_i:
 				# A clamp job: further out and off to the side, the wedge side of the clamp
 				# square on and the worker's hammer arm beside it, not their face (John, 4 Dec)
@@ -9821,7 +9869,7 @@ func _update_camera_views(delta: float) -> void:
 		badge.show_cues(list)
 		var key := str(v["close"]) + str(p)
 		if climb.active and climb.stage == "pin" and v["close"]:
-			key += climb.pin_sub   # cut to the new angle when the job changes
+			key += climb.cut_key(p)   # cut to the new angle when the job changes
 		if v["close"] and _slump_of(p) != null:
 			key += "slump" + str(line.slump.step_of(_slump_of(p)) in ["measure", "done"])
 		if inset.get("key") != key or cam.position.distance_to(eye) > 20.0:
@@ -9985,11 +10033,11 @@ func _maybe_shot() -> void:
 		key = "report"
 	elif climb.active and climb.stage == "guide" and k == 3 and climb.stage_t > 4.0:
 		key = "guide"
-	elif climb.active and climb.stage == "pin" and k == 3 and climb.pin_i == 1 and climb.pin_sub == "drive" and climb.winding and climb.power > 0.45:
+	elif climb.active and climb.stage == "pin" and k == 3 and climb.bolts.pass_n == 2 and climb.pin_sub == "torque" and climb.winding and climb.power > 0.45:
 		key = "pin"
-	elif climb.active and climb.stage == "pin" and k == 3 and climb.pin_i == 2 and climb.pin_sub == "drive" and climb._strike_t > 0.0:
+	elif climb.active and climb.stage == "pin" and k == 3 and climb.bolts.pass_n == 3 and climb.pin_sub == "mark" and float(climb.bolts.job_of_key("rigger").get("mark", 0.0)) > 0.3:
 		key = "strike"
-	elif climb.active and climb.stage == "pin" and k >= 3 and climb.pin_i >= 1 and climb.pin_sub == "align" and climb.podger.visible and absf(climb._lever) > 0.3:
+	elif climb.active and climb.stage == "pin" and k >= 3 and climb.pin_sub == "align" and absf(float(climb.bolts.job_of_key("rigger").get("lever", 0.0))) > 0.3:
 		key = "align"
 	elif climb.active and climb.stage == "jack" and k == 9 and climb.lifted > 2.0:
 		key = "jack"

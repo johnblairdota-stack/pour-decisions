@@ -66,7 +66,7 @@ SCENARIOS = {
         "tests": ["join", "lobby_lock", "climb"]},
     "riverlight_rigger": {
         "args": ["--startlevel=4"], "phones": 1, "follow": 600, "until": "climb_done", "pick": "pump",
-        "about": "Riverlight climb day, 1 phone on the rigger with bots on the rest: the R-clip move on the phone's pad",
+        "about": "Riverlight climb day, 1 phone on the rigger with bots on the rest: the bolt-up moves on the phone's pad (podger, bolt in, nut, torque wrench, paint mark)",
         "tests": ["join", "lobby_lock", "climb"]},
     "spire_climb": {
         "args": ["--site=spire", "--startlevel=31"], "phones": 6, "follow": 900, "until": "climb_done",
@@ -693,10 +693,22 @@ class Follower(threading.Thread):
                 ph.stick(0, 0)
                 last_d = 0.0
                 continue
-            # The other move-pad moves (motion.gd): a jack stroke, a podger flick, shoving the
-            # section in, and drawing the hammer back to let go on gold
+            # The other move-pad moves (motion.gd): a jack stroke, a podger or bolt flick, shoving
+            # the section in, circling a nut down, the paint pen, and holding the torque wrench to
+            # let go on gold
             mv = nw.get("move")
-            if mv in ("pump", "stab", "push", "swing"):
+            # Hand over hand on a rope: left, right, left...
+            if mv == "haul":
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                r["moves"]["haul"] = r["moves"].get("haul", 0) + 1
+                r["hand"] = -r.get("hand", 1)
+                ph.move("haul", r["hand"])
+                time.sleep(0.3)
+                continue
+            if mv in ("pump", "stab", "push", "swing", "torque", "twist", "pull"):
                 if held:
                     ph.release(held)
                     held = ""
@@ -708,12 +720,16 @@ class Follower(threading.Thread):
                 elif mv == "stab":
                     ph.move("stab", 1)
                     time.sleep(0.4)
-                elif mv == "push" or (mv == "swing" and not nw.get("gold")):
+                elif mv == "twist":
+                    # (a nut run down: thumb circles, a quarter turn a packet)
+                    ph.move("twist", 1.57)
+                    time.sleep(0.1)
+                elif mv == "push" or mv == "pull" or (mv in ("swing", "torque") and not nw.get("gold")):
                     ph.move("on", 1)
                     time.sleep(0.12)
                 else:
                     ph.move("on", 0)
-                    r["moves"]["swing_gold"] = r["moves"].get("swing_gold", 0) + 1
+                    r["moves"][mv + "_gold"] = r["moves"].get(mv + "_gold", 0) + 1
                     time.sleep(0.4)
                 continue
             # An R-clip on the move pad (motion.gd CLIP): slide it through the pin, then flick down.

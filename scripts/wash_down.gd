@@ -89,9 +89,11 @@ func handle(p, delta: float) -> bool:
 	var k := _nearest(p.global_position)
 	if k < 0:
 		return false
-	p.cue("action", "hose the hopper down", 1.0 - _left(), false)
+	# (playing the jet side to side across the streaks: Motion WAVE, or hold A)
+	Motion.ask(p, Motion.WAVE)
+	p.cue("action", "hose the hopper down" + Motion.how(p, Motion.WAVE), 1.0 - _left(), false)
 	p.gold(true)
-	if not p.action_held():
+	if not Motion.held(p, Motion.WAVE):
 		if _holder == p:
 			_put_away()
 		return false

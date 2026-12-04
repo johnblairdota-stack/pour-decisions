@@ -25,6 +25,17 @@
 ##           right stick forward. Phone: drag up and keep your thumb there.
 ##   STAB    one push (the podger into the holes). Pad: flick the right stick
 ##           forward. Phone: flick up.
+##   TORQUE  the hydraulic torque wrench on a tower bolt: hold while its pump
+##           runs, let go when the dial's in the green. Pad: hold the right
+##           stick back. Phone: hold your thumb on the dial, lift it off.
+##   HAUL    a rope, hand over hand (tag lines, the pin sets, a pipe up the
+##           rope, the old pipe down). Pad: L2, R2, L2, R2... Phone: pull down
+##           on one half of the pad, then the other, in turn.
+##   SHOVEL  a shovelful: dig in, then throw it up and over. Pad: right stick
+##           down (dig), then up (throw). Phone: drag down, then flick up.
+##   WAVE    side to side: waving a truck back, playing the hose across the
+##           hopper. Pad: work the right stick left and right. Phone: swipe
+##           side to side and keep it going.
 ##   SWING   a big hammer: draw it back, let it go in the gold. Pad: hold the
 ##           right stick back (down) to draw it, let go to swing. Phone: hold
 ##           your thumb on the hammer, lift it off to swing.
@@ -50,6 +61,17 @@ const PUMP := "pump"
 const PUSH := "push"
 const STAB := "stab"
 const SWING := "swing"
+const TORQUE := "torque"
+const HAUL := "haul"
+const SHOVEL := "shovel"
+const WAVE := "wave"
+const LEVER := "lever"     # a podger in the offset holes, rocked to drift them into line
+const LEVER_T := 0.3       # s: a phone's lever lasts this long between its pings
+const PUMP_WORK := 0.35     # s of held-A work one full stroke is worth (rodding, a pump handle)
+const SCOOP_GAP := 0.45     # s: shovelfuls faster than this are just flapping
+const HAUL_WORK := 0.4      # s of held-A work one hand over hand is worth
+const HAUL_MAX := 4.0       # hands a second that count (faster is just flapping)
+const HAND_GAP := 1.5       # s: after a rest either hand can start again
 const CLIP_THREAD_T := 0.3  # s of right stick held right to push an R-clip's leg through
 const PHONE_ON_T := 0.45    # s: a phone's "still on the pad" lasts this long between its pings
 const SWING_T := 0.45       # s: the float keeps working this long after the stick last moved
@@ -72,18 +94,27 @@ static func kind_for(verb: String) -> String:
 	var v := verb.to_lower()
 	if v.contains("check"):
 		return ""
+	for w in ["haul", "send a pipe", "lower old pipe", "slack"]:
+		if v.contains(w):
+			return HAUL
 	for w in ["pin", "wedge", "knock", "podger", "drive", "tap"]:
 		if v.contains(w):
 			return STRIKE
 	for w in ["nut", "bolt", "clamp", "shackle", "unbolt"]:
 		if v.contains(w):
 			return TWIST
+	for w in ["feet", "seat the", "fit ", "stand the pipe"]:
+		if v.contains(w):
+			return PUSH
+	for w in ["sling", "hook"]:
+		if v.contains(w):
+			return CLIP
 	return ""
 
 ## Turning which way: -1 undoes (anticlockwise), 1 does up.
 static func dir_for(verb: String) -> int:
 	var v := verb.to_lower()
-	for w in ["undo", "unbolt", "unshackle", "open", "off"]:
+	for w in ["undo", "unbolt", "unshackle", "unsling", "unhook", "open", "off"]:
 		if v.contains(w):
 			return -1
 	return 1
@@ -93,7 +124,7 @@ static func _s(p) -> Dictionary:
 	if not _st.has(id):
 		_st[id] = {"frame": -1, "prev": Vector2.ZERO, "up_t": -10.0, "last_hit": -10.0, "hits": [], "turn": 0.0, "ang": INF,
 			"phone_hits": [], "phone_turn": 0.0, "ask": "", "ask_frame": -10, "dir": 1, "ring": 1.0, "moved": -10.0, "bank": 0.0, "rs": Vector2.ZERO, "swing": -10.0, "phone_on": -10.0,
-			"t": -1.0, "thread": 0.0, "snap": false, "strokes": 0, "phone_strokes": 0, "stroke_up": false, "stabs": 0, "phone_stabs": 0}
+			"t": -1.0, "thread": 0.0, "snap": false, "strokes": 0, "phone_strokes": 0, "stroke_up": false, "stabs": 0, "phone_stabs": 0, "hands": 0, "phone_hands": 0, "hand": 0, "trig": Vector2.ZERO, "last_hand": -10.0, "hand_t": -10.0, "lever": 0.0, "lever_t": -10.0, "scoops": 0, "phone_scoops": 0, "dig": false, "last_scoop": -10.0, "flipped": false}
 	return _st[id]
 
 static func _now() -> float:
@@ -127,6 +158,10 @@ static func _sample(p, kind: String) -> Dictionary:
 	s["phone_strokes"] = 0
 	s["stabs"] = s["phone_stabs"]
 	s["phone_stabs"] = 0
+	s["hands"] = s["phone_hands"]
+	s["phone_hands"] = 0
+	s["scoops"] = s["phone_scoops"]
+	s["phone_scoops"] = 0
 	var t := _now()
 	var rs := right_stick(p)
 	var dev := pad_of(p)
@@ -147,7 +182,10 @@ static func _sample(p, kind: String) -> Dictionary:
 			s["ang"] = INF
 		# CLIP: held right pushes the leg through; once it's through, down snaps it over
 		var dt := clampf(t - float(s["t"]), 0.0, 0.1) if float(s["t"]) > 0.0 else 0.0
-		if rs.x > STICK_ON and absf(rs.y) < STICK_ON:
+		# (taking one off (dir -1): flick it up off the pin first, then hold left to draw the leg out)
+		if int(s["dir"]) < 0 and rs.y < -STICK_ON:
+			s["flipped"] = true
+		if (rs.x > STICK_ON if int(s["dir"]) >= 0 else (rs.x < -STICK_ON and bool(s["flipped"]))) and absf(rs.y) < STICK_ON:
 			s["thread"] = minf(1.0, float(s["thread"]) + dt / CLIP_THREAD_T)
 		if rs.y > STICK_ON and (s["prev"] as Vector2).y <= STICK_ON and float(s["thread"]) >= 1.0:
 			s["snap"] = true
@@ -157,6 +195,23 @@ static func _sample(p, kind: String) -> Dictionary:
 		elif rs.y > STICK_ON and bool(s["stroke_up"]):
 			s["stroke_up"] = false
 			s["strokes"] = int(s["strokes"]) + 1
+		# SHOVEL: down (dig in), then up (throw) is one shovelful
+		if rs.y > STICK_ON:
+			s["dig"] = true
+		elif rs.y < -STICK_ON and bool(s["dig"]):
+			s["dig"] = false
+			s["scoops"] = int(s["scoops"]) + 1
+		# HAUL: the triggers in turn, L2 then R2 (the same one twice is the same hand)
+		var tr := Vector2(Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT), Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_RIGHT))
+		var was_tr: Vector2 = s["trig"]
+		for side in [-1, 1]:
+			var now_v: float = tr.x if side < 0 else tr.y
+			var was_v: float = was_tr.x if side < 0 else was_tr.y
+			if now_v > 0.6 and was_v <= 0.6 and (int(s["hand"]) != side or t - float(s["hand_t"]) > HAND_GAP):
+				s["hand"] = side
+				s["hand_t"] = t
+				s["hands"] = int(s["hands"]) + 1
+		s["trig"] = tr
 		# STAB: the stick flicked forward
 		if rs.y < -STICK_ON and (s["prev"] as Vector2).y >= -STICK_ON:
 			s["stabs"] = int(s["stabs"]) + 1
@@ -168,7 +223,7 @@ static func _sample(p, kind: String) -> Dictionary:
 	s["t"] = t
 	if not (s["hits"] as Array).is_empty():
 		s["last_hit"] = t
-	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON or int(s["strokes"]) > 0 or int(s["stabs"]) > 0:
+	if not (s["hits"] as Array).is_empty() or absf(float(s["turn"])) > 0.001 or rs.length() > STICK_ON or int(s["strokes"]) > 0 or int(s["stabs"]) > 0 or int(s["hands"]) > 0 or int(s["scoops"]) > 0:
 		s["moved"] = t
 	s["ring"] = clampf((t - float(s["last_hit"])) / RING_T, 0.0, 1.0)
 	return s
@@ -190,8 +245,25 @@ static func phone_event(p, kind: String, value: float) -> void:
 	elif kind == PUMP:
 		s["phone_strokes"] = int(s["phone_strokes"]) + 1
 		s["moved"] = _now()
+	elif kind == HAUL:
+		# (`g haul -1|1`: a pull down on the left or right half of the pad; the same side
+		# twice is the same hand)
+		var side := -1 if value < 0.0 else 1
+		if int(s["hand"]) != side or _now() - float(s["hand_t"]) > HAND_GAP:
+			s["hand"] = side
+			s["hand_t"] = _now()
+			s["phone_hands"] = int(s["phone_hands"]) + 1
+		s["moved"] = _now()
+	elif kind == SHOVEL:
+		s["phone_scoops"] = int(s["phone_scoops"]) + 1
+		s["moved"] = _now()
 	elif kind == STAB:
 		s["phone_stabs"] = int(s["phone_stabs"]) + 1
+		s["moved"] = _now()
+	elif kind == LEVER:
+		# (`g lever -1..1`: the podger's handle rocked; the stick's sign, so up is negative)
+		s["lever"] = clampf(value, -1.0, 1.0)
+		s["lever_t"] = _now()
 		s["moved"] = _now()
 	elif kind == "on":
 		# (a thumb on the pad doing the move: the phone says so every 0.2 s while it lasts)
@@ -243,6 +315,13 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 	if kind == STRIKE:
 		for q in s["hits"]:
 			got += STRIKE_WORK * (1.0 if float(q) >= 1.0 else GLANCE / CLEAN)
+	elif kind == HAUL:
+		# (hand over hand: each hand's a pull of rope; flapping faster than HAUL_MAX doesn't count)
+		for i in int(s["hands"]):
+			var tn := _now()
+			if tn - float(s["last_hand"]) >= 1.0 / HAUL_MAX:
+				s["last_hand"] = tn
+				got += HAUL_WORK
 	elif kind == TWIST:
 		# (a phone's turns come in bursts, so what's over the cap this frame is
 		# banked for the next ones, up to a turn)
@@ -250,6 +329,22 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 		var use := clampf(turns, 0.0, MAX_TURNS * delta)
 		s["bank"] = clampf(turns - use, 0.0, 1.0)
 		got += use * TURN_WORK
+	elif kind == PUMP:
+		got += strokes(p) * PUMP_WORK
+	elif kind == CLIP:
+		# (a sling hook or an R-clip as one job: the leg going through is most of it,
+		# the snap of the latch finishes it)
+		var cm := clip(p)
+		var seen: float = float(s.get("thread_seen", 0.0))
+		if float(cm["thread"]) > seen:
+			got += (float(cm["thread"]) - seen) * 0.8 * t
+			s["thread_seen"] = float(cm["thread"])
+		if cm["snap"] or (int(s["dir"]) < 0 and float(cm["thread"]) >= 1.0):
+			got += t
+			clip_reset(p)
+			s["thread_seen"] = 0.0
+	elif kind in [PUSH, PULL, STEADY, SWEEP, WAVE] and not held and Motion.held(p, kind):
+		got += delta
 	if got > 0.0:
 		_woke(p)
 	# (plain A: today's speed, never less)
@@ -274,11 +369,11 @@ static func held(p, kind: String) -> bool:
 	var on: bool = t - float(s["phone_on"]) < PHONE_ON_T
 	var rs: Vector2 = s["rs"]
 	match kind:
-		STEADY, PULL, SWING:
+		STEADY, PULL, SWING, TORQUE:
 			on = on or rs.y > STICK_ON
 		PUSH:
 			on = on or rs.y < -STICK_ON
-		SWEEP:
+		SWEEP, WAVE:
 			on = on or t - float(s["swing"]) < SWING_T
 	if on:
 		_woke(p)
@@ -296,7 +391,27 @@ static func strokes(p) -> int:
 		_woke(p)
 	return n
 
+## Shovelfuls this frame (dig then throw, on the stick or the phone's pad),
+## at most one per SCOOP_GAP: faster is just flapping.
+static func scoops(p) -> int:
+	var s := _sample(p, SHOVEL)
+	var n := int(s["scoops"])
+	if n <= 0 or _now() - float(s["last_scoop"]) < SCOOP_GAP:
+		return 0
+	s["last_scoop"] = _now()
+	_woke(p)
+	return 1
+
 ## A podger stab this frame (the stick flicked forward or the phone flicked up).
+## The podger rocked (LEVER): -1..1 like a stick's y (up negative), from the phone's
+## pad or the right stick; 0 when nothing's levering it.
+static func lever(p) -> float:
+	var s := _s(p)
+	if _now() - float(s["lever_t"]) < LEVER_T:
+		return float(s["lever"])
+	var rs := right_stick(p)
+	return rs.y if absf(rs.y) > 0.3 else 0.0
+
 static func stab(p) -> bool:
 	var n := int(_sample(p, STAB)["stabs"])
 	if n > 0:
@@ -318,6 +433,7 @@ static func clip_reset(p) -> void:
 	var s := _s(p)
 	s["thread"] = 0.0
 	s["snap"] = false
+	s["flipped"] = false
 
 ## A move counts as the person being there (no cover, no nudge).
 static func _woke(p) -> void:
@@ -345,10 +461,24 @@ static func how(p, kind: String) -> String:
 		return " · R-stick: up, down" if dev >= 0 else (" · swipe up and down" if p.remote_id > 0 else "")
 	if kind == PUSH:
 		return " · R-stick: hold forward" if dev >= 0 else (" · drag up and hold" if p.remote_id > 0 else "")
+	if kind == LEVER:
+		return " · either stick: rock the podger up or down" if dev >= 0 else (" · rock the podger up or down" if p.remote_id > 0 else "")
 	if kind == STAB:
 		return " · R-stick: flick forward" if dev >= 0 else (" · flick up" if p.remote_id > 0 else "")
+	if kind == TORQUE:
+		return " · R-stick: hold back, let go in the green" if dev >= 0 else (" · hold, lift off in the green" if p.remote_id > 0 else "")
+	if kind == HAUL:
+		return " · L2, R2 in turn" if dev >= 0 else (" · pull down: left, right, left" if p.remote_id > 0 else "")
 	if kind == SWING:
 		return " · R-stick: hold back, let go on gold" if dev >= 0 else (" · hold, lift off on gold" if p.remote_id > 0 else "")
+	if kind == SHOVEL:
+		return " · R-stick: down, then up" if dev >= 0 else (" · drag down, flick up" if p.remote_id > 0 else "")
+	if kind == WAVE and int(s["dir"]) < 0:
+		return " · R-stick: pull back, again and again" if dev >= 0 else (" · beckon: swipe down, again" if p.remote_id > 0 else "")
+	if kind == WAVE:
+		return " · R-stick: side to side" if dev >= 0 else (" · swipe side to side" if p.remote_id > 0 else "")
+	if kind == CLIP and int(s["dir"]) < 0:
+		return " · R-stick: flick up, hold left" if dev >= 0 else (" · flick up, slide it out" if p.remote_id > 0 else "")
 	if kind == CLIP:
 		if float(s["thread"]) >= 1.0:
 			return " · R-stick: flick down" if dev >= 0 else (" · flick down" if p.remote_id > 0 else "")

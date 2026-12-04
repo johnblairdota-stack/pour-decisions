@@ -121,7 +121,7 @@ static func job_full(role: String, sep := " · ") -> String:
 	return trade(role) + sep + String(ROLE_NAME[role])
 const ROLE_SHORT := {
 	"boom": "Steers the placing boom and pours, bay by bay.",
-	"line": "Trucks and slump tests. Slings and pins on climb days.",
+	"line": "Trucks and slump tests. Slings and tower bolts on climb days.",
 	"pump": "Kills the pump on a spike, and climbs up to fix the riser.",
 	"poker": "Vibrates the concrete as it lands.",
 	"screed": "Strikes the slab flat behind the pokers.",
@@ -149,7 +149,7 @@ const ROLE_ASK := {
 }
 ## On Riverlight's lattice climb days each job works a climb trade too (trades.gd CLIMB_SEAT).
 ## Spire's column climb has its own (mast_climb.gd CLIMB_JOB).
-const ROLE_CLIMB := {"boom": "Climb days: Dogger, the dogman", "line": "Climb days: Dogger, slings the sections and sends the pins up", "poker": "Climb days: Dogger on the tag line", "pump": "Climb days: Rigger, pins the new sections", "screed": "", "hose": "Climb days: Dogger on tag line 2"}
+const ROLE_CLIMB := {"boom": "Climb days: Dogger, the dogman", "line": "Climb days: Dogger, slings the sections and sends the bolts up", "poker": "Climb days: Dogger on the tag line", "pump": "Climb days: Rigger, bolts the new sections on", "screed": "", "hose": "Climb days: Dogger on tag line 2"}
 ## The job ticket: what each job is for and its steps on a pour, in order,
 ## as the phone shows it (with the live step highlighted), the pause menu's
 ## "Your job" card and the toolbox talk. Each step: [button ("stick" for the
@@ -161,8 +161,8 @@ const JOB_CARD := {
 			["stick", "Keep the boom over the line hand: they call the pump", ["pump", "bin"]],
 			["B", "Put the remote down", ["put down", "step off"]]]},
 	"line": {"goal": "Get good concrete off every truck.", "watch": "the docket. Wrong mix or too old: send it back.",
-		"steps": [["A", "Hold to wave the truck back. Let go at STOP", ["wave", "stop", "let go", "truck in"]],
-			["A", "Slump test: 4 presses, it stops itself", ["sample", "fill", "rod", "lift", "measur", "tape", "scoop", "slump test it"]],
+		"steps": [["A", "Beckon the truck back (or hold A). Let go at STOP", ["beckon", "wave", "stop", "let go", "truck in"]],
+			["A", "Slump test: rod it, lift the cone, measure", ["sample", "fill", "rod", "lift", "measur", "tape", "scoop", "slump test it"]],
 			["Y", "Skip the test. Every skip makes a bad load likelier", ["skip"]],
 			["A", "Use the load", ["use it", "pour it"]],
 			["B", "Send it back", ["send it back", "send back"]],
@@ -203,16 +203,16 @@ const ROLE_HOW := {
 		"climb": [["stick", "push to a call: TROLLEY OUT / IN, SLEW LEFT / RIGHT · let go: STOP"], ["A", "hold: LOWER (when the ghost's four legs sit on their spots)"], ["X", "hold: HOIST"], ["Y", "hold: EASY · twice: ALL STOP"], ["A", "+ X together: DOG EVERYTHING (wind over the limit)"]],
 	},
 	"line": {
-		"climb": [["A", "hold at the LAYDOWN to sling the next section"], ["A", "a PIN BAG off the racking, up the HAUL ROPE"]],
+		"climb": [["A", "hold at the LAYDOWN to sling the next section"], ["A", "a BOLT BAG off the racking, up the HAUL ROPE"]],
 	},
 	"pump": {
-		"climb": [["A", "jack the frame · roll the section in"], ["stick", "line up the holes, A: podger"], ["A", "swing the hammer, let go in the gold"], ["A", "R-clip on: push it through, flick down to snap it over (or hold A)"]],
+		"climb": [["A", "jack the frame · roll the section in"], ["stick", "sit it down true, A: podger"], ["A", "bolt in · hold: nut on"], ["A", "hold the torque wrench, let go in the green"], ["A", "hold: paint mark"]],
 	},
 	"poker": {
-		"climb": [["A", "grab your TAG LINE where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "hold: take in slack (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
+		"climb": [["A", "grab your TAG LINE where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "take in slack hand over hand, or hold A (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
 	},
 	"hose": {
-		"climb": [["A", "grab TAG LINE 2 where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "hold: take in slack (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
+		"climb": [["A", "grab TAG LINE 2 where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "take in slack hand over hand, or hold A (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
 	},
 	"screed": {
 		"climb": [["stick", "a breather: show off with the board"]],

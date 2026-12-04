@@ -255,6 +255,7 @@ var wash: Node3D
 # never runs low between trucks)
 const SPOT_LEN := 2.4                    # s of reversing, waved on the whole way
 const SPOT_SLOW := 0.8                   # past this share of the way it creeps
+const FIT_T := 0.6        # s: a part pushed home on the phone pad or stick (Motion PUSH; a press of A still does it)
 const SPOT_BAND := Vector2(0.95, 1.035)  # let go in here: the chute's over the hopper
 const SPOT_M := 8.0                      # m of the back-in the readout counts down (the last bit of it)
 const SPOT_BUMP := 1.06                  # this far and it backs into the hopper
@@ -761,7 +762,7 @@ func _build_stores() -> void:
 	var sz := half + 0.09
 	_rack_sign(rk, "LIFTING GEAR", Vector3(-0.53, 1.62, sz))
 	_rack_sign(rk, "PIPE CLAMPS", Vector3(0.53, 1.62, sz))
-	_rack_sign(rk, "PIN BAG", Vector3(-0.53, 0.62, sz))
+	_rack_sign(rk, "BOLT BAG", Vector3(-0.53, 0.62, sz))
 	_rack_sign(rk, "PIPES", Vector3(0.53, 0.62, sz))
 	rk.visible = kit == "tower"
 	# The step-over: a yellow stile over the ground line, on the walkway from
@@ -789,12 +790,12 @@ func make_item(kind: String) -> Node3D:
 	if kind == "pipe":
 		n.add_child(F.prop("Pipe3m"))
 	elif kind == "pins":
-		# Four tower pins, each with its R-clip, sealed in a clear bag
-		for i in 4:
-			var x := -0.18 + i * 0.12
-			n.add_child(F.cylinder(0.035, 0.36, F.mat("steel", true), Vector3(x, 0.0, 0), 8))
-			n.add_child(F.cylinder(0.055, 0.04, F.mat("navy", true), Vector3(x, 0.19, 0), 8))
-			n.add_child(F.box(Vector3(0.02, 0.1, 0.08), F.color_mat(Color("e5383b")), Vector3(x, -0.12, 0.05)))
+		# The joint's eight tower bolts, each with its nut, in a clear bag (mast_bolts.gd)
+		for i in 8:
+			var x := -0.21 + i * 0.06
+			n.add_child(F.cylinder(0.022, 0.3, F.mat("steel", true), Vector3(x, 0.0, 0), 8))
+			n.add_child(F.cylinder(0.04, 0.03, F.color_mat(Color("23272c")), Vector3(x, -0.16, 0), 6))
+			n.add_child(F.cylinder(0.038, 0.035, F.color_mat(Color("23272c")), Vector3(x, 0.1, 0), 6))
 		var bag := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.62, 0.5, 0.2)
@@ -4252,8 +4253,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				p.cue("!", "need clamp kit", -1.0, true)
 				p.say("waiting on a clamp…" if part_coming("clamp", p) else "spares bin ↓")
 			else:
-				p.cue("action", "fit clamp")
-				if p.action_pressed():
+				# (offer it up and push it home: Motion PUSH, or a press of A)
+				p.cue("action", Motion.prompt(p, "fit clamp"))
+				c["fit_k"] = float(c.get("fit_k", 0.0)) + (delta / FIT_T if not p.bot_hands() and Motion.held(p, Motion.PUSH) and not p.action_held() else 0.0)
+				if p.action_pressed() or float(c["fit_k"]) >= 1.0:
+					c["fit_k"] = 0.0
 					var it: Node3D = p.release_item()
 					it.queue_free()
 					# Fresh clamp and gasket go on, open, ready to close
@@ -4280,9 +4284,11 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					p.bounce()
 					_advance()
 		"lower":
-			p.cue("action", "lower old pipe", fix_prog)
-			if p.action_held():
-				fix_prog = minf(1.0, fix_prog + delta / 0.8)
+			# Down on its rope, hand over hand (Motion HAUL), or hold A
+			p.cue("action", Motion.prompt(p, "lower old pipe"), fix_prog)
+			var lw: float = Motion.work(p, Motion.HAUL, delta, 0.8)
+			if lw > 0.0:
+				fix_prog = minf(1.0, fix_prog + lw)
 				p.pose_arms(Vector3(-2.0, 0, -0.3), Vector3(-2.0, 0, 0.3))
 				if fix_prog >= 1.0:
 					var sec: Dictionary = sections[block_s]
@@ -4305,8 +4311,10 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				p.cue("!", "need new pipe", -1.0, true)
 				p.say("waiting on a pipe…" if part_coming("pipe", p) else "pipe rack ↓")
 			else:
-				p.cue("action", "fit pipe")
-				if p.action_pressed():
+				p.cue("action", Motion.prompt(p, "fit pipe"))
+				c["fit_k"] = float(c.get("fit_k", 0.0)) + (delta / FIT_T if not p.bot_hands() and Motion.held(p, Motion.PUSH) and not p.action_held() else 0.0)
+				if p.action_pressed() or float(c["fit_k"]) >= 1.0:
+					c["fit_k"] = 0.0
 					var it2: Node3D = p.release_item()
 					it2.queue_free()
 					(sections[block_s]["node"] as Node3D).visible = true
@@ -4407,12 +4415,16 @@ func _bay(p, delta: float) -> void:
 			tr["spot_seen"] = game.phase_t   # (still here, waiting for it to come round)
 		if tr["state"] == "back" and tr.get("spotter") == p:
 			tr["spot_seen"] = game.phase_t
-			tr["spot_hold"] = p.action_held()
+			# (beckoning it back, the hand pulled toward you again and again: Motion WAVE dir -1,
+			# or hold A; stop on the mark)
+			if not p.bot_hands():
+				Motion.ask(p, Motion.WAVE, -1)
+			tr["spot_hold"] = Motion.held(p, Motion.WAVE)
 			var su: float = tr.get("su", 0.0)
 			p.face((tr["node"] as Node3D).position)
 			var in_band: bool = su >= SPOT_BAND.x and su <= SPOT_BAND.y
 			var past: bool = su > SPOT_BAND.y
-			p.cue("action", "LET GO: STOP IT!" if in_band else ("too far!" if past else "hold: wave it back"), su / SPOT_BUMP, true, Vector2(SPOT_BAND.x, SPOT_BAND.y) / SPOT_BUMP, past)
+			p.cue("action", "LET GO: STOP IT!" if in_band else ("too far!" if past else ("beckon it back" + Motion.how(p, Motion.WAVE) if Motion.how(p, Motion.WAVE) != "" else "hold: beckon it back")), su / SPOT_BUMP, true, Vector2(SPOT_BAND.x, SPOT_BAND.y) / SPOT_BUMP, past)
 			p.big()
 			if not p.bot:
 				_spot_show(tr, su, in_band, past)

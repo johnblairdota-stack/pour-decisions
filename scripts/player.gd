@@ -318,7 +318,7 @@ func set_char(id: String) -> void:
 	refresh_tag()
 
 ## The climb-day stations a player's tag names while they're on them.
-const BUSY_TAG := {"dogman": "DOGMAN", "tag": "LINE 1", "tag2": "LINE 2", "rigger": "RIGGER"}
+const BUSY_TAG := {"dogman": "DOGMAN", "tag": "LINE 1", "tag2": "LINE 2", "rigger": "RIGGER", "mate": "BOLTING"}
 var _tag_busy := ""
 
 ## Button -> key name for someone playing on this keyboard (no phone, no
