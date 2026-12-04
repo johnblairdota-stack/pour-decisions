@@ -814,8 +814,8 @@ func _fix(p) -> void:
 		"pin":
 			p.ai_action = true
 
-## Rigger on climb days: through the same buttons, jack, roll in, sit it down
-## and podger the holes true, then each bolt: in, nut on, torque, paint mark.
+## Rigger on climb days: through the same buttons, jack, roll in, sit it down,
+## then the bolting passes (_bolt_up).
 func _rigger(p) -> void:
 	var c = game.climb
 	if p.busy != "rigger":
@@ -829,23 +829,29 @@ func _rigger(p) -> void:
 		"roll":
 			p.ai_action = true
 		"pin":
-			match c.pin_sub:
-				"split":
-					p.ai_action = not prev
-				"align":
-					if absf(c.hole_off) > 0.012:
-						p.ai_move = Vector2(0, signf(c.hole_off) * clampf(absf(c.hole_off) / 0.04, 0.35, 1.0))
-					else:
-						p.ai_action = not prev
-				"podger", "bolt":
-					p.ai_action = not prev
-				"nut", "mark":
-					p.ai_action = true
-				"torque":
-					if c.winding:
-						p.ai_action = c.power < c.SWEET + 0.06
-					else:
-						p.ai_action = not prev and c.cool <= 0.0
+			_bolt_up(p)
+
+## Bolting a tower section on (the rigger, or whoever's bolting alongside):
+## sit it down, podger, bolt in, nut on, torque into the green, paint mark.
+func _bolt_up(p) -> void:
+	var c = game.climb
+	var j: Dictionary = c.bolts.job_of(p)
+	var prev: bool = p._ai_prev["action"]
+	match String(j.get("sub", "")):
+		"align":
+			if absf(c.hole_off) > 0.012:
+				p.ai_move = Vector2(0, signf(c.hole_off) * clampf(absf(c.hole_off) / 0.04, 0.35, 1.0))
+			else:
+				p.ai_action = not prev
+		"podger", "bolt":
+			p.ai_action = not prev and float(j.get("cool", 0.0)) <= 0.0
+		"nut", "mark":
+			p.ai_action = true
+		"torque":
+			if j.get("winding", false):
+				p.ai_action = float(j.get("power", 0.0)) < c.SWEET + 0.06
+			else:
+				p.ai_action = not prev and float(j.get("cool", 0.0)) <= 0.0 and float(j.get("click", 0.0)) <= 0.0
 
 # ------------------------------------------------------------------ pump operator
 
@@ -978,6 +984,15 @@ func _poker(p, _delta: float) -> void:
 		# The tag line: wait where the load comes in over the slab, grab the
 		# line's end there, then the climb walks it in and works it
 		if p.busy == "tag":
+			return
+		# Once it's landed, the lines are off: up on the frame to bolt the
+		# opposite corners alongside the rigger
+		if p.busy == "mate":
+			_bolt_up(p)
+			return
+		if g.climb.stage == "pin" and g.climb.bolts.mate_wanted():
+			if go(p, "deck", _deck("rigger"), 0.5):
+				p.ai_action = _tap()
 			return
 		if go(p, "deck", g.climb.tag_spot(0), 0.45):
 			p.ai_action = g.climb.tag_ready() and g.climb.tag_hand == null and _tap()

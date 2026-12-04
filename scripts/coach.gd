@@ -141,6 +141,10 @@ func _tip(p) -> String:
 					if climb.tag_hand == p:
 						return "Keep holding A on the tag line."
 					return "Wait at TAG LINE, then hold A."
+				if p.busy == "mate":
+					return "Bolting the opposite corners: same buttons as the rigger."
+				if climb.stage == "pin" and climb.bolts.mate_wanted():
+					return "Go to RIGGER and press A: help bolt up."
 			"hose":
 				if climb.stage in ["fly", "guide"]:
 					if climb.tag_hand2 == p:
@@ -157,9 +161,11 @@ func _tip(p) -> String:
 					"pin":
 						match climb.pin_sub:
 							"wait":
-								return "Wait for the bolts."
+								return "Wait: your mate's on the bolts, or they're coming up."
 							"align":
 								return "Stick till the holes glow green, then A: podger."
+							"podger":
+								return "Press A: podger the holes true."
 							"bolt":
 								return "Press A: push the bolt up through."
 							"nut":

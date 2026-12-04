@@ -5487,7 +5487,7 @@ func _process(delta: float) -> void:
 	pumping = false
 	_human_a = false
 	for p in players:
-		if p.zone == "deck" and p.busy != "rigger":
+		if p.zone == "deck" and not (p.busy in ["rigger", "mate"]):
 			# Standing on the wet concrete, boots just into it, not wading
 			# in up to the knees
 			var stand := work_y
@@ -7160,7 +7160,7 @@ func _footprints(p) -> void:
 	var screeding: bool = (String(p.tool) in ["screed", "float", "broom"] and p.action_held()) or String(p.tool) == "shovel"
 	# (nor a seat the leading hand's covering: he walks it like a bot does, and its prints went on the
 	# idle person's card, x63 -$1,280, 30 Nov critics)
-	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "dogman", "hose"] or screeding:
+	if p.bot_hands() or phase != "pour" or p.zone != "deck" or p.busy in ["boom", "rigger", "mate", "dogman", "hose"] or screeding:
 		p.set_meta("foot_at", p.position)
 		return
 	var last: Vector3 = p.get_meta("foot_at") if p.has_meta("foot_at") else p.position
@@ -9414,7 +9414,7 @@ func _update_camera_views(delta: float) -> void:
 	if climb.active:
 		climb_frame = main_follow.is_empty()
 		for p in main_follow:
-			if p.busy in ["rigger", "dogman"] or p.busy in climb.TAG_KEYS:
+			if p.busy in ["rigger", "mate", "dogman"] or p.busy in climb.TAG_KEYS:
 				climb_frame = true
 		if not climb_frame:
 			for p in main_follow:
@@ -9755,7 +9755,7 @@ func _update_camera_views(delta: float) -> void:
 				eye = line.slump.eye(sl)
 			elif climb.active and climb.stage == "pin":
 				# Side on to the hammer swing, from the hammer-arm side
-				eye = climb.close_eye(target)
+				eye = climb.close_eye(target, p)
 			elif p != null and p.zone == "ladder":
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":
@@ -9806,7 +9806,7 @@ func _update_camera_views(delta: float) -> void:
 		badge.show_cues(list)
 		var key := str(v["close"]) + str(p)
 		if climb.active and climb.stage == "pin" and v["close"]:
-			key += climb.pin_sub   # cut to the new angle when the job changes
+			key += climb.cut_key(p)   # cut to the new angle when the job changes
 		if v["close"] and _slump_of(p) != null:
 			key += "slump" + str(line.slump.step_of(_slump_of(p)) in ["measure", "done"])
 		if inset.get("key") != key or cam.position.distance_to(eye) > 20.0:
@@ -9965,11 +9965,11 @@ func _maybe_shot() -> void:
 		key = "report"
 	elif climb.active and climb.stage == "guide" and k == 3 and climb.stage_t > 4.0:
 		key = "guide"
-	elif climb.active and climb.stage == "pin" and k == 3 and climb.pin_i == 1 and climb.pin_sub == "torque" and climb.winding and climb.power > 0.45:
+	elif climb.active and climb.stage == "pin" and k == 3 and climb.bolts.pass_n == 2 and climb.pin_sub == "torque" and climb.winding and climb.power > 0.45:
 		key = "pin"
-	elif climb.active and climb.stage == "pin" and k == 3 and climb.pin_i == 2 and climb.pin_sub == "mark" and climb.bolts.mark > 0.3:
+	elif climb.active and climb.stage == "pin" and k == 3 and climb.bolts.pass_n == 3 and climb.pin_sub == "mark" and float(climb.bolts.job_of_key("rigger").get("mark", 0.0)) > 0.3:
 		key = "strike"
-	elif climb.active and climb.stage == "pin" and k >= 3 and climb.pin_i >= 1 and climb.pin_sub == "align" and climb.podger.visible and absf(climb._lever) > 0.3:
+	elif climb.active and climb.stage == "pin" and k >= 3 and climb.pin_sub == "align" and absf(float(climb.bolts.job_of_key("rigger").get("lever", 0.0))) > 0.3:
 		key = "align"
 	elif climb.active and climb.stage == "jack" and k == 9 and climb.lifted > 2.0:
 		key = "jack"

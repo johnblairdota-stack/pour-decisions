@@ -6,10 +6,11 @@
 ##   3. GUIDE  the load is out of the crane driver's sight: the dogman radios it
 ##             onto the frame's runway beam while the tag-line hand stops it spinning
 ##   4. ROLL   the rigger rolls the section along the runway into the gap
-##   5. BOLT   the rigger inches the frame till the section sits down true, drifts
-##             each corner's holes true with a podger, then two bolts a corner:
-##             bolt in, nut on, hydraulic torque wrench into the green, paint
-##             mark. 8 bolts per joint, corners across the diagonal (mast_bolts.gd)
+##   5. BOLT   the rigger inches the frame till the section sits down (once),
+##             then 8 bolts in three passes: every bolt in and nipped up (each
+##             corner's holes podgered true first), the hydraulic torque wrench
+##             across the diagonals, paint marks; a walk-round before the boom
+##             settles. A second person can bolt the opposite corners (mast_bolts.gd)
 ##   6. SEAT   the boom settles onto the new section
 ## The section hangs as a real pendulum, so it swings slowly in any direction,
 ## spins, and gets pushed around by the wind. Climbing stops at 36 km/h gusts.
@@ -162,20 +163,16 @@ var _last_dir := Vector2.ZERO
 var _puff_t := 3.0          # little gust bursts while guiding
 var _hand_off := Vector2.ZERO
 
-# Bolting props: the flanges, bolts, nuts, wrench and pen (mast_bolts.gd), and the podger
+# The bolting: flanges, bolts, nuts, podgers, wrenches and pens, and who's on
+# which bolt (mast_bolts.gd). A second person can bolt alongside: busy "mate".
 const MastBolts := preload("res://scripts/mast_bolts.gd")
 var bolts: MastBolts
 var lugs: Array = []        # per corner (bolts.corners): {dir, base, lower, upper, bolts, nuts, marks}
-var podger: Node3D
-var _podger_t := -1.0
-var _swing_mv := false     # the wrench's thumb (or stick) held on last frame
-var rig_npc: Node3D
 var _rigger = null
 var _ram_queued := false
 var _pinning: Node3D = null  # the section being pinned, off the hook (the crane's free for the next)
 var _early_fly := false     # the crane is already flying the next section in during the jacking
 var _fly_arrived := false
-var _lever := 0.0           # how hard the rigger's levering the podger, -1..1
 var _wreck_v := Vector3.ZERO
 var _wreck_spin := Vector3.ZERO
 var _wreck_landed := -1.0
@@ -283,11 +280,22 @@ var ram := 0.0
 var ram_state := "ready"
 var stall_t := 0.0
 var lifted := 0.0
-var pin_i := 0
-var pin_sub := ""           # "wait", "align", then per bolt "bolt", "nut", "torque", "mark"
-var hole_off := 0.0         # m the section's holes sit off the frame's
-var power := 0.0            # the torque wrench's dial, 0..1 (green: SWEET..SWEET+SWEET_W)
-var winding := false
+var hole_off := 0.0         # m the section's holes sit off the old one's, till it's sat down
+# The rigger's bolting job, read-only (mast_bolts.gd holds it): the corner,
+# the step ("wait", "align", "podger", "bolt", "nut", "torque", "mark",
+# "done"), and the torque wrench's dial, 0..1 (green: SWEET..SWEET+SWEET_W)
+var pin_i: int:
+	get:
+		return maxi(0, bolts.corner_at("rigger")) if bolts != null else 0
+var pin_sub: String:
+	get:
+		return String(bolts.job_of_key("rigger").get("sub", "")) if bolts != null else ""
+var power: float:
+	get:
+		return float(bolts.job_of_key("rigger").get("power", 0.0)) if bolts != null else 0.0
+var winding: bool:
+	get:
+		return bool(bolts.job_of_key("rigger").get("winding", false)) if bolts != null else false
 var cool := 0.0
 var roll := 0.0
 var _seat_from := 0.0
@@ -1039,10 +1047,6 @@ func update(delta: float) -> void:
 		"pin":
 			if _early_fly and load:
 				trolley_acc = _fly_step(delta)
-			if winding and pin_sub == "torque":
-				power += delta / MastBolts.TORQUE_T
-				if power > MastBolts.OVER:
-					bolts.over()
 		"wreck":
 			_update_wreck(delta)
 		"refetch":
@@ -1923,37 +1927,16 @@ func _pump() -> void:
 		game.hud.toast("Too quick: let the ram come back before the next stroke", 1.4)
 
 ## The joint between the new section and the one below: Liebherr HC flanges
-## at each corner leg, two bolts through each (mast_bolts.gd), the podger to
-## drift the holes true, and the crew rigger shown when the test bot's on it.
+## at each corner leg, two bolts through each, worked in passes by the rigger
+## and whoever's bolting alongside (mast_bolts.gd), and the arrow for sitting
+## the section down.
 func _build_pin_props() -> void:
 	bolts = MastBolts.new()
 	add_child(bolts)
 	bolts.build(self)
 	lugs = bolts.corners
-	# Podger: a tapered steel spike for drawing the holes into line
-	podger = Node3D.new()
-	var pc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.045
-	cm.bottom_radius = 0.0
-	cm.height = 0.5
-	pc.mesh = cm
-	pc.material_override = F.mat("steel", true)
-	pc.rotation.x = -PI * 0.5
-	podger.add_child(pc)
-	podger.visible = false
-	add_child(podger)
 	align_arrow = _arrow(Color("ffc72c"), 0.3)
 	align_arrow.visible = false
-	# A crew rigger shown when the test bot is bolting up
-	rig_npc = F.chibi(Color("ff7a1a"), Color("f4f7fa"))
-	F.kit(rig_npc, "rigger")
-	var hand := Node3D.new()
-	hand.name = "HandR"
-	hand.position = Vector3(0, -0.46, 0)
-	rig_npc.get_node("ArmR").add_child(hand)
-	rig_npc.visible = false
-	add_child(rig_npc)
 
 ## Corner i's outward direction. The order goes across the diagonal, like
 ## wheel nuts: one corner, the one opposite, then the other two.
@@ -1963,200 +1946,82 @@ func _corner(i: int) -> Vector3:
 	return Vector3(cv.x, 0, cv.y).normalized()
 
 func _start_pins() -> void:
-	pin_i = 0
-	power = 0.0
-	winding = false
 	# (the new section's hanging a little high on the rams: inch it down onto the old one)
 	hole_off = randf_range(0.05, 0.11)
-	pin_sub = "wait"
-	if pinsets > 0:
-		_split_set()
 	_show_pins()
-
-## The rigger takes a corner's bolt set (two bolts and their nuts) off the tray.
-func _split_set() -> void:
-	if pinsets <= 0:
-		pin_sub = "wait"
-		return
-	pinsets -= 1
-	pin_sub = "align"
-	game.sfx.hit("tink")
 
 ## Up/down on the stick inches the frame's rams to sit the section down true.
 func _inch(v: float, delta: float) -> void:
 	hole_off = clampf(hole_off + v * 0.07 * delta, -0.15, 0.15)
 
-func _podger() -> void:
-	if cool > 0.0:
-		return
-	if absf(hole_off) > PODGER_TOL:
-		cool = 0.15
-		pin_sub = "align"
-		game.sfx.hit("tink")
-		_podger_t = 0.0      # it bounces off the edge of the hole
-		podger.set_meta("jam", true)
-		return
+## All eight bolts torqued and marked, and the walk-round's happy: the boom
+## settles onto the new section.
+func bolted() -> void:
+	bolts.hide_all()
 	hole_off = 0.0
-	podger.set_meta("jam", false)
-	if _rigger != null:
-		game.score.award(_rigger, 5, "Rigging")
-		game.haptic(_rigger, "30")
-	_podger_t = 0.0
-	game.sfx.hit("clank")
-	bolts.start_bolt()
-
-## Both bolts on this corner are in, torqued and marked: on to the next.
-func corner_done() -> void:
-	pin_i += 1
-	# (the next corner's already sat down: it just wants drifting true with the podger)
-	hole_off = randf_range(0.03, 0.06) * (1.0 if randf() < 0.5 else -1.0)
-	if pin_i >= PINS:
-		unclipped += bolts.unmarked
-		if bolts.unmarked > 0:
-			game.hud.toast("Walk-round: %d bolt%s with no paint mark. Torque it again and mark it: that's a safety note." % [bolts.unmarked, "" if bolts.unmarked == 1 else "s"], 2.4)
-		bolts.unmarked = 0
-		rig_npc.visible = false
-		hole_off = 0.0
-		_seat_from = game.head.position.y
-		_set_stage("seat")
-		return
-	pin_sub = "wait"
-	if pinsets > 0:
-		_split_set()
+	_seat_from = game.head.position.y
+	_set_stage("seat")
 
 func _show_pins() -> void:
 	bolts.show_joint(gap_bottom())
 	_update_pins(0.0)
 
-## The flanges, bolts, nuts, wrench and pen, and the podger, every frame.
+## The flanges, bolts, nuts, wrenches and pens, every frame.
 func _update_pins(delta: float) -> void:
 	if stage != "pin" or lugs.is_empty():
 		return
 	bolts.update(delta)
+	if stage != "pin":
+		return
 	# An arrow showing which way to move the stick to sit it down true
 	if align_arrow != null:
-		var show: bool = pin_sub == "align" and pin_i < PINS and absf(hole_off) > PODGER_TOL and _rigger != null and (not _rigger.bot or game.shot_dir != "")
+		var show: bool = not bolts.seated and pin_sub == "align" and absf(hole_off) > PODGER_TOL and _rigger != null and (not _rigger.bot or game.shot_dir != "")
 		align_arrow.visible = show
 		if show:
-			var lb: Dictionary = lugs[pin_i]
+			var lb: Dictionary = lugs[0]
 			var dd: Vector3 = lb["dir"]
 			var sd := dd.cross(Vector3.UP).normalized()
 			align_arrow.position = (lb["base"] as Vector3) + dd * 0.3 + sd * 0.5 + Vector3(0, 0.3 * (1.0 if hole_off < 0.0 else -1.0) + 0.06 * sin(_t * 6.0), 0)
 			_point(align_arrow, Vector3.UP if hole_off < 0.0 else Vector3.DOWN)
 	if _pinning:
-		_pinning.position.y = gap_bottom() + maxf(hole_off, 0.0)
-	# Lining up: the podger's tip in the first bolt hole, the rigger levering on it
-	if pin_sub == "align" and _podger_t < 0.0 and pin_i < PINS:
-		var top: Vector3 = bolts.hole(pin_i, 0)
-		var da: Vector3 = lugs[pin_i]["dir"]
-		var sa := da.cross(Vector3.UP).normalized()
-		podger.visible = true
-		podger.position = top + Vector3(0, 0.3 + maxf(hole_off, 0.0) * 2.5, 0)
-		podger.basis = Basis(sa, _lever * 0.3 + 0.04 * sin(_t * 9.0) * absf(_lever)) * Basis.looking_at(Vector3.DOWN, da)
-	elif pin_sub != "align" and _podger_t < 0.0:
-		podger.visible = false
-	# Podger: driven down through the holes (or bouncing off a misaligned one)
-	if _podger_t >= 0.0 and pin_i < PINS:
-		_podger_t += delta
-		var u := _podger_t / 0.45
-		var jam: bool = podger.get_meta("jam", false)
-		var depth_in := sin(clampf(u, 0.0, 1.0) * PI) * (0.06 if jam else 0.25)
-		podger.visible = u < 1.0
-		podger.position = bolts.hole(pin_i, 0) + Vector3(0, 0.33 - depth_in, 0)
-		podger.basis = Basis.looking_at(Vector3.DOWN, lugs[pin_i]["dir"])
-		if u >= 1.0:
-			_podger_t = -1.0
+		_pinning.position.y = gap_bottom() + (maxf(hole_off, 0.0) if not bolts.seated else 0.0)
 
-## Stands the rigger (a player or the crew rigger) outside the corner being worked.
-func _stand_at_pin(who) -> void:
-	if pin_i >= PINS or lugs.is_empty():
-		return
-	var l: Dictionary = lugs[pin_i]
-	var d: Vector3 = l["dir"]
-	who.visible = true
-	var side := d.cross(Vector3.UP).normalized()
-	var m: Node3D = who.model if who is Node3D and who.get("model") != null else who
-	var spot: Vector3 = (l["base"] as Vector3) + d * 0.6 + side * 0.6 + Vector3(0, -PLATFORM_DROP, 0)
-	var look: Vector3 = (l["base"] as Vector3) - spot
-	m.rotation.y = atan2(look.x, look.z)
-	var step: Vector3 = spot - who.position
-	if step.length() > 0.02 and step.length() < 3.0:
-		who._walk += minf(step.length(), 0.05) * 30.0
-	who.position = who.position.lerp(spot, 0.25) if who.position.distance_to(spot) < 3.0 else spot
-
-## Points an arm (its pivot is the shoulder, the arm hangs along -Y) so the
-## hand, or whatever's in it, reaches toward `target`.
-static func _aim_arm(arm: Node3D, target: Vector3) -> void:
-	var dir := target - arm.global_position
-	if dir.length() < 0.01:
-		return
-	var y := -dir.normalized()
-	var x := y.cross(Vector3.UP)
-	if x.length() < 0.01:
-		x = Vector3.RIGHT
-	x = x.normalized()
-	var z := x.cross(y).normalized()
-	arm.global_basis = Basis(x, y, z)
-
-## The rigger's arms, every frame: the left hand on the podger bar (levering
-## the holes into line) or steadying the flange, the right on the bolt, the
-## nut, the wrench's handle or the paint pen.
-func _pose_rigger(who) -> void:
-	var m: Node3D = who.model if who.get("model") != null else who
-	var al: Node3D = m.get_node("ArmL")
-	var ar: Node3D = m.get_node("ArmR")
-	if pin_i >= PINS or lugs.is_empty():
-		al.rotation = Vector3(-0.3, 0, -0.25)
-		ar.rotation = Vector3(-0.3, 0, 0.25)
-		return
-	var l: Dictionary = lugs[pin_i]
-	var d: Vector3 = l["dir"]
-	var base: Vector3 = l["base"]
-	if podger.visible:
-		_aim_arm(al, podger.global_transform * Vector3(0, 0, 0.27))
-	else:
-		_aim_arm(al, base + d * 0.2 + Vector3(0, 0.05, 0))
-	var at: Vector3 = bolts.work_point()
-	match pin_sub:
-		"bolt":
-			# (from underneath: pushing it up through)
-			_aim_arm(ar, bolts.hole(pin_i, bolts.bolt_i) + Vector3(0, -0.25, 0))
-		"nut":
-			_aim_arm(ar, at + Vector3(0.03 * sin(_t * 14.0), 0, 0.03 * cos(_t * 14.0)))
-		"torque":
-			_aim_arm(ar, at + d * 0.25 + Vector3(0, 0.1, 0))
-			_aim_arm(al, at + d * 0.25 + Vector3(0, 0.1, 0))
-		"mark":
-			_aim_arm(ar, bolts.pen.global_position if bolts.pen.visible else at)
-		_:
-			ar.rotation = Vector3(-0.35, 0, 0.3)
-
-## Close-up camera eye for the bolting: from the far side of the rigger and
-## above, looking down onto the flanges past their hard hat.
-func close_eye(target: Vector3) -> Vector3:
-	if pin_i >= PINS or lugs.is_empty():
+## Close-up camera eye for the bolting: from inside the tower, on the far side
+## of the flange from whoever's bolting, a little above, looking out across
+## the bolt at their hands (4 Dec critics: from outside, their head hid it).
+func close_eye(target: Vector3, p = null) -> Vector3:
+	var key := "rigger"
+	if p != null and String(p.busy) in ["rigger", "mate"]:
+		key = String(p.busy)
+	var c: int = bolts.corner_at(key) if bolts != null else -1
+	if c < 0:
+		c = 0
+	if lugs.is_empty() or not lugs[c].has("dir"):
 		return target + Vector3(0, 1, 2)
-	var d: Vector3 = lugs[pin_i]["dir"]
+	var d: Vector3 = lugs[c]["dir"]
 	var side := d.cross(Vector3.UP).normalized()
-	# (out past the corner on the side away from the rigger, and well above: looking
-	# down onto the flange, bolt, nut and wrench, past the rigger's hard hat)
-	return target + d * 0.9 - side * 1.2 + Vector3(0, 1.25, 0)
+	return target - d * 0.95 + side * 0.25 + Vector3(0, 0.55, 0)
+
+## The step the close-up should cut on (a new angle when it changes).
+func cut_key(p) -> String:
+	if bolts == null or p == null:
+		return ""
+	var j: Dictionary = bolts.job_of(p)
+	return String(j.get("sub", "")) + str(j.get("b", -1))
 
 ## Where a close-up camera should look for this player's hands, or INF.
 func work_focus(p) -> Vector3:
 	# Slinging on the laydown: the street band moves in on it
 	if p != null and p.zone == "ground" and needs_sling() and Vector2(p.position.x - LAYDOWN.x, p.position.z - LAYDOWN.z).length() < 3.2:
 		return LAYDOWN + Vector3(0, 1.6, -0.6)
-	if p != null and p.busy != "rigger":
+	if p != null and not (String(p.busy) in ["rigger", "mate"]):
 		return Vector3.INF
-	if stage == "pin" and pin_i < PINS and not lugs.is_empty():
-		if pin_sub in ["bolt", "nut", "torque", "mark"]:
-			return bolts.work_point()
-		var dd: Vector3 = lugs[pin_i]["dir"]
-		return (lugs[pin_i]["base"] as Vector3) + dd * 0.1
+	if stage == "pin" and not lugs.is_empty():
+		return bolts.work_point("mate" if p != null and p.busy == "mate" else "rigger")
 	if p != null and stage == "jack":
 		return Vector3(LAT_X + 1.5, gap_bottom() + 0.5, 0)
 	return Vector3.INF
+
 
 # ------------------------------------------------------------------ players
 
@@ -2284,6 +2149,8 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 		if not active or p.leave_pressed():
 			p.busy = ""
 			_rigger = null
+			if bolts != null:
+				bolts.release("rigger")
 			p.position = Vector3(13.4, game.work_y, -1.6)
 			return true
 		_rigger = p
@@ -2312,83 +2179,20 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 					p.set_arms(-1.3, -1.3)
 				p.cue("action", "roll in" + Motion.how(p, Motion.PUSH), roll)
 			"pin":
-				_stand_at_pin(p)
-				match pin_sub:
-					"wait":
-						p.say("waiting on the bolts")
-						if pinsets > 0:
-							_split_set()
-					"split":
-						p.cue("action", "pull the clip off", -1.0, true)
-						if p.action_pressed():
-							_split_set()
-							p.bounce()
-					"align":
-						var v: Vector2 = p.move_input()
-						if absf(v.y) > 0.3:
-							_inch(-v.y, delta)
-						_lever = move_toward(_lever, clampf(-v.y, -1.0, 1.0) if absf(v.y) > 0.3 else 0.0, delta * 5.0)
-						var lined := absf(hole_off) <= PODGER_TOL
-						if lined:
-							# The podger: one push into the holes (Motion STAB)
-							Motion.ask(p, Motion.STAB)
-							p.cue("action", "podger in" + Motion.how(p, Motion.STAB), -1.0, true)
-							p.gold(not p.bot)
-							p.say("holes lined up")
-						else:
-							p.say("stick %s to line up the holes" % ("up" if hole_off < 0.0 else "down"))
-						if p.action_pressed() or Motion.stab(p):
-							_podger()
-							p.bounce()
-					"podger":
-						Motion.ask(p, Motion.STAB)
-						p.cue("action", "podger" + Motion.how(p, Motion.STAB), -1.0, true)
-						if p.action_pressed() or Motion.stab(p):
-							_podger()
-							p.bounce()
-					"bolt":
-						# Push the bolt up through both flanges (Motion STAB: flick up)
-						Motion.ask(p, Motion.STAB)
-						p.cue("action", "bolt in" + Motion.how(p, Motion.STAB), -1.0, true)
-						p.gold(not p.bot)
-						if p.action_pressed() or Motion.stab(p):
-							bolts.bolt_in()
-							p.bounce()
-					"nut":
-						# Run the nut down and nip it up (Motion TWIST: circles, or hold A)
-						Motion.ask(p, Motion.TWIST)
-						bolts.turn_nut(Motion.work(p, Motion.TWIST, delta, MastBolts.NUT_T))
-						var how_n := Motion.how(p, Motion.TWIST)
-						p.cue("action", ("nip it up" if bolts.nut >= 0.7 else "nut on") + (how_n if how_n != "" else " (hold)"), bolts.nut, true)
-					"torque":
-						# The hydraulic wrench: hold while the pump runs, let go in
-						# the green (A, the right stick held back, or a thumb held on
-						# the phone's dial: Motion TORQUE)
-						Motion.ask(p, Motion.TORQUE)
-						var mv: bool = not p.bot_hands() and not p.action_held() and Motion.held(p, Motion.TORQUE)
-						var on: bool = p.action_held() or mv
-						if on and not winding and cool <= 0.0 and (p.action_pressed() or (mv and not _swing_mv) or p.bot):
-							winding = true
-						elif winding and not on:
-							bolts.torque_release()
-							p.bounce()
-						_swing_mv = mv
-						var in_zone: bool = power >= SWEET and power <= SWEET + SWEET_W
-						var how := Motion.how(p, Motion.TORQUE)
-						var word := "let go!" if winding and in_zone else ("torquing…" if winding else ("hold: torque it" if power <= 0.01 else "hold again: not there yet"))
-						p.cue("action", word + ("" if winding else how), power, in_zone, Vector2(SWEET, SWEET + SWEET_W))
-					"mark":
-						# The paint pen across nut, bolt and flange (Motion PULL: drag down)
-						Motion.ask(p, Motion.PULL)
-						var drawn := Motion.work(p, Motion.PULL, delta, MastBolts.MARK_T)
-						if drawn <= 0.0 and not p.bot_hands() and Motion.held(p, Motion.PULL):
-							drawn = delta / MastBolts.MARK_T
-						bolts.draw_mark(drawn)
-						var how_m := Motion.how(p, Motion.PULL)
-						p.cue("action", "paint mark" + (how_m if how_m != "" else " (hold)"), bolts.mark, true)
-				_pose_rigger(p)
+				bolts.handle(p, "rigger", delta)
 			_:
 				p.set_arms(-0.3, -0.3)
+		return true
+
+	if p.busy == "mate":
+		# Bolting alongside the rigger, on the opposite corners, till the
+		# section's secured (or B: step off)
+		if not active or stage != "pin" or p.leave_pressed() or bolts.secured_t >= 0.0:
+			p.busy = ""
+			bolts.release("mate")
+			p.position = Vector3(13.4, game.work_y, -1.6) + Vector3(0, 0, 0.8)
+			return true
+		bolts.handle(p, "mate", delta)
 		return true
 
 	if p.busy in TAG_KEYS:
@@ -2593,6 +2397,13 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 					haul(p, delta)
 				return true
 		"rigger":
+			if _rigger != null and _rigger != p and stage == "pin" and bolts.mate_wanted():
+				# The rigger's on: a second pair of hands takes the opposite corners
+				p.cue("action", "help bolt up", -1.0, true)
+				if p.action_pressed():
+					p.busy = "mate"
+					p.bounce()
+				return true
 			p.cue("action", "climb frame", -1.0, stage in ["jack", "roll", "pin"])
 			if p.action_pressed():
 				p.busy = "rigger"
@@ -3227,11 +3038,12 @@ func hud_task() -> Array:
 		"roll":
 			return ["Climb · roll it in", "", roll]
 		"pin":
-			var what := {"wait": "bolts coming up the haul rope", "align": "sit it down, podger in", "bolt": "bolt in", "nut": "nut on, nip it up", "torque": "torque it", "mark": "paint mark"}
-			var n_b := PINS * MastBolts.PER
-			var b_done := mini(pin_i * MastBolts.PER + bolts.bolt_i, n_b)
-			var part := {"bolt": 0.1, "nut": 0.3, "torque": 0.6, "mark": 0.9}
-			return ["Climb · bolt %d of %d: %s" % [mini(b_done + 1, n_b), n_b, what.get(pin_sub, "")], "", (b_done + float(part.get(pin_sub, 0.0))) / n_b]
+			var j: Dictionary = bolts.job_of_key("rigger")
+			var what := {"wait": String(j.get("why", "")), "align": "sit it down, podger in", "podger": "podger the holes true", "bolt": "bolt in", "nut": "nut on, nip it up", "torque": "torque it, across the diagonals", "mark": "paint mark", "done": "section secured"}
+			var b: int = j.get("b", -1)
+			var on := (" · bolt %d" % (b + 1)) if b >= 0 else ""
+			var head := "Climb · walk-round" if not bolts.walk.is_empty() else "Climb · pass %d of 3%s" % [mini(bolts.pass_n, 3), on]
+			return [head + ": " + what.get(String(j.get("sub", "")), ""), "", bolts.progress()]
 		"seat":
 			return ["Climb · boom settling", "", 1.0]
 		"wreck":
