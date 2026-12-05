@@ -686,6 +686,7 @@ func say(text: String) -> void:
 func begin_cues() -> void:
 	# (last frame's: the cover check runs after this clears them)
 	had_cues = not cues.is_empty()
+	MoveLog.note(self)   # (the playtest log reads the step a move was for before they're cleared)
 	hide_world_cues = false
 	cues.clear()
 	prompt.text = ""

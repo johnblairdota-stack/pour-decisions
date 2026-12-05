@@ -6944,13 +6944,15 @@ func _handle_player(p, delta: float) -> void:
 	if phase == "inspect" and not defect_fixed and p.zone == "deck":
 		var dd := Vector2(p.position.x - defect.position.x, p.position.z - defect.position.z).length()
 		if dd < 1.3:
+			# (two hands, Motion CHAIR: the mesh held up, the chair slid in under it; or hold A)
 			p.cue("action", Motion.prompt(p, "fit chair"), _defect_prog, true)
-			if Motion.held(p, Motion.PUSH):
-				_defect_prog += delta / 1.2
+			if p.action_held() or Motion.held(p, Motion.CHAIR):
+				_defect_prog = _defect_prog + delta / 1.2 if p.action_held() else maxf(_defect_prog, Motion.slide(p) / 0.97)
 				p.pose_arms(Vector3(-0.6, 0, -0.2), Vector3(-0.6 + 0.3 * sin(phase_t * 20.0), 0, 0.2))
 				if _defect_prog >= 1.0:
 					defect_fixed = true
 					defect.visible = false
+					Motion.slide_reset(p)
 					pop("Bar chair in!", defect.position + Vector3(0, 0.6, 0))
 					score.award(p, 30, "Defects fixed")
 					sfx.hit("ding")
