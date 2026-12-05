@@ -2,9 +2,11 @@
 """Street-level data for the street-detail tiles (no bpy): everything a person standing in the street would see
 that the map or the council can place for us.
 
-    python3 tools/sites/street_data.py <PourDecisions-sites>/data <street-data>
+    python3 tools/sites/street_data.py <PourDecisions-sites>/data <street-data>                     the pilot, into the repo
+    python3 tools/sites/street_data.py <PourDecisions-sites>/data <street-data> <set dir> <E_N> ...   any tiles, as one set
 
-Tiles: tools/city/street_tiles.json (1 km MGA56 tiles, "E_N" in km). Inputs:
+Tiles: tools/city/street_tiles.json (1 km MGA56 tiles, "E_N" in km) for the pilot. The rest of the city is cut into
+sets of a few tiles each (tools/city/street_sets.py), kept in the project files, not in git. Inputs:
   <data>/<area>/osm/osm_all.json.gz          OpenStreetMap, every area (roads_wide.load_osm)
   <data>/cbd/elvis/grid2019/<E>_<N>/gnd.f32  2019 LiDAR ground, 1 m
   <street-data>/bcc/*.geojson                Brisbane City Council open data (CC BY 4.0): bus stops, gully
@@ -115,9 +117,11 @@ def tree_crowns(data, keys):
     return out
 
 
-def main(data, street):
+def main(data, street, out=None, keys=None):
+    global OUT
+    OUT = out or OUT
     os.makedirs(OUT, exist_ok=True)
-    keys = tiles()
+    keys = keys or tiles()
     boxes = [tile_box(k) for k in keys]
     els = RW.load_osm(data)["elements"]
     nodes = {e["id"]: L.to_local(e["lat"], e["lon"]) for e in els if e["type"] == "node"}
@@ -236,4 +240,4 @@ def main(data, street):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], *((sys.argv[3], sys.argv[4:]) if len(sys.argv) > 4 else ()))

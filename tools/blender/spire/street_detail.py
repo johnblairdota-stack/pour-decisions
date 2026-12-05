@@ -25,7 +25,8 @@ import layout as L
 import common as C
 import street_ground as SG
 
-DIR = os.path.join(L.REF, "street")
+DIR = os.path.join(L.REF, "street")                        # the pilot's set, in the repo
+SETS = os.environ.get("STREET_SETS", "/mnt/project-files/street-data/sets")   # the rest of the city: one folder a set of tiles
 AERIAL = os.environ.get("STREET_AERIAL", "/mnt/project-files/street-data/aerial_hi")
 CACHE = os.environ.get("STREET_CACHE", "/tmp/street_cache")
 E0, N0 = L.ORIGIN_MGA56
@@ -579,8 +580,18 @@ def railway(B, doc, G):
     return n
 
 
-def build(col=None):
+def sets():
+    """Every set of street tiles on hand: the pilot in the repo, then the city's sets from the project files."""
+    out = [DIR] if os.path.exists(os.path.join(DIR, "features.json.gz")) else []
+    if os.path.isdir(SETS):
+        out += sorted(os.path.join(SETS, d) for d in os.listdir(SETS) if os.path.exists(os.path.join(SETS, d, "features.json.gz")))
+    return out
+
+
+def build(col=None, d=None):
     import bpy
+    global DIR
+    DIR = d or DIR                                          # Ground and the cover masks read from the set being built
     f = os.path.join(DIR, "features.json.gz")
     if not os.path.exists(f):
         return {"module": "street_detail", "objects": [], "note": "no street data"}
@@ -646,20 +657,31 @@ def build(col=None):
 
 
 def after_load(argv):
-    """On top of saved tiles: hide the coarse ground, road ribbons and paths of the street tiles, then build."""
+    """On top of saved tiles: for every set of street tiles within reach of a camera, hide the coarse ground, road
+    ribbons and paths of its tiles, cut out the buildings modelled by hand, then build the set."""
     import bpy
-    keys = set(json.load(L.ropen(os.path.join(DIR, "features.json.gz")))["tiles"])
-    hidden = 0
-    for ob in bpy.data.objects:
-        name, _, tile = ob.name.partition("@")
-        if tile.split(".")[0] in keys and name.startswith(HIDE):
-            ob.hide_render = ob.hide_viewport = True
-            hidden += 1
     import street_hero
-    cut = street_hero.clear(bpy, Ground(json.load(L.ropen(os.path.join(DIR, "features.json.gz")))))
-    out = build()
-    out["hero_faces_cleared"] = cut
+    reach = float(next((a[7:] for a in argv if a.startswith("street=")), 700.0))
+    cams = [p["pos"] for p in json.load(open(argv[0]))] if argv and os.path.exists(argv[0]) else []
+    only = next((a[5:].split(",") for a in argv if a.startswith("only=")), None)
+    if only:
+        cams = [p["pos"] for p in json.load(open(argv[0])) if p["id"] in only]
+    out = {"module": "street_detail", "sets": [], "hidden_coarse_objects": 0, "hero_faces_cleared": 0}
+    for d in sets():
+        doc = json.load(L.ropen(os.path.join(d, "features.json.gz")))
+        if cams and not any(b[0] - reach < x < b[2] + reach and b[1] - reach < y < b[3] + reach for b in doc["boxes"] for x, y in cams):
+            continue
+        keys = set(doc["tiles"])
+        for ob in bpy.data.objects:
+            name, _, tile = ob.name.partition("@")
+            if tile.split(".")[0] in keys and name.startswith(HIDE):
+                ob.hide_render = ob.hide_viewport = True
+                out["hidden_coarse_objects"] += 1
+        global DIR
+        DIR = d
+        out["hero_faces_cleared"] += street_hero.clear(bpy, Ground(doc))
+        one = build(d=d)
+        one.pop("objects", None)
+        out["sets"].append(one)
     bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
-    out["hidden_coarse_objects"] = hidden
-    out.pop("objects", None)
     return out
