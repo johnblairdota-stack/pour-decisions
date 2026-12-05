@@ -1471,49 +1471,47 @@ function clampEnd(cx, cY, r, a, inks, proud, wy) {
 // band square across it, its lugs on top, and the wedge lying ALONG the pipe through them (as
 // on John's photo, 5 Dec): head on the left, its taper running right through the lugs. `k` is how
 // far it's driven (0 knocked back, 1 home); driving it pulls the halves together. Returns the head
-function clampSide(cx, cY, r, k) {
-  mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .7, cY - r * .15, r * .6, r * .3); mg.fillRect(cx + r * .1, cY - r * .15, r * .6, r * .3);
-  mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .15, cY - r * .2, r * .08, r * .4); mg.fillRect(cx + r * .07, cY - r * .2, r * .08, r * .4);
-  const bw = r * .3, top = cY - r * .3, bot = cY + r * .3, lw = r * .26, lh = r * .16;
-  mg.fillStyle = '#5d606b'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .03; mg.lineJoin = 'round';
-  mg.beginPath(); mg.rect(cx - bw / 2, top, bw, bot - top); mg.fill(); mg.stroke();
-  // the two lugs, one behind the other from here, with the slot the wedge runs through
-  mg.fillStyle = '#9a978f'; mg.lineWidth = r * .022;
-  mg.beginPath(); mg.rect(cx - lw / 2, top - lh, lw, lh); mg.fill(); mg.stroke();
-  const wy = top - lh / 2;
-  // the wedge: knocked back it sits out to the left; each blow drives it right, through the lugs
-  const hx = cx - lw / 2 - r * .08 - (1 - k) * r * .24, tx = hx + r * .62;
-  mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
-  mg.beginPath(); mg.moveTo(hx, wy - r * .055); mg.lineTo(tx, wy - r * .02); mg.lineTo(tx, wy + r * .02); mg.lineTo(hx, wy + r * .055); mg.closePath(); mg.fill(); mg.stroke();
-  // its safety-pin hole near the thin end, and the head the hammer hits
-  mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(tx - r * .06, wy, r * .016, 0, Math.PI * 2); mg.fill();
-  mg.fillStyle = '#c4c0b6'; mg.strokeStyle = '#15171d'; mg.beginPath(); mg.rect(hx - r * .06, wy - r * .08, r * .06, r * .16); mg.fill(); mg.stroke();
-  // (the lugs' front face drawn over the wedge where it's inside them)
-  mg.fillStyle = 'rgba(154,151,143,.55)'; mg.fillRect(cx - lw / 2, top - lh, lw, lh);
-  // (the gap the wedge is closing can't be seen side on: a small end-on window shows the two
-  // lugs drawing together as it goes in, shut when it's home)
-  const ix = cx + r * .05, iy = cY - r * .8, ir = r * .22, g = (1 - Math.min(1, k)) * ir * .45;
-  mg.fillStyle = '#15171d'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .012;
+function clampSide(cx, cY, u, k) {
+  // Side on to a riser, the pipe standing up the way it does on site: the clamp band round the
+  // joint, its lugs out to the right, and the wedge standing in them, fat end up. Each blow from
+  // above drives it down through the lugs, along the pipe, until it's home
+  const R = (x, y, w, h, f, st) => { mg.beginPath(); mg.rect(cx + x * u, cY + y * u, w * u, h * u); mg.fillStyle = f; mg.fill(); if (st) { mg.strokeStyle = st; mg.stroke(); } };
+  mg.lineJoin = 'round'; mg.lineWidth = u * .02;
+  R(-.35, -.7, .7, 1.4, '#7d8088', '#15171d');                       // the pipe, up and down
+  R(-.4, -.2, .8, .05, '#9a978f'); R(-.4, .15, .8, .05, '#9a978f');  // the two pipe ends' collars
+  R(-.48, -.15, .96, .3, '#5d606b', '#c4c0b6');                      // the band round the joint
+  R(.48, -.11, .14, .22, '#9a978f', '#c4c0b6');                      // the lugs (one behind the other from here)
+  const wx = cx + .55 * u, yf = cY - .28 * u - (1 - k) * .26 * u, yt = yf + .56 * u;
+  mg.lineWidth = u * .015; mg.strokeStyle = '#15171d'; mg.fillStyle = '#e4e0d4';
+  mg.beginPath(); mg.moveTo(wx - .06 * u, yf); mg.lineTo(wx + .06 * u, yf); mg.lineTo(wx + .025 * u, yt); mg.lineTo(wx - .025 * u, yt); mg.closePath(); mg.fill(); mg.stroke();
+  mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(wx, yt - .07 * u, u * .014, 0, Math.PI * 2); mg.fill();   // its safety-pin hole
+  mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.rect(wx - .085 * u, yf - .06 * u, .17 * u, .06 * u); mg.fill(); mg.stroke();   // the head the hammer hits
+  mg.fillStyle = 'rgba(154,151,143,.55)'; mg.fillRect(cx + .48 * u, cY - .11 * u, .14 * u, .22 * u);   // (the lugs' face over the wedge inside them)
+  // (the gap the wedge is closing can't be seen side on: a small window looking down the pipe
+  // shows the two lugs drawing together as it goes in, shut when it's home)
+  const ix = cx - .72 * u, iy = cY - .45 * u, ir = u * .2, g = (1 - Math.min(1, k)) * ir * .45;
+  mg.fillStyle = '#15171d'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = u * .012;
   mg.beginPath(); mg.arc(ix, iy, ir, 0, Math.PI * 2); mg.fill(); mg.stroke();
   mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(ix, iy + ir * .55, ir * .5, Math.PI, 0); mg.fill();
   mg.fillStyle = '#9a978f'; mg.strokeStyle = '#15171d';
   mg.beginPath(); mg.rect(ix - g / 2 - ir * .38, iy - ir * .35, ir * .38, ir * .7); mg.rect(ix + g / 2, iy - ir * .35, ir * .38, ir * .7); mg.fill(); mg.stroke();
   mg.fillStyle = '#e4e0d4'; mg.beginPath(); mg.rect(ix - ir * .1, iy - ir * .12, ir * .2, ir * .24); mg.fill(); mg.stroke();
-  return [hx - r * .06, wy];
+  return [wx, yf - .06 * u];
 }
-// The camera swinging round the clamp, t 0 (down the pipe, as clampEnd) .. 1 (side on, as
-// clampSide). A small 3D model: the pipe along z, the clamp band round it at z = 0, its lugs and
-// wedge on top. Yaw turns it, a little pitch in the middle shows it's solid; it starts and ends
-// by fading from and into the flat drawings so they hand over cleanly
+// The camera coming down round the clamp, t 0 (looking down the riser from above, as clampEnd)
+// .. 1 (level with it, side on, as clampSide). A small 3D model: the pipe along z (up the riser,
+// toward you at the start), the clamp band round it at z = 0, its lugs and the wedge on top.
+// It tips the pipe up to standing and swings the lugs round to the right; it starts and ends by
+// fading from and into the flat drawings so they hand over cleanly
 const TURN_MS = 1500;
 function clampTurning() { return mkind === 'strike' && clampView === 'side' && performance.now() - povAt < TURN_MS; }
 function clampTurn(cx, cy, r, t) {
   const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;          // (ease in and out)
-  const yaw = e * Math.PI / 2, pitch = .35 * Math.sin(e * Math.PI), s = r * (1 + .2 * e);
-  const ox = cx + r * .12 * e, oy = cy + r * (.14 + .2 * e);
+  const roll = e * Math.PI / 2, pitch = e * Math.PI / 2, s = r * (1 - .15 * e);
+  const ox = cx, oy = cy + r * (.14 - .04 * e);
   const P = (x, y, z) => {
-    const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), d = x * Math.sin(yaw) + z * Math.cos(yaw);
-    return [ox + x1 * s, oy + (y * Math.cos(pitch) - d * Math.sin(pitch)) * s, d];
+    const x1 = x * Math.cos(roll) - y * Math.sin(roll), y1 = x * Math.sin(roll) + y * Math.cos(roll);
+    return [ox + x1 * s, oy + (y1 * Math.cos(pitch) - z * Math.sin(pitch)) * s, y1 * Math.sin(pitch) + z * Math.cos(pitch)];
   };
   const hull = (pts) => {
     pts = pts.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -1530,30 +1528,31 @@ function clampTurn(cx, cy, r, t) {
   // (the flat drawings hand over: the end-on one fades out at the start, the side-on one in at the end)
   const fin = Math.max(0, (t - .8) / .2), fout = Math.max(0, 1 - t / .12);
   mg.save(); mg.globalAlpha = 1 - fin;
-  // (the far end of the pipe, the clamp, then the near end over it: near is +z at the start)
-  const near = Math.cos(yaw) >= 0 ? 1 : -1;
+  // (the pipe below the clamp, and once it's tipping up, the pipe above it, then the clamp over them)
   const seg = (z0, z1) => poly(hull(ring(Rp, z0).concat(ring(Rp, z1))), '#7d8088', '#15171d', r * .015);
-  seg(-near * L, -near * W / 2);
+  seg(-L, -W / 2);
+  if (e > .45) seg(W / 2, L);
   const band = ring(Rc + T, -W / 2).concat(ring(Rc + T, W / 2));
   poly(hull(band), '#5d606b', '#7cd992', r * .022);
   // the lugs and the wedge standing in them, on top
   const lt = -(Rc + T), lh = .14, lw = .13;
   for (const sd of [-1, 1]) poly(hull(box(sd < 0 ? -lw - .005 : .005, sd < 0 ? -.005 : lw + .005, lt - lh, lt, -W / 2 + .04, W / 2 - .04)), '#9a978f', '#c4c0b6', r * .02);
   { // the wedge, along the pipe through both lugs: fat head end at +z (toward you at the start)
-    const yc = lt - lh / 2, wz0 = -.34, wz1 = .3, pts = [];
-    for (const [z, h] of [[wz0, .02], [wz1, .05]]) for (const x of [-.035, .035]) for (const y of [yc - h, yc + h]) pts.push(P(x, y, z));
+    const yc = lt - lh / 2, wz0 = -.14, wz1 = .5, pts = [];
+    for (const [z, h] of [[wz0, .025], [wz1, .06]]) for (const x of [-.035, .035]) for (const y of [yc - h, yc + h]) pts.push(P(x, y, z));
     poly(hull(pts), '#e4e0d4', '#15171d', r * .015);
     poly(hull(box(-.06, .06, yc - .08, yc + .08, wz1, wz1 + .05)), '#c4c0b6', '#15171d', r * .015); }
   // (the open end, the concrete in it, while it still faces you)
-  if (Math.cos(yaw) > .15) { poly(ring(Rp * .78, near * L), '#9a9da6'); }
+  if (e < .45) { poly(ring(Rp * .78, L), '#9a9da6'); }
   mg.restore();
   if (fout > 0) { mg.save(); mg.globalAlpha = fout; clampEnd(cx, cy + r * .14, r, 0, ['#7cd992', '#7cd992'], [0, 0], -2 * r * .42 + r * .03); mg.restore(); }
-  if (fin > 0) { mg.save(); mg.globalAlpha = fin; clampSide(cx + r * .12, cy + r * .34, r * 1.2, 0); mg.restore(); }
-  // (a curved arrow over it, the way the camera's going round)
+  if (fin > 0) { mg.save(); mg.globalAlpha = fin; clampSide(cx, cy + r * .1, r * .85, 0); mg.restore(); }
+  // (a curved arrow down the left, the way the camera's coming down from above to the side)
   mg.strokeStyle = 'rgba(244,242,236,.85)'; mg.lineWidth = r * .04; mg.lineCap = 'round';
-  mg.beginPath(); mg.ellipse(cx, cy - r * .7, r * .45, r * .1, 0, Math.PI * .15, Math.PI * .85); mg.stroke();
-  const ax = cx - r * .45 * Math.cos(Math.PI * .15), ay = cy - r * .7 + r * .1 * Math.sin(Math.PI * .15);
-  mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.moveTo(ax - r * .07, ay - r * .03); mg.lineTo(ax + r * .03, ay - r * .06); mg.lineTo(ax - r * .01, ay + r * .05); mg.closePath(); mg.fill();
+  const a0 = Math.PI * 1.17, a1 = Math.PI * 1.45, ar = r * .84;
+  mg.beginPath(); mg.arc(cx, cy, ar, a0, a1); mg.stroke();
+  const ax = cx + ar * Math.cos(a0), ay = cy + ar * Math.sin(a0), tX = Math.sin(a0), tY = -Math.cos(a0), nX = -tY, nY = tX;
+  mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.moveTo(ax + tX * r * .1, ay + tY * r * .1); mg.lineTo(ax + nX * r * .07, ay + nY * r * .07); mg.lineTo(ax - nX * r * .07, ay - nY * r * .07); mg.closePath(); mg.fill();
 }
 function drawMove() {
   requestAnimationFrame(drawMove);
@@ -1612,8 +1611,8 @@ function drawMove() {
       // (hit the lit half on its outside)
       tx = cx + (first ? -1 : 1) * r * .5; ty = cy + r * .14; tr = r * .14; flip = first; hs = .7;   // (the hammer comes in from outside that half)
     } else if (/wedge home/.test(sv)) {
-      const [wx, wt] = clampSide(cx + r * .12, cy + r * .34, r * 1.2, pg);
-      tx = wx; ty = wt; tr = r * .12; hs = .7; flip = true;
+      const [wx, wt] = clampSide(cx, cy + r * .1, r * .85, pg);
+      tx = wx; ty = wt; tr = r * .12; hs = .7; flip = false;   // (the hammer comes down on the wedge's head from above)
     } else {
       mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .26, 0, Math.PI * 2); mg.fill();
       mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .14, 0, Math.PI * 2); mg.fill();
