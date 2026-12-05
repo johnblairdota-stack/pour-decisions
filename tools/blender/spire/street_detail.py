@@ -652,7 +652,7 @@ def build(col=None, d=None, near=None):
     hero = street_hero.build(T, G, col)                     # buildings modelled piece by piece
     import street_auto
     known = {b["osm"] for b in street_hero.specs()} | {e.get("osm") for e in json.load(open(os.path.join(L.REPO, "tools", "city", "facades_seen.json")))["buildings"]}
-    auto = street_auto.build(G, R, col, known)              # every other house: a usual front, built by rule
+    auto = street_auto.build(G, R, col, known, T)              # every other house: a usual front, built by rule
     objs += auto.pop("objects", [])
     out["auto_fronts"] = auto
     objs += hero.pop("objects", [])
