@@ -44,26 +44,26 @@ static func build(parent: Node3D, foot_a: Vector3, foot_b: Vector3) -> Node3D:
 			var foot := F.box(Vector3(0.22, 0.004, 0.11), white, Vector3(x + k * 0.35, PAINT_Y + 0.016, CRIB.y + (0.12 if k == 0 else -0.12)), false)
 			root.add_child(foot)
 		x += 3.0
-	var words := _painted("STAIRS A", 120, Color("e9e8e2"))
+	var words := _painted("STAIRS A", 120, Color("e9e8e2"), 3.0, WIDTH * 0.7)
 	words.position = Vector3(turn.x - 2.6, PAINT_Y + 0.018, CRIB.y)
 	root.add_child(words)
-	# Stair B lands beside the truck bay: its gate gets a green walk-in from the street side, and the
-	# hatched box the trucks keep out of sits beside it on the truck side, not across the gate
+	# Stair B lands beside the truck bay: its gate gets a green walk-in from the street side, with
+	# bollards between it and the trucks, and the hatched box sits on the far side, under the tower's
+	# front, out of the trucks' swing
 	var walk_a := Vector2(foot_b.x, foot_b.z - 0.6)
 	var walk_b := Vector2(foot_b.x, foot_b.z + 3.2)
 	_strip(root, walk_a, walk_b, WIDTH, HATCH_Y, green)
 	for s2 in [-1.0, 1.0]:
 		_strip(root, walk_a + Vector2(s2 * (WIDTH * 0.5 - EDGE * 0.5), 0), walk_b + Vector2(s2 * (WIDTH * 0.5 - EDGE * 0.5), 0), EDGE, HATCH_Y + 0.003, white)
+	for k in 3:
+		root.add_child(F.cylinder(0.09, 1.0, yellow, Vector3(walk_a.x - WIDTH * 0.5 - 0.3, 0.5, walk_a.y + 0.9 + k * 1.1)))
 	var bw := 2.4
 	var bd := 2.2
-	var c := Vector2(foot_b.x - WIDTH * 0.5 - 0.25 - bw * 0.5, foot_b.z + bd * 0.5 - 0.6)
+	var c := Vector2(foot_b.x + WIDTH * 0.5 + 0.25 + bw * 0.5, foot_b.z + bd * 0.5 - 0.6)
 	for s in [Vector2(0, -1), Vector2(0, 1)]:
 		_strip(root, c + Vector2(-bw * 0.5, s.y * bd * 0.5), c + Vector2(bw * 0.5, s.y * bd * 0.5), 0.12, HATCH_Y, yellow)
 	for s in [-1.0, 1.0]:
 		_strip(root, c + Vector2(s * bw * 0.5, -bd * 0.5), c + Vector2(s * bw * 0.5, bd * 0.5), 0.12, HATCH_Y, yellow)
-	# (and bollards along the box's truck side, so it's more than paint)
-	for k in 3:
-		root.add_child(F.cylinder(0.09, 1.0, yellow, Vector3(c.x - bw * 0.5 - 0.25, 0.5, c.y - bd * 0.5 + k * bd * 0.5)))
 	var t := -bw * 0.5 + 0.45
 	while t < bw * 0.5 + bd - 0.3:
 		# (diagonals at 45 degrees, clipped to the box)
@@ -76,11 +76,11 @@ static func build(parent: Node3D, foot_a: Vector3, foot_b: Vector3) -> Node3D:
 		if p0.distance_to(p1) > 0.2:
 			_strip(root, c + p0, c + p1, 0.1, HATCH_Y, yellow)
 		t += 0.6
-	var kc := _painted("KEEP CLEAR", 70, Color("ffc72c"))
-	kc.position = Vector3(c.x, HATCH_Y + 0.004, c.y + bd * 0.5 + 0.4)
+	var kc := _painted("KEEP CLEAR", 70, Color("ffc72c"), bw * 0.9, 0.4)
+	kc.position = Vector3(c.x, HATCH_Y + 0.004, c.y + bd * 0.5 + 0.35)
 	root.add_child(kc)
-	var wk := _painted("STAIRS B", 70, Color("e9e8e2"))
-	wk.position = Vector3(walk_b.x, HATCH_Y + 0.006, walk_b.y - 0.9)
+	var wk := _painted("STAIRS B", 70, Color("e9e8e2"), (walk_b.y - walk_a.y) * 0.6, WIDTH * 0.7)
+	wk.position = Vector3(walk_b.x, HATCH_Y + 0.006, (walk_a.y + walk_b.y) * 0.5 + 0.4)
 	wk.rotation.y = PI * 0.5
 	root.add_child(wk)
 	F.bake(root)
@@ -94,10 +94,19 @@ static func _strip(root: Node3D, a: Vector2, b: Vector2, w: float, y: float, m: 
 	root.add_child(s)
 
 ## Words painted flat on the ground, read from the street side (+z), as the TV camera looks.
-static func _painted(text: String, size: int, color: Color) -> Label3D:
+static func _painted(text: String, size: int, color: Color, w: float, h: float) -> Label3D:
 	var l := F.label3d(text, size, color)
+	fit(l, w, h)
 	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	l.no_depth_test = false
 	l.outline_size = 0
 	l.rotation.x = -PI * 0.5
 	return l
+
+## Shrinks a label's lettering (never grows it past its own size) so its text fits `w` x `h` metres:
+## words stay inside their board, strip or box.
+static func fit(l: Label3D, w: float, h: float) -> void:
+	var px := ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x
+	if px <= 0.0:
+		return
+	l.pixel_size = minf(l.pixel_size, minf(w / px, h / (l.font_size * 1.15)))
