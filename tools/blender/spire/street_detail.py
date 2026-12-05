@@ -666,7 +666,7 @@ def after_load(argv):
     ribbons and paths of its tiles, cut out the buildings modelled by hand, then build the set."""
     import bpy
     import street_hero
-    reach = float(next((a[7:] for a in argv if a.startswith("street=")), 700.0))
+    reach = float(next((a[7:] for a in argv if a.startswith("street=")), 300.0))
     cams = [p["pos"] for p in json.load(open(argv[0]))] if argv and os.path.exists(argv[0]) else []
     only = next((a[5:].split(",") for a in argv if a.startswith("only=")), None)
     if only:
