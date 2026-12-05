@@ -25,7 +25,8 @@ import layout as L
 import common as C
 import street_ground as SG
 
-DIR = os.path.join(L.REF, "street")
+DIR = os.path.join(L.REF, "street")                        # the pilot's set, in the repo
+SETS = os.environ.get("STREET_SETS", "/mnt/project-files/street-data/sets")   # the rest of the city: one folder a set of tiles
 AERIAL = os.environ.get("STREET_AERIAL", "/mnt/project-files/street-data/aerial_hi")
 CACHE = os.environ.get("STREET_CACHE", "/tmp/street_cache")
 E0, N0 = L.ORIGIN_MGA56
@@ -54,6 +55,10 @@ class Ground:
             r0, c0 = int(round(self.y1 - b[3])), int(round(b[0] - self.x0))
             self.Z[r0:r0 + 1000, c0:c0 + 1000] = np.where(a == -32768, np.nan, a / 100.0)
         self.fill = np.where(np.isnan(self.Z), np.nanmin(self.Z), self.Z)
+        self.want = None                                    # boxes of the tiles being built in full (None: all of them)
+
+    def has(self, x, y):
+        return self.want is None or any(b[0] <= x < b[2] and b[1] <= y < b[3] for b in self.want)
 
     def z(self, x, y):
         fx = min(max(x - self.x0 - 0.5, 0.0), self.Z.shape[1] - 1.001)
@@ -120,6 +125,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None):
     for k in G.keys:
         e, n = [int(v) for v in k.split("_")]
         bx0, by1 = e * 1000.0 - E0, (n + 1) * 1000.0 - N0
+        if not G.has(bx0 + 500.0, by1 - 500.0):
+            continue
         r0, c0 = int(round(G.y1 - by1)), int(round(bx0 - G.x0))
         ra, rb, ca, cb = max(r0 - 1, 0), min(r0 + 1000, H - 1), max(c0 - 1, 0), min(c0 + 1000, W - 1)
         Z = G.Z[ra:rb + 1, ca:cb + 1]
@@ -579,14 +586,26 @@ def railway(B, doc, G):
     return n
 
 
-def build(col=None):
+def sets():
+    """Every set of street tiles on hand: the pilot in the repo, then the city's sets from the project files."""
+    out = [DIR] if os.path.exists(os.path.join(DIR, "features.json.gz")) else []
+    if os.path.isdir(SETS):
+        out += sorted(os.path.join(SETS, d) for d in os.listdir(SETS) if os.path.exists(os.path.join(SETS, d, "features.json.gz")))
+    return out
+
+
+def build(col=None, d=None, near=None):
     import bpy
+    global DIR
+    DIR = d or DIR                                          # Ground and the cover masks read from the set being built
     f = os.path.join(DIR, "features.json.gz")
     if not os.path.exists(f):
         return {"module": "street_detail", "objects": [], "note": "no street data"}
     doc = json.load(L.ropen(f))
     col = col or C.collection("street_detail")
     G, R = Ground(doc), Roads(doc["roads"])
+    if near:                                                # only the tiles a camera is near get the heavy parts
+        G.want = [b for b in doc["boxes"] if any(b[0] - near[1] < x < b[2] + near[1] and b[1] - near[1] < y < b[3] + near[1] for x, y in near[0])]
     B = {k: C.MeshBuf() for k in COL}
     T = []                                                  # (words, position, facing, size, colour)
     cn = doc["council"]
@@ -624,13 +643,18 @@ def build(col=None):
     import street_trees
     import street_hero
     roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)]      # no LiDAR "tree" grows through a modelled roof
-    trees = [t for t in doc.get("trees", []) if not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
+    trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
     out["trees"] = street_trees.build(trees, G, col, bpy, R)
     import street_fronts
     fronts = street_fronts.build(T, G, R, col, skip={b["osm"] for b in street_hero.specs()})
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts
     hero = street_hero.build(T, G, col)                     # buildings modelled piece by piece
+    import street_auto
+    known = {b["osm"] for b in street_hero.specs()} | {e.get("osm") for e in json.load(open(os.path.join(L.REPO, "tools", "city", "facades_seen.json")))["buildings"]}
+    auto = street_auto.build(G, R, col, known)              # every other house: a usual front, built by rule
+    objs += auto.pop("objects", [])
+    out["auto_fronts"] = auto
     objs += hero.pop("objects", [])
     out["hero"] = hero
     for k, buf in B.items():
@@ -646,20 +670,31 @@ def build(col=None):
 
 
 def after_load(argv):
-    """On top of saved tiles: hide the coarse ground, road ribbons and paths of the street tiles, then build."""
+    """On top of saved tiles: for every set of street tiles within reach of a camera, hide the coarse ground, road
+    ribbons and paths of its tiles, cut out the buildings modelled by hand, then build the set."""
     import bpy
-    keys = set(json.load(L.ropen(os.path.join(DIR, "features.json.gz")))["tiles"])
-    hidden = 0
-    for ob in bpy.data.objects:
-        name, _, tile = ob.name.partition("@")
-        if tile.split(".")[0] in keys and name.startswith(HIDE):
-            ob.hide_render = ob.hide_viewport = True
-            hidden += 1
     import street_hero
-    cut = street_hero.clear(bpy, Ground(json.load(L.ropen(os.path.join(DIR, "features.json.gz")))))
-    out = build()
-    out["hero_faces_cleared"] = cut
+    reach = float(next((a[7:] for a in argv if a.startswith("street=")), 300.0))
+    cams = [p["pos"] for p in json.load(open(argv[0]))] if argv and os.path.exists(argv[0]) else []
+    only = next((a[5:].split(",") for a in argv if a.startswith("only=")), None)
+    if only:
+        cams = [p["pos"] for p in json.load(open(argv[0])) if p["id"] in only]
+    out = {"module": "street_detail", "sets": [], "hidden_coarse_objects": 0, "hero_faces_cleared": 0}
+    for d in sets():
+        doc = json.load(L.ropen(os.path.join(d, "features.json.gz")))
+        if cams and not any(b[0] - reach < x < b[2] + reach and b[1] - reach < y < b[3] + reach for b in doc["boxes"] for x, y in cams):
+            continue
+        keys = set(doc["tiles"])
+        for ob in bpy.data.objects:
+            name, _, tile = ob.name.partition("@")
+            if tile.split(".")[0] in keys and name.startswith(HIDE):
+                ob.hide_render = ob.hide_viewport = True
+                out["hidden_coarse_objects"] += 1
+        global DIR
+        DIR = d
+        out["hero_faces_cleared"] += street_hero.clear(bpy, Ground(doc))
+        one = build(d=d, near=(cams, reach) if cams else None)
+        one.pop("objects", None)
+        out["sets"].append(one)
     bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
-    out["hidden_coarse_objects"] = hidden
-    out.pop("objects", None)
     return out
