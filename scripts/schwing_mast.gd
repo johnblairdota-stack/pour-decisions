@@ -192,3 +192,45 @@ static func cross_frame() -> Node3D:
 		var r := corner_r(ACROSS + 0.1) * 0.97
 		n.add_child(F.cylinder(0.03, 0.12, bolt, Vector3(cos(a) * r, XF_H + 0.08, sin(a) * r), 6))
 	return n
+
+## One length lying on the roof for the set-up day (mast_erect.gd): built DOWN from its top at y 0, as
+## zboom.section() is, with its rails, pipe and two lifting eyes on top.
+static func section(length: float) -> Node3D:
+	var n := Node3D.new()
+	var body := Node3D.new()
+	body.position.y = -length
+	n.add_child(body)
+	dress(body, length, true)
+	# (its bolted flange at each end, the 16 holes the M36s go through)
+	for y in [-0.03, -length + 0.03]:
+		n.add_child(octagon(ACROSS + 0.16, 0.05, F.color_mat(WHITE), Vector3(0, y, 0)))
+	for sx in [-0.2, 0.2]:
+		var eye := F.cylinder(0.11, 0.04, F.color_mat(RED), Vector3(sx, 0.12, 0), 10)
+		eye.rotation.x = PI * 0.5
+		n.add_child(eye)
+	return n
+
+## The work platform as it's flown on (543 kg, 4 railings): a grating square round the mast's top with
+## its rails, its middle at the mast's centre.
+static func platform_part() -> Node3D:
+	var n := Node3D.new()
+	var w := 2.4
+	var grate := F.color_mat(Color("e3e5e2"))
+	var kick := F.color_mat(Color("c3c7c6"))
+	n.add_child(F.box(Vector3(w, 0.08, w), grate, Vector3(0.2, 0, 0)))
+	for side in 4:
+		var along := Vector3(w, 0.06, 0.06) if side < 2 else Vector3(0.06, 0.06, w)
+		var at := Vector3(0.2, 0, (w * 0.5) * (1.0 if side == 0 else -1.0)) if side < 2 else Vector3(0.2 + (w * 0.5) * (1.0 if side == 2 else -1.0), 0, 0)
+		for hy in [0.55, 1.1]:
+			n.add_child(F.box(along, grate, at + Vector3(0, hy, 0)))
+		n.add_child(F.box(Vector3(along.x, 0.15, along.z), kick, at + Vector3(0, 0.08, 0)))
+	return n
+
+## The boom top part as it lies on the roof: the octagonal plate and the four pin ears.
+static func top_part() -> Node3D:
+	var n := Node3D.new()
+	n.add_child(octagon(ACROSS + 0.3, 0.26, F.color_mat(WHITE), Vector3.ZERO))
+	for sx in [-0.36, 0.36]:
+		for sz in [-0.36, 0.36]:
+			n.add_child(F.box(Vector3(0.1, 0.32, 0.22), F.color_mat(RED), Vector3(sx, 0.29, sz)))
+	return n

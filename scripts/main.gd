@@ -53,6 +53,7 @@ const Surrounds := preload("res://scripts/surrounds.gd")
 const Street := preload("res://scripts/street.gd")
 const Wildlife := preload("res://scripts/wildlife.gd")
 const Yard := preload("res://scripts/yard.gd")
+const GroundRoute := preload("res://scripts/ground_route.gd")
 const WestWing := preload("res://scripts/west_wing.gd")
 const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 const RiverlightWrap := preload("res://scripts/riverlight_wrap.gd")
@@ -201,6 +202,18 @@ func schwing_kit() -> bool:
 	if args.has("--boomkit=scp") or args.has("--autotest"):
 		return false
 	return String(Settings.value("spire_kit")) == "schwing"
+
+## Spire's climb days by hydraulic jacking (jack_climb.gd) instead of the tower crane. Picked with the
+## boom kit on the Spire card, or `--climb=jack` / `--climb=crane`.
+func spire_jack() -> bool:
+	if not spire:
+		return false
+	var args := OS.get_cmdline_user_args()
+	if args.has("--climb=jack"):
+		return true
+	if args.has("--climb=crane") or args.has("--autotest"):
+		return false
+	return String(Settings.value("spire_climb")) == "jack"
 
 ## Where this site's medals are saved (Spire's 34 levels mustn't overwrite Riverlight's 11).
 func medal_key() -> String:
@@ -1858,11 +1871,12 @@ func _set_fixings(foot_y: float, wedge_y: float, col_y: float, feet := true, wed
 	var h := SpireSite.COLUMN * 0.5
 	if schwing_kit():
 		# (the octagonal mast: on its cross frame while it free-stands, then held in floor frames, wedged
-		# at the top and bottom frames only, its supporting pins on the bottom one)
-		if seated and free:
+		# at the top and bottom frames only, its supporting pins on the bottom one. The frames stay in the
+		# slabs while the crane has it, their guide rollers round it: mast_climb.gd + schwing_climb.gd)
+		if free:
 			_spire_fixings.add_child(SchwingMast.cross_frame())
 			_spire_fixings.get_child(-1).position.y = foot_y
-		elif seated or wedged:
+		else:
 			SchwingMast.floor_frame(_spire_fixings, foot_y, wedged, seated)
 			if wedge_y - foot_y > FH * 1.5:
 				SchwingMast.floor_frame(_spire_fixings, foot_y + FH, false)
@@ -2300,6 +2314,9 @@ func _build_walkway() -> void:
 		add_child(st)
 		stair_towers.append(st)
 		gaps.append([at.x - 0.05, at.x + StairTower.LAND + 0.05])
+	# The painted walking route from the sheds to stair A, and B's keep-clear box (ground_route.gd)
+	if yard != null and yard.get_node_or_null("GroundRoute") == null:
+		GroundRoute.build(yard, stair_towers[0].foot(), stair_towers[1].foot())
 	_rect_rails.append(RiverlightDeck.build(rig, gaps, SC.z + oz, WALK_W, FH))
 	# The boom tower ladder's cage and rest platforms (tower_ladder.gd)
 	if _tower_ladder != null:
@@ -5659,7 +5676,7 @@ func _process(delta: float) -> void:
 
 	match phase:
 		"columns":
-			if phase_t > 0.3 and ((spire and k == 0 and mast != null and _start_level <= 1) or (tutorial and k == TUT_FIRST)) and not _erected and not OS.get_cmdline_user_args().has("--noerect") and not schwing_kit():
+			if phase_t > 0.3 and ((spire and k == 0 and mast != null and _start_level <= 1) or (tutorial and k == TUT_FIRST)) and not _erected and not OS.get_cmdline_user_args().has("--noerect"):
 				# (the first day: the boom's not up yet. The X base, the column and the boom go up on
 				# the crane, then the mobilisation test)
 				_erected = true

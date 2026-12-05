@@ -23,6 +23,8 @@ const UI := preload("res://scripts/ui.gd")
 const Trades := preload("res://scripts/trades.gd")
 const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const SchwingMast := preload("res://scripts/schwing_mast.gd")
+const SchwingErect := preload("res://scripts/schwing_erect.gd")
 
 const HELP_T := 25.0        # s before a bot takes over a job a person's left
 const REACH := 1.5          # m from a job on the roof
@@ -272,9 +274,12 @@ const GAP := 0.45           # m the lying sections are apart till they're pinned
 ## floors; then the crow's nest's last side, the adaptor, the boom, the test.
 func _start_pen(length: float) -> void:
 	var g = game
+	schwing = g.schwing_kit()
+	JOBS_PEN = SchwingErect.JOBS if schwing else SCP_JOBS_PEN
 	var lens: Array = []        # from the top down: the crow's nest section first
 	var prev := length
-	var js: Array = ZBoom.joints(length, true)
+	# (the Schwing's octagonal mast: 6 m lengths from the top down, any make-up at the foot)
+	var js: Array = SchwingMast.joints(length) if schwing else ZBoom.joints(length, true)
 	js.reverse()
 	for jy in js:
 		lens.append(prev - float(jy))
@@ -302,11 +307,11 @@ func _start_pen(length: float) -> void:
 	_joint_at = []
 	var cum := 0.0
 	for i in lens.size():
-		var n := ZBoom.section(float(lens[i]), SpireSite.COLUMN * 0.5)
+		var n := SchwingMast.section(float(lens[i])) if schwing else ZBoom.section(float(lens[i]), SpireSite.COLUMN * 0.5)
 		n.position.y = -(cum + GAP * i)
 		n.set_meta("y", -cum)
 		_col_lie.add_child(n)
-		if i == 0:
+		if i == 0 and not schwing:
 			for part in ZBoom.nest_parts(-1.15, false):
 				n.add_child(part)
 		_secs.append({"node": n, "len": float(lens[i])})
@@ -314,8 +319,22 @@ func _start_pen(length: float) -> void:
 		if i < lens.size() - 1:
 			_joint_at.append(_col_lie.position + Vector3(cum + GAP * i, 0, 0))
 	# The crow's nest's last side, upright on the roof (on dunnage) till it's lifted on
-	_nest_part = Node3D.new()
+	_nest_part = SchwingMast.platform_part() if schwing else Node3D.new()
 	var grate := F.color_mat(Color("e3e5e2"))
+	if not schwing:
+		_nest_side(grate)
+	var np := _on_deck(_m() + _lay("adaptor") + Vector3(0, 0, 3.0))
+	_nest_part.position = Vector3(np.x, foot + 0.18, np.z)
+	_nest_part.set_meta("att", [Vector3(0, 0.1, 1.0), Vector3(0, 0.1, -1.0)])
+	add_child(_nest_part)
+	_adaptor = SchwingMast.top_part() if schwing else _scp_adaptor()
+	_adaptor.position = _adaptor_rest()
+	_adaptor.set_meta("att", [Vector3(0.45, 0.3, 0.0), Vector3(-0.45, 0.3, 0.0)])
+	add_child(_adaptor)
+	_pen_rest(length, lens)
+
+## The crow's nest's last side, upright on its dunnage (the Putzmeister's).
+func _nest_side(grate: Material) -> void:
 	_nest_part.add_child(F.box(Vector3(0.5, 0.08, 2.5), grate))
 	for hy in [0.55, 1.1]:
 		_nest_part.add_child(F.box(Vector3(0.06, 0.06, 2.5), grate, Vector3(-0.25, hy, 0)))
@@ -324,35 +343,44 @@ func _start_pen(length: float) -> void:
 		_nest_part.add_child(F.box(Vector3(0.06, 1.1, 0.06), grate, Vector3(-0.25, 0.55, sz)))
 	for sz in [-0.8, 0.8]:
 		_nest_part.add_child(F.box(Vector3(0.9, 0.1, 0.1), F.color_mat(Color("8a6a43")), Vector3(0, -0.09, sz)))
-	var np := _on_deck(_m() + _lay("adaptor") + Vector3(0, 0, 3.0))
-	_nest_part.position = Vector3(np.x, foot + 0.18, np.z)
-	_nest_part.set_meta("att", [Vector3(0, 0.1, 1.0), Vector3(0, 0.1, -1.0)])
-	add_child(_nest_part)
-	_adaptor = Node3D.new()
-	_adaptor.add_child(F.box(Vector3(1.2, 0.26, 1.2), F.color_mat(Color("eceeed"))))
+
+## The Putzmeister's adaptor plate as it lies on the roof.
+func _scp_adaptor() -> Node3D:
+	var a := Node3D.new()
+	a.add_child(F.box(Vector3(1.2, 0.26, 1.2), F.color_mat(Color("eceeed"))))
 	for sx in [-0.42, 0.42]:
 		for sz in [-0.42, 0.42]:
-			_adaptor.add_child(F.box(Vector3(0.1, 0.32, 0.24), F.color_mat(Color("d3202f")), Vector3(sx, 0.29, sz)))
-	_adaptor.position = _adaptor_rest()
-	_adaptor.set_meta("att", [Vector3(0.45, 0.3, 0.0), Vector3(-0.45, 0.3, 0.0)])
-	add_child(_adaptor)
+			a.add_child(F.box(Vector3(0.1, 0.32, 0.24), F.color_mat(Color("d3202f")), Vector3(sx, 0.29, sz)))
+	return a
+
+func _pen_rest(length: float, lens: Array) -> void:
+	var g = game
 	g.head.set_meta("att", [Vector3(0.7, 1.0, 0.5), Vector3(-0.7, 1.0, 0.5), Vector3(0.7, 1.0, -0.5), Vector3(-0.7, 1.0, -0.5)])
 	_saved_borrow = g.climb.borrow
 	g.climb.borrow = Callable(self, "_crane")
 	hook_pos = Vector3(g.climb.trolley_xz.x, g.climb.CRANE_H - g.climb.cable_len, g.climb.trolley_xz.y)
 	_way = []
-	_build_steps_pen(lens, length)
+	if schwing:
+		SchwingErect.build_steps(self, length)
+	else:
+		_build_steps_pen(lens, length)
 	_link_sides()
 	si = -1
 	_next()
-	g.hud.toast("Install day: %.0f m of column goes down into the penetration, then the boom" % length, 3.5)
+	if schwing:
+		g.hud.toast("Set-up day: the Schwing's %.0f m octagonal mast, bolted on the roof, goes down through its floor frames, then the boom" % length, 3.5)
+	else:
+		g.hud.toast("Install day: %.0f m of column goes down into the penetration, then the boom" % length, 3.5)
 	var lines: Array = []
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "pen"))
 	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
-const JOBS_PEN := {
+## Spire's set-up day with the Schwing kit (schwing_erect.gd builds its steps).
+var schwing := false
+var JOBS_PEN: Dictionary = SCP_JOBS_PEN
+const SCP_JOBS_PEN := {
 	"boom": "tests the boom on the remote: unfold, swing, emergency stop",
 	"pump": "pins the sections together on the roof, then the crow's nest's last side, the adaptor's 4 pins and the boom's 4, harnessed",
 	"poker": "stands at the opening and radios the crane up and down to the mark, pushes the legs out onto the pads, then the corner wedges at both floors",
@@ -639,7 +667,7 @@ func _effects(s: Dictionary) -> void:
 		_way = [hook_pos + Vector3(0, 6.0, 0)]
 	elif id == "nest":
 		_load = null
-		_nest_part.visible = false
+		_nest_part.visible = schwing   # (the Schwing's platform shows on the mast once the top part's on)
 		_way = [hook_pos + Vector3(0, 6.0, 0)]
 		g.spire_col_nest = 2
 		g.erect_column(stood, true)
@@ -685,6 +713,8 @@ func _effects(s: Dictionary) -> void:
 	elif id == "pin_ad":
 		_load = null
 		_adaptor.visible = false
+		if _nest_part != null:
+			_nest_part.visible = false
 		g.erect_column(stood, false)
 		_way = [hook_pos + Vector3(0, 6.0, 0)]
 	elif id == "unchain":

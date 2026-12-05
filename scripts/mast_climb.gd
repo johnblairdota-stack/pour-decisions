@@ -36,6 +36,9 @@ const Trades := preload("res://scripts/trades.gd")
 const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const CabSignal := preload("res://scripts/cab_signal.gd")
 const PipeInstall := preload("res://scripts/pipe_install.gd")
+const SchwingClimb := preload("res://scripts/schwing_climb.gd")
+const JackClimb := preload("res://scripts/jack_climb.gd")
+const SchwingMast := preload("res://scripts/schwing_mast.gd")
 
 const PIPES := 5
 const HOIST_V := 0.32       # m/s the crane lifts the column
@@ -133,6 +136,7 @@ func start() -> void:
 	var g = game
 	var k: int = g.k
 	active = true
+	_kit()
 	step = ""
 	lift_i = 0
 	lifted = 0.0
@@ -176,7 +180,18 @@ func start() -> void:
 	g.climb.park_fold = 0.0
 	parking = true
 	_go("park")
-	g.hud.toast("Climb day: the crane lifts the boom's column %.0f m up through the slabs" % rise, 3.0)
+	strokes = 0
+	_ext = 0.0
+	jack_base = foot0
+	if jacks != null:
+		jacks.clear()
+		jacks = null
+	if jack:
+		jacks = JackClimb.new()
+		jacks.build(self, schwing, (SchwingMast.ACROSS if schwing else SpireSite.COLUMN) * 0.5)
+		g.hud.toast("Climb day: the mast jacks itself %.0f m up through the slabs, %d mm a stroke" % [rise, int(JackClimb.STROKE * 1000.0)], 3.0)
+	else:
+		g.hud.toast("Climb day: the crane lifts the boom's column %.0f m up through the slabs" % rise, 3.0)
 	# The roll call: who has which job today, by player tag
 	var lines: Array = []
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
@@ -196,6 +211,18 @@ func _place_column() -> void:
 ## What each step needs: who does it (bot role), where (deck / ground / ladder, and the spot or height),
 ## what the button says, how many goes and how long each.
 func job() -> Dictionary:
+	if jack:
+		var jo: Dictionary = JackClimb.job(self, step)
+		if not jo.is_empty():
+			return jo
+	if schwing:
+		var o: Dictionary = SchwingClimb.job(self, step)
+		if not o.is_empty():
+			return o
+	return job_base()
+
+## The Putzmeister's job for this step (and the Schwing's where it's the same).
+func job_base() -> Dictionary:
 	var g = game
 	var top_y: float = from_head + lifted - 1.75   # (on the column's platform, under its top)
 	var bottom: float = foot0 + lifted
@@ -267,6 +294,15 @@ func _go(s: String) -> void:
 		"fit_pipe": "Pipe in under the column", "feet_out": "Feet out onto the pads", "wedges_in": "Wedges in",
 		"unshackle": "Shackles off", "adaptor_on": "Top dogger: adaptor back on", "adaptor_in": "Pin the adaptor",
 		"boom_on": "Top dogger: boom back on", "boom_in": "Pin the boom", "check": "Mobilisation check: unfold it and swing it"}
+	if schwing:
+		say.merge(SchwingClimb.TOAST, true)
+	if jack:
+		say.merge(JackClimb.toast(schwing), true)
+		if s in JackClimb.CYCLE and s != "fit_pipe" and strokes > 0:
+			say.erase(s)   # (round and round: the HUD and the phone say it, not a toast every stroke)
+		if s == "extend":
+			_ext0 = lifted
+			jack_span = clampf(lift_target() - lifted, 0.02, JackClimb.STROKE)
 	if say.has(s):
 		game.hud.toast("Climb · %s%s" % [say[s], who if j.get("n", 0) > 0 or s in ["park", "check", "lift"] or s in CRANE_STEPS else ""], 2.2)
 	if game._spire_shots != "" and s in ["boom_off", "wedges_out", "fit_pipe", "boom_on", "check"] and (s != "fit_pipe" or lift_i == 2):
@@ -301,6 +337,20 @@ func _go(s: String) -> void:
 			pass
 
 func _done_step() -> void:
+	if jack and JackClimb.next(self):
+		return
+	if schwing:
+		var nx := SchwingClimb.next(step, game.spire_free(game.k - 1))
+		if nx != "":
+			# (the wedges come out of both frames, and go back in both, before the mast's free or held)
+			if step == "low_wedges_out" or (step == "wedges_out" and nx == "feet_in"):
+				wedged = false
+				_place_column()
+			elif step == "low_wedges_in":
+				wedged = true
+				_place_column()
+			_go(nx)
+			return
 	match step:
 		"park": _go("harness")
 		"harness": _go("boom_hook")
@@ -340,13 +390,15 @@ func _done_step() -> void:
 			game.line.rebuild_riser()
 			game.sfx.hit("clank")
 			game.pop("PIPE %d IN" % lift_i, Vector3(LineScript.RISER.x, foot0 + lifted, LineScript.RISER.z) + Vector3(0, 1.2, 0.6), Color("7cd992"))
-			if lift_i < PIPES:
+			if jack:
+				_go("pins_in")
+			elif lift_i < PIPES:
 				_go("lift")
 			else:
 				lifted = rise
 				feet = true
 				_place_column()
-				_go("feet_out")
+				_go("frames" if schwing else "feet_out")
 		"feet_out": _go("wedges_in")
 		"wedges_in":
 			wedged = true
@@ -373,8 +425,15 @@ func _done_step() -> void:
 		"check":
 			_finish()
 
+## Where the power pack's switched on and off: the top dogger's spot on the deck.
+func power_spot() -> Vector3:
+	return _dog_spot()
+
 func _finish() -> void:
 	active = false
+	if jacks != null:
+		jacks.clear()
+		jacks = null
 	pi.end_day()
 	for role in ["line", "screed"]:
 		var dp = game.crew.crew.get(role)
@@ -430,11 +489,23 @@ func update(delta: float) -> void:
 					_way = [hook_pos + Vector3(0, 3.0, 0)]
 					game.sfx.hit("thunk")
 				_done_step()
+		"extend":
+			lifted = _ext0 + jack_span * clampf(prog, 0.0, 1.0)
+			_ext = lifted - _ext0
+			_place_column()
+		"retract":
+			_ext = jack_span * (1.0 - clampf(prog, 0.0, 1.0))
 		"lift":
 			_lift(delta)
 			if game.autotest and fmod(step_t, 5.0) < delta:
 				print("[autotest]     lift %d: %s lifted %.2f target %.2f t %.0f" % [lift_i, hoist, lifted, rise * float(lift_i + 1) / float(PIPES), step_t])
 	pi.update(delta)
+	if jack:
+		# (the boom rides up on top, folded; the cylinders stand on the bottom frame)
+		game.head.position.y = from_head + lifted
+		if jacks != null:
+			var m := SpireSite.mast_xz()
+			jacks.pose(Vector3(m.x, jack_base + 0.16, m.y), _ext)
 	_draw(delta)
 
 ## The column going up on the hook: the bottom dogger's radio call stops it (a moment later), short or long of
@@ -1213,9 +1284,9 @@ func _laydown(i: int) -> Vector3:
 	var p := _on_deck(Vector3(m.x + 6.0 + 2.5 * i, 0, m.y + 4.0))
 	return Vector3(p.x, game.work_y + 0.1, p.z)
 
-const STEP_ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "adaptor_pins", "adaptor_off", "hook_down", "shackle", "wedges_out", "feet_in",
+const SCP_ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "adaptor_pins", "adaptor_off", "hook_down", "shackle", "wedges_out", "feet_in",
 	"lift", "send_pipe", "fit_pipe", "feet_out", "wedges_in", "unshackle", "adaptor_on", "adaptor_in", "boom_on", "harness2", "boom_in", "check"]
-const STEP_SAY := {
+const SCP_SAY := {
 	"park": "fold the boom on the remote", "harness": "top rigger: harness on, onto the boom", "harness2": "top rigger: harness on, onto the boom", "boom_hook": "crane takes the boom's weight", "boom_pins": "4 boom pins out", "boom_off": "crane lifts the boom off",
 	"adaptor_pins": "4 adaptor pins out", "adaptor_off": "crane lifts the adaptor off", "hook_down": "hook down to the column",
 	"shackle": "shackle lifting lugs 1 and 2", "wedges_out": "wedges and corner plates out", "feet_in": "feet in off the pads",
@@ -1225,7 +1296,7 @@ const STEP_SAY := {
 	"boom_in": "4 boom pins in", "check": "mobilisation check on the remote"}
 
 ## Which job each step is (the rest are the tower crane's), and what each job does on a climb day.
-const STEP_ROLE := {"park": "boom", "harness": "pump", "harness2": "pump", "boom_hook": "screed", "boom_pins": "pump", "boom_off": "screed", "adaptor_pins": "pump", "adaptor_off": "screed",
+const SCP_ROLE := {"park": "boom", "harness": "pump", "harness2": "pump", "boom_hook": "screed", "boom_pins": "pump", "boom_off": "screed", "adaptor_pins": "pump", "adaptor_off": "screed",
 	"hook_down": "screed", "shackle": "poker", "wedges_out": "hose", "feet_in": "hose", "lift": "line", "send_pipe": "line",
 	"fit_pipe": "hose", "feet_out": "hose", "wedges_in": "hose", "unshackle": "poker", "adaptor_on": "screed", "adaptor_in": "pump",
 	"boom_on": "screed", "boom_in": "pump", "check": "boom"}
@@ -1236,16 +1307,62 @@ const CLIMB_JOB := {
 	"hose": "down the ladder in the openings: wedges, feet, and each pipe under the column",
 	"line": "on the slab beside the opening: radios the column up to each mark, then down onto each pipe",
 	"screed": "on the deck: radios the crane onto the boom to take its weight, then the boom and adaptor lifts"}
+## What `role` does on Spire's climb days, as the game's set up now (crane or jacking).
+static func climb_job(g, role: String) -> String:
+	if g != null and g.spire_jack():
+		return String(JackClimb.JOB.get(role, ""))
+	return String(CLIMB_JOB.get(role, ""))
+
 ## The day in eight stages, for the strip on the HUD.
-const STAGES := ["BOOM OFF", "ADAPTOR OFF", "HOOK ON", "WEDGES OUT", "LIFT + PIPES", "FEET + WEDGES", "BOOM ON", "CHECK"]
-const STAGE_OF := {"park": 0, "harness": 0, "boom_hook": 0, "boom_pins": 0, "boom_off": 0, "adaptor_pins": 1, "adaptor_off": 1, "hook_down": 2, "shackle": 2,
+const SCP_STAGES := ["BOOM OFF", "ADAPTOR OFF", "HOOK ON", "WEDGES OUT", "LIFT + PIPES", "FEET + WEDGES", "BOOM ON", "CHECK"]
+const SCP_STAGE_OF := {"park": 0, "harness": 0, "boom_hook": 0, "boom_pins": 0, "boom_off": 0, "adaptor_pins": 1, "adaptor_off": 1, "hook_down": 2, "shackle": 2,
 	"wedges_out": 3, "feet_in": 3, "lift": 4, "send_pipe": 4, "fit_pipe": 4, "feet_out": 5, "wedges_in": 5, "unshackle": 5,
 	"adaptor_on": 6, "adaptor_in": 6, "boom_on": 6, "harness2": 6, "boom_in": 6, "check": 7}
 
+## Today's steps, their words, jobs and stages: the Putzmeister's (SCP_*), or with the Schwing kit its
+## floor frames, supporting pins and 8-wedge frames (schwing_climb.gd). Set in start().
+var schwing := false
+var STEP_ORDER: Array = SCP_ORDER
+var STEP_SAY: Dictionary = SCP_SAY
+var STEP_ROLE: Dictionary = SCP_ROLE
+var STAGES: Array = SCP_STAGES
+var STAGE_OF: Dictionary = SCP_STAGE_OF
+## The phone's words where they differ from climb_phone.SPIRE_SAY.
+var say_over: Dictionary = {}
+## The steps that go round once a pipe (climb_phone.gd and the HUD count them as one).
+var loop_steps: Array = ["lift", "send_pipe", "fit_pipe"]
+## A jacking day (jack_climb.gd): the mast climbs on its own cylinders, the boom left on top.
+var jack := false
+var jack_span := 0.0        # m this stroke takes it (a full one, or what's left to the pipe's mark)
+var _ext0 := 0.0            # where this stroke started
+var _ext := 0.0             # m the rods are out
+var strokes := 0
+var jack_base := 0.0        # the floor frame the cylinders stand on (it goes up a floor as the mast climbs)
+var jacks = null
+
+func _kit() -> void:
+	schwing = game.schwing_kit()
+	STEP_ORDER = SchwingClimb.ORDER if schwing else SCP_ORDER
+	STEP_SAY = SCP_SAY.merged(SchwingClimb.SAY, true) if schwing else SCP_SAY
+	STEP_ROLE = SCP_ROLE.merged(SchwingClimb.ROLE, true) if schwing else SCP_ROLE
+	STAGES = SchwingClimb.STAGES if schwing else SCP_STAGES
+	STAGE_OF = SCP_STAGE_OF.merged(SchwingClimb.STAGE_OF, true) if schwing else SCP_STAGE_OF
+	say_over = SchwingClimb.PHONE if schwing else {}
+	jack = game.spire_jack()
+	loop_steps = JackClimb.CYCLE if jack else ["lift", "send_pipe", "fit_pipe"]
+	if jack:
+		STEP_ORDER = JackClimb.order(schwing)
+		STEP_SAY = STEP_SAY.merged(JackClimb.say(schwing), true)
+		STEP_ROLE = STEP_ROLE.merged(JackClimb.ROLE, true)
+		STAGES = JackClimb.STAGES
+		STAGE_OF = JackClimb.STAGE_OF
+		say_over = say_over.merged(JackClimb.phone(schwing), true)
+
 func stages() -> Array:
 	var out := STAGES.duplicate()
-	if step in ["lift", "send_pipe", "fit_pipe"]:
-		out[4] = "LIFT + PIPE %d OF %d" % [mini(lift_i + 1, PIPES), PIPES]
+	if step in loop_steps:
+		var si := int(STAGE_OF.get("fit_pipe", 4))
+		out[si] = "%s + PIPE %d OF %d" % ["JACK" if jack else "LIFT", mini(lift_i + 1, PIPES), PIPES]
 	return out
 
 func stage_i() -> int:
@@ -1337,14 +1454,15 @@ func hud_task() -> Array:
 		who = who_text(String(j["role"]))
 	var done := 0.0
 	var i := STEP_ORDER.find(step)
-	if step in ["lift", "send_pipe", "fit_pipe"]:
-		var li := STEP_ORDER.find("lift")
-		done = (float(li) + 6.0 * (float(lift_i) + (float(i) - float(li)) / 3.0) / float(PIPES)) / float(STEP_ORDER.size() + 3)
-	elif i >= STEP_ORDER.find("feet_out"):
-		done = (float(STEP_ORDER.find("lift")) + 6.0 + float(i - STEP_ORDER.find("feet_out"))) / float(STEP_ORDER.size() + 3)
+	var li := STEP_ORDER.find(loop_steps[0])
+	var le := STEP_ORDER.find(loop_steps[-1])
+	if step in loop_steps:
+		done = (float(li) + 6.0 * (float(lift_i) + (float(i) - float(li)) / float(le - li + 1)) / float(PIPES)) / float(STEP_ORDER.size() + 3)
+	elif i > le:
+		done = (float(li) + 6.0 + float(i - le - 1)) / float(STEP_ORDER.size() + 3)
 	else:
 		done = float(maxi(i, 0)) / float(STEP_ORDER.size() + 3)
-	var lift_txt := " · pipe %d of %d" % [mini(lift_i + 1, PIPES), PIPES] if step in ["lift", "send_pipe", "fit_pipe"] else ""
+	var lift_txt := " · pipe %d of %d" % [mini(lift_i + 1, PIPES), PIPES] if step in loop_steps else ""
 	return ["Climb day · %s%s" % [STEP_SAY.get(step, ""), lift_txt], who, done, String(j.get("role", ""))]
 
 ## Where the current job is, for a floating tag over it (Vector3.INF if it's the crane's).
