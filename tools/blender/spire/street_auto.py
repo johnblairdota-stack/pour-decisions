@@ -1,4 +1,4 @@
-"""A street front for every house, built by rule (no notes, no photos): what a Brisbane house shows the street.
+"""A street front for every house, shop and block of flats, built by rule (no notes, no photos): what a Brisbane house shows the street.
 
 The buildings from the LiDAR are right in place, size and roof, but each is a box with windows painted on. Until
 a house has been looked at (tools/city/facades_seen.json) or modelled by hand (hero_buildings.json), this gives
@@ -7,6 +7,11 @@ roof, a door and two framed windows behind it, front steps where the floor is ra
 fence with a gate at the footpath. Which of each a house gets is drawn from its own id, so a street is varied
 and a house is the same in every render. Everything built here is a guess of the usual, never a claim about
 that house: the notes and the hand models always win.
+
+Shops (OSM retail, commercial, a cafe and the like) get shop windows between piers, a door to each, a sign band
+(with the OSM name when there is one, never a made-up name) and an awning over the footpath. Blocks of flats get
+a balcony and a glass door to each unit up the street face, a glazed entry under a canopy, and a low wall with a
+hedge at the footpath.
 """
 import gzip
 import json
@@ -30,7 +35,25 @@ def is_house(b, area, h):
     return 60.0 < area < 420.0 and 2.5 < h < 10.0 and (t.get("building") in HOUSE or t.get("outline", "").startswith("lidar"))
 
 
-def build(G, R, col, skip=()):
+FOOD = ("cafe", "fast_food", "restaurant", "pub", "bar", "pharmacy", "bank", "dentist", "doctors", "post_office", "ice_cream")
+BAND = [(0.06, 0.06, 0.065), (0.8, 0.79, 0.74), (0.1, 0.16, 0.24), (0.3, 0.08, 0.07), (0.12, 0.22, 0.16), (0.5, 0.5, 0.5)]
+
+
+def kind_of(b, area, h):
+    """'shop' or 'flats' for the larger buildings that get a street front by rule; None for the rest
+    (sheds, schools, factories, towers: those keep the plain box until someone looks at them)."""
+    t = b.get("tags") or {}
+    use = t.get("building")
+    if use in ("garage", "garages", "shed", "roof", "carport", "school", "university", "hospital", "industrial", "warehouse", "church", "construction", "service", "container"):
+        return None
+    if (t.get("shop") or t.get("amenity") in FOOD or use in ("retail", "commercial")) and 3.0 < h < 16.0 and 50.0 < area < 4000.0:
+        return "shop"
+    if (use == "apartments" or (use in ("residential", "yes") and h >= 8.5 and area >= 250.0 and not t.get("amenity"))) and 5.5 < h < 45.0 and 150.0 < area < 3000.0:
+        return "flats"
+    return None
+
+
+def build(G, R, col, skip=(), T=None):
     bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
     if not os.path.exists(bp):
         return {"houses": 0}
@@ -45,17 +68,142 @@ def build(G, R, col, skip=()):
         return bufs[key][0]
 
     glass = C.MeshBuf()
-    n = verandahs = fences = 0
+    n = verandahs = fences = shops = flats = 0
+
+    def shop(b, edges, rnd):
+        """A row of shop windows between piers, a door to each, a sign band, and an awning over the footpath."""
+        t = b.get("tags") or {}
+        wall, frame = K(TRIM[rnd.randrange(3)]), K((0.05, 0.05, 0.055))
+        brgb = BAND[rnd.randrange(len(BAND))]
+        band = K(brgb)
+        awn = rnd.random() < 0.7
+        named = False
+        for ax, ay, bx, by, a, d in edges:
+            if d > edges[0][5] + 6.0:
+                continue
+            ln = math.dist((ax, ay), (bx, by))
+            ux, uy, nx, ny = (bx - ax) / ln, (by - ay) / ln, math.cos(a), math.sin(a)
+            h = math.atan2(uy, ux)
+            nb = max(1, int(round(ln / 5.0)))
+            w = ln / nb
+            z = min(G.z(ax, ay), G.z(bx, by))
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            room = d - R.near(mx, my)[3]                                        # wall to kerb
+            out = min(2.8, room - 0.6) if awn and room > 2.4 else 0.0
+            for i in range(nb):
+                cx, cy = ax + ux * w * (i + 0.5), ay + uy * w * (i + 0.5)
+                px, py = cx + nx * 0.09, cy + ny * 0.09
+                wall.box(px, py, z, w - 0.5, 0.18, 0.45, h)
+                gw = (w - 0.5 - 1.0 - 0.24) / 2
+                for sg in (-1, 1):
+                    o = sg * (0.5 + 0.12 + gw / 2)
+                    glass.box(px + ux * o, py + uy * o, z + 0.45, gw, 0.1, 2.25, h)
+                    frame.box(px + ux * o, py + uy * o, z + 2.7, gw + 0.1, 0.14, 0.08, h)
+                    frame.box(px + ux * (o + sg * gw / 2), py + uy * (o + sg * gw / 2), z + 0.45, 0.07, 0.14, 2.3, h)
+                    frame.box(px + ux * sg * 0.5, py + uy * sg * 0.5, z, 0.07, 0.14, 2.2, h)
+                    wall.box(cx + nx * 0.1 + ux * sg * (w / 2 - 0.12), cy + ny * 0.1 + uy * sg * (w / 2 - 0.12), z, 0.26, 0.24, 3.0, h)
+                glass.box(px, py, z + 0.05, 0.9, 0.08, 2.1, h)
+                frame.box(px, py, z + 2.15, 1.0, 0.14, 0.1, h)
+            proud = out if out else 0.14
+            band.box(mx + nx * proud, my + ny * proud, z + 2.98, ln, 0.12, 0.55, h)
+            if out:
+                K((0.42, 0.43, 0.44)).box(mx + nx * out / 2, my + ny * out / 2, z + 3.5, ln, out, 0.1, h)
+                K((0.85, 0.85, 0.83)).box(mx + nx * out / 2, my + ny * out / 2, z + 3.42, ln - 0.1, out - 0.1, 0.03, h)     # the soffit
+            name = t.get("name")
+            if T is not None and name and not named and len(name) <= 28 and ln > 4.0:
+                size = min(0.36, (min(ln, 9.0) - 1.0) / max(len(name), 4) * 1.5)
+                T.append((name, (mx + nx * (proud + 0.08), my + ny * (proud + 0.08), z + 3.26), a, size, (0.9, 0.9, 0.88) if sum(brgb) < 0.9 else (0.03, 0.03, 0.03)))
+                named = True
+
+    def flat(b, edges, rnd):
+        """A block of flats: a balcony to each unit up the street face with a glass door behind it, and a glazed
+        entry under a canopy at the ground."""
+        ax, ay, bx, by, a, d = edges[0]
+        ln = math.dist((ax, ay), (bx, by))
+        if ln < 6.0:
+            return False
+        ux, uy, nx, ny = (bx - ax) / ln, (by - ay) / ln, math.cos(a), math.sin(a)
+        h = math.atan2(uy, ux)
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        z = min(G.z(ax, ay), G.z(bx, by))
+        lev = min(14, int((b["tiers"][0]["top_ahd"] - z - 0.6) / 3.0))
+        nb = max(1, int(ln / 5.0))
+        w = ln / nb
+        slab, frame = K((0.78, 0.78, 0.76)), K((0.05, 0.05, 0.055))
+        bars = rnd.random() < 0.45                                              # a rail of bars, or a glass balustrade
+        dep = rnd.choice((1.4, 1.7, 2.0))
+        every = rnd.random() < 0.6                                              # a balcony in every bay, or every second
+        for k in range(1, lev):
+            fz = z + k * 3.0
+            for i in range(nb):
+                u = -ln / 2 + w * (i + 0.5)
+                cx, cy = mx + ux * u, my + uy * u
+                glass.box(cx + nx * 0.04, cy + ny * 0.04, fz + 0.05, min(2.6, w - 1.6), 0.06, 2.2, h)
+                frame.box(cx + nx * 0.05, cy + ny * 0.05, fz + 2.25, min(2.6, w - 1.6) + 0.1, 0.1, 0.07, h)
+                frame.box(cx + nx * 0.05, cy + ny * 0.05, fz + 0.05, 0.06, 0.1, 2.2, h)
+                if not every and i % 2:
+                    continue
+                bw = w - 0.9
+                slab.box(cx + nx * dep / 2, cy + ny * dep / 2, fz - 0.2, bw, dep, 0.2, h)
+                ends = [(cx + ux * s * (bw / 2 - 0.03) + nx * dep / 2, cy + uy * s * (bw / 2 - 0.03) + ny * dep / 2) for s in (-1, 1)]
+                fx, fy = cx + nx * (dep - 0.03), cy + ny * (dep - 0.03)
+                if bars:
+                    frame.box(fx, fy, fz + 1.0, bw, 0.05, 0.05, h)
+                    for q in range(int(bw / 0.14) + 1):
+                        frame.box(fx + ux * (-bw / 2 + q * bw / int(bw / 0.14)), fy + uy * (-bw / 2 + q * bw / int(bw / 0.14)), fz, 0.02, 0.02, 1.0, h)
+                    for ex, ey in ends:
+                        frame.box(ex, ey, fz + 1.0, 0.05, dep, 0.05, h)
+                        frame.box(ex, ey, fz + 0.1, 0.03, dep, 0.03, h)
+                else:
+                    glass.box(fx, fy, fz + 0.05, bw, 0.02, 0.98, h)
+                    slab.box(fx, fy, fz + 1.03, bw, 0.06, 0.04, h)
+                    for ex, ey in ends:
+                        glass.box(ex, ey, fz + 0.05, 0.02, dep, 0.98, h)
+                        slab.box(ex, ey, fz + 1.03, 0.06, dep, 0.04, h)
+        u = (rnd.randrange(nb) + 0.5) * w - ln / 2 if nb > 1 else 0.0              # the entry: glass doors under a canopy
+        cx, cy = mx + ux * u, my + uy * u
+        glass.box(cx + nx * 0.05, cy + ny * 0.05, z + 0.05, 1.8, 0.08, 2.3, h)
+        for q in (-0.95, 0.0, 0.95):
+            frame.box(cx + ux * q + nx * 0.06, cy + uy * q + ny * 0.06, z, 0.07, 0.12, 2.4, h)
+        frame.box(cx + nx * 0.06, cy + ny * 0.06, z + 2.36, 2.0, 0.12, 0.08, h)
+        slab.box(cx + nx * 0.8, cy + ny * 0.8, z + 2.6, 2.8, 1.6, 0.14, h)
+        off = d - (R.near(mx, my)[3] + 3.4)
+        if off > 2.5:                                                           # a low wall and a hedge at the footpath, letterboxes by the path
+            off = min(off, 8.0)
+            for s in (-1, 1):
+                u0, u1 = (u + 0.9, ln / 2 + 1.0) if s > 0 else (-ln / 2 - 1.0, u - 0.9)
+                if u1 - u0 < 1.0:
+                    continue
+                for j in range(max(1, int((u1 - u0) / 3.0))):
+                    m = max(1, int((u1 - u0) / 3.0))
+                    um, ww = u0 + (u1 - u0) * (j + 0.5) / m, (u1 - u0) / m
+                    x, y = mx + ux * um + nx * off, my + uy * um + ny * off
+                    slab.box(x, y, G.z(x, y), ww, 0.2, 0.6, h)
+                    K((0.06, 0.17, 0.05)).box(x - nx * 0.5, y - ny * 0.5, G.z(x, y), ww, 0.6, 0.95, h)
+            x, y = mx + ux * (u + 1.5) + nx * (off - 0.3), my + uy * (u + 1.5) + ny * (off - 0.3)
+            K((0.55, 0.55, 0.55)).box(x, y, G.z(x, y), 1.2, 0.3, 1.2, h)
+        return True
+
     for b in recs:
         ring = b["tiers"][0]["ring"]
         cx, cy = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
         if not (G.x0 + 2 < cx < G.x1 - 2 and G.y0 + 2 < cy < G.y1 - 2) or not G.has(cx, cy) or b["osm"] in skip:
             continue
         area = abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
-        if not is_house(b, area, b["tiers"][0]["top_ahd"] - b["base_ahd"]):
+        hgt = b["tiers"][0]["top_ahd"] - b["base_ahd"]
+        kind = "house" if is_house(b, area, hgt) else kind_of(b, area, hgt)
+        if not kind:
             continue
         edges = sorted(SF.street_edges(ring, R, 28.0), key=lambda t: t[5])
         if not edges:
+            continue
+        if kind == "shop":
+            if edges[0][5] < 16.0:                                              # set back behind a car park: no footpath shopfront
+                shop(b, edges, random.Random(b["osm"]))
+                shops += 1
+            continue
+        if kind == "flats":
+            flats += flat(b, edges, random.Random(b["osm"]))
             continue
         ax, ay, bx, by, a, dist = edges[0]
         ln = math.dist((ax, ay), (bx, by))
@@ -169,4 +317,4 @@ def build(G, R, col, skip=()):
         if ob:
             ob.data.materials[0] = C.material_rgb("street_auto_" + key, rgb, shader="render")
             objs.append(ob.name)
-    return {"houses": n, "verandahs": verandahs, "fences": fences, "objects": objs}
+    return {"houses": n, "verandahs": verandahs, "fences": fences, "shops": shops, "flats": flats, "objects": objs}
