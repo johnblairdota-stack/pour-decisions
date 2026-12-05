@@ -1471,6 +1471,58 @@ function clampSide(cx, cY, r, k) {
   mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(cx, wb - r * .06, r * .02, 0, Math.PI * 2); mg.fill();
   return [cx, wt];
 }
+// The camera swinging round the clamp, t 0 (down the pipe, as clampEnd) .. 1 (side on, as
+// clampSide). A small 3D model: the pipe along z, the clamp band round it at z = 0, its lugs and
+// wedge on top. Yaw turns it, a little pitch in the middle shows it's solid; it starts and ends
+// by fading from and into the flat drawings so they hand over cleanly
+const TURN_MS = 1500;
+function clampTurn(cx, cy, r, t) {
+  const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;          // (ease in and out)
+  const yaw = e * Math.PI / 2, pitch = .35 * Math.sin(e * Math.PI), s = r * (1 + .2 * e);
+  const ox = cx - r * .08 * e, oy = cy + r * (.14 + .2 * e);
+  const P = (x, y, z) => {
+    const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), d = x * Math.sin(yaw) + z * Math.cos(yaw);
+    return [ox + x1 * s, oy + (y * Math.cos(pitch) - d * Math.sin(pitch)) * s, d];
+  };
+  const hull = (pts) => {
+    pts = pts.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  };
+  const poly = (pts, fill, stroke, lw) => { mg.beginPath(); pts.forEach((p, i) => i ? mg.lineTo(p[0], p[1]) : mg.moveTo(p[0], p[1])); mg.closePath(); if (fill) { mg.fillStyle = fill; mg.fill(); } if (stroke) { mg.strokeStyle = stroke; mg.lineWidth = lw; mg.stroke(); } };
+  const ring = (R, z) => { const o = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; o.push(P(Math.cos(a) * R, Math.sin(a) * R, z)); } return o; };
+  const box = (x0, x1, y0, y1, z0, z1) => { const o = []; for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) o.push(P(x, y, z)); return o; };
+  const Rp = .35, Rc = .42, T = .06, W = .3, L = .7;
+  // (the flat drawings hand over: the end-on one fades out at the start, the side-on one in at the end)
+  const fin = Math.max(0, (t - .8) / .2), fout = Math.max(0, 1 - t / .12);
+  mg.save(); mg.globalAlpha = 1 - fin;
+  // (the far end of the pipe, the clamp, then the near end over it: near is +z at the start)
+  const near = Math.cos(yaw) >= 0 ? 1 : -1;
+  const seg = (z0, z1) => poly(hull(ring(Rp, z0).concat(ring(Rp, z1))), '#7d8088', '#15171d', r * .015);
+  seg(-near * L, -near * W / 2);
+  const band = ring(Rc + T, -W / 2).concat(ring(Rc + T, W / 2));
+  poly(hull(band), '#5d606b', '#7cd992', r * .022);
+  // the lugs and the wedge standing in them, on top
+  const lt = -(Rc + T), lh = .14, lw = .13;
+  for (const sd of [-1, 1]) poly(hull(box(sd < 0 ? -lw - .005 : .005, sd < 0 ? -.005 : lw + .005, lt - lh, lt, -W / 2 + .04, W / 2 - .04)), '#9a978f', '#c4c0b6', r * .02);
+  const wb = lt + .03, wt = wb - lh - .23, ww = .09 + .03 * e;
+  { const [tx0, ty0] = P(0, wt, 0), [bx0, by0] = P(0, wb, 0), q = ww * s;   // (the wedge faces you all the way round)
+    poly([[tx0 - q, ty0], [tx0 + q, ty0], [bx0 + q * .4, by0], [bx0 - q * .4, by0]], '#e4e0d4', '#15171d', r * .015); }
+  seg(near * W / 2, near * L);
+  // (the open end, the concrete in it, while it still faces you)
+  if (Math.cos(yaw) > .15) { poly(ring(Rp * .78, near * L), '#9a9da6'); }
+  mg.restore();
+  if (fout > 0) { mg.save(); mg.globalAlpha = fout; clampEnd(cx, cy + r * .14, r, 0, ['#7cd992', '#7cd992'], [0, 0], -2 * r * .42 + r * .03); mg.restore(); }
+  if (fin > 0) { mg.save(); mg.globalAlpha = fin; clampSide(cx - r * .08, cy + r * .34, r * 1.2, 0); mg.restore(); }
+  // (a curved arrow over it, the way the camera's going round)
+  mg.strokeStyle = 'rgba(255,210,63,.9)'; mg.lineWidth = r * .04; mg.lineCap = 'round';
+  mg.beginPath(); mg.ellipse(cx, cy - r * .7, r * .45, r * .1, 0, Math.PI * .15, Math.PI * .85); mg.stroke();
+  const ax = cx - r * .45 * Math.cos(Math.PI * .15), ay = cy - r * .7 + r * .1 * Math.sin(Math.PI * .15);
+  mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.moveTo(ax - r * .07, ay - r * .03); mg.lineTo(ax + r * .03, ay - r * .06); mg.lineTo(ax - r * .01, ay + r * .05); mg.closePath(); mg.fill();
+}
 function drawMove() {
   requestAnimationFrame(drawMove);
   if (!document.body.classList.contains('mv')) return;
@@ -1515,21 +1567,14 @@ function drawMove() {
     // then side on for the wedge; anything else is a pin end)
     const sv = vb(), pg = now && typeof now.prog === 'number' && now.prog > 0 ? Math.min(1, now.prog) : 0;
     let tx = cx, ty = cy + r * .1, tr = r * .34, flip = false, hs = 1;
-    // (from the halves to the wedge the view turns a quarter round the clamp: the end-on view
-    // squeezes to its edge, then the side-on one opens out, so you can see it's the same clamp)
+    // (from the halves to the wedge the camera swings a quarter round the clamp, a 3D turn: it
+    // starts looking down the pipe, rises a little as it goes round, and ends side on)
     const view = /half down tight/.test(sv) ? 'end' : (/wedge home/.test(sv) ? 'side' : 'pin');
     if (view !== clampView) { if (clampView === 'end' && view === 'side') povAt = performance.now(); clampView = view; }
-    const turn = view === 'side' ? (performance.now() - povAt) / 800 : 1;
+    const turn = view === 'side' ? (performance.now() - povAt) / TURN_MS : 1;
     if (turn < 1) {
-      const e = turn < .5 ? 1 - turn * 2 : (turn - .5) * 2, sx = Math.max(.04, Math.sin(e * Math.PI / 2));
-      mg.save(); mg.translate(cx, 0); mg.scale(sx, 1); mg.translate(-cx, 0);
-      if (turn < .5) clampEnd(cx, cy + r * .14, r, 0, ['#7cd992', '#7cd992'], [0, 0], -2 * r * .42 + r * .03);
-      else clampSide(cx - r * .08, cy + r * .34, r * 1.2, 0);
-      mg.restore();
-      // (a curved arrow over it, the way the view's turning)
-      mg.strokeStyle = 'rgba(255,210,63,.9)'; mg.lineWidth = r * .04; mg.lineCap = 'round';
-      mg.beginPath(); mg.ellipse(cx, cy - r * .62, r * .45, r * .12, 0, Math.PI * .15, Math.PI * .85); mg.stroke();
-    } else if (/half down tight/.test(sv)) {
+      clampTurn(cx, cy, r, turn);
+    } else if (/half down tight/.test(sv)) {    } else if (/half down tight/.test(sv)) {
       const first = !/other half/.test(sv), sl = Math.min(1, pg * 2), sr = Math.max(0, pg * 2 - 1);
       clampEnd(cx, cy + r * .14, r, 0, [first ? '#ffd23f' : '#7cd992', first ? '#c4c0b6' : '#ffd23f'], [1 - sl, 1 - sr], -2 * r * .42 + r * .03);
       // (hit the lit half on its outside)
