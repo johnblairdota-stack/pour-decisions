@@ -117,11 +117,12 @@ static func kind_for(verb: String) -> String:
 	for w in ["pin", "wedge", "knock", "podger", "drive", "tap"]:
 		if v.contains(w):
 			return STRIKE
+	# (before TWIST, whose "clamp" would catch it: a clamp going on is pinched shut)
+	if v.contains("fit clamp"):
+		return PINCH
 	for w in ["nut", "bolt", "clamp", "shackle", "unbolt"]:
 		if v.contains(w):
 			return TWIST
-	if v.contains("fit clamp"):
-		return PINCH
 	if v.contains("chair"):
 		return CHAIR
 	for w in ["feet", "seat the", "fit ", "stand the pipe"]:
