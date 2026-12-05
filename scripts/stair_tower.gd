@@ -8,7 +8,8 @@
 ## through the edge screens onto the walkway. Standards at the corners, handrails along every flight,
 ## shade mesh on the two faces away from the camera, so you can always watch people climbing.
 ##
-## Someone at the foot (or at the top, on the deck) presses A and walks the stairs, flight by flight.
+## Someone at the foot (or at the top, on the deck) presses A to step on, then holds the stick up or
+## down to climb or go down, flight by flight, and lets go to stop (bots just walk them).
 ## While they're on them their zone is "hoist" (on the move between the ground and the deck, as in
 ## the hoist's cage) with the meta "stair_s": how far along the stairs they are, in metres.
 ## main.gd builds it, calls handle() for each player and update() once a frame.
@@ -28,6 +29,9 @@ var top_y := 3.0                    # the deck's height: the stairs reach it
 var path := PackedVector3Array()    # the line people walk, foot to deck
 var _len := PackedFloat32Array()    # distance along it at each point
 var _built_y := -1.0
+var _storey := 3.0                  # m a storey, for the level on the climber's badge
+var letter := "A"                   # on the signs: STAIRS A, STAIRS B
+var _signs: Array = []
 var _geo: Node3D
 
 ## `corner`: the tower's near end on the building side; `deck_at`: the walkway spot the top bridge
@@ -51,6 +55,7 @@ func rise_to(y: float, fh: float) -> void:
 	top_y = y
 	var n := maxi(1, int(round(y / fh)))
 	var h := y / n
+	_storey = h
 	var x0 := corner.x
 	var xa := x0 + LAND * 0.5
 	var xb := x0 + LAND
@@ -125,7 +130,19 @@ func update(players: Array, delta: float, work_y: float) -> void:
 		if not rides(p):
 			continue
 		var dir: float = p.get_meta("stair_dir")
-		var s: float = float(p.get_meta("stair_s")) + dir * SPEED * p.pace * delta
+		var speed: float = SPEED * p.pace
+		if not p.ai:
+			# A person climbs them: hold up to go up, down to go down, let go to stop on a flight or a
+			# landing (John's pick, 4 Dec: the stairs are played, not watched). Off at either end.
+			var push: float = -p.move_input().y
+			if absf(push) < 0.25:
+				p.say("L%d ▲▼" % (int(p.position.y / _storey + 0.15) + 1))
+				p.animate(0.0)
+				continue
+			dir = signf(push)
+			p.set_meta("stair_dir", dir)
+			speed = SPEED * minf(1.0, absf(push) * 1.25)
+		var s: float = float(p.get_meta("stair_s")) + dir * speed * delta
 		var end := length() if dir > 0.0 else 0.0
 		var done := (dir > 0.0 and s >= end) or (dir < 0.0 and s <= end)
 		s = clampf(s, 0.0, length())
@@ -147,7 +164,8 @@ func update(players: Array, delta: float, work_y: float) -> void:
 				p.zone = "ground"
 				p.position = foot()
 		else:
-			p.say("%d m" % int(pos.y))
+			# (the level they're passing and the way they're going, big enough to read on a TV)
+			p.say("L%d %s" % [int(pos.y / _storey + 0.15) + 1, "▲" if dir > 0.0 else "▼"])
 
 ## Takes someone off the stairs where they are (the game resetting the crew).
 static func off(p) -> void:
@@ -210,6 +228,21 @@ func _build(n: int, h: float) -> void:
 	# street side and the far end stay open and you see people on the stairs
 	_geo.add_child(F.box(Vector3(x1 - x0, top + 1.1, 0.02), mesh, Vector3((x0 + x1) * 0.5, (top + 1.1) * 0.5, z0 - 0.05)))
 	_geo.add_child(F.box(Vector3(0.02, top + 1.1, z1 - z0), mesh, Vector3(x0 - 0.05, (top + 1.1) * 0.5, (z0 + z1) * 0.5)))
+	# Ties back to the building at every second floor (a free-standing tower this tall would
+	# need them: Qld scaffolding code), from the building-side standards to the slab edge
+	var slab_z := deck_at.y - 0.85
+	for i in range(2, n + 1, 2):
+		for x in [x0, x0 + LAND, x0 + LAND + RUN, x1]:
+			_geo.add_child(F.beam(Vector3(x, i * h - 0.25, z0), Vector3(x, i * h - 0.25, slab_z), 0.045, steel))
+	# The gate at the foot, with its green scaffold tag (inspected, safe to use)
+	var gz := z1
+	var gx0 := x0
+	var gx1 := x0 + LAND
+	for x in [gx0, gx1]:
+		_geo.add_child(F.box(Vector3(0.05, 1.1, 0.05), rail, Vector3(x, 0.55, gz + 0.05)))
+	for gy in [0.5, 1.0]:
+		_geo.add_child(F.box(Vector3(LAND * 0.48, 0.04, 0.04), rail, Vector3(gx0 + LAND * 0.25, gy, gz + 0.05 + 0.25)))
+	_geo.add_child(F.box(Vector3(0.18, 0.24, 0.01), F.color_mat(Color("2fb34a")), Vector3(gx1 - 0.15, 1.3, gz + 0.09)))
 	# The bridge at the top: through the screens onto the walkway
 	var bz0 := deck_at.y
 	var bz1 := z0 + LANE * 0.5
@@ -219,6 +252,16 @@ func _build(n: int, h: float) -> void:
 			_geo.add_child(F.box(Vector3(0.05, 0.05, bz1 - bz0), rail, Vector3(x, top + dy, (bz0 + bz1) * 0.5)))
 	# (the mesh across the bridge's opening is left out: that's the way in)
 	F.bake(_geo)
+	# Big word signs at the foot and on the bridge, so it's told from the hoist and the tower's
+	# ladder by its name, not its look
+	for sg in _signs:
+		sg.queue_free()
+	_signs = []
+	for at in [[foot() + Vector3(0, 2.4, 0), "STAIRS %s ▲" % letter], [top() + Vector3(0, 2.3, 0), "STAIRS %s ▼" % letter]]:
+		var lab := F.label3d(at[1], 60, Color("ffc72c"))
+		lab.position = at[0]
+		add_child(lab)
+		_signs.append(lab)
 
 ## One flight of stairs from `a` (bottom, centre of its foot) to `b` (top): stringers and treads.
 func _flight(a: Vector3, b: Vector3, tread: Material, steel: Material) -> void:

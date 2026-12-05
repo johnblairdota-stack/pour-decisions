@@ -1,6 +1,6 @@
 ## The boom tower's ladder kit on Riverlight (John, 2 Dec 2026: "we need to be able to see players
 ## ascending ... on the Liebherr tower segments"): a safety cage of hoops round the ladder from
-## head height up, and a rest platform beside it every second section joint, as a long climb up a
+## head height up, and a rest platform beside it at every section joint, as a long climb up a
 ## tower ladder has on a real job. Climbers already go hand over hand (line._ladder); this is what
 ## they climb through, and main.gd gives them the see-through circle so you can watch them go.
 ##
@@ -13,7 +13,7 @@ const F := preload("res://scripts/factory.gd")
 const CAGE_FROM := 2.4     # m: the cage starts at head height, so you step on at the foot
 const HOOP_STEP := 0.9     # m between hoops
 const HOOP_R := 0.38       # m: round the climber's back
-const PLAT_EVERY := 2      # a rest platform every this many section joints (about 8 m)
+const PLAT_EVERY := 1      # a rest platform at every section joint (4.14 m: AS 1657 wants one at least every 6 m)
 const PLAT_W := 0.75       # m along the face
 const PLAT_D := 0.75       # m out from the face
 const FRAME_CLEAR := 5.0   # m: none this close under the tower's head, where the climbing frame rides
@@ -56,10 +56,10 @@ func rise_to(top: float, sections: int, ls: float) -> void:
 		for s in segs:
 			var a0 := PI * (float(s) / segs - 0.5)
 			var a1 := PI * (float(s + 1) / segs - 0.5)
-			_geo.add_child(F.beam(hoop.call(a0, hy), hoop.call(a1, hy), 0.025, steel))
+			_geo.add_child(F.beam(hoop.call(a0, hy), hoop.call(a1, hy), 0.04, steel))
 	if hoops.size() > 1:
 		for a in [-PI * 0.3, 0.0, PI * 0.3]:
-			_geo.add_child(F.beam(hoop.call(a, hoops[0]), hoop.call(a, hoops[hoops.size() - 1]), 0.02, steel))
+			_geo.add_child(F.beam(hoop.call(a, hoops[0]), hoop.call(a, hoops[hoops.size() - 1]), 0.03, steel))
 	# Rest platforms beside the ladder on its far side from the riser, at every second joint up to
 	# a little under the head
 	var head := sections * ls
