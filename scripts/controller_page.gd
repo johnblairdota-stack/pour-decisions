@@ -1020,7 +1020,7 @@ function xw(w) { return /^(TOO|WRONG|HALF|MISS|NOT|STILL)/.test(w) ? '✕ ' + w 
 function showLabel() {
   const tn = performance.now(), flt = performance.now() - flashAt < (flashLong ? 1000 : 900);
   const fault = tn - faultAt < 200, fl = fault || flt;
-  const t = fault ? xw(faultWord) : (flt ? (flashGood ? flashWord : xw(flashWord)) : baseLabel());
+  const t = clampTurning() ? '' : (fault ? xw(faultWord) : (flt ? (flashGood ? flashWord : xw(flashWord)) : baseLabel()));
   const k = t + (fl ? ((fault ? false : flashGood) ? '+' : '-') : '');
   if (k === lblShown) return;
   lblShown = k; mlbl.textContent = t;
@@ -1075,8 +1075,9 @@ function moveAsk() {
   mswap.textContent = simpleA ? 'HOLD ⇄ MOVES' : 'HOLD ⇄ A';
   if (mkind === 'lever' && was !== 'lever') { lev = 0; levSent = 0; }
   if (mkind !== was) { idleSince = stepAt = performance.now(); misses = 0; idleSnd = 0; mswap.classList.remove('offer'); }
-  document.body.classList.toggle('haul2', mkind === 'haul' && !simpleA);
-  zone.querySelector('.lbl').textContent = mkind === 'haul' && !simpleA ? 'LEFT HAND: PULL DOWN' : 'Stick';
+  const two = !simpleA && /^(haul|pinch|chair)$/.test(mkind);
+  document.body.classList.toggle('haul2', two);
+  zone.querySelector('.lbl').textContent = two ? {haul: 'LEFT HAND: PULL DOWN', pinch: 'LEFT THUMB: PUSH IN →', chair: 'LEFT THUMB: HOLD THE MESH'}[mkind] : 'Stick';
   if (mkind === 'swing' && was !== 'swing') pinIn = 0;
   if (mkind) showLabel();
 }
@@ -1093,6 +1094,7 @@ mswap.addEventListener('pointerdown', (e) => {
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => mswap.addEventListener(t, () => { if (swapHold) { clearTimeout(swapHold); swapHold = null; } mswap.classList.remove('holding'); }));
 function mcenter() { const r = mpad.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; }
 function strike() {
+  if (clampTurning()) return;
   const t = performance.now(), clean = t - lastHit >= RING_MS;
   lastHit = t;
   send('g strike ' + (clean ? 1 : 0));
@@ -1142,7 +1144,7 @@ function clipMove(e) {
     csnap = true; snapAt = performance.now();
     send('g clip 2');
     // (a sling has four legs: each one hooked on is a beat, the last one's the finish)
-    if (/sling|hook/.test(vb())) { slingLegs = Math.min(4, slingLegs + 1); flash('LATCHED!', true); beat(); snd('clink'); buzz(BUZZ.gold); shake(4); }
+    if (/sling|hook/.test(vb())) { slingLegs = Math.min(4, slingLegs + 1); flash('LEG ' + slingLegs + ' OF 4', true); beat(); snd('clink'); buzz(BUZZ.gold); shake(4); }
     else finish('clip');
     const [cx, cy] = mcenter();
     for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 50, life: 0, max: .45, size: 5, rot: 0}); }
@@ -1186,7 +1188,7 @@ mpad.addEventListener('pointermove', (e) => {
   { const r = mcenter()[2], dy = e.clientY - my0;
     if (mkind === 'wave' && mdir > 0 && Math.abs(dy) > r * .45 && Math.abs(e.clientX - cx0) < r * .15) nope('SIDE TO SIDE');
     if (mkind === 'wave' && mdir < 0 && Math.abs(e.clientX - cx0) > r * .45 && Math.abs(dy) < r * .15) nope('TOWARD YOU');
-    if ((mkind === 'push' || mkind === 'lift' || mkind === 'shove') && dy > r * .3) nope('WRONG WAY');
+    if ((mkind === 'push' || mkind === 'lift' || (mkind === 'shove' && shoveAt < downAt)) && dy > r * .3) nope('WRONG WAY');
     else if (mkind === 'pull' && dy < -r * .3) nope('WRONG WAY');
     else if (mkind === 'steady' && !(now && now.prog >= .85) && performance.now() - downAt > 400 && !holdOn() && Math.hypot(e.clientY - my0, e.clientX - cx0) > r * .3) nope('KEEP IT STILL');
     else if (mkind === 'lever' && levDraw < -.4) nope('WRONG WAY'); }
@@ -1276,22 +1278,36 @@ mpad.addEventListener('pointerdown', (e) => {
   if (mkind !== 'pinch' && mkind !== 'chair') return;
   try { mpad.setPointerCapture(e.pointerId); } catch (err) {}
   const [cx] = mcenter();
-  tptr[e.pointerId] = {x: e.clientX, y: e.clientY, px: e.clientX, side: e.clientX < cx ? -1 : 1, t: performance.now()};
-  if (mkind === 'pinch' && Object.keys(tptr).length === 2) {
+  tptr[e.pointerId] = {x: e.clientX, y: e.clientY, px: e.clientX, x0: e.clientX, side: e.clientX < cx ? -1 : 1, t: performance.now()};
+  if (mkind === 'pinch' && Object.keys(tptr).length === 2 && !squeezing()) {
     const [a, b] = Object.values(tptr); pinchD0 = Math.max(Math.hypot(a.x - b.x, a.y - b.y), mcenter()[2] * .4); pinchTick = 0;
   }
   if (mkind === 'chair' && e.clientX < cx) { snd('tick'); buzz(BUZZ.press); }
 });
-mpad.addEventListener('pointermove', (e) => {
+// (the second hand can also be the left thumb in the stick box, as the haul does: it holds the
+// mesh up for a chair, or pushes its half of the clamp in toward the right thumb's for a pinch)
+function squeezing() { return Object.values(tptr).some(t => t.zone); }
+mpad.addEventListener('pointermove', twoMove);
+function twoMove(e) {
   const tp = tptr[e.pointerId];
   if (!tp || (mkind !== 'pinch' && mkind !== 'chair')) return;
   const r = mcenter()[2], px = tp.x;
   tp.x = e.clientX; tp.y = e.clientY;
   const all = Object.values(tptr), tn = performance.now();
   if (mkind === 'pinch') {
-    if (all.length < 2) { if (Math.abs(tp.x - tp.px) > r * .35 && tn - tp.t > 300) nope('TWO THUMBS'); return; }
-    const [a, b] = all, d = Math.hypot(a.x - b.x, a.y - b.y), goal = Math.min(pinchD0 * .5, r * .6);
-    const k = Math.max(0, Math.min(1, (pinchD0 - d) / Math.max(1, pinchD0 - goal)));
+    if (all.length < 2) { if (!tp.zone && Math.abs(tp.x - tp.px) > r * .35 && tn - tp.t > 300) nope('TWO THUMBS'); return; }
+    let k;
+    if (squeezing()) {
+      // left thumb pushes right, right thumb pushes left: each brings its half in
+      const L = all.find(t => t.zone), R = all.find(t => !t.zone);
+      if (!R) return;
+      if (tp.zone ? tp.x0 - tp.x > r * .3 : tp.x - tp.x0 > r * .3) nope('PUSH THEM IN');
+      const lin = Math.max(0, Math.min(r * .45, L.x - L.x0)), rin = Math.max(0, Math.min(r * .45, R.x0 - R.x));
+      k = (lin + rin) / (r * .9);
+    } else {
+      const [a, b] = all, d = Math.hypot(a.x - b.x, a.y - b.y), goal = Math.min(pinchD0 * .5, r * .6);
+      k = Math.max(0, Math.min(1, (pinchD0 - d) / Math.max(1, pinchD0 - goal)));
+    }
     if (k >= 1 && pinchK < 1) { snd('clink'); shake(5); }
     else if (Math.floor(k * 4) > pinchTick) { beat(); snd('tick'); buzz(BUZZ.press); }
     pinchTick = Math.floor(k * 4); pinchK = k;
@@ -1308,14 +1324,15 @@ mpad.addEventListener('pointermove', (e) => {
       if (chairK >= 1 || tn - chairSent > 60) { send('g chair ' + chairK.toFixed(2)); chairSent = tn; }
     } else if (dx < 0 && tp.x - tp.px > r * .3) nope('WRONG WAY');
   }
-});
-['pointerup', 'pointercancel'].forEach(t => mpad.addEventListener(t, (e) => {
+}
+['pointerup', 'pointercancel'].forEach(t => mpad.addEventListener(t, twoUp));
+function twoUp(e) {
   if (!tptr[e.pointerId]) return;
   delete tptr[e.pointerId];
   // (the clamp springs open if the thumbs come off before it's shut)
-  if (mkind === 'pinch' && pinchK < 1) { pinchK = 0; pinchD0 = 0; pinchTick = 0; send('g pinch 0'); }
+  if (mkind === 'pinch' && pinchK < 1) { if (pinchK > .15) nope('HOLD TILL SHUT'); pinchK = 0; pinchD0 = 0; pinchTick = 0; send('g pinch 0'); }
   if (mkind === 'pinch' && Object.keys(tptr).length === 1) pinchD0 = 0;
-}));
+}
 mpad.addEventListener('pointercancel', mup);
 // a big motion arrow on the pad (both ends for a there-and-back move) and a see-through thumb doing it
 function marrow(x1, y1, x2, y2, both) {
@@ -1346,8 +1363,8 @@ function snd(kind) {
 }
 // (each move finishes with its own word, and steel throws sparks while concrete throws wet grey splashes)
 const DONE_WORD = {clip: 'CLIPPED!', pump: 'JACKED UP!', push: 'ROLLED IN!', stab: 'PODGER IN!', swing: 'PIN HOME!', haul: 'HAULED IN!',
-  strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'STRUCK OFF!', sweep: 'FLOATED!', shovel: 'SPREAD!', wave: 'DONE!',
-  lift: 'LIFTED!', pinch: 'CLAMPED!', chair: 'CHAIR IN!', shove: 'ROLLED IN!'};
+  strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'SCREEDED!', sweep: 'FLOATED!', shovel: 'SPREAD!', wave: 'DONE!',
+  lift: 'LIFTED!', pinch: 'CLOSED!', chair: 'CHAIR IN!', shove: 'ROLLED IN!'};
 const WET = {steady: 1, pull: 1, sweep: 1, shovel: 1, lift: 1, chair: 1};
 let doneWord = '', flashAt = -1e9, flashWord = '', flashGood = true, flashLong = false, shakeAt = -1e9, shakeAmp = 0, shook = false;
 let jackShow = 0, bigGhost = false, rollShow = 0, haulShow = 0, lev = 0, levDraw = 0, levSent = 0, pinIn = 0, swingAt = -1e9, swingFrom = 0, swingGood = false, swingHit = false, swingWord = '';
@@ -1473,6 +1490,15 @@ function clampSide(cx, cY, r, k) {
   mg.fillStyle = '#c4c0b6'; mg.strokeStyle = '#15171d'; mg.beginPath(); mg.rect(hx - r * .06, wy - r * .08, r * .06, r * .16); mg.fill(); mg.stroke();
   // (the lugs' front face drawn over the wedge where it's inside them)
   mg.fillStyle = 'rgba(154,151,143,.55)'; mg.fillRect(cx - lw / 2, top - lh, lw, lh);
+  // (the gap the wedge is closing can't be seen side on: a small end-on window shows the two
+  // lugs drawing together as it goes in, shut when it's home)
+  const ix = cx + r * .05, iy = cY - r * .8, ir = r * .22, g = (1 - Math.min(1, k)) * ir * .45;
+  mg.fillStyle = '#15171d'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .012;
+  mg.beginPath(); mg.arc(ix, iy, ir, 0, Math.PI * 2); mg.fill(); mg.stroke();
+  mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(ix, iy + ir * .55, ir * .5, Math.PI, 0); mg.fill();
+  mg.fillStyle = '#9a978f'; mg.strokeStyle = '#15171d';
+  mg.beginPath(); mg.rect(ix - g / 2 - ir * .38, iy - ir * .35, ir * .38, ir * .7); mg.rect(ix + g / 2, iy - ir * .35, ir * .38, ir * .7); mg.fill(); mg.stroke();
+  mg.fillStyle = '#e4e0d4'; mg.beginPath(); mg.rect(ix - ir * .1, iy - ir * .12, ir * .2, ir * .24); mg.fill(); mg.stroke();
   return [hx - r * .06, wy];
 }
 // The camera swinging round the clamp, t 0 (down the pipe, as clampEnd) .. 1 (side on, as
@@ -1480,6 +1506,7 @@ function clampSide(cx, cY, r, k) {
 // wedge on top. Yaw turns it, a little pitch in the middle shows it's solid; it starts and ends
 // by fading from and into the flat drawings so they hand over cleanly
 const TURN_MS = 1500;
+function clampTurning() { return mkind === 'strike' && clampView === 'side' && performance.now() - povAt < TURN_MS; }
 function clampTurn(cx, cy, r, t) {
   const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;          // (ease in and out)
   const yaw = e * Math.PI / 2, pitch = .35 * Math.sin(e * Math.PI), s = r * (1 + .2 * e);
@@ -1523,7 +1550,7 @@ function clampTurn(cx, cy, r, t) {
   if (fout > 0) { mg.save(); mg.globalAlpha = fout; clampEnd(cx, cy + r * .14, r, 0, ['#7cd992', '#7cd992'], [0, 0], -2 * r * .42 + r * .03); mg.restore(); }
   if (fin > 0) { mg.save(); mg.globalAlpha = fin; clampSide(cx + r * .12, cy + r * .34, r * 1.2, 0); mg.restore(); }
   // (a curved arrow over it, the way the camera's going round)
-  mg.strokeStyle = 'rgba(255,210,63,.9)'; mg.lineWidth = r * .04; mg.lineCap = 'round';
+  mg.strokeStyle = 'rgba(244,242,236,.85)'; mg.lineWidth = r * .04; mg.lineCap = 'round';
   mg.beginPath(); mg.ellipse(cx, cy - r * .7, r * .45, r * .1, 0, Math.PI * .15, Math.PI * .85); mg.stroke();
   const ax = cx - r * .45 * Math.cos(Math.PI * .15), ay = cy - r * .7 + r * .1 * Math.sin(Math.PI * .15);
   mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.moveTo(ax - r * .07, ay - r * .03); mg.lineTo(ax + r * .03, ay - r * .06); mg.lineTo(ax - r * .01, ay + r * .05); mg.closePath(); mg.fill();
@@ -1542,7 +1569,7 @@ function drawMove() {
   bigGhost = idle > 8 || misses >= 2;
   if (idle > 4 && idle < 30) {
     const ph = (idle - 4) % 2;
-    if (ph < 1) { mg.strokeStyle = 'rgba(255,210,63,' + (1 - ph).toFixed(2) + ')'; mg.lineWidth = r * .06; mg.beginPath(); mg.arc(cx, cy, r * (.9 + ph * .08), 0, Math.PI * 2); mg.stroke(); }
+    if (ph < 1) { mg.strokeStyle = 'rgba(244,242,236,' + (.8 * (1 - ph)).toFixed(2) + ')'; mg.lineWidth = r * .035; mg.setLineDash([r * .05, r * .05]); mg.beginPath(); mg.arc(cx, cy, r * (.9 + ph * .08), 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]); }
     if (idle > 8 && idleSnd < 1) { idleSnd++; snd('nudge'); buzz(BUZZ.press); send('ml nudge'); }
     if (idle > 15 && idleSnd < 2) { idleSnd++; snd('nudge'); mswap.classList.add('offer'); }
   }
@@ -2178,6 +2205,12 @@ zone.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   // hauling: the stick side is the left hand on the rope (two thumbs, hand over hand)
   if (mkind === 'haul' && !simpleA) { try { zone.setPointerCapture(e.pointerId); } catch (err) {} hptr[e.pointerId] = {y: e.clientY, side: -1, done: false}; return; }
+  if ((mkind === 'pinch' || mkind === 'chair') && !simpleA) {
+    try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+    tptr[e.pointerId] = {x: e.clientX, y: e.clientY, px: e.clientX, x0: e.clientX, side: -1, zone: true, t: performance.now()};
+    if (mkind === 'chair') { snd('tick'); buzz(BUZZ.press); }
+    return;
+  }
   sid = e.pointerId; zone.setPointerCapture(sid);
   const r = zone.getBoundingClientRect(), R = radius();
   // Centre the stick under the thumb, kept inside the zone
@@ -2203,9 +2236,10 @@ function moveStick(e) {
   if (mag < .9) atEdge = false;
   sendStick(false);
 }
-zone.addEventListener('pointermove', (e) => { if (e.pointerId === sid) moveStick(e); else haulMove(e); });
+zone.addEventListener('pointermove', (e) => { if (e.pointerId === sid) moveStick(e); else if (tptr[e.pointerId]) twoMove(e); else haulMove(e); });
 function endStick(e) {
   if (e) delete hptr[e.pointerId];
+  if (e && tptr[e.pointerId]) { twoUp(e); return; }
   if (e && e.pointerId !== sid) return;
   sid = null; vx = 0; vy = 0; setKnob(0, 0); sendStick(true);
   base.style.left = '50%'; base.style.top = '50%';
