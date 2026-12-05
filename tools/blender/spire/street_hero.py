@@ -27,7 +27,8 @@ def rects(b):
     """The roofs of one hero building: its body, verandah side, annexe and the neighbour modelled with it."""
     x0, y0, x1, y1 = b["body"]
     v = b.get("verandah") or {}
-    out = [[x0 - v.get("out", 0.0), y0 - v.get("south_out", 0.0), x1, y1]]
+    a = b.get("awning") or {}
+    out = [[x0 - v.get("out", 0.0), y0 - max(v.get("south_out", 0.0), a.get("south_out", 0.0)), x1 + a.get("out", 0.0), y1]]
     return out + [b[k]["rect"] for k in ("annexe", "neighbour") if b.get(k)]
 
 
@@ -305,6 +306,99 @@ def one(K, T, b, G):
             K((0.5, 0.5, 0.5)).box(x, y, sp - 0.3, 0.05, 0.05, 0.9)                 # the bracket the service line lands on
 
 
+def gable(K, T, b, G):
+    """A two-storey weatherboard shop with a gable to the street: striped canvas awnings upstairs, a footpath awning
+    that turns the corner over a screened dining terrace, the name in gold on the boards."""
+    x0, y0, x1, y1 = b["body"]
+    wall, trim, roof = _hx(b["wall"]), _hx(b["trim"]), _hx(b["roof"])
+    zb = min(G.z(x, y) for x in (x0, x1 + 3) for y in (y0 - 3, y1)) + 0.1
+    fl, ev, rg = zb + b["floor"], zb + b["eave"], zb + b["ridge"]
+    E, S = Face(b["body"], "E"), Face(b["body"], "S")
+    K(wall).prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], zb - 1.0, ev)
+    shade = K(tuple(v * 0.6 for v in wall))
+    for F in (E, S):                                                            # the shadow under each board
+        z = zb + 0.2
+        while z < ev:
+            F.box(shade, F.len / 2, 0.004, z, F.len, 0.01, 0.016)
+            z += 0.19
+    ym, o = (y0 + y1) / 2, 0.55
+    K(wall).add([(x1, y0, ev), (x1, y1, ev), (x1, ym, rg)], [[0, 1, 2]])           # the gable end
+    z = ev + 0.19
+    while z < rg - 0.3:
+        half = (y1 - y0) / 2 * (rg - z) / (rg - ev)
+        shade.beam((x1 + 0.004, ym - half, z), (x1 + 0.004, ym + half, z), 0.012, 0.016)
+        z += 0.19
+    K(wall).add([(x0, y1, ev), (x0, y0, ev), (x0, ym, rg)], [[0, 1, 2]])
+    lo = ev - o * (rg - ev) / ((y1 - y0) / 2)
+    for ya, yb in ((y0 - o, ym), (y1 + o, ym)):                                 # two roof planes with an overhang
+        K(roof).add([(x0 - 0.3, ya, lo), (x1 + o, ya, lo), (x1 + o, yb, rg), (x0 - 0.3, yb, rg)], [[0, 1, 2, 3]] if ya < yb else [[3, 2, 1, 0]])
+        K(roof).add([(x0 - 0.3, ya, lo - 0.05), (x1 + o, ya, lo - 0.05), (x1 + o, yb, rg - 0.05), (x0 - 0.3, yb, rg - 0.05)], [[3, 2, 1, 0]] if ya < yb else [[0, 1, 2, 3]])
+        K(trim).beam((x1 + o, ya, lo - 0.08), (x1 + o, yb, rg - 0.08), 0.05, 0.22)   # the barge board
+        x = x0
+        while x < x1 + o:
+            K(roof).beam((x, ya, lo + 0.015), (x, yb, rg + 0.015), 0.035)
+            x += 0.2
+    E.box(K((0.02, 0.02, 0.022)), E.len / 2, 0.01, fl + 1.45, E.len - 1.0, 0.04, 1.15)      # the open upstairs room behind the awnings
+    for a in b["stripes"]:                                                      # canvas awnings in black and cream stripes
+        n = max(4, int(a["w"] / 0.22))
+        for i in range(n):
+            u0, u1 = a["at"] - a["w"] / 2 + a["w"] * i / n, a["at"] - a["w"] / 2 + a["w"] * (i + 1) / n
+            p0, p1, q0, q1 = E.p(u0, 0.05), E.p(u1, 0.05), E.p(u0, 1.05), E.p(u1, 1.05)
+            K((0.015, 0.015, 0.017) if i % 2 else (0.8, 0.78, 0.72)).add(
+                [(*p0, fl + 2.75), (*p1, fl + 2.75), (*q1, fl + 1.75), (*q0, fl + 1.75), (*q1, fl + 1.5), (*q0, fl + 1.5)], [[0, 1, 2, 3], [3, 2, 4, 5], [3, 2, 1, 0], [5, 4, 2, 3]])
+    for u in b["south_windows"]:
+        opening(K, S, u, fl, "sash", wall, trim)
+        p0, p1, q0, q1 = S.p(u - 0.65, 0.05), S.p(u + 0.65, 0.05), S.p(u - 0.65, 0.7), S.p(u + 0.65, 0.7)
+        K((0.015, 0.015, 0.017)).add([(*p0, fl + 2.9), (*p1, fl + 2.9), (*q1, fl + 2.3), (*q0, fl + 2.3)], [[0, 1, 2, 3], [3, 2, 1, 0]])
+        opening(K, S, u, zb, "sash", wall, trim)
+    for s in b["signs"]:
+        F = E if s["face"] == "E" else S
+        x, y = F.p(s["at"], 0.03)
+        T.append((s["words"], (x, y, zb + s["z"]), F.a, s["size"], _hx(s["colour"])))
+    aw = b["awning"]
+    az, dark = zb + aw["z"], K(_hx(aw["colour"]))
+    xe, ys = x1 + aw["out"], y0 - aw["south_out"]
+    ring = [(x1, y1), (xe, y1), (xe, ys), (x1 - 4.5, ys), (x1 - 4.5, y0), (x1, y0)]     # along the front and round the corner
+    dark.prism(ring, az, az + 0.07)
+    dark.beam((xe, y1, az - 0.05), (xe, ys, az - 0.05), 0.08, 0.3)
+    dark.beam((xe, ys, az - 0.05), (x1 - 4.5, ys, az - 0.05), 0.08, 0.3)
+    y = y1
+    while y > ys:                                                               # the ribs of the awning sheet
+        dark.beam((x1, y, az + 0.09), (xe, y, az + 0.09), 0.04)
+        y -= 0.3
+    posts = [(xe - 0.1, y1 - 0.1), (xe - 0.1, (y1 + y0) / 2), (xe - 0.1, y0), (xe - 0.1, ys + 0.1), (x1 - 2.2, ys + 0.1), (x1 - 4.4, ys + 0.1)]
+    for px, py in posts:
+        dark.box(px, py, zb - 0.3, 0.11, 0.11, az - zb + 0.3)
+    tim = K(_hx(b["screen"]))
+    for (ax, ay), (bx, by) in zip(posts, posts[1:]):                            # timber screens between the posts, clear blinds above
+        ln = math.dist((ax, ay), (bx, by))
+        tim.beam((ax, ay, zb + 0.6), (bx, by, zb + 0.6), 0.04, 1.0)
+        n = int(ln / 0.14)
+        for i in range(1, n):
+            tim.beam((ax + (bx - ax) * i / n, ay + (by - ay) * i / n, zb + 0.1), (ax + (bx - ax) * i / n, ay + (by - ay) * i / n, zb + 1.1), 0.045, 0.012)
+    E.box(K.glass, E.len / 2, 0.02, zb + 0.3, E.len - 1.2, 0.05, 2.4)              # the shop front behind the terrace
+    for u in (0.6, E.len / 2 - 0.6, E.len / 2 + 0.6, E.len - 0.6):
+        E.box(K(trim), u, 0.05, zb, 0.09, 0.1, 2.75)
+    E.box(K(trim), E.len / 2, 0.05, zb + 2.7, E.len - 1.1, 0.1, 0.09)
+    rnd = random.Random(7)
+    for i in range(7):                                                          # tables and chairs on the terrace
+        tx = rnd.uniform(x1 + 0.9, xe - 0.9) if i < 4 else rnd.uniform(x1 - 3.6, xe - 0.9)
+        ty = y0 + 1.0 + i * 2.3 if i < 4 else rnd.uniform(ys + 0.9, y0 - 0.9)
+        K((0.85, 0.84, 0.8)).box(tx, ty, zb + 0.72, 0.7, 0.7, 0.03)
+        K((0.08, 0.08, 0.08)).box(tx, ty, zb, 0.06, 0.06, 0.72)
+        for sx in (-0.62, 0.62):
+            K((0.1, 0.1, 0.1)).box(tx + sx, ty, zb + 0.43, 0.4, 0.4, 0.03)
+            K((0.1, 0.1, 0.1)).box(tx + sx * 1.3, ty, zb + 0.43, 0.03, 0.4, 0.42)
+            for dx in (-0.17, 0.17):
+                for dy in (-0.17, 0.17):
+                    K((0.1, 0.1, 0.1)).box(tx + sx + dx, ty + dy, zb, 0.025, 0.025, 0.43)
+    a = b.get("annexe")
+    if a:                                                                       # the low wing behind
+        r = a["rect"]
+        K(_hx(a["wall"])).prism([(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])], zb - 1.0, zb + a["top"])
+        K(roof).prism([(r[0] - 0.2, r[1] - 0.2), (r[2], r[1] - 0.2), (r[2], r[3] + 0.2), (r[0] - 0.2, r[3] + 0.2)], zb + a["top"], zb + a["top"] + 0.1)
+
+
 def clear(bpy, G):
     """Cut the old boxes out of the loaded tiles: every face above the ground whose middle is inside a hero's 'clear' rect."""
     import bmesh
@@ -342,7 +436,7 @@ def build(T, G, col):
     for b in specs():
         if not (G.x0 < b["body"][0] < G.x1 and G.y0 < b["body"][1] < G.y1):
             continue
-        one(K, T, b, G)
+        (gable if b.get("kind") == "gable" else one)(K, T, b, G)
         done.append(b["id"])
     objs = []
     ob = K.glass.object("street_hero_glass", col, "road")
