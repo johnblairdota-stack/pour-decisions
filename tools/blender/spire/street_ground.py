@@ -20,10 +20,10 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 9
+VERSION = 10
 
 
-def _split(px, py, out, rest, cell):
+def _split(px, py, out, rest, cell, depth=0):
     """Cut a blob of paint pixels into straight thin rectangles (PCA, split across the long axis until straight)."""
     n = len(px)
     if n < 4:
@@ -41,17 +41,18 @@ def _split(px, py, out, rest, cell):
     if width <= 0.75 and fill > 0.55 and length >= 0.6:
         if length > 6.0:                                    # long lines go down in pieces, so they follow the ground
             for part in np.array_split(np.argsort(t), int(math.ceil(length / 4.0))):
-                _split(px[part], py[part], out, rest, cell)
+                _split(px[part], py[part], out, rest, cell, depth)
             return
         out.append((cx, cy, length, width, math.atan2(major[1], major[0])))
         return
-    if length > 1.6 and width < 1.6 and fill < 0.55:        # bent or forked: halve it and try again
+    if length > 1.6 and depth < 5:                          # bent, forked or an L (a stop line meeting an edge line): halve it and try again
         lo = t < np.median(t)
         if 3 < lo.sum() < n - 3:
-            _split(px[lo], py[lo], out, rest, cell)
-            _split(px[~lo], py[~lo], out, rest, cell)
+            _split(px[lo], py[lo], out, rest, cell, depth + 1)
+            _split(px[~lo], py[~lo], out, rest, cell, depth + 1)
             return
-    rest.append((px, py))
+    if depth == 0:                                          # only a whole shape is an arrow or a letter; scraps of one are noise
+        rest.append((px, py))
 
 
 def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0):
@@ -186,7 +187,7 @@ def prepare(photo, key, roads, cache, cover=None):
         paint.append([round(bx0 + cx / px, 2), round(by1 - cy / px, 2), round(ln, 2), round(min(max(wd, 0.1), 0.6), 2), round(-h, 3)])
     left = np.zeros((n, n), bool)
     for qx, qy in rest:
-        if len(qx) >= 12:                                   # arrows, letters, hatching: kept as a mask
+        if len(qx) >= 48:                                   # arrows and letters (0.75 m2 and up): kept as a mask
             left[qy.astype(int), qx.astype(int)] = True
     fat = ndimage.binary_dilation(ndimage.binary_erosion(left, iterations=3), iterations=5)
     left &= ~fat                                            # paint is never a solid patch: that is a car roof or a slab
