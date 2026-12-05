@@ -49,7 +49,7 @@ def build(G, R, col, skip=()):
     for b in recs:
         ring = b["tiers"][0]["ring"]
         cx, cy = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
-        if not (G.x0 + 2 < cx < G.x1 - 2 and G.y0 + 2 < cy < G.y1 - 2) or b["osm"] in skip:
+        if not (G.x0 + 2 < cx < G.x1 - 2 and G.y0 + 2 < cy < G.y1 - 2) or not G.has(cx, cy) or b["osm"] in skip:
             continue
         area = abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
         if not is_house(b, area, b["tiers"][0]["top_ahd"] - b["base_ahd"]):

@@ -55,6 +55,10 @@ class Ground:
             r0, c0 = int(round(self.y1 - b[3])), int(round(b[0] - self.x0))
             self.Z[r0:r0 + 1000, c0:c0 + 1000] = np.where(a == -32768, np.nan, a / 100.0)
         self.fill = np.where(np.isnan(self.Z), np.nanmin(self.Z), self.Z)
+        self.want = None                                    # boxes of the tiles being built in full (None: all of them)
+
+    def has(self, x, y):
+        return self.want is None or any(b[0] <= x < b[2] and b[1] <= y < b[3] for b in self.want)
 
     def z(self, x, y):
         fx = min(max(x - self.x0 - 0.5, 0.0), self.Z.shape[1] - 1.001)
@@ -121,6 +125,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None):
     for k in G.keys:
         e, n = [int(v) for v in k.split("_")]
         bx0, by1 = e * 1000.0 - E0, (n + 1) * 1000.0 - N0
+        if not G.has(bx0 + 500.0, by1 - 500.0):
+            continue
         r0, c0 = int(round(G.y1 - by1)), int(round(bx0 - G.x0))
         ra, rb, ca, cb = max(r0 - 1, 0), min(r0 + 1000, H - 1), max(c0 - 1, 0), min(c0 + 1000, W - 1)
         Z = G.Z[ra:rb + 1, ca:cb + 1]
@@ -588,7 +594,7 @@ def sets():
     return out
 
 
-def build(col=None, d=None):
+def build(col=None, d=None, near=None):
     import bpy
     global DIR
     DIR = d or DIR                                          # Ground and the cover masks read from the set being built
@@ -598,6 +604,8 @@ def build(col=None, d=None):
     doc = json.load(L.ropen(f))
     col = col or C.collection("street_detail")
     G, R = Ground(doc), Roads(doc["roads"])
+    if near:                                                # only the tiles a camera is near get the heavy parts
+        G.want = [b for b in doc["boxes"] if any(b[0] - near[1] < x < b[2] + near[1] and b[1] - near[1] < y < b[3] + near[1] for x, y in near[0])]
     B = {k: C.MeshBuf() for k in COL}
     T = []                                                  # (words, position, facing, size, colour)
     cn = doc["council"]
@@ -635,7 +643,7 @@ def build(col=None, d=None):
     import street_trees
     import street_hero
     roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)]      # no LiDAR "tree" grows through a modelled roof
-    trees = [t for t in doc.get("trees", []) if not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
+    trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
     out["trees"] = street_trees.build(trees, G, col, bpy, R)
     import street_fronts
     fronts = street_fronts.build(T, G, R, col, skip={b["osm"] for b in street_hero.specs()})
@@ -685,7 +693,7 @@ def after_load(argv):
         global DIR
         DIR = d
         out["hero_faces_cleared"] += street_hero.clear(bpy, Ground(doc))
-        one = build(d=d)
+        one = build(d=d, near=(cams, reach) if cams else None)
         one.pop("objects", None)
         out["sets"].append(one)
     bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
