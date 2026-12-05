@@ -11,6 +11,7 @@ const F := preload("res://scripts/factory.gd")
 const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 
 const OUT := 0.25     # m outside the walkway's rail line
+const LEAD := 0.9     # m the screens stand up past the walkway's rail: 2 m over the deck, as real screens lead the pour
 
 ## The screens round `outline`, on `rig`. `street_z`: the rail line along the street face;
 ## `gaps`: [x0, x1] spans along that face left open.
@@ -39,4 +40,5 @@ static func build(rig: Node3D, outline: PackedVector2Array, street_z: float, gap
 			var q: Vector2 = s[1]
 			Yard.screen_line(node, Vector3(p.x, 0, p.y), Vector3(q.x, 0, q.y), Vector3(nin.x, 0, nin.y))
 	F.bake(node)
+	node.position.y = LEAD
 	return node

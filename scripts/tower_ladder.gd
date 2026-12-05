@@ -71,7 +71,11 @@ func rise_to(top: float, sections: int, ls: float) -> void:
 		var z0 := z1 - PLAT_W
 		var x0 := face_x + 0.05
 		var x1 := x0 + PLAT_D
-		_geo.add_child(F.box(Vector3(x1 - x0, 0.05, z1 - z0), grate, Vector3((x0 + x1) * 0.5, py - 0.025, (z0 + z1) * 0.5)))
+		_geo.add_child(F.box(Vector3(x1 - x0, 0.06, z1 - z0), grate, Vector3((x0 + x1) * 0.5, py - 0.025, (z0 + z1) * 0.5)))
+		# (a frame round the grating, and toe boards on the two open sides)
+		_geo.add_child(F.box(Vector3(x1 - x0 + 0.06, 0.1, 0.05), steel, Vector3((x0 + x1) * 0.5, py - 0.05, z1)))
+		_geo.add_child(F.box(Vector3(x1 - x0, 0.15, 0.03), steel, Vector3((x0 + x1) * 0.5, py + 0.075, z0)))
+		_geo.add_child(F.box(Vector3(0.03, 0.15, z1 - z0), steel, Vector3(x1, py + 0.075, (z0 + z1) * 0.5)))
 		for dy in [0.5, 1.0]:
 			# (rails on the two open sides: the far end and out from the tower)
 			_geo.add_child(F.box(Vector3(x1 - x0, 0.04, 0.04), rail, Vector3((x0 + x1) * 0.5, py + dy, z0)))

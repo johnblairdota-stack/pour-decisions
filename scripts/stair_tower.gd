@@ -229,39 +229,79 @@ func _build(n: int, h: float) -> void:
 	_geo.add_child(F.box(Vector3(x1 - x0, top + 1.1, 0.02), mesh, Vector3((x0 + x1) * 0.5, (top + 1.1) * 0.5, z0 - 0.05)))
 	_geo.add_child(F.box(Vector3(0.02, top + 1.1, z1 - z0), mesh, Vector3(x0 - 0.05, (top + 1.1) * 0.5, (z0 + z1) * 0.5)))
 	# Ties back to the building at every second floor (a free-standing tower this tall would
-	# need them: Qld scaffolding code), from the building-side standards to the slab edge
+	# need them: Qld scaffolding code), from the building-side standards to the slab edge, each
+	# with its coupler plate on the slab
 	var slab_z := deck_at.y - 0.85
 	for i in range(2, n + 1, 2):
 		for x in [x0, x0 + LAND, x0 + LAND + RUN, x1]:
-			_geo.add_child(F.beam(Vector3(x, i * h - 0.25, z0), Vector3(x, i * h - 0.25, slab_z), 0.045, steel))
-	# The gate at the foot, with its green scaffold tag (inspected, safe to use)
-	var gz := z1
+			_geo.add_child(F.beam(Vector3(x, i * h - 0.25, z0), Vector3(x, i * h - 0.25, slab_z), 0.08, toe))
+			_geo.add_child(F.box(Vector3(0.22, 0.22, 0.04), steel, Vector3(x, i * h - 0.25, slab_z)))
+	# Which stair this is, on the scaffold itself: a big letter board on the street side every
+	# second floor, and B wears a roof hood over its top flight, so the two read apart mid-climb
+	# and in a wide shot, not only by their signs
+	for i in range(1, n, 2):
+		var lb := _board(letter, 1.1, 1.1, 150)
+		lb.position = Vector3(x1 - LAND * 0.5, i * h + 2.0, z1 + 0.06)
+		_geo.add_child(lb)
+	if letter == "B":
+		_geo.add_child(F.box(Vector3(x1 - x0 + 0.3, 0.06, z1 - z0 + 0.3), F.mat("yellow_dark"), Vector3((x0 + x1) * 0.5, top + 2.4, (z0 + z1) * 0.5)))
+		for x in [x0, x1]:
+			for z in [z0, z1]:
+				_geo.add_child(F.box(Vector3(0.06, 1.3, 0.06), steel, Vector3(x, top + 1.75, z)))
+	# The gate at the foot: a swing gate on its own post, latched shut, with the green scaffold tag
+	# at eye height (inspected, safe to use)
+	var gz := z1 + 0.05
 	var gx0 := x0
 	var gx1 := x0 + LAND
 	for x in [gx0, gx1]:
-		_geo.add_child(F.box(Vector3(0.05, 1.1, 0.05), rail, Vector3(x, 0.55, gz + 0.05)))
-	for gy in [0.5, 1.0]:
-		_geo.add_child(F.box(Vector3(LAND * 0.48, 0.04, 0.04), rail, Vector3(gx0 + LAND * 0.25, gy, gz + 0.05 + 0.25)))
-	_geo.add_child(F.box(Vector3(0.18, 0.24, 0.01), F.color_mat(Color("2fb34a")), Vector3(gx1 - 0.15, 1.3, gz + 0.09)))
-	# The bridge at the top: through the screens onto the walkway
+		_geo.add_child(F.box(Vector3(0.06, 1.2, 0.06), steel, Vector3(x, 0.6, gz)))
+	var leaf := Vector3(gx0 + 0.06, 0, gz)
+	var lw := LAND - 0.12
+	for gy in [0.12, 1.0]:
+		_geo.add_child(F.box(Vector3(lw, 0.05, 0.05), rail, leaf + Vector3(lw * 0.5, gy, 0)))
+	for gx in [0.0, lw]:
+		_geo.add_child(F.box(Vector3(0.05, 0.93, 0.05), rail, leaf + Vector3(gx, 0.56, 0)))
+	_geo.add_child(F.box(Vector3(lw, 0.85, 0.01), mesh, leaf + Vector3(lw * 0.5, 0.56, 0)))
+	var tag := _board("SAFE", 0.34, 0.44, 40, Color("2fb34a"), Color.WHITE)
+	tag.position = Vector3(gx1 + 0.25, 1.6, gz + 0.04)
+	_geo.add_child(tag)
+	# The bridge at the top: through the screens onto the walkway, with toe boards
 	var bz0 := deck_at.y
 	var bz1 := z0 + LANE * 0.5
 	_geo.add_child(F.box(Vector3(LAND, 0.08, bz1 - bz0), tread, Vector3(x0 + LAND * 0.5, top - 0.04, (bz0 + bz1) * 0.5)))
 	for x in [x0, x0 + LAND]:
 		for dy in [0.5, 1.0]:
 			_geo.add_child(F.box(Vector3(0.05, 0.05, bz1 - bz0), rail, Vector3(x, top + dy, (bz0 + bz1) * 0.5)))
+		_geo.add_child(F.box(Vector3(0.03, 0.15, bz1 - bz0), toe, Vector3(x, top + 0.075, (bz0 + bz1) * 0.5)))
 	# (the mesh across the bridge's opening is left out: that's the way in)
 	F.bake(_geo)
-	# Big word signs at the foot and on the bridge, so it's told from the hoist and the tower's
-	# ladder by its name, not its look
+	# Big word boards at the foot and over the bridge, clamped to the scaffold, so it's told from
+	# the hoist and the tower's ladder by its name, not its look
 	for sg in _signs:
 		sg.queue_free()
 	_signs = []
-	for at in [[foot() + Vector3(0, 2.4, 0), "STAIRS %s ▲" % letter], [top() + Vector3(0, 2.3, 0), "STAIRS %s ▼" % letter]]:
-		var lab := F.label3d(at[1], 60, Color("ffc72c"))
-		lab.position = at[0]
-		add_child(lab)
-		_signs.append(lab)
+	for at in [[Vector3(x0 + LAND * 0.5, 2.5, z1 + 0.08), "STAIRS %s ▲" % letter], [Vector3(x0 + LAND * 0.5, top + 2.0, z1 + 0.08), "STAIRS %s ▼" % letter]]:
+		var b := _board(at[1], 2.6, 0.7, 60)
+		b.position = at[0]
+		add_child(b)
+		_signs.append(b)
+		# (and the clamp tubes it hangs on)
+		for dx in [-1.0, 1.0]:
+			var cl := F.box(Vector3(0.05, 0.9, 0.05), F.mat("steel"), at[0] + Vector3(dx * 1.0, 0, -0.04))
+			b.add_child(cl)
+			cl.position = Vector3(dx * 1.0, 0, -0.04)
+
+## A sign board facing the street (+z): a coloured panel with the words on its face.
+func _board(text: String, w: float, hgt: float, size: int, bg := Color("1f2a33"), fg := Color("ffc72c")) -> Node3D:
+	var n := Node3D.new()
+	n.add_child(F.box(Vector3(w, hgt, 0.04), F.color_mat(bg), Vector3.ZERO, false))
+	var l := F.label3d(text, size, fg)
+	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	l.no_depth_test = false
+	l.outline_size = 0
+	l.position = Vector3(0, 0, 0.03)
+	n.add_child(l)
+	return n
 
 ## One flight of stairs from `a` (bottom, centre of its foot) to `b` (top): stringers and treads.
 func _flight(a: Vector3, b: Vector3, tread: Material, steel: Material) -> void:
