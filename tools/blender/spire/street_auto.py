@@ -1,0 +1,172 @@
+"""A street front for every house, built by rule (no notes, no photos): what a Brisbane house shows the street.
+
+The buildings from the LiDAR are right in place, size and roof, but each is a box with windows painted on. Until
+a house has been looked at (tools/city/facades_seen.json) or modelled by hand (hero_buildings.json), this gives
+its street face the things every house there has: a front verandah on posts with a rail and its own skillion
+roof, a door and two framed windows behind it, front steps where the floor is raised on stumps, and a front
+fence with a gate at the footpath. Which of each a house gets is drawn from its own id, so a street is varied
+and a house is the same in every render. Everything built here is a guess of the usual, never a claim about
+that house: the notes and the hand models always win.
+"""
+import gzip
+import json
+import math
+import os
+import random
+
+import layout as L
+import common as C
+import street_fronts as SF
+
+HOUSE = ("house", "detached", "residential", "semidetached_house", "bungalow", "terrace")
+TRIM = [(0.82, 0.82, 0.8), (0.75, 0.73, 0.66), (0.8, 0.8, 0.8), (0.1, 0.11, 0.12)]
+FENCE = ["picket", "picket", "paling", "brick", "hedge", "none"]
+
+
+def is_house(b, area, h):
+    t = b.get("tags") or {}
+    if t.get("shop") or t.get("amenity") or t.get("office") or t.get("name"):
+        return False
+    return 60.0 < area < 420.0 and 2.5 < h < 10.0 and (t.get("building") in HOUSE or t.get("outline", "").startswith("lidar"))
+
+
+def build(G, R, col, skip=()):
+    bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
+    if not os.path.exists(bp):
+        return {"houses": 0}
+    d = json.load(gzip.open(bp))
+    recs = d["buildings"] if isinstance(d, dict) else d
+    bufs = {}
+
+    def K(rgb):
+        key = "%02x%02x%02x" % tuple(min(255, int(v * 255)) for v in rgb)
+        if key not in bufs:
+            bufs[key] = (C.MeshBuf(), rgb)
+        return bufs[key][0]
+
+    glass = C.MeshBuf()
+    n = verandahs = fences = 0
+    for b in recs:
+        ring = b["tiers"][0]["ring"]
+        cx, cy = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
+        if not (G.x0 + 2 < cx < G.x1 - 2 and G.y0 + 2 < cy < G.y1 - 2) or b["osm"] in skip:
+            continue
+        area = abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
+        if not is_house(b, area, b["tiers"][0]["top_ahd"] - b["base_ahd"]):
+            continue
+        edges = sorted(SF.street_edges(ring, R, 28.0), key=lambda t: t[5])
+        if not edges:
+            continue
+        ax, ay, bx, by, a, dist = edges[0]
+        ln = math.dist((ax, ay), (bx, by))
+        if ln < 5.0:
+            continue
+        rnd = random.Random(b["osm"])
+        ux, uy, nx, ny = (bx - ax) / ln, (by - ay) / ln, math.cos(a), math.sin(a)
+        h = math.atan2(uy, ux)
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        z = min(G.z(ax, ay), G.z(bx, by), G.z(mx + nx * 2, my + ny * 2))
+        tall = b["tiers"][0]["top_ahd"] - z
+        fz = z + (rnd.uniform(0.6, 1.5) if tall > 5.2 and rnd.random() < 0.6 else 0.18)   # on stumps, or a slab on the ground
+        trim, dark = K(TRIM[rnd.randrange(len(TRIM))]), K((0.05, 0.05, 0.055))
+        wl = min(ln - 0.8, 11.0)                                                # the part of the front that gets the works
+        door = rnd.uniform(-0.25, 0.25) * wl
+
+        def P(u, out):
+            return mx + ux * u + nx * out, my + uy * u + ny * out
+
+        def box(buf, u, out, zz, w, dep, hgt):
+            x, y = P(u, out)
+            buf.box(x, y, zz, w, dep, hgt, h)
+
+        box(dark, door, 0.04, fz, 0.9, 0.07, 2.08)                              # the front door and its frame
+        box(trim, door, 0.05, fz + 2.08, 1.1, 0.1, 0.08)
+        for s in (-1, 1):
+            box(trim, door + s * 0.5, 0.05, fz, 0.08, 0.1, 2.1)
+        for s in (-1, 1):                                                       # a window each side
+            u = door + s * max(1.9, wl * 0.3)
+            if abs(u) > wl / 2 - 0.7:
+                continue
+            box(glass, u, 0.03, fz + 0.95, 1.25, 0.05, 1.3)
+            box(trim, u, 0.05, fz + 2.25, 1.45, 0.1, 0.08)
+            box(trim, u, 0.07, fz + 0.87, 1.5, 0.14, 0.07)
+            box(trim, u, 0.05, fz + 1.58, 1.25, 0.08, 0.04)
+            for q in (-0.66, 0.0, 0.66):
+                box(trim, u + q, 0.05, fz + 0.95, 0.07 if q else 0.04, 0.1, 1.3)
+        dep = 0.0
+        if rnd.random() < 0.65 and dist > 5.0:                                  # the front verandah
+            dep = rnd.choice((1.5, 1.8, 2.2))
+            deck = K((0.3, 0.26, 0.22))
+            box(deck, 0.0, dep / 2, fz - 0.14, wl, dep, 0.14)
+            box(trim, 0.0, dep, fz - 0.24, wl, 0.04, 0.24)
+            np_ = max(2, int(round(wl / 3.0)) + 1)
+            us = [-wl / 2 + 0.06 + (wl - 0.12) * i / (np_ - 1) for i in range(np_)]
+            gate = min(range(np_ - 1), key=lambda i: abs((us[i] + us[i + 1]) / 2 - door))   # the bay the steps come up through
+            for i, u in enumerate(us):
+                x, y = P(u, dep - 0.06)
+                trim.box(x, y, fz, 0.1, 0.1, 2.5, h)
+                if fz - z > 0.4:
+                    K((0.32, 0.31, 0.3)).box(x, y, G.z(x, y) - 0.2, 0.2, 0.2, fz - 0.14 - G.z(x, y) + 0.2, h)   # stumps
+                if i < np_ - 1 and i != gate:
+                    w = us[i + 1] - u
+                    for zz, t in ((fz + 0.95, 0.06), (fz + 0.12, 0.05)):
+                        box(trim, u + w / 2, dep - 0.06, zz, w, 0.05, t)
+                    for k in range(1, int(w / 0.13)):
+                        box(trim, u + k * w / int(w / 0.13), dep - 0.06, fz + 0.15, 0.025, 0.025, 0.8)
+            for s in (-1, 1):                                                   # the rail returns to the wall at each end
+                for zz, t in ((fz + 0.95, 0.06), (fz + 0.12, 0.05)):
+                    box(trim, s * (wl / 2 - 0.06), dep / 2, zz, 0.05, dep, t)
+            box(trim, 0.0, dep - 0.06, fz + 2.5, wl, 0.1, 0.16)                  # the beam, then the skillion over it
+            p0, p1, q0, q1 = P(-wl / 2 - 0.25, 0.0), P(wl / 2 + 0.25, 0.0), P(-wl / 2 - 0.25, dep + 0.35), P(wl / 2 + 0.25, dep + 0.35)
+            K((0.5, 0.52, 0.53) if rnd.random() < 0.7 else (0.42, 0.2, 0.17)).add(
+                [(*p0, fz + 3.05), (*p1, fz + 3.05), (*q1, fz + 2.66), (*q0, fz + 2.66), (*p0, fz + 3.0), (*p1, fz + 3.0), (*q1, fz + 2.61), (*q0, fz + 2.61)],
+                [[0, 1, 2, 3], [7, 6, 5, 4], [3, 2, 6, 7]])
+            verandahs += 1
+        if fz - z > 0.3:                                                        # front steps
+            ns = int(math.ceil((fz - z) / 0.18))
+            for i in range(ns):
+                box(K((0.3, 0.26, 0.22)), door, dep + 0.14 + i * 0.27, z - 0.05, 1.15, 0.28, fz - z - (i + 1) * (fz - z) / ns + 0.05)
+        kind = FENCE[rnd.randrange(len(FENCE))]
+        off = dist - (R.near(mx, my)[3] + 3.4)                                  # where the footpath ends and the yard begins
+        if kind != "none" and off > max(dep + 1.2, 2.0):
+            off = min(off, 9.0)
+            fl = ln + 3.0
+            fzz = lambda u: G.z(*P(u, off))
+            for s in (-1, 1):                                                   # two runs, a gate between them at the path
+                u0, u1 = (door + 0.6, fl / 2) if s > 0 else (-fl / 2, door - 0.6)
+                if u1 - u0 < 0.8:
+                    continue
+                parts = max(1, int((u1 - u0) / 2.4))
+                for i in range(parts):
+                    a0, a1 = u0 + (u1 - u0) * i / parts, u0 + (u1 - u0) * (i + 1) / parts
+                    um, w = (a0 + a1) / 2, a1 - a0
+                    zf = fzz(um)
+                    if kind == "picket":
+                        box(trim, um, off, zf + 0.25, w, 0.03, 0.06)
+                        box(trim, um, off, zf + 0.75, w, 0.03, 0.06)
+                        for k in range(int(w / 0.14)):
+                            box(trim, a0 + (k + 0.5) * w / int(w / 0.14), off + 0.03, zf + 0.08, 0.07, 0.018, 0.95)
+                        box(trim, a0, off, zf, 0.1, 0.1, 1.15)
+                    elif kind == "paling":
+                        box(K((0.33, 0.25, 0.17)), um, off, zf, w, 0.04, 1.5)
+                        box(K((0.28, 0.21, 0.14)), a0, off - 0.05, zf, 0.1, 0.1, 1.5)
+                    elif kind == "brick":
+                        box(K((0.45, 0.22, 0.16)), um, off, zf, w, 0.23, 0.65)
+                        box(K((0.6, 0.58, 0.54)), um, off, zf + 0.65, w, 0.28, 0.05)
+                    else:
+                        box(K((0.06, 0.17, 0.05)), um, off, zf, w, 0.7, 1.2 + 0.2 * rnd.random())
+            box(K((0.5, 0.5, 0.5)), door + 0.85, off - 0.2, fzz(door), 0.06, 0.06, 1.0)   # letterbox
+            box(K((0.2, 0.2, 0.2)), door + 0.85, off - 0.2, fzz(door) + 1.0, 0.2, 0.34, 0.2)
+            fences += 1
+        n += 1
+    objs = []
+    ob = glass.object("street_auto_glass", col, "road")
+    if ob:
+        ob.data.materials[0] = C.material_rgb("street_shop_glass", (0.03, 0.045, 0.05), shader="glass")
+        objs.append(ob.name)
+    for key, (mb, rgb) in bufs.items():
+        ob = mb.object("street_auto_" + key, col, "road")
+        if ob:
+            ob.data.materials[0] = C.material_rgb("street_auto_" + key, rgb, shader="render")
+            objs.append(ob.name)
+    return {"houses": n, "verandahs": verandahs, "fences": fences, "objects": objs}
