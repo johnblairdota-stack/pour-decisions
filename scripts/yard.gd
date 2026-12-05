@@ -80,8 +80,8 @@ static func build(parent: Node3D) -> void:
 	_put(parent, "Umbrella", Vector3(-17.0, 0, 4.4))
 	_put(parent, "Esky", Vector3(-15.3, 0, 4.1), 0.3)
 	_put(parent, "WaterTank", Vector3(-23.6, 0, 4.0))
-	_put(parent, "WheelieBin", Vector3(-20.6, 0, 5.9), PI)
-	_put(parent, "WheelieBinRecycle", Vector3(-19.9, 0, 5.9), PI)
+	_put(parent, "WheelieBin", Vector3(-20.6, 0, 4.7), PI)
+	_put(parent, "WheelieBinRecycle", Vector3(-19.9, 0, 4.7), PI)
 	_put(parent, "Genset", Vector3(-11.6, 0, 5.0), PI * 0.5)
 	_put(parent, "LightTower", Vector3(-13.6, 0, 3.2))
 
