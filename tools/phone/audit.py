@@ -159,6 +159,11 @@ class Game:
                 self.proc.kill()
         self._t.join(5)
         self.logf.close()
+        # (keep the phones' move log, user://move_log.csv, next to the game's log)
+        for root, _dirs, files in os.walk(self.home):
+            if "move_log.csv" in files:
+                shutil.copy(os.path.join(root, "move_log.csv"), self.log_path[:-4] + "_move_log.csv")
+                break
         shutil.rmtree(self.home, ignore_errors=True)
 
 
@@ -707,6 +712,31 @@ class Follower(threading.Thread):
                 r["hand"] = -r.get("hand", 1)
                 ph.move("haul", r["hand"])
                 time.sleep(0.3)
+                continue
+            # Two-thumb moves and the cone lift: pinch a clamp shut, hold the mesh and slide the
+            # chair in, shove the section along, keep to the cone's rising band
+            if mv in ("pinch", "chair", "shove", "lift"):
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                r["moves"][mv] = r["moves"].get(mv, 0) + 1
+                if mv == "pinch":
+                    for k in (0.4, 0.8, 1.0):
+                        ph.move("pinch", k)
+                        time.sleep(0.08)
+                    time.sleep(0.3)
+                elif mv == "chair":
+                    r["chair"] = min(1.0, r.get("chair", 0.0) + 0.1)
+                    ph.move("on", 1)
+                    ph.move("chair", r["chair"])
+                    time.sleep(0.12)
+                elif mv == "shove":
+                    ph.move("shove", 1)
+                    time.sleep(0.4)
+                else:
+                    ph.move("on", 1)
+                    time.sleep(0.12)
                 continue
             if mv in ("pump", "stab", "push", "swing", "torque", "twist", "pull"):
                 if held:

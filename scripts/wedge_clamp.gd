@@ -5,7 +5,7 @@
 ## How the real one works (Conforms coupling checklist; WorkSafe Qld 2024
 ## clamp-failure alert): two half shells go round the joint with the rubber
 ## gasket inside. At the free ends each half has a lug; a flat tapered wedge
-## lies across both lugs, captive in one, and hammer blows drive it through,
+## runs through both lugs ALONG the pipe (John's photo, 5 Dec 2026), captive in one, and hammer blows drive it through,
 ## drawing the halves together until the gap between them closes (the
 ## Putzmeister ZX coupling on John's Bowen Hills truck photo, 1 Dec 2026). The wedge has a hole
 ## at its narrow end for a safety pin, which must be in. A wedge whose head has
@@ -55,15 +55,17 @@ static func make(fresh := false, worn := false, bolted := false) -> Dictionary:
 	ha.add_child(F.box(Vector3(0.2, 0.13, 0.05), m, Vector3(lug_x - 0.035, 0.0, 0.032)))
 	hb.add_child(F.box(Vector3(0.2, 0.13, 0.05), m, Vector3(lug_x - 0.035, 0.0, -0.032)))
 	# The wedge (Putzmeister ZX-type coupling, as on John's Bowen Hills photos, 1 Dec):
-	# a flat tapered steel bar lying ACROSS the lugs (square to the pipe, not along
-	# it). It's captive in half A's lug: knocked back it only clears half B's slot,
-	# so the halves can open, and it stays on the clamp. Driven home (towards -z)
-	# its taper pulls the halves together. Fat end and head out on A's side (+z) for
-	# the hammer. (line.gd turns a riser clamp so the lugs face the close-up camera
+	# a flat tapered steel bar running through the lugs ALONG the pipe (John's photo
+	# of a ZX-type clamp, 5 Dec: the wedge stands parallel to the pipe). It's built
+	# along its own z and turned so that z runs up the pipe (local +y): the fat end
+	# and head at the top for the hammer, driven DOWN along the pipe. It's captive in
+	# half A's lug: knocked back (up) it only clears half B's slot, so the halves can
+	# open, and it stays on the clamp. Driven home its taper pulls the halves together. (line.gd turns a riser clamp so the lugs face the close-up camera
 	# and the head faces the ladder.)
 	var wedge := Node3D.new()
 	# (through the lugs' outer tips, so it sits proud and reads from across the site: John, 4 Dec)
 	wedge.position = Vector3(lug_x - 0.1, 0.0, 0.0)
+	wedge.rotation.x = -PI * 0.5     # (its z up the pipe)
 	ha.add_child(wedge)
 	var bar := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -160,7 +162,7 @@ static func pose(c: Dictionary) -> void:
 	if w:
 		# (driven home it's right through both lugs; knocked out it's slid back,
 		# clear of B's slot but still in A's lug, and it opens with A)
-		w.position.z = (1.0 - d) * WEDGE_OUT
+		w.position.y = (1.0 - d) * WEDGE_OUT
 
 ## Swaps the wedge's head for a mushroomed one (a clamp that's started to weep).
 static func set_worn(c: Dictionary, worn: bool) -> void:

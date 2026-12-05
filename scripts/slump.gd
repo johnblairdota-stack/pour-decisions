@@ -39,8 +39,8 @@ const FILL_SHARE := 0.35    # of each layer's share of that hold: the filling (t
 const STRIKE_FROM := 0.92   # the last bit of the hold strikes off the top
 const SCOOP_T := 1.0        # s at the chute filling the tray
 const BARROW_AT := Vector3(0.12, 0, -0.38)   # where the tray sits by the plate
-const LIFT_T := 2.2          # s: steady, straight up (3 to 5 s on site; the game runs quick)
-const LIFT_PAUSE := 0.6      # s a lift can stop part way before it jerks and shears
+const LIFT_T := 3.0          # s: steady, straight up (3 to 5 s on site)
+const LIFT_PAUSE := 1.2      # s a lift can stop part way before it jerks and shears
 const TAPE_RATE := 0.12      # m a second the tape runs down while A's held
 const TEST_X := -0.17        # where the cone stands on the plate (local)
 const FLIP_X := 0.25         # where the upturned cone goes
@@ -278,7 +278,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 					game.sfx.hit("ding")
 					game.haptic(p, "12")
 					game.score.award(p, 3, "Slump tests")
-			elif u >= 1.0 and not held and (auto or not Motion.held(p, Motion.PUSH)):
+			elif u >= 1.0 and not held and (auto or not Motion.held(p, Motion.LIFT)):
 				st["step"] = "lift"
 				st["draw"] = "lift"
 				st["lift"] = 0.0
@@ -295,11 +295,14 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				_show(t)
 				return false
 			var paused: float = st.get("pause", 0.0)
-			# (a slow, steady lift straight up: Motion PUSH, drag up and keep going, or hold A)
+			# (a slow, steady lift straight up: Motion LIFT, the thumb keeping to the rising
+			# band or the stick half forward, or hold A)
 			if not auto:
-				Motion.ask(p, Motion.PUSH)
-				held = Motion.held(p, Motion.PUSH)
-			var lhow: String = Motion.how(p, Motion.PUSH) if not auto else ""
+				Motion.ask(p, Motion.LIFT)
+				held = Motion.held(p, Motion.LIFT)
+			var lhow: String = Motion.how(p, Motion.LIFT) if not auto else ""
+			if not auto and Motion.too_fast(p):
+				lhow = " · too fast, ease off"
 			# (paused: the same words, flagged urgent, so the phone's drawing stays the cone)
 			p.cue("action", ("lift it straight up" + lhow if lhow != "" else ("keep holding, steady!" if paused > 0.0 else "hold: lift it straight up")), st["lift"], true, Vector2(-1, -1), paused > 0.0)
 			p.big()

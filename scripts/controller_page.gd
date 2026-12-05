@@ -945,7 +945,7 @@ let bHold = null;   // (B's hold-to-leave timer while a move's up)
     if (b === 'B' && document.body.classList.contains('mv')) {
       // (a move's up: B only lets go after a short hold)
       el.classList.add('holding'); buzz(BUZZ.press);
-      bHold = setTimeout(() => { bHold = null; el.classList.remove('holding'); el.classList.add('down'); send('d B'); buzz(BUZZ.done); }, 400);
+      bHold = setTimeout(() => { bHold = null; el.classList.remove('holding'); el.classList.add('down'); if (mkind) send('ml leave'); send('d B'); buzz(BUZZ.done); }, 400);
       return;
     }
     el.classList.remove('boing'); el.classList.add('down');
@@ -984,11 +984,18 @@ try { simpleA = localStorage.getItem('pd_simple') === '1'; } catch (e) {}
 let mkind = '', mdir = 1, lastHit = -1e9, nutAng = 0, twistAcc = 0, twistSent = 0, mptr = null, mang = null, tick = 0;
 let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
 let cthread = 0, cx0 = 0, csent = 0, csnap = false, cflip = false, snapAt = -1e9, dug = false, digY = 0, mmovedX = -1e9, pushHold = 0, pushShow = 0, lastVb = '';
+// (two thumbs on the pad: PINCH closes a clamp between them, CHAIR holds the mesh with the left and slides with the right)
+const tptr = {}; let pinchD0 = 0, pinchK = 0, pinchSent = 0, pinchTick = 0, chairK = 0, chairSent = 0, shoved = false, shoveMin = 0, shoveAt = -1e9;
+let clampView = '', povAt = -1e9;
 let mmovedY = -1e9, slingLegs = 0, tossAt = -1e9, beepAt = -1e9, liftY = 0, liftT = 0, meshUp = 0;
 // (which drawing and words a move gets, from the step's own words: a slump rod, a sling hook...)
 function vb() { return ((now && now.verb) || '').toLowerCase(); }
-const HOLDS = {steady: 'HOLD STILL', pull: 'PULL BACK', sweep: 'FLOAT', push: 'ROLL IN', swing: 'WIND UP', torque: 'RUN THE WRENCH', wave: 'WAVE'};
-const MOVES = {pump: 'PUMP', stab: 'PODGER IN', haul: 'HAUL', lever: 'LINE UP'};
+const HOLDS = {steady: 'HOLD STILL', pull: 'PULL BACK', sweep: 'FLOAT', push: 'ROLL IN', swing: 'WIND UP', torque: 'RUN THE WRENCH', wave: 'WAVE', lift: 'LIFT', chair: 'HOLD THE MESH'};
+const MOVES = {pump: 'PUMP', stab: 'PODGER IN', haul: 'HAUL', lever: 'LINE UP', pinch: 'PINCH', shove: 'SHOVE'};
+// (the cone lift: how far up the thumb has come, 0..1 of the band's run, against the game's lift)
+function liftK() { return mdown ? (my0 - myNow) / (mcenter()[2] * .9) : 0; }
+function liftPg() { return now && typeof now.prog === 'number' && now.prog > 0 ? Math.min(1, now.prog) : 0; }
+function meshHeld() { return Object.values(tptr).some(t => t.side < 0); }
 // The one short label over the pad, worked out every frame. A hit's word (CLANG!) or the
 // finish word borrows its slot for a moment, so words never pile up on the drawing.
 // (the ticket names the step; the label only says what the ticket can't: which phase of
@@ -1000,6 +1007,9 @@ function baseLabel() {
   if (mkind === 'clip') return mdir < 0 ? (cflip ? 'SLIDE IT OUT' : 'FLICK UP') : (cthread >= 1 ? (/sling|hook/.test(vb()) ? 'LATCH IT' : 'FLICK DOWN') : '');
   if (mkind === 'wave') return now && now.gold && !/stop/.test(vb()) ? 'STOP!' : '';
   if (mkind === 'shovel') return dug ? 'PLACE IT' : '';
+  if (mkind === 'chair') return meshHeld() ? (chairK < 1 ? 'SLIDE IT IN' : '') : '';
+  if (mkind === 'pinch') return Object.keys(tptr).length >= 2 && pinchK < 1 ? 'PINCH IT SHUT' : '';
+  if (mkind === 'lift') return mdown ? 'STEADY' : '';
   if (mkind === 'steady') return np >= .85 ? 'LIFT SLOWLY' : (holdOn() ? 'HOLD STILL' : '');
   return '';
 }
@@ -1010,7 +1020,7 @@ function xw(w) { return /^(TOO|WRONG|HALF|MISS|NOT|STILL)/.test(w) ? '✕ ' + w 
 function showLabel() {
   const tn = performance.now(), flt = performance.now() - flashAt < (flashLong ? 1000 : 900);
   const fault = tn - faultAt < 200, fl = fault || flt;
-  const t = fault ? xw(faultWord) : (flt ? (flashGood ? flashWord : xw(flashWord)) : baseLabel());
+  const t = clampTurning() ? '' : (fault ? xw(faultWord) : (flt ? (flashGood ? flashWord : xw(flashWord)) : baseLabel()));
   const k = t + (fl ? ((fault ? false : flashGood) ? '+' : '-') : '');
   if (k === lblShown) return;
   lblShown = k; mlbl.textContent = t;
@@ -1021,7 +1031,9 @@ function showLabel() {
 const hptr = {}; let hlast = 0, rope = 0;
 let downAt = -1e9, pumpUp = false, pumpY = 0, strokes = 0, stabbed = false, pumpAt = -1e9, mxNow = 0;
 function holdOn() {
+  if (mkind === 'chair') return meshHeld();
   if (!mdown || !HOLDS[mkind]) return false;
+  if (mkind === 'lift') { const k = liftK(), pg = liftPg(); return k >= pg - .25 && k <= pg + .3; }
   const r = mpad.getBoundingClientRect().height / 2;
   if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
   if (mkind === 'push') return my0 - myNow > r * 0.25;
@@ -1050,6 +1062,7 @@ function moveAsk() {
   if (mkind === 'clip' && was !== 'clip') { cthread = 0; csnap = false; cflip = false; slingLegs = 0; }
   if (mkind === 'shovel' && was !== 'shovel') dug = false;
   if (mkind === 'push' && was !== 'push') { pushHold = 0; pushShow = 0; }
+  if (mkind !== was && /^(lift|pinch|chair|shove)$/.test(mkind)) { pushHold = 0; pushShow = 0; pinchK = 0; pinchD0 = 0; chairK = 0; shoved = false; rollShow = 0; }
   if (mkind) lastVb = vb();
   if (mkind === 'pump' && was !== 'pump') strokes = 0;
   if (mkind === 'haul' && was !== 'haul') hlast = 0;
@@ -1062,8 +1075,9 @@ function moveAsk() {
   mswap.textContent = simpleA ? 'HOLD ⇄ MOVES' : 'HOLD ⇄ A';
   if (mkind === 'lever' && was !== 'lever') { lev = 0; levSent = 0; }
   if (mkind !== was) { idleSince = stepAt = performance.now(); misses = 0; idleSnd = 0; mswap.classList.remove('offer'); }
-  document.body.classList.toggle('haul2', mkind === 'haul' && !simpleA);
-  zone.querySelector('.lbl').textContent = mkind === 'haul' && !simpleA ? 'LEFT HAND: PULL DOWN' : 'Stick';
+  const two = !simpleA && /^(haul|pinch|chair)$/.test(mkind);
+  document.body.classList.toggle('haul2', two);
+  zone.querySelector('.lbl').textContent = two ? {haul: 'LEFT HAND: PULL DOWN', pinch: 'LEFT THUMB: PUSH IN →', chair: 'LEFT THUMB: HOLD THE MESH'}[mkind] : 'Stick';
   if (mkind === 'swing' && was !== 'swing') pinIn = 0;
   if (mkind) showLabel();
 }
@@ -1072,7 +1086,7 @@ let swapHold = null;
 mswap.addEventListener('pointerdown', (e) => {
   e.preventDefault(); mswap.classList.add('holding');
   swapHold = setTimeout(() => {
-    swapHold = null; mswap.classList.remove('holding'); simpleA = !simpleA;
+    swapHold = null; mswap.classList.remove('holding'); simpleA = !simpleA; if (simpleA && mkind) send('ml simple');
     try { localStorage.setItem('pd_simple', simpleA ? '1' : '0'); } catch (err) {}
     buzz(BUZZ.press); moveAsk();
   }, 500);
@@ -1080,6 +1094,7 @@ mswap.addEventListener('pointerdown', (e) => {
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => mswap.addEventListener(t, () => { if (swapHold) { clearTimeout(swapHold); swapHold = null; } mswap.classList.remove('holding'); }));
 function mcenter() { const r = mpad.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; }
 function strike() {
+  if (clampTurning()) return;
   const t = performance.now(), clean = t - lastHit >= RING_MS;
   lastHit = t;
   send('g strike ' + (clean ? 1 : 0));
@@ -1129,7 +1144,7 @@ function clipMove(e) {
     csnap = true; snapAt = performance.now();
     send('g clip 2');
     // (a sling has four legs: each one hooked on is a beat, the last one's the finish)
-    if (/sling|hook/.test(vb())) { slingLegs = Math.min(4, slingLegs + 1); flash('LATCHED!', true); beat(); snd('clink'); buzz(BUZZ.gold); shake(4); }
+    if (/sling|hook/.test(vb())) { slingLegs = Math.min(4, slingLegs + 1); flash('LEG ' + slingLegs + ' OF 4', true); beat(); snd('clink'); buzz(BUZZ.gold); shake(4); }
     else finish('clip');
     const [cx, cy] = mcenter();
     for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 50, life: 0, max: .45, size: 5, rot: 0}); }
@@ -1173,14 +1188,8 @@ mpad.addEventListener('pointermove', (e) => {
   { const r = mcenter()[2], dy = e.clientY - my0;
     if (mkind === 'wave' && mdir > 0 && Math.abs(dy) > r * .45 && Math.abs(e.clientX - cx0) < r * .15) nope('SIDE TO SIDE');
     if (mkind === 'wave' && mdir < 0 && Math.abs(e.clientX - cx0) > r * .45 && Math.abs(dy) < r * .15) nope('TOWARD YOU');
-    if (mkind === 'push' && /lift/.test(vb())) {
-      // (the cone comes up in about 5 s: a thumb racing up is a jerked cone)
-      const tl = performance.now();
-      if (tl - liftT > 120) { if (liftT > 0 && tl - liftT < 400 && (liftY - e.clientY) / (tl - liftT) * 1000 > r * 2.2) nope('TOO FAST'); liftY = e.clientY; liftT = tl; }
-    }
-    if (mkind === 'push' && dy > r * .3 && !/lift/.test(vb())) nope('WRONG WAY');
+    if ((mkind === 'push' || mkind === 'lift' || (mkind === 'shove' && shoveAt < downAt)) && dy > r * .3) nope('WRONG WAY');
     else if (mkind === 'pull' && dy < -r * .3) nope('WRONG WAY');
-    else if (mkind === 'push' && /lift/.test(vb()) && dy > r * .3) nope('WRONG WAY');
     else if (mkind === 'steady' && !(now && now.prog >= .85) && performance.now() - downAt > 400 && !holdOn() && Math.hypot(e.clientY - my0, e.clientX - cx0) > r * .3) nope('KEEP IT STILL');
     else if (mkind === 'lever' && levDraw < -.4) nope('WRONG WAY'); }
   if (mkind === 'lever') {
@@ -1192,6 +1201,13 @@ mpad.addEventListener('pointermove', (e) => {
     levDraw = Math.max(-1, Math.min(1, along)); lev = levDraw * mdir;
     const t = performance.now();
     if (t - levSent > 90) { send('g lever ' + lev.toFixed(2)); levSent = t; }
+    return;
+  }
+  if (mkind === 'shove') {
+    // a shove: a short flick up; come back down a little and it's ready for the next one
+    const r = mcenter()[2];
+    if (!shoved && my0 - e.clientY > r * .25) { shoved = true; shoveMin = e.clientY; send('g shove 1'); shoveAt = performance.now(); beat(); shake(4); snd('clack'); buzz(BUZZ.press); }
+    else if (shoved) { shoveMin = Math.min(shoveMin, e.clientY); if (e.clientY - shoveMin > r * .1) { shoved = false; my0 = e.clientY; } }
     return;
   }
   if (mkind === 'pump' || mkind === 'stab') { const r = mcenter()[2];
@@ -1225,11 +1241,13 @@ const mup = (e) => {
     const np = now && typeof now.prog === 'number' ? now.prog : -1;
     if (mkind === 'swing' && !(now && now.prog > 0)) nope('DRAG DOWN');
     else if (mkind === 'steady' && np >= 0 && np < .85 && performance.now() - downAt > 300) nope('STILL BUBBLING');
-    else if ((mkind === 'pull' || mkind === 'push' || mkind === 'sweep' || mkind === 'steady' || mkind === 'pump' || mkind === 'lever') && quick && Math.abs(dy) < r * .1) nope(mkind === 'steady' ? 'PRESS AND HOLD' : (mkind === 'pump' ? 'UP AND DOWN' : mkind === 'lever' ? 'ROCK IT' : 'DRAG IT'));
+    else if (mkind === 'shove' && quick && Math.abs(dy) < r * .1) nope('FLICK UP');
+    else if ((mkind === 'pull' || mkind === 'push' || mkind === 'lift' || mkind === 'sweep' || mkind === 'steady' || mkind === 'pump' || mkind === 'lever') && quick && Math.abs(dy) < r * .1) nope(mkind === 'steady' ? 'PRESS AND HOLD' : (mkind === 'pump' ? 'UP AND DOWN' : mkind === 'lever' ? 'ROCK IT' : 'DRAG IT'));
     else if ((mkind === 'shovel' || mkind === 'wave') && quick && Math.abs(dy) < r * .1 && Math.abs(e.clientX - cx0) < r * .1) nope(mkind === 'shovel' ? 'DRAG DOWN' : 'SWIPE IT');
     else if (mkind === 'stab' && !stabbed && (dy > r * .3 || e.clientX - cx0 > r * .3)) nope('ALONG THE BAR');
   }
   if (mkind === 'swing' && now && now.prog > 0) { swingAt = performance.now(); swingFrom = now.prog; swingGood = !!now.gold; }
+  if (mkind === 'shove') shoved = false;
   mptr = null; mdown = false; sendTwist(true);
   if (mon) { send('g on 0'); mon = false; }
 };
@@ -1255,6 +1273,66 @@ function haulMove(e) {
   if (e.clientY < h.y) h.y = e.clientY;
 }
 ['pointerup', 'pointercancel'].forEach(t => mpad.addEventListener(t, (e) => { delete hptr[e.pointerId]; }));
+// PINCH and CHAIR: every thumb on the pad, which half it landed on, and where it is
+mpad.addEventListener('pointerdown', (e) => {
+  if (mkind !== 'pinch' && mkind !== 'chair') return;
+  try { mpad.setPointerCapture(e.pointerId); } catch (err) {}
+  const [cx] = mcenter();
+  tptr[e.pointerId] = {x: e.clientX, y: e.clientY, px: e.clientX, x0: e.clientX, side: e.clientX < cx ? -1 : 1, t: performance.now()};
+  if (mkind === 'pinch' && Object.keys(tptr).length === 2 && !squeezing()) {
+    const [a, b] = Object.values(tptr); pinchD0 = Math.max(Math.hypot(a.x - b.x, a.y - b.y), mcenter()[2] * .4); pinchTick = 0;
+  }
+  if (mkind === 'chair' && e.clientX < cx) { snd('tick'); buzz(BUZZ.press); }
+});
+// (the second hand can also be the left thumb in the stick box, as the haul does: it holds the
+// mesh up for a chair, or pushes its half of the clamp in toward the right thumb's for a pinch)
+function squeezing() { return Object.values(tptr).some(t => t.zone); }
+mpad.addEventListener('pointermove', twoMove);
+function twoMove(e) {
+  const tp = tptr[e.pointerId];
+  if (!tp || (mkind !== 'pinch' && mkind !== 'chair')) return;
+  const r = mcenter()[2], px = tp.x;
+  tp.x = e.clientX; tp.y = e.clientY;
+  const all = Object.values(tptr), tn = performance.now();
+  if (mkind === 'pinch') {
+    if (all.length < 2) { if (!tp.zone && Math.abs(tp.x - tp.px) > r * .35 && tn - tp.t > 300) nope('TWO THUMBS'); return; }
+    let k;
+    if (squeezing()) {
+      // left thumb pushes right, right thumb pushes left: each brings its half in
+      const L = all.find(t => t.zone), R = all.find(t => !t.zone);
+      if (!R) return;
+      if (tp.zone ? tp.x0 - tp.x > r * .3 : tp.x - tp.x0 > r * .3) nope('PUSH THEM IN');
+      const lin = Math.max(0, Math.min(r * .45, L.x - L.x0)), rin = Math.max(0, Math.min(r * .45, R.x0 - R.x));
+      k = (lin + rin) / (r * .9);
+    } else {
+      const [a, b] = all, d = Math.hypot(a.x - b.x, a.y - b.y), goal = Math.min(pinchD0 * .5, r * .6);
+      k = Math.max(0, Math.min(1, (pinchD0 - d) / Math.max(1, pinchD0 - goal)));
+    }
+    if (k >= 1 && pinchK < 1) { snd('clink'); shake(5); }
+    else if (Math.floor(k * 4) > pinchTick) { beat(); snd('tick'); buzz(BUZZ.press); }
+    pinchTick = Math.floor(k * 4); pinchK = k;
+    if (k >= 1 || tn - pinchSent > 60) { send('g pinch ' + k.toFixed(2)); pinchSent = tn; }
+    return;
+  }
+  // chair: the right thumb slides it in (to the left), only while the left one holds the mesh up
+  if (tp.side > 0) {
+    const dx = (px - tp.x) / (r * .55);
+    if (dx > 0 && !meshHeld()) { if (tp.px - tp.x > r * .2) nope('HOLD THE MESH UP'); return; }
+    if (dx > 0 && chairK < 1) {
+      const was = chairK; chairK = Math.min(1, chairK + dx);
+      if (Math.floor(chairK * 3) > Math.floor(was * 3)) { beat(); snd('tick'); }
+      if (chairK >= 1 || tn - chairSent > 60) { send('g chair ' + chairK.toFixed(2)); chairSent = tn; }
+    } else if (dx < 0 && tp.x - tp.px > r * .3) nope('WRONG WAY');
+  }
+}
+['pointerup', 'pointercancel'].forEach(t => mpad.addEventListener(t, twoUp));
+function twoUp(e) {
+  if (!tptr[e.pointerId]) return;
+  delete tptr[e.pointerId];
+  // (the clamp springs open if the thumbs come off before it's shut)
+  if (mkind === 'pinch' && pinchK < 1) { if (pinchK > .15) nope('HOLD TILL SHUT'); pinchK = 0; pinchD0 = 0; pinchTick = 0; send('g pinch 0'); }
+  if (mkind === 'pinch' && Object.keys(tptr).length === 1) pinchD0 = 0;
+}
 mpad.addEventListener('pointercancel', mup);
 // a big motion arrow on the pad (both ends for a there-and-back move) and a see-through thumb doing it
 function marrow(x1, y1, x2, y2, both) {
@@ -1285,8 +1363,9 @@ function snd(kind) {
 }
 // (each move finishes with its own word, and steel throws sparks while concrete throws wet grey splashes)
 const DONE_WORD = {clip: 'CLIPPED!', pump: 'JACKED UP!', push: 'ROLLED IN!', stab: 'PODGER IN!', swing: 'PIN HOME!', haul: 'HAULED IN!',
-  strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'STRUCK OFF!', sweep: 'FLOATED!', shovel: 'SPREAD!', wave: 'DONE!'};
-const WET = {steady: 1, pull: 1, sweep: 1, shovel: 1};
+  strike: 'DRIVEN HOME!', steady: 'COMPACTED!', pull: 'SCREEDED!', sweep: 'FLOATED!', shovel: 'SPREAD!', wave: 'DONE!',
+  lift: 'LIFTED!', pinch: 'CLOSED!', chair: 'CHAIR IN!', shove: 'ROLLED IN!'};
+const WET = {steady: 1, pull: 1, sweep: 1, shovel: 1, lift: 1, chair: 1};
 let doneWord = '', flashAt = -1e9, flashWord = '', flashGood = true, flashLong = false, shakeAt = -1e9, shakeAmp = 0, shook = false;
 let jackShow = 0, bigGhost = false, rollShow = 0, haulShow = 0, lev = 0, levDraw = 0, levSent = 0, pinIn = 0, swingAt = -1e9, swingFrom = 0, swingGood = false, swingHit = false, swingWord = '';
 function finish(kind) {
@@ -1312,14 +1391,14 @@ function quietNow() { const n = performance.now(); return n - doneAt < 700 || n 
 function nope(t) {
   const n = performance.now();
   if (n - nopeAt < 700 || quietNow()) return;
-  nopeAt = n; misses++; flash(t, false); snd('nope'); buzz(BUZZ.press); shake(3);
+  nopeAt = n; misses++; flash(t, false); snd('nope'); buzz(BUZZ.press); shake(3); send('ml fix ' + t);
   redTrail = trail.slice(-14); redAt = n;
 }
 // a fault that lasts (thumb parked, float held still): thud once, then the word stays up while it lasts
 function fault(t) {
   if (quietNow()) return;
   const n = performance.now();
-  if (!faultOn || faultWord !== t) { faultOn = true; misses++; snd('nope'); buzz(BUZZ.press); redTrail = trail.slice(-14); redAt = n; }
+  if (!faultOn || faultWord !== t) { faultOn = true; misses++; snd('nope'); buzz(BUZZ.press); redTrail = trail.slice(-14); redAt = n; send('ml fix ' + t); }
   faultWord = t; faultAt = n;
 }
 let redTrail = [], redAt = -1e9, beatAt = -1e9;
@@ -1340,8 +1419,8 @@ function word(t, hot, x, y) {
   mg.lineWidth = r * .05; mg.strokeStyle = '#15171d'; mg.strokeText(t, x, y);
   mg.fillStyle = hot ? '#ffd23f' : '#f4f2ec'; mg.fillText(t, x, y);
 }
-function ghost(path, back) {
-  const t = (performance.now() / (bigGhost ? 1700 : 1100)) % 1, k = back ? (1 - Math.cos(t * Math.PI * 2)) / 2 : Math.min(1, t * 1.3);
+function ghost(path, back, per) {
+  const t = (performance.now() / (per || (bigGhost ? 1700 : 1100))) % 1, k = back ? (1 - Math.cos(t * Math.PI * 2)) / 2 : Math.min(1, t * 1.3);
   const x = path[0] + (path[2] - path[0]) * k, y = path[1] + (path[3] - path[1]) * k, r = mcv.clientWidth * (bigGhost ? .09 : .065);
   const fade = back ? .75 : .75 * (1 - Math.max(0, t - .75) * 4);
   // (a trail of where it's been, so it reads as a hint, not a real touch)
@@ -1356,6 +1435,126 @@ function ghost(path, back) {
   mg.beginPath(); mg.ellipse(x, y, r * .8, r, 0, 0, Math.PI * 2); mg.fill(); mg.stroke(); mg.setLineDash([]);
   mg.globalAlpha = 1;
 }
+// The wedge clamp looking down the pipe: the pipe end-on (its wall, the concrete in it, the
+// rubber gasket round the joint) and the clamp's two half-rings hinged at the bottom, swung
+// apart by `a` radians. `inks` colours each half's rim, `proud` has a half sitting high and a
+// touch crooked on the gasket, still shut (not hammered down yet), and the wedge rides captive in the left lug, its tip at `wy` (lug frame)
+function clampEnd(cx, cY, r, a, inks, proud, wy) {
+  const Rc = r * .42, hy = cY + Rc, lw = r * .13, lh = r * .14;
+  mg.fillStyle = '#7d8088'; mg.beginPath(); mg.arc(cx, cY, r * .35, 0, Math.PI * 2); mg.fill();
+  mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.arc(cx, cY, r * .27, 0, Math.PI * 2); mg.fill();
+  mg.strokeStyle = '#15171d'; mg.lineWidth = r * .025; mg.beginPath(); mg.arc(cx, cY, r * .365, 0, Math.PI * 2); mg.stroke();
+  for (const sd of [-1, 1]) {
+    const i = sd < 0 ? 0 : 1, ink = inks[i];
+    mg.save(); mg.translate(cx, hy - proud[i] * r * .05); mg.rotate(sd * a - sd * proud[i] * .05);
+    // the half-ring: from the hinge round its side to the top
+    mg.strokeStyle = '#5d606b'; mg.lineWidth = r * .1; mg.lineCap = 'butt';
+    mg.beginPath(); mg.arc(0, -Rc, Rc, Math.PI / 2, sd < 0 ? Math.PI * 1.5 - .05 : -Math.PI / 2 + .05, sd > 0); mg.stroke();
+    mg.strokeStyle = ink; mg.lineWidth = r * (ink === '#ffd23f' ? .035 : .022);
+    mg.beginPath(); mg.arc(0, -Rc, Rc + r * .05, Math.PI / 2, sd < 0 ? Math.PI * 1.5 - .05 : -Math.PI / 2 + .05, sd > 0); mg.stroke();
+    // its lug at the top
+    mg.fillStyle = '#9a978f'; mg.lineWidth = r * .022;
+    mg.beginPath(); mg.rect(sd < 0 ? -lw - r * .005 : r * .005, -2 * Rc - lh + r * .03, lw, lh); mg.fill(); mg.stroke();
+    if (sd < 0) {
+      // the wedge runs along the pipe, through both lugs (John's photo, 5 Dec), so looking down
+      // the pipe you see its head end-on: a square block across the lugs' join
+      const hw = r * .1, ly = -2 * Rc - lh / 2 + r * .03;
+      mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
+      mg.beginPath(); mg.rect(-hw, ly - hw * .7, hw * 2, hw * 1.4); mg.fill(); mg.stroke();
+      mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.rect(-hw * .45, ly - hw * .3, hw * .9, hw * .6); mg.fill();
+    }
+    mg.restore();
+  }
+  mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.arc(cx, hy - (proud[0] + proud[1]) / 2 * r * .05, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
+}
+// The same clamp side on, for driving the wedge: the pipe joint across the pad, the clamp's
+// band square across it, its lugs on top, and the wedge lying ALONG the pipe through them (as
+// on John's photo, 5 Dec): head on the left, its taper running right through the lugs. `k` is how
+// far it's driven (0 knocked back, 1 home); driving it pulls the halves together. Returns the head
+function clampSide(cx, cY, r, k) {
+  mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .7, cY - r * .15, r * .6, r * .3); mg.fillRect(cx + r * .1, cY - r * .15, r * .6, r * .3);
+  mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .15, cY - r * .2, r * .08, r * .4); mg.fillRect(cx + r * .07, cY - r * .2, r * .08, r * .4);
+  const bw = r * .3, top = cY - r * .3, bot = cY + r * .3, lw = r * .26, lh = r * .16;
+  mg.fillStyle = '#5d606b'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .03; mg.lineJoin = 'round';
+  mg.beginPath(); mg.rect(cx - bw / 2, top, bw, bot - top); mg.fill(); mg.stroke();
+  // the two lugs, one behind the other from here, with the slot the wedge runs through
+  mg.fillStyle = '#9a978f'; mg.lineWidth = r * .022;
+  mg.beginPath(); mg.rect(cx - lw / 2, top - lh, lw, lh); mg.fill(); mg.stroke();
+  const wy = top - lh / 2;
+  // the wedge: knocked back it sits out to the left; each blow drives it right, through the lugs
+  const hx = cx - lw / 2 - r * .08 - (1 - k) * r * .24, tx = hx + r * .62;
+  mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
+  mg.beginPath(); mg.moveTo(hx, wy - r * .055); mg.lineTo(tx, wy - r * .02); mg.lineTo(tx, wy + r * .02); mg.lineTo(hx, wy + r * .055); mg.closePath(); mg.fill(); mg.stroke();
+  // its safety-pin hole near the thin end, and the head the hammer hits
+  mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(tx - r * .06, wy, r * .016, 0, Math.PI * 2); mg.fill();
+  mg.fillStyle = '#c4c0b6'; mg.strokeStyle = '#15171d'; mg.beginPath(); mg.rect(hx - r * .06, wy - r * .08, r * .06, r * .16); mg.fill(); mg.stroke();
+  // (the lugs' front face drawn over the wedge where it's inside them)
+  mg.fillStyle = 'rgba(154,151,143,.55)'; mg.fillRect(cx - lw / 2, top - lh, lw, lh);
+  // (the gap the wedge is closing can't be seen side on: a small end-on window shows the two
+  // lugs drawing together as it goes in, shut when it's home)
+  const ix = cx + r * .05, iy = cY - r * .8, ir = r * .22, g = (1 - Math.min(1, k)) * ir * .45;
+  mg.fillStyle = '#15171d'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .012;
+  mg.beginPath(); mg.arc(ix, iy, ir, 0, Math.PI * 2); mg.fill(); mg.stroke();
+  mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(ix, iy + ir * .55, ir * .5, Math.PI, 0); mg.fill();
+  mg.fillStyle = '#9a978f'; mg.strokeStyle = '#15171d';
+  mg.beginPath(); mg.rect(ix - g / 2 - ir * .38, iy - ir * .35, ir * .38, ir * .7); mg.rect(ix + g / 2, iy - ir * .35, ir * .38, ir * .7); mg.fill(); mg.stroke();
+  mg.fillStyle = '#e4e0d4'; mg.beginPath(); mg.rect(ix - ir * .1, iy - ir * .12, ir * .2, ir * .24); mg.fill(); mg.stroke();
+  return [hx - r * .06, wy];
+}
+// The camera swinging round the clamp, t 0 (down the pipe, as clampEnd) .. 1 (side on, as
+// clampSide). A small 3D model: the pipe along z, the clamp band round it at z = 0, its lugs and
+// wedge on top. Yaw turns it, a little pitch in the middle shows it's solid; it starts and ends
+// by fading from and into the flat drawings so they hand over cleanly
+const TURN_MS = 1500;
+function clampTurning() { return mkind === 'strike' && clampView === 'side' && performance.now() - povAt < TURN_MS; }
+function clampTurn(cx, cy, r, t) {
+  const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;          // (ease in and out)
+  const yaw = e * Math.PI / 2, pitch = .35 * Math.sin(e * Math.PI), s = r * (1 + .2 * e);
+  const ox = cx + r * .12 * e, oy = cy + r * (.14 + .2 * e);
+  const P = (x, y, z) => {
+    const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), d = x * Math.sin(yaw) + z * Math.cos(yaw);
+    return [ox + x1 * s, oy + (y * Math.cos(pitch) - d * Math.sin(pitch)) * s, d];
+  };
+  const hull = (pts) => {
+    pts = pts.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  };
+  const poly = (pts, fill, stroke, lw) => { mg.beginPath(); pts.forEach((p, i) => i ? mg.lineTo(p[0], p[1]) : mg.moveTo(p[0], p[1])); mg.closePath(); if (fill) { mg.fillStyle = fill; mg.fill(); } if (stroke) { mg.strokeStyle = stroke; mg.lineWidth = lw; mg.stroke(); } };
+  const ring = (R, z) => { const o = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; o.push(P(Math.cos(a) * R, Math.sin(a) * R, z)); } return o; };
+  const box = (x0, x1, y0, y1, z0, z1) => { const o = []; for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) o.push(P(x, y, z)); return o; };
+  const Rp = .35, Rc = .42, T = .06, W = .3, L = .7;
+  // (the flat drawings hand over: the end-on one fades out at the start, the side-on one in at the end)
+  const fin = Math.max(0, (t - .8) / .2), fout = Math.max(0, 1 - t / .12);
+  mg.save(); mg.globalAlpha = 1 - fin;
+  // (the far end of the pipe, the clamp, then the near end over it: near is +z at the start)
+  const near = Math.cos(yaw) >= 0 ? 1 : -1;
+  const seg = (z0, z1) => poly(hull(ring(Rp, z0).concat(ring(Rp, z1))), '#7d8088', '#15171d', r * .015);
+  seg(-near * L, -near * W / 2);
+  const band = ring(Rc + T, -W / 2).concat(ring(Rc + T, W / 2));
+  poly(hull(band), '#5d606b', '#7cd992', r * .022);
+  // the lugs and the wedge standing in them, on top
+  const lt = -(Rc + T), lh = .14, lw = .13;
+  for (const sd of [-1, 1]) poly(hull(box(sd < 0 ? -lw - .005 : .005, sd < 0 ? -.005 : lw + .005, lt - lh, lt, -W / 2 + .04, W / 2 - .04)), '#9a978f', '#c4c0b6', r * .02);
+  { // the wedge, along the pipe through both lugs: fat head end at +z (toward you at the start)
+    const yc = lt - lh / 2, wz0 = -.34, wz1 = .3, pts = [];
+    for (const [z, h] of [[wz0, .02], [wz1, .05]]) for (const x of [-.035, .035]) for (const y of [yc - h, yc + h]) pts.push(P(x, y, z));
+    poly(hull(pts), '#e4e0d4', '#15171d', r * .015);
+    poly(hull(box(-.06, .06, yc - .08, yc + .08, wz1, wz1 + .05)), '#c4c0b6', '#15171d', r * .015); }
+  // (the open end, the concrete in it, while it still faces you)
+  if (Math.cos(yaw) > .15) { poly(ring(Rp * .78, near * L), '#9a9da6'); }
+  mg.restore();
+  if (fout > 0) { mg.save(); mg.globalAlpha = fout; clampEnd(cx, cy + r * .14, r, 0, ['#7cd992', '#7cd992'], [0, 0], -2 * r * .42 + r * .03); mg.restore(); }
+  if (fin > 0) { mg.save(); mg.globalAlpha = fin; clampSide(cx + r * .12, cy + r * .34, r * 1.2, 0); mg.restore(); }
+  // (a curved arrow over it, the way the camera's going round)
+  mg.strokeStyle = 'rgba(244,242,236,.85)'; mg.lineWidth = r * .04; mg.lineCap = 'round';
+  mg.beginPath(); mg.ellipse(cx, cy - r * .7, r * .45, r * .1, 0, Math.PI * .15, Math.PI * .85); mg.stroke();
+  const ax = cx - r * .45 * Math.cos(Math.PI * .15), ay = cy - r * .7 + r * .1 * Math.sin(Math.PI * .15);
+  mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.moveTo(ax - r * .07, ay - r * .03); mg.lineTo(ax + r * .03, ay - r * .06); mg.lineTo(ax - r * .01, ay + r * .05); mg.closePath(); mg.fill();
+}
 function drawMove() {
   requestAnimationFrame(drawMove);
   if (!document.body.classList.contains('mv')) return;
@@ -1366,12 +1565,12 @@ function drawMove() {
   const cx = w / 2, cy = h / 2, r = w / 2;
   if (mkind || performance.now() - doneAt < 700) showLabel();
   // (no input: after 4 s untouched the rim pulses and a soft nudge sounds, every 4 s)
-  const idle = !mdown && !Object.keys(hptr).length ? (performance.now() - idleSince) / 1000 : 0;
+  const idle = !mdown && !Object.keys(hptr).length && !Object.keys(tptr).length ? (performance.now() - idleSince) / 1000 : 0;
   bigGhost = idle > 8 || misses >= 2;
   if (idle > 4 && idle < 30) {
     const ph = (idle - 4) % 2;
-    if (ph < 1) { mg.strokeStyle = 'rgba(255,210,63,' + (1 - ph).toFixed(2) + ')'; mg.lineWidth = r * .06; mg.beginPath(); mg.arc(cx, cy, r * (.9 + ph * .08), 0, Math.PI * 2); mg.stroke(); }
-    if (idle > 8 && idleSnd < 1) { idleSnd++; snd('nudge'); buzz(BUZZ.press); }
+    if (ph < 1) { mg.strokeStyle = 'rgba(244,242,236,' + (.8 * (1 - ph)).toFixed(2) + ')'; mg.lineWidth = r * .035; mg.setLineDash([r * .05, r * .05]); mg.beginPath(); mg.arc(cx, cy, r * (.9 + ph * .08), 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]); }
+    if (idle > 8 && idleSnd < 1) { idleSnd++; snd('nudge'); buzz(BUZZ.press); send('ml nudge'); }
     if (idle > 15 && idleSnd < 2) { idleSnd++; snd('nudge'); mswap.classList.add('offer'); }
   }
   if (misses >= 3) mswap.classList.add('offer');
@@ -1396,18 +1595,41 @@ function drawMove() {
     // a pin end and the hammer over it; the ring closes on the pin, NOW! once it's there
     const k = Math.min(1, (performance.now() - lastHit) / RING_MS), ready = k >= 1;
     if (ready && !flashGood && performance.now() - flashAt < 1000) flashAt = -1e9;
-    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .26, 0, Math.PI * 2); mg.fill();
-    mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .14, 0, Math.PI * 2); mg.fill();
+    // (a wedge clamp's own steps get the clamp: each half hammered down looking down the pipe,
+    // then side on for the wedge; anything else is a pin end)
+    const sv = vb(), pg = now && typeof now.prog === 'number' && now.prog > 0 ? Math.min(1, now.prog) : 0;
+    let tx = cx, ty = cy + r * .1, tr = r * .34, flip = false, hs = 1;
+    // (from the halves to the wedge the camera swings a quarter round the clamp, a 3D turn: it
+    // starts looking down the pipe, rises a little as it goes round, and ends side on)
+    const view = /half down tight/.test(sv) ? 'end' : (/wedge home/.test(sv) ? 'side' : 'pin');
+    if (view !== clampView) { if (clampView === 'end' && view === 'side') povAt = performance.now(); clampView = view; }
+    const turn = view === 'side' ? (performance.now() - povAt) / TURN_MS : 1;
+    if (turn < 1) {
+      clampTurn(cx, cy, r, turn);
+    } else if (/half down tight/.test(sv)) {
+      const first = !/other half/.test(sv), sl = Math.min(1, pg * 2), sr = Math.max(0, pg * 2 - 1);
+      clampEnd(cx, cy + r * .14, r, 0, [first ? '#ffd23f' : '#7cd992', first ? '#c4c0b6' : '#ffd23f'], [1 - sl, 1 - sr], -2 * r * .42 + r * .03);
+      // (hit the lit half on its outside)
+      tx = cx + (first ? -1 : 1) * r * .5; ty = cy + r * .14; tr = r * .14; flip = first; hs = .7;   // (the hammer comes in from outside that half)
+    } else if (/wedge home/.test(sv)) {
+      const [wx, wt] = clampSide(cx + r * .12, cy + r * .34, r * 1.2, pg);
+      tx = wx; ty = wt; tr = r * .12; hs = .7; flip = true;
+    } else {
+      mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .26, 0, Math.PI * 2); mg.fill();
+      mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .14, 0, Math.PI * 2); mg.fill();
+    }
+    if (turn < 1) { /* (no ring or hammer while the view turns) */ } else {
     mg.lineWidth = r * (ready ? .1 : .05); mg.strokeStyle = ready ? '#ffd23f' : '#f4f2ec';
     if (!ready) mg.setLineDash([r * .08, r * .06]);
-    mg.beginPath(); mg.arc(cx, cy + r * .1, r * (.34 + .5 * (1 - k)), 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
+    mg.beginPath(); mg.arc(tx, ty, tr + r * .5 * (1 - k), 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
     // the hammer: it whips down onto the pin on a tap (90 ms), then winds back up as the ring closes
     const since = performance.now() - lastHit, lift = since < 90 ? 1 - since / 90 : Math.min(1, (since - 90) / (RING_MS - 90));
-    mg.save(); mg.translate(cx + r * .55, cy + r * .1); mg.rotate(-.5 - lift * .9);
+    mg.save(); mg.translate(tx + (flip ? -1 : 1) * r * .55 * hs, ty); mg.scale(flip ? -hs : hs, hs); mg.rotate(hs < 1 ? .05 + lift * 1.2 : -.5 - lift * .9);   // (on a clamp the hammer's raised over its target)
     mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .07; mg.lineCap = 'round';
     mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(-r * .5, 0); mg.stroke();
     mg.fillStyle = '#f4f2ec'; mg.fillRect(-r * .62, -r * .12, r * .16, r * .24); mg.restore();
-    if (!mdown && ready) ghost([cx, cy + r * .1, cx, cy + r * .1], true);
+    if (!mdown && ready) ghost([tx, ty, tx, ty], true);
+    }
   } else if (mkind === 'twist') {
     // a bolt end-on with its nut (or the shackle pin), turning with your thumb, and the way to go
     const shackle = now && /shackle/i.test(now.verb || '');
@@ -1645,9 +1867,10 @@ function drawMove() {
       marrow(cx + r * .6, cy + r * .5, cx - r * .05, cy + r * .5);
       if (!mdown) ghost([cx + r * .5, fy, cx + r * .05, fy]);
     }
-  } else if (mkind === 'push' && /lift/.test(vb())) {
-    // the slump cone lifted straight up, slow and steady; the concrete slumps under it
-    const on = holdOn(), pg = now && now.prog > 0 ? Math.min(1, now.prog) : 0, bY = cy + r * .45;
+  } else if (mkind === 'lift') {
+    // the slump cone lifted straight up, slow and steady; the concrete slumps under it.
+    // A gold band on the right rises at the lift's own pace: keep your thumb in it
+    const on = holdOn(), pg = liftPg(), bY = cy + r * .45;
     pushShow += (pg - pushShow) * .15;
     const lift = pushShow * r * .55 + (mdown && on ? r * .03 : 0), tY = cy - r * .3;
     mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .55, bY, r * 1.1, r * .06);
@@ -1665,64 +1888,67 @@ function drawMove() {
     // (its two handles, a third of the way down: what you lift it by)
     const hy = tY + (bY - tY) * .35 - lift, hx = r * .2;
     mg.beginPath(); mg.moveTo(cx - hx, hy); mg.lineTo(cx - hx - r * .12, hy); mg.moveTo(cx + hx, hy); mg.lineTo(cx + hx + r * .12, hy); mg.stroke();
-    marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
-    if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
-  } else if (mkind === 'push' && /chair/.test(vb())) {
-    // a bar chair under the mesh: push up lifts the mesh off the deck, and the chair slides
-    // in under it while you hold it up; at the end the mesh comes down onto the chair
-    const on = holdOn(), pg = now && typeof now.prog === 'number' && now.prog >= 0 ? Math.min(1, now.prog) : -1;
-    if (on) pushHold = Math.min(1, pushHold + 1 / 60 / .6);
-    if (pg < 0 && pushHold >= 1 && performance.now() - doneAt > 1500) { pushHold = 0; pushShow = 1; finish('push'); }
-    pushShow += ((pg >= 0 ? pg : pushHold) - pushShow) * .18;
-    meshUp += ((on && pushShow < .97 ? 1 : 0) - meshUp) * .2;
-    const deckY = cy + r * .4, chH = r * .22, meshY = deckY - chH - (1 - pushShow) * r * .1 * (1 - meshUp) - meshUp * r * .14 + (pushShow >= .97 ? 0 : 0);
+    // the pace band: a rail, the gold band at the lift's pace (a touch ahead, so it leads),
+    // and a dot where your thumb is: white in the band, red out of it
+    const rx = cx + r * .66, yb = cy + r * .55, yt = cy - r * .6, at = (k) => yb - (yb - yt) * Math.max(0, Math.min(1, k));
+    mg.strokeStyle = '#3a3d47'; mg.lineWidth = r * .05; mg.lineCap = 'round'; mg.beginPath(); mg.moveTo(rx, yb); mg.lineTo(rx, yt); mg.stroke();
+    const bandK = pg + .03, bh = (yb - yt) * .22;
+    mg.fillStyle = 'rgba(255,210,63,' + (on || !mdown ? .85 : .45) + ')';
+    mg.fillRect(rx - r * .07, at(bandK) - bh / 2, r * .14, bh);
+    mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015; mg.strokeRect(rx - r * .07, at(bandK) - bh / 2, r * .14, bh);
+    if (mdown) {
+      const k = liftK(), ty = at(k);
+      mg.fillStyle = on ? '#f4f2ec' : '#ff5a5f'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .02;
+      mg.beginPath(); mg.arc(rx, ty, r * .055, 0, Math.PI * 2); mg.fill(); mg.stroke();
+      // (too far ahead: the cone would jerk; too far behind: it stops part way)
+      if (k > pg + .3) fault('TOO FAST');
+      else if (pg > .03 && pg < .97 && k < pg - .25) fault('KEEP UP');
+    }
+    // (the ghost thumb rises at the lift's real pace, not a flick)
+    if (!mdown) ghost([cx, cy + r * .4, cx, cy - r * .45], false, 3000);
+  } else if (mkind === 'chair') {
+    // a bar chair under the mesh, two hands: the left thumb holds the mesh up (left half of
+    // the pad), the right slides the chair in from the right under it. Let go of the mesh and
+    // it drops back down onto the deck; the chair stays where it got to
+    const held = meshHeld(), pg = now && typeof now.prog === 'number' && now.prog >= 0 ? Math.min(1, now.prog) : chairK;
+    pushShow += (Math.max(pg, chairK) - pushShow) * .2;
+    meshUp += ((held && pushShow < .97 ? 1 : 0) - meshUp) * .2;
+    const deckY = cy + r * .4, chH = r * .22, done = pushShow >= .97;
+    const meshY = done ? deckY - chH : deckY - r * .06 - meshUp * (chH + r * .1);
     mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .62, deckY, r * 1.24, r * .05);
-    // the chair, sliding in from the left to its place under the middle of the mesh
-    const chx = cx - r * .55 + pushShow * r * .55;
-    mg.strokeStyle = on ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .05; mg.lineCap = 'round';
+    // the chair: in from the right to its place under the middle of the mesh
+    const chx = cx + r * .55 - pushShow * r * .55;
+    mg.strokeStyle = held ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .05; mg.lineCap = 'round';
     mg.beginPath(); mg.moveTo(chx - r * .12, deckY); mg.lineTo(chx, deckY - chH); mg.lineTo(chx + r * .12, deckY); mg.moveTo(chx - r * .1, deckY - chH); mg.lineTo(chx + r * .1, deckY - chH); mg.stroke();
-    // the mesh: bars and the cross wires, sagging when nothing holds it
-    const sag = (1 - meshUp) * (1 - pushShow) * r * .1;
+    // the mesh: the bar and its cross wires, sagging onto the deck when nothing holds it
+    const sag = held || done ? 0 : r * .04;
     mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .035;
-    mg.beginPath(); mg.moveTo(cx - r * .6, meshY - sag * .2); mg.quadraticCurveTo(cx, meshY + sag, cx + r * .6, meshY - sag * .2); mg.stroke();
-    mg.lineWidth = r * .02; for (let i = -2; i <= 2; i++) { const mx = cx + i * r * .22; mg.beginPath(); mg.arc(mx, meshY + sag * (1 - (i * i) / 6) * .8, r * .03, 0, Math.PI * 2); mg.stroke(); }
-    marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
-    if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
-  } else if (mkind === 'push' && /fit|seat|feet|stand/.test(vb())) {
-    // a part pushed home into its place: a clamp closed round the pipe joint, a pipe, a seal
-    // ring, a foot onto its pad. Keep it going till it seats
-    const on = holdOn(), v = vb(), pg = now && typeof now.prog === 'number' && now.prog >= 0 ? Math.min(1, now.prog) : -1;
-    if (on) pushHold = Math.min(1, pushHold + 1 / 60 / .6);
+    mg.beginPath(); mg.moveTo(cx - r * .6, meshY); mg.quadraticCurveTo(cx, meshY + sag, cx + r * .6, meshY); mg.stroke();
+    mg.lineWidth = r * .02; for (let i = -2; i <= 2; i++) { mg.beginPath(); mg.arc(cx + i * r * .22, meshY + sag * .5, r * .03, 0, Math.PI * 2); mg.stroke(); }
+    // the left hand's spot (hold it there: the mesh goes up), the right hand's slide
+    const hx = cx - r * .45, hy = cy - r * .45;
+    mg.strokeStyle = held ? '#ffd23f' : 'rgba(244,242,236,.7)'; mg.lineWidth = r * .03; mg.setLineDash(held ? [] : [r * .05, r * .04]);
+    mg.beginPath(); mg.arc(hx, hy, r * .14, 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
+    if (held) { mg.fillStyle = 'rgba(255,210,63,.3)'; mg.beginPath(); mg.arc(hx, hy, r * .14, 0, Math.PI * 2); mg.fill(); }
+    if (!done) marrow(cx + r * .62, cy + r * .66, cx + r * .1, cy + r * .66);
+    if (!done && !held) ghost([hx, hy, hx, hy], true);
+    if (!done && !Object.values(tptr).some(t => t.side > 0)) ghost([cx + r * .55, cy + r * .55, cx + r * .12, cy + r * .55], false, held ? 1100 : 1600);
+  } else if ((mkind === 'push' && /fit|seat|feet|stand/.test(vb())) || mkind === 'pinch') {
+    // a part pushed home into its place: a pipe, a seal ring, a foot onto its pad. Keep it
+    // going till it seats. Or a clamp round the pipe joint, pinched shut with two thumbs (PINCH)
+    const pinch = mkind === 'pinch', on = pinch ? Object.keys(tptr).length >= 2 : holdOn(), v = pinch ? 'clamp' : vb(), pg = pinch ? pinchK : (now && typeof now.prog === 'number' && now.prog >= 0 ? Math.min(1, now.prog) : -1);
+    if (on && !pinch) pushHold = Math.min(1, pushHold + 1 / 60 / .6);
     // (a part with no progress of its own from the game is home when the push is: the finish plays here)
     if (pg < 0 && pushHold >= 1 && performance.now() - doneAt > 1500) { pushHold = 0; pushShow = 1; finish('push'); }
-    pushShow += ((pg >= 0 ? pg : pushHold) - pushShow) * .18;
+    pushShow += ((pg >= 0 ? pg : pushHold) - pushShow) * (pinch ? .4 : .18);
     const homeY = cy - r * .3, py = cy + r * .35 - pushShow * (cy + r * .35 - homeY), ink = on ? '#ffd23f' : '#c4c0b6';
     if (/clamp/.test(v)) {
-      const cY = cy - r * .05;
-      // (drawn big, and a little left, so the thumb on the pad doesn't hide it)
-      mg.save(); mg.translate(cx - r * .08, cY); mg.scale(1.3, 1.3); mg.translate(-cx, -cY);
-      // the pipe joint: two pipe ends with their collars, a gap where the clamp goes
-      mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .66, cY - r * .13, r * .58, r * .26); mg.fillRect(cx + r * .08, cY - r * .13, r * .58, r * .26);
-      mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .13, cY - r * .18, r * .07, r * .36); mg.fillRect(cx + r * .06, cY - r * .18, r * .07, r * .36);
-      // the wedge clamp, side on: a band square across the joint (round both collars), hinged
-      // at the bottom, its two lugs at the top with the tapered wedge standing in them (it
-      // stays with the clamp, captive in one lug). It comes up round the joint and the lugs
-      // close together as it seats; the next step hammers the wedge down
-      const open = 1 - pushShow, yo = (1 - pushShow) * r * .4, bw = r * .36, top = cY - r * .25 + yo, bot = cY + r * .25 + yo;
-      mg.fillStyle = '#5d606b'; mg.strokeStyle = ink; mg.lineWidth = r * .035; mg.lineJoin = 'round';
-      mg.beginPath(); mg.rect(cx - bw / 2, top, bw, bot - top); mg.fill(); mg.stroke();
-      mg.lineWidth = r * .015; mg.beginPath(); mg.moveTo(cx - bw / 2, (top + bot) / 2); mg.lineTo(cx + bw / 2, (top + bot) / 2); mg.stroke();
-      mg.fillStyle = ink; mg.beginPath(); mg.arc(cx, bot + r * .02, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
-      const gap = r * (.02 + open * .12), lw = r * .12, lh = r * .13;
-      mg.fillStyle = '#9a978f'; mg.lineWidth = r * .025;
-      mg.beginPath(); mg.rect(cx - gap / 2 - lw, top - lh, lw, lh); mg.fill(); mg.stroke();
-      mg.beginPath(); mg.rect(cx + gap / 2, top - lh, lw, lh); mg.fill(); mg.stroke();
-      // the wedge: wide head up, taper down through the slot, a hole for its safety pin
-      const wx = cx - gap / 2 - open * lw * .5, wt = top - lh - r * .24, wb = top + r * .01;
-      mg.fillStyle = '#e4e0d4'; mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015;
-      mg.beginPath(); mg.moveTo(wx - r * .075, wt); mg.lineTo(wx + r * .075, wt); mg.lineTo(wx + r * .028, wb); mg.lineTo(wx - r * .028, wb); mg.closePath(); mg.fill(); mg.stroke();
-      mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(wx, wt + r * .07, r * .024, 0, Math.PI * 2); mg.fill();
-      mg.restore();
+      // the wedge clamp seen looking down the pipe: the pipe end-on (its wall, the concrete in
+      // it, the rubber gasket round the joint), and the clamp's two half-rings hinged at the
+      // bottom. Open, they're swung apart; your two thumbs push the lugs at the top together
+      // and the halves close round the pipe. The wedge rides captive in the left lug, standing
+      // up through both lugs once they meet; the next step hammers it down
+      clampEnd(cx, cy + r * .14, r, (1 - pushShow) * .5, [ink, ink], [pushShow, pushShow], -2 * r * .42 + r * .03);   // (shut, but sitting high till it's hammered down)
     } else {
       mg.strokeStyle = 'rgba(255,210,63,.8)'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
       mg.strokeRect(cx - r * .26, homeY - r * .14, r * .52, r * .28); mg.setLineDash([]);
@@ -1731,8 +1957,16 @@ function drawMove() {
       else if (/feet/.test(v)) { mg.fillStyle = on ? '#ffd23f' : '#ff5a5f'; mg.fillRect(cx - r * .22, py - r * .1, r * .44, r * .2); }
       else { mg.fillRect(cx - r * .12, py - r * .14, r * .24, r * .3); mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .15, py - r * .16, r * .3, r * .05); }
     }
-    marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
-    if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+    if (pinch) {
+      // two arrows closing in from the sides, and two ghost thumbs doing it
+      // (at the lugs' height: push them together)
+      const ly = cy - r * .62;
+      if (pinchK < 1) { marrow(cx - r * .8, ly, cx - r * .45, ly); marrow(cx + r * .8, ly, cx + r * .45, ly); }
+      if (!on && pinchK < 1) { ghost([cx - r * .7, cy - r * .25, cx - r * .27, cy - r * .25]); ghost([cx + r * .7, cy - r * .25, cx + r * .27, cy - r * .25]); }
+    } else {
+      marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
+      if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+    }
   } else if (mkind === 'shovel') {
     // the heap of extra on the left, the low spot (dashed) on the right: dig in (down), then
     // carry it over and tip it in (up). Each shovelful lands in the low spot and fills it
@@ -1809,9 +2043,10 @@ function drawMove() {
         if (!mdown) ghost([cx + r * .3, cy - r * .1, cx + r * .3, cy + r * .4], true);
       }
     }
-  } else if (mkind === 'push') {
-    // the new section on its rollers: shove it up and keep your thumb going
-    const on = holdOn(), pg0 = now && now.prog > 0 ? Math.min(1, now.prog) : 0;
+  } else if (mkind === 'shove' || mkind === 'push') {
+    // the new section on its rollers: shove it, again and again; it rolls on a little after
+    // each shove and slows to a stop when you stop
+    const on = mkind === 'shove' ? performance.now() - shoveAt < 450 : holdOn(), pg0 = now && now.prog > 0 ? Math.min(1, now.prog) : 0;
     rollShow += (pg0 - rollShow) * .12; if (Math.abs(pg0 - rollShow) < .002 || pg0 < rollShow - .3) rollShow = pg0;
     const fy = r * .22 - rollShow * r * .5 + (mdown ? Math.max(-r * .06, Math.min(0, (myNow - my0) * .1)) : 0);
     mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
@@ -1829,8 +2064,16 @@ function drawMove() {
       mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(rx, ry, r * .06, 0, Math.PI * 2); mg.fill();
       mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .015; mg.beginPath(); mg.moveTo(rx, ry); mg.lineTo(rx + Math.cos(ra) * r * .055, ry + Math.sin(ra) * r * .055); mg.stroke();
     }
-    marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
-    if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+    if (mkind === 'shove') {
+      // short flicks, again and again: two short arrows, and a ghost thumb flicking in a beat
+      marrow(cx + r * .62, cy + r * .5, cx + r * .62, cy + r * .1); marrow(cx + r * .62, cy + r * .05, cx + r * .62, cy - r * .35);
+      if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .05], false, 600);
+      // (a thumb pushed up and parked there: that's one shove, not a roll)
+      else if (shoved && performance.now() - shoveAt > 900) fault('SHOVE AGAIN');
+    } else {
+      marrow(cx + r * .55, cy + r * .4, cx + r * .55, cy - r * .5);
+      if (!mdown) ghost([cx, cy + r * .3, cx, cy - r * .3]);
+    }
   } else if (mkind === 'torque') {
     // the hydraulic torque wrench's dial: hold to run the pump, the needle climbs,
     // lift off in the green (mast_bolts.gd; climb.gd SWEET .. SWEET + SWEET_W). Past it: over-tight
@@ -1962,6 +2205,12 @@ zone.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   // hauling: the stick side is the left hand on the rope (two thumbs, hand over hand)
   if (mkind === 'haul' && !simpleA) { try { zone.setPointerCapture(e.pointerId); } catch (err) {} hptr[e.pointerId] = {y: e.clientY, side: -1, done: false}; return; }
+  if ((mkind === 'pinch' || mkind === 'chair') && !simpleA) {
+    try { zone.setPointerCapture(e.pointerId); } catch (err) {}
+    tptr[e.pointerId] = {x: e.clientX, y: e.clientY, px: e.clientX, x0: e.clientX, side: -1, zone: true, t: performance.now()};
+    if (mkind === 'chair') { snd('tick'); buzz(BUZZ.press); }
+    return;
+  }
   sid = e.pointerId; zone.setPointerCapture(sid);
   const r = zone.getBoundingClientRect(), R = radius();
   // Centre the stick under the thumb, kept inside the zone
@@ -1987,9 +2236,10 @@ function moveStick(e) {
   if (mag < .9) atEdge = false;
   sendStick(false);
 }
-zone.addEventListener('pointermove', (e) => { if (e.pointerId === sid) moveStick(e); else haulMove(e); });
+zone.addEventListener('pointermove', (e) => { if (e.pointerId === sid) moveStick(e); else if (tptr[e.pointerId]) twoMove(e); else haulMove(e); });
 function endStick(e) {
   if (e) delete hptr[e.pointerId];
+  if (e && tptr[e.pointerId]) { twoUp(e); return; }
   if (e && e.pointerId !== sid) return;
   sid = null; vx = 0; vy = 0; setKnob(0, 0); sendStick(true);
   base.style.left = '50%'; base.style.top = '50%';

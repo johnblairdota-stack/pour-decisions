@@ -301,6 +301,7 @@ var winding: bool:
 		return bool(bolts.job_of_key("rigger").get("winding", false)) if bolts != null else false
 var cool := 0.0
 var roll := 0.0
+var roll_v := 0.0     # how fast the rigger's shoves have it rolling (Motion SHOVE)
 var _seat_from := 0.0
 
 # ------------------------------------------------------------------ build
@@ -949,6 +950,7 @@ func _land() -> void:
 	get_tree().create_timer(2.0).timeout.connect(dust.queue_free)
 	game.hud.toast("Landed on the runway. Slings off.", 1.8)
 	roll = 0.0
+	roll_v = 0.0
 	_set_stage("roll")
 
 func _finish_section() -> void:
@@ -2186,12 +2188,19 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 				else:
 					p.cue("action", "ram coming back…", 1.0 - ram if ram_state == "return" else ram, false)
 			"roll":
-				# Shove it in on its rollers and keep it going (Motion PUSH)
-				Motion.ask(p, Motion.PUSH)
-				if Motion.held(p, Motion.PUSH):
+				# Shove it in on its rollers, shove after shove (Motion SHOVE): each one
+				# gets it going a bit more, and it slows to a stop when the shoves do.
+				# (holding A rolls it at today's steady pace)
+				Motion.ask(p, Motion.SHOVE)
+				if Motion.shoves(p) > 0:
+					roll_v = minf(1.0, roll_v + 0.45)
+				roll_v = maxf(0.0, roll_v - delta * 0.9)
+				if p.action_held():
 					roll = minf(1.0, roll + delta / 2.5)
+				roll = minf(1.0, roll + roll_v * delta / 1.6)
+				if p.action_held() or roll_v > 0.1:
 					p.set_arms(-1.3, -1.3)
-				p.cue("action", "roll in" + Motion.how(p, Motion.PUSH), roll)
+				p.cue("action", "roll in" + Motion.how(p, Motion.SHOVE), roll)
 			"pin":
 				bolts.handle(p, "rigger", delta)
 			_:
