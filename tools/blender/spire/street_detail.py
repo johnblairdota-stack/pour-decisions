@@ -600,16 +600,18 @@ def build(col=None):
             B["concrete"].box(x, y, G.z(x, y) - 0.03, 0.62, 0.16, 0.17, h)
             nk += 1
     out["kerb_pieces"] = nk
-    for x, y, ln, wd, h in paint:                           # the real white paint, found in the aerial photo
-        if ln > 1.2:                                        # a few photo pixels give a rough width and heading
-            hr = R.near(x, y)[1]
-            df = (h - hr + math.pi / 2) % math.pi - math.pi / 2
-            if abs(df) < 0.3:                               # runs with its road: a lane or edge line, really 0.12 m wide
-                h, wd = hr, (0.12 if wd < 0.45 else 0.2)
-            elif abs(abs(df) - math.pi / 2) < 0.3:          # square across it: a stop line or crossing bar, as measured
-                h = hr + math.pi / 2
-        dx, dy = math.cos(h) * ln / 2, math.sin(h) * ln / 2
-        B["paint"].beam((x - dx, y - dy, G.z(x - dx, y - dy) + 0.012), (x + dx, y + dy, G.z(x + dx, y + dy) + 0.012), wd, 0.008)
+    import street_paint
+    laid = street_paint.lay(paint, doc["roads"], np.concatenate(kerbs) if kerbs else None)            # the photo's rough marks, laid again as a line marker lays them
+    for pts, wd in laid["lines"]:
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            B["paint"].beam((ax, ay, G.z(ax, ay) + 0.006), (bx, by, G.z(bx, by) + 0.006), wd, 0.004)
+    for x, y, ln, wd, h in laid["bars"]:                    # stop lines and crossing bars, squared to the road
+        n = max(1, int(math.ceil(ln)))
+        ux, uy = math.cos(h) * ln / n, math.sin(h) * ln / n
+        for i in range(n):
+            ax, ay = x + ux * (i - n / 2), y + uy * (i - n / 2)
+            B["paint"].beam((ax, ay, G.z(ax, ay) + 0.006), (ax + ux, ay + uy, G.z(ax + ux, ay + uy) + 0.006), wd, 0.004)
+    out["paint"] = laid["stats"]
     out["paint_marks"] = len(paint)
     out["signal_posts"] = signals(B, doc["points"], G, arms_of(doc["roads"]))
     out["stop_give_way_signs"] = control_signs(B, T, doc["points"], G)
@@ -620,11 +622,17 @@ def build(col=None):
     out["furniture"] = furniture(B, doc["points"], R, G)
     out["railway"] = railway(B, doc, G)
     import street_trees
-    out["trees"] = street_trees.build(doc.get("trees", []), G, col, bpy, R)
+    import street_hero
+    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)]      # no LiDAR "tree" grows through a modelled roof
+    trees = [t for t in doc.get("trees", []) if not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
+    out["trees"] = street_trees.build(trees, G, col, bpy, R)
     import street_fronts
-    fronts = street_fronts.build(T, G, R, col)
+    fronts = street_fronts.build(T, G, R, col, skip={b["osm"] for b in street_hero.specs()})
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts
+    hero = street_hero.build(T, G, col)                     # buildings modelled piece by piece
+    objs += hero.pop("objects", [])
+    out["hero"] = hero
     for k, buf in B.items():
         ob = buf.object("street_" + k, col, "road")
         if ob:
@@ -647,7 +655,10 @@ def after_load(argv):
         if tile.split(".")[0] in keys and name.startswith(HIDE):
             ob.hide_render = ob.hide_viewport = True
             hidden += 1
+    import street_hero
+    cut = street_hero.clear(bpy, Ground(json.load(L.ropen(os.path.join(DIR, "features.json.gz")))))
     out = build()
+    out["hero_faces_cleared"] = cut
     bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
     out["hidden_coarse_objects"] = hidden
     out.pop("objects", None)

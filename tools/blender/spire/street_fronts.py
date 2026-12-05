@@ -44,7 +44,7 @@ def street_edges(ring, R, reach=30.0):
     return out
 
 
-def build(T, G, R, col):
+def build(T, G, R, col, skip=()):
     """Returns the count of shopfronts. T collects the sign words (street_detail turns them into text)."""
     fp = os.path.join(L.REPO, "tools", "city", "facades_seen.json")
     bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
@@ -73,6 +73,8 @@ def build(T, G, R, col):
     glass, frame = C.MeshBuf(), buf((0.05, 0.05, 0.055))
     count = bays = 0
     for e in seen:
+        if e.get("osm") in skip:                            # modelled piece by piece in street_hero
+            continue
         dist, b = min(((math.dist(c, e["at"]), q) for c, q in near), key=lambda t: t[0], default=(1e9, None))
         if dist > 15:
             continue

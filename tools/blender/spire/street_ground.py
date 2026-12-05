@@ -20,10 +20,10 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 6
+VERSION = 10
 
 
-def _split(px, py, out, rest, cell):
+def _split(px, py, out, rest, cell, depth=0):
     """Cut a blob of paint pixels into straight thin rectangles (PCA, split across the long axis until straight)."""
     n = len(px)
     if n < 4:
@@ -41,17 +41,101 @@ def _split(px, py, out, rest, cell):
     if width <= 0.75 and fill > 0.55 and length >= 0.6:
         if length > 6.0:                                    # long lines go down in pieces, so they follow the ground
             for part in np.array_split(np.argsort(t), int(math.ceil(length / 4.0))):
-                _split(px[part], py[part], out, rest, cell)
+                _split(px[part], py[part], out, rest, cell, depth)
             return
         out.append((cx, cy, length, width, math.atan2(major[1], major[0])))
         return
-    if length > 1.6 and width < 1.6 and fill < 0.55:        # bent or forked: halve it and try again
+    if length > 1.6 and depth < 5:                          # bent, forked or an L (a stop line meeting an edge line): halve it and try again
         lo = t < np.median(t)
         if 3 < lo.sum() < n - 3:
-            _split(px[lo], py[lo], out, rest, cell)
-            _split(px[~lo], py[~lo], out, rest, cell)
+            _split(px[lo], py[lo], out, rest, cell, depth + 1)
+            _split(px[~lo], py[~lo], out, rest, cell, depth + 1)
             return
-    rest.append((px, py))
+    if depth == 0:                                          # only a whole shape is an arrow or a letter; scraps of one are noise
+        rest.append((px, py))
+
+
+def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0):
+    """Lay the kerbs as a road builder does: a smooth line at a steady offset from the centre line.
+
+    Along each road, every metre and on each side, the photo says how far out the asphalt ends. That ragged
+    profile (cars, shadows, crowns) is median-filtered along the road, the asphalt is redrawn to it, and the
+    kerb pieces (x, y, heading) come out on the same line. Where the asphalt runs on (a side street, a
+    driveway, a car park) there is no kerb."""
+    from PIL import Image, ImageDraw
+    from scipy import ndimage
+    hh = cls.shape[0]
+    asp = cls == ASPHALT
+    road = Image.new("L", (hh, hh), 0)
+    verge = Image.new("L", (hh, hh), 0)
+    dr, dv = ImageDraw.Draw(road), ImageDraw.Draw(verge)
+    out = []
+
+    def cell(x, y):
+        return (x - bx0) * sc, (by1 - y) * sc
+
+    for w in roads:
+        if w["cls"] == "service" and w.get("service") in ("driveway", "parking_aisle"):
+            continue
+        pts = np.asarray(w["pts"], "f8")
+        if len(pts) < 2:
+            continue
+        seg = np.hypot(*np.diff(pts, axis=0).T)
+        cum = np.concatenate([[0.0], np.cumsum(seg)])
+        if cum[-1] < 6.0:
+            continue
+        st = np.arange(0.0, cum[-1] + 1e-6, step)
+        x, y = np.interp(st, cum, pts[:, 0]), np.interp(st, cum, pts[:, 1])
+        tx, ty = np.gradient(x), np.gradient(y)
+        tl = np.hypot(tx, ty) + 1e-9
+        tx, ty = tx / tl, ty / tl
+        half = w["width"] / 2.0
+        d = np.arange(half * 0.8, half + reach, 0.25)
+        for side in (1.0, -1.0):
+            nx, ny = -ty * side, tx * side
+            sx = x[:, None] + nx[:, None] * d[None, :]
+            sy = y[:, None] + ny[:, None] * d[None, :]
+            cx, cy = cell(sx, sy)
+            ok = (cx >= 0) & (cx < hh) & (cy >= 0) & (cy < hh)
+            a = np.where(ok, asp[np.clip(cy.astype(int), 0, hh - 1), np.clip(cx.astype(int), 0, hh - 1)], True)
+            off = ndimage.uniform_filter1d((~a).astype("f4"), 4, axis=1) > 0.99      # a full metre with no asphalt
+            first = np.where(off.any(axis=1), off.argmax(axis=1), -1)
+            k = np.where(first >= 0, d[np.maximum(first, 0)] - 0.4, np.nan)
+            have = np.isfinite(k)
+            if have.sum() < 8:
+                continue
+            fill = np.interp(st, st[have], k[have])
+            fill = ndimage.gaussian_filter1d(ndimage.median_filter(fill, 25, mode="nearest"), 4.0, mode="nearest")
+            solid = ndimage.uniform_filter1d(have.astype("f4"), 9, mode="nearest") > 0.6   # a kerb, not a gap
+            kx, ky = x + nx * fill, y + ny * fill
+            ox, oy = kx + nx * 1.2, ky + ny * 1.2
+            px0, py0 = cell(x, y)
+            px1, py1 = cell(kx, ky)
+            px2, py2 = cell(ox, oy)
+            for i in range(len(st) - 1):
+                if not (solid[i] and solid[i + 1]):
+                    continue
+                dr.polygon([(px0[i], py0[i]), (px1[i], py1[i]), (px1[i + 1], py1[i + 1]), (px0[i + 1], py0[i + 1])], fill=255)
+                dv.polygon([(px1[i], py1[i]), (px2[i], py2[i]), (px2[i + 1], py2[i + 1]), (px1[i + 1], py1[i + 1])], fill=255)
+            hx, hy = np.gradient(kx), np.gradient(ky)
+            head = np.arctan2(hy, hx)
+            for i in np.nonzero(solid)[0]:
+                for f in (0.0, 0.5):                         # a piece every half metre
+                    j = min(i + 1, len(st) - 1)
+                    out.append((kx[i] + (kx[j] - kx[i]) * f, ky[i] + (ky[j] - ky[i]) * f, head[i]))
+    road, verge = np.asarray(road) > 0, np.asarray(verge) > 0
+    verge &= ~road
+    cls[verge & (cls == ASPHALT)] = CONCRETE
+    cls[road] = ASPHALT
+    k = np.asarray(out, "f4").reshape(-1, 3)
+    if len(k):                                              # not where another road's asphalt was laid over it
+        cx, cy = cell(k[:, 0], k[:, 1])
+        inside = (cx >= 1) & (cx < hh - 1) & (cy >= 1) & (cy < hh - 1)
+        k = k[inside]
+        cx, cy = cx[inside].astype(int), cy[inside].astype(int)
+        deep = ndimage.binary_erosion(road, iterations=3)
+        k = k[~deep[cy, cx]]
+    return k
 
 
 def prepare(photo, key, roads, cache, cover=None):
@@ -103,7 +187,7 @@ def prepare(photo, key, roads, cache, cover=None):
         paint.append([round(bx0 + cx / px, 2), round(by1 - cy / px, 2), round(ln, 2), round(min(max(wd, 0.1), 0.6), 2), round(-h, 3)])
     left = np.zeros((n, n), bool)
     for qx, qy in rest:
-        if len(qx) >= 12:                                   # arrows, letters, hatching: kept as a mask
+        if len(qx) >= 48:                                   # arrows and letters (0.75 m2 and up): kept as a mask
             left[qy.astype(int), qx.astype(int)] = True
     fat = ndimage.binary_dilation(ndimage.binary_erosion(left, iterations=3), iterations=5)
     left &= ~fat                                            # paint is never a solid patch: that is a car roof or a slab
@@ -134,21 +218,7 @@ def prepare(photo, key, roads, cache, cover=None):
     cls = votes.argmax(axis=0).astype("u1")
     del votes
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
-    # --- kerbs: where the smoothed edge of the asphalt runs beside a road, as short pieces (x, y, heading)
-    F = ndimage.gaussian_filter((cls == ASPHALT).astype("f4"), 2.0)[::2, ::2] - 0.5
-    zone = lines(h // 2, px / 4, 6.0)
-    gy, gx = np.gradient(F)
-    pieces = []
-    for axis in (0, 1):
-        a0 = F[:-1, :] if axis == 0 else F[:, :-1]
-        a1 = F[1:, :] if axis == 0 else F[:, 1:]
-        ii, jj = np.nonzero((a0 * a1 < 0) & (zone[:-1, :] if axis == 0 else zone[:, :-1]))
-        t = a0[ii, jj] / (a0[ii, jj] - a1[ii, jj])
-        yy = ii + (t if axis == 0 else 0.0) + 0.5
-        xx = jj + (t if axis == 1 else 0.0) + 0.5
-        head = np.arctan2(gx[ii, jj], gy[ii, jj])           # along the edge, in local axes (y up)
-        pieces.append(np.stack([bx0 + xx * 0.5, by1 - yy * 0.5, head], axis=1))
-    kerbs = np.concatenate(pieces).astype("f4")
+    kerbs = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0)
     np.save(tag + "_kerbs.npy", kerbs)
     soft = np.stack([ndimage.gaussian_filter(np.where(shade, np.nan_to_num(a[idx[0], idx[1], c]), a[..., c]), 3.0) for c in range(3)], axis=2)
     out = soft.copy()                                       # 'other' keeps the photo's blurred colour
