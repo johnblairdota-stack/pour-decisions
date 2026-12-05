@@ -16,6 +16,7 @@
 extends Node3D
 
 const F := preload("res://scripts/factory.gd")
+const GroundRoute := preload("res://scripts/ground_route.gd")
 
 const LAND := 0.9          # m, each landing's length
 const RUN := 2.4           # m, each flight's run (one 2.4 m scaffold bay)
@@ -300,6 +301,7 @@ func _board(text: String, w: float, hgt: float, size: int, bg := Color("1f2a33")
 	l.no_depth_test = false
 	l.outline_size = 0
 	l.position = Vector3(0, 0, 0.03)
+	GroundRoute.fit(l, w * 0.86, hgt * 0.75)
 	n.add_child(l)
 	return n
 
