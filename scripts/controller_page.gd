@@ -986,6 +986,7 @@ let mdown = false, my0 = 0, myNow = 0, mmoved = -1e9, mon = false;
 let cthread = 0, cx0 = 0, csent = 0, csnap = false, cflip = false, snapAt = -1e9, dug = false, digY = 0, mmovedX = -1e9, pushHold = 0, pushShow = 0, lastVb = '';
 // (two thumbs on the pad: PINCH closes a clamp between them, CHAIR holds the mesh with the left and slides with the right)
 const tptr = {}; let pinchD0 = 0, pinchK = 0, pinchSent = 0, pinchTick = 0, chairK = 0, chairSent = 0, shoved = false, shoveMin = 0, shoveAt = -1e9;
+let clampView = '', povAt = -1e9;
 let mmovedY = -1e9, slingLegs = 0, tossAt = -1e9, beepAt = -1e9, liftY = 0, liftT = 0, meshUp = 0;
 // (which drawing and words a move gets, from the step's own words: a slump rod, a sling hook...)
 function vb() { return ((now && now.verb) || '').toLowerCase(); }
@@ -1419,8 +1420,8 @@ function ghost(path, back, per) {
 }
 // The wedge clamp looking down the pipe: the pipe end-on (its wall, the concrete in it, the
 // rubber gasket round the joint) and the clamp's two half-rings hinged at the bottom, swung
-// apart by `a` radians. `inks` colours each half's rim, `proud` lifts a half off the pipe (not
-// hammered down yet), and the wedge rides captive in the left lug, its tip at `wy` (lug frame)
+// apart by `a` radians. `inks` colours each half's rim, `proud` has a half sitting high and a
+// touch crooked on the gasket, still shut (not hammered down yet), and the wedge rides captive in the left lug, its tip at `wy` (lug frame)
 function clampEnd(cx, cY, r, a, inks, proud, wy) {
   const Rc = r * .42, hy = cY + Rc, lw = r * .13, lh = r * .14;
   mg.fillStyle = '#7d8088'; mg.beginPath(); mg.arc(cx, cY, r * .35, 0, Math.PI * 2); mg.fill();
@@ -1428,7 +1429,7 @@ function clampEnd(cx, cY, r, a, inks, proud, wy) {
   mg.strokeStyle = '#15171d'; mg.lineWidth = r * .025; mg.beginPath(); mg.arc(cx, cY, r * .365, 0, Math.PI * 2); mg.stroke();
   for (const sd of [-1, 1]) {
     const i = sd < 0 ? 0 : 1, ink = inks[i];
-    mg.save(); mg.translate(cx + sd * proud[i] * r * .06, hy - proud[i] * r * .03); mg.rotate(sd * a);
+    mg.save(); mg.translate(cx, hy - proud[i] * r * .05); mg.rotate(sd * a - sd * proud[i] * .05);
     // the half-ring: from the hinge round its side to the top
     mg.strokeStyle = '#5d606b'; mg.lineWidth = r * .1; mg.lineCap = 'butt';
     mg.beginPath(); mg.arc(0, -Rc, Rc, Math.PI / 2, sd < 0 ? Math.PI * 1.5 - .05 : -Math.PI / 2 + .05, sd > 0); mg.stroke();
@@ -1446,7 +1447,7 @@ function clampEnd(cx, cY, r, a, inks, proud, wy) {
     }
     mg.restore();
   }
-  mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.arc(cx, hy, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
+  mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.arc(cx, hy - (proud[0] + proud[1]) / 2 * r * .05, r * .04, 0, Math.PI * 2); mg.fill();       // (the hinge)
 }
 // The same clamp side on, for driving the wedge: the pipe joint across the pad, the clamp's
 // band square across it, its two lugs on top and the wedge standing in them. `k` is how far
@@ -1514,7 +1515,21 @@ function drawMove() {
     // then side on for the wedge; anything else is a pin end)
     const sv = vb(), pg = now && typeof now.prog === 'number' && now.prog > 0 ? Math.min(1, now.prog) : 0;
     let tx = cx, ty = cy + r * .1, tr = r * .34, flip = false, hs = 1;
-    if (/half down tight/.test(sv)) {
+    // (from the halves to the wedge the view turns a quarter round the clamp: the end-on view
+    // squeezes to its edge, then the side-on one opens out, so you can see it's the same clamp)
+    const view = /half down tight/.test(sv) ? 'end' : (/wedge home/.test(sv) ? 'side' : 'pin');
+    if (view !== clampView) { if (clampView === 'end' && view === 'side') povAt = performance.now(); clampView = view; }
+    const turn = view === 'side' ? (performance.now() - povAt) / 800 : 1;
+    if (turn < 1) {
+      const e = turn < .5 ? 1 - turn * 2 : (turn - .5) * 2, sx = Math.max(.04, Math.sin(e * Math.PI / 2));
+      mg.save(); mg.translate(cx, 0); mg.scale(sx, 1); mg.translate(-cx, 0);
+      if (turn < .5) clampEnd(cx, cy + r * .14, r, 0, ['#7cd992', '#7cd992'], [0, 0], -2 * r * .42 + r * .03);
+      else clampSide(cx - r * .08, cy + r * .34, r * 1.2, 0);
+      mg.restore();
+      // (a curved arrow over it, the way the view's turning)
+      mg.strokeStyle = 'rgba(255,210,63,.9)'; mg.lineWidth = r * .04; mg.lineCap = 'round';
+      mg.beginPath(); mg.ellipse(cx, cy - r * .62, r * .45, r * .12, 0, Math.PI * .15, Math.PI * .85); mg.stroke();
+    } else if (/half down tight/.test(sv)) {
       const first = !/other half/.test(sv), sl = Math.min(1, pg * 2), sr = Math.max(0, pg * 2 - 1);
       clampEnd(cx, cy + r * .14, r, 0, [first ? '#ffd23f' : '#7cd992', first ? '#c4c0b6' : '#ffd23f'], [1 - sl, 1 - sr], -2 * r * .42 + r * .03);
       // (hit the lit half on its outside)
@@ -1526,6 +1541,7 @@ function drawMove() {
       mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .26, 0, Math.PI * 2); mg.fill();
       mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .14, 0, Math.PI * 2); mg.fill();
     }
+    if (turn < 1) { /* (no ring or hammer while the view turns) */ } else {
     mg.lineWidth = r * (ready ? .1 : .05); mg.strokeStyle = ready ? '#ffd23f' : '#f4f2ec';
     if (!ready) mg.setLineDash([r * .08, r * .06]);
     mg.beginPath(); mg.arc(tx, ty, tr + r * .5 * (1 - k), 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
@@ -1536,6 +1552,7 @@ function drawMove() {
     mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(-r * .5, 0); mg.stroke();
     mg.fillStyle = '#f4f2ec'; mg.fillRect(-r * .62, -r * .12, r * .16, r * .24); mg.restore();
     if (!mdown && ready) ghost([tx, ty, tx, ty], true);
+    }
   } else if (mkind === 'twist') {
     // a bolt end-on with its nut (or the shackle pin), turning with your thumb, and the way to go
     const shackle = now && /shackle/i.test(now.verb || '');
@@ -1854,7 +1871,7 @@ function drawMove() {
       // bottom. Open, they're swung apart; your two thumbs push the lugs at the top together
       // and the halves close round the pipe. The wedge rides captive in the left lug, standing
       // up through both lugs once they meet; the next step hammers it down
-      clampEnd(cx, cy + r * .14, r, (1 - pushShow) * .5, [ink, ink], [0, 0], -2 * r * .42 + r * .03);
+      clampEnd(cx, cy + r * .14, r, (1 - pushShow) * .5, [ink, ink], [pushShow, pushShow], -2 * r * .42 + r * .03);   // (shut, but sitting high till it's hammered down)
     } else {
       mg.strokeStyle = 'rgba(255,210,63,.8)'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]);
       mg.strokeRect(cx - r * .26, homeY - r * .14, r * .52, r * .28); mg.setLineDash([]);
