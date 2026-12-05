@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 10
+VERSION = 11
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -218,7 +218,13 @@ def prepare(photo, key, roads, cache, cover=None):
     cls = votes.argmax(axis=0).astype("u1")
     del votes
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
+    seen = cls.copy()
     kerbs = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0)
+    # under the street trees the photo shows no ground, and the nearest lit ground is the road: but past the kerb
+    # a Brisbane street has a nature strip, so shaded "asphalt" beside a road (not on it, not a side street) is grass
+    road = (cls == ASPHALT) & ((seen != ASPHALT) | lines(h, px / 2, 1.5))
+    strip = shade & (cls == ASPHALT) & ~road & lines(h, px / 2, 16.0) & ~lines(h, px / 2, 1.5)
+    cls[strip] = GRASS
     np.save(tag + "_kerbs.npy", kerbs)
     soft = np.stack([ndimage.gaussian_filter(np.where(shade, np.nan_to_num(a[idx[0], idx[1], c]), a[..., c]), 3.0) for c in range(3)], axis=2)
     out = soft.copy()                                       # 'other' keeps the photo's blurred colour
