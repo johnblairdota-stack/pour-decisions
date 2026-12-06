@@ -1712,6 +1712,293 @@
      }
     }
    }
+  },
+  {
+   "id": "ascot_plaza_row",
+   "name": "Ascot Plaza's shop row along Racecourse Road (tile roof, deep verandah with blue canvas at its edge)",
+   "clear_osm": [
+    -55967,
+    -55951,
+    418527092,
+    418527093,
+    418527094
+   ],
+   "photos": [
+    "531880461181153",
+    "1187965111716488",
+    "196727315607500",
+    "589821328645770"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye; plan from the 12.5 cm aerial",
+   "plan": [
+    [
+     3409.2,
+     3211.5
+    ],
+    [
+     3421.0,
+     3210.9
+    ],
+    [
+     3422.8,
+     3260.6
+    ],
+    [
+     3410.9,
+     3261.0
+    ]
+   ],
+   "storeys": [
+    3.6
+   ],
+   "wall": "e8e2d0",
+   "roof": "5a4a42",
+   "hip": {
+    "rise": 2.2,
+    "over": 0.7,
+    "run": 5.0,
+    "fascia": "e8e2d0"
+   },
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "e8e2d0",
+      "frame": "2f6f6c",
+      "bays": [
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "b9c2c4"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "c9c4b4"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "aab4b6"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "c4bca8"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "b9b6a6"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "b9c2c4"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "c9c4b4"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "aab4b6"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "c4bca8"
+       }
+      ]
+     },
+     "awning": {
+      "out": 5.5,
+      "z": 3.0,
+      "fascia": "26407a",
+      "fascia_h": 0.7,
+      "posts": 5.0,
+      "post": "2f8f8a",
+      "roof": "e9e9e6"
+     }
+    }
+   }
+  },
+  {
+   "id": "ascot_plaza_corner",
+   "name": "Ascot Plaza's corner pavilion: the tall tile pyramid set at 45 degrees over the entry at Dobson Street",
+   "seen": "Mapillary street photos 2018 (hamish), read by eye; plan from the 12.5 cm aerial",
+   "plan": [
+    [
+     3412.6,
+     3196.9
+    ],
+    [
+     3422.1,
+     3206.8
+    ],
+    [
+     3414.6,
+     3216.0
+    ],
+    [
+     3404.9,
+     3208.9
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "wall": "e8e2d0",
+   "roof": "5a4a42",
+   "hip": {
+    "rise": 4.6,
+    "over": 1.0,
+    "run": 5.6,
+    "fascia": "e8e2d0"
+   },
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "e8e2d0",
+      "frame": "2f6f6c",
+      "bays": [
+       {
+        "w": 4.2,
+        "kind": "shop",
+        "fill": "b9c2c4"
+       },
+       {
+        "w": 3.6,
+        "kind": "door"
+       },
+       {
+        "w": 4.3,
+        "kind": "shop",
+        "fill": "aab4b6"
+       }
+      ]
+     },
+     "awning": {
+      "out": 7.0,
+      "z": 3.8,
+      "fascia": "2f8f8a",
+      "fascia_h": 0.3,
+      "posts": 4.0,
+      "post": "2f8f8a",
+      "roof": "d9d6cc"
+     }
+    }
+   }
+  },
+  {
+   "id": "ascot_plaza_dobson",
+   "name": "Ascot Plaza's range along Dobson Street (tile roof, grey verandah, red shopfront panels)",
+   "seen": "Mapillary street photos 2018 (hamish), read by eye; plan from the 12.5 cm aerial",
+   "plan": [
+    [
+     3415.4,
+     3191.6
+    ],
+    [
+     3437.5,
+     3189.8
+    ],
+    [
+     3437.5,
+     3199.1
+    ],
+    [
+     3415.4,
+     3199.5
+    ]
+   ],
+   "storeys": [
+    3.6
+   ],
+   "wall": "e8e2d0",
+   "roof": "5a4a42",
+   "hip": {
+    "rise": 1.8,
+    "over": 0.6,
+    "run": 3.4,
+    "fascia": "e8e2d0"
+   },
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "e8e2d0",
+      "frame": "8a8f8e",
+      "bays": [
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "c8322f"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "c8322f"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "c8322f"
+       },
+       {
+        "w": 5.6,
+        "kind": "shop",
+        "fill": "c8322f"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.4,
+      "z": 3.0,
+      "fascia": "9aa3a1",
+      "fascia_h": 0.35,
+      "posts": 5.5,
+      "post": "8a8f8e",
+      "roof": "c4c9c8"
+     }
+    }
+   }
+  },
+  {
+   "id": "ascot_plaza_coles",
+   "name": "the supermarket box behind Ascot Plaza's shops (plain; only its roof line shows from the street)",
+   "seen": "12.5 cm aerial",
+   "plan": [
+    [
+     3421.2,
+     3199.8
+    ],
+    [
+     3446.0,
+     3195.8
+    ],
+    [
+     3454.4,
+     3255.8
+    ],
+    [
+     3425.3,
+     3259.8
+    ],
+    [
+     3421.6,
+     3212.0
+    ]
+   ],
+   "storeys": [
+    7.0
+   ],
+   "parapet": 0.6,
+   "wall": "c4c6c4",
+   "parapet_wall": "c4c6c4",
+   "cap": "b4b6b4",
+   "roof": "b9bcba",
+   "faces": {}
   }
  ],
  "poles": [
@@ -1971,7 +2258,7 @@
    ]
   },
   {
-   "seen": "asphalt the photo reading turned into grass under tree shade: the crossing outside the IGA corner kerb, the Racecourse Road parking bay north of it, and the angle parking along the IGA's south side",
+   "seen": "asphalt the photo reading turned into grass under tree shade: the crossing outside the IGA corner kerb, the Racecourse Road parking bay north of it, and the angle parking along the IGA's south side; Dobson Street's mouth and the Racecourse Road parking lane outside Ascot Plaza",
    "surface": "asphalt",
    "polys": [
     [
@@ -2117,6 +2404,78 @@
       3358.3,
       2950.0
      ]
+    ],
+    [
+     [
+      3394.5,
+      3178.0
+     ],
+     [
+      3437.5,
+      3177.5
+     ],
+     [
+      3437.5,
+      3188.3
+     ],
+     [
+      3400.5,
+      3188.0
+     ],
+     [
+      3398.2,
+      3188.8
+     ],
+     [
+      3397.1,
+      3190.5
+     ],
+     [
+      3393.5,
+      3190.0
+     ]
+    ],
+    [
+     [
+      3393.5,
+      3190.0
+     ],
+     [
+      3397.1,
+      3190.5
+     ],
+     [
+      3397.4,
+      3202.5
+     ],
+     [
+      3399.8,
+      3217.5
+     ],
+     [
+      3401.5,
+      3240.0
+     ],
+     [
+      3403.0,
+      3261.0
+     ],
+     [
+      3399.0,
+      3261.0
+     ],
+     [
+      3397.0,
+      3240.0
+     ],
+     [
+      3395.0,
+      3217.5
+     ],
+     [
+      3393.5,
+      3202.5
+     ]
     ]
    ]
   },
@@ -2214,6 +2573,101 @@
      2950.0
     ]
    ]
+  },
+  {
+   "seen": "Ascot Plaza's paved forecourt and footpaths on Racecourse Road and Dobson Street (the photo reading made the corner grass under the trees)",
+   "kerb": [
+    [
+     3437.5,
+     3188.3
+    ],
+    [
+     3400.5,
+     3188.0
+    ],
+    [
+     3398.2,
+     3188.8
+    ],
+    [
+     3397.1,
+     3190.5
+    ],
+    [
+     3397.4,
+     3202.5
+    ],
+    [
+     3399.8,
+     3217.5
+    ],
+    [
+     3401.5,
+     3240.0
+    ],
+    [
+     3403.0,
+     3261.0
+    ]
+   ],
+   "poly": [
+    [
+     3437.5,
+     3188.3
+    ],
+    [
+     3400.5,
+     3188.0
+    ],
+    [
+     3398.2,
+     3188.8
+    ],
+    [
+     3397.1,
+     3190.5
+    ],
+    [
+     3397.4,
+     3202.5
+    ],
+    [
+     3399.8,
+     3217.5
+    ],
+    [
+     3401.5,
+     3240.0
+    ],
+    [
+     3403.0,
+     3261.0
+    ],
+    [
+     3410.9,
+     3261.0
+    ],
+    [
+     3409.2,
+     3211.5
+    ],
+    [
+     3404.9,
+     3208.9
+    ],
+    [
+     3412.6,
+     3196.9
+    ],
+    [
+     3415.4,
+     3191.6
+    ],
+    [
+     3437.5,
+     3189.8
+    ]
+   ]
   }
  ],
  "pylons": [
@@ -2280,6 +2734,33 @@
      "text": "",
      "bg": "2b2d30",
      "h": 4.95
+    }
+   ]
+  },
+  {
+   "at": [
+    3402.6,
+    3196.6
+   ],
+   "face": 225,
+   "h": 5.6,
+   "w": 3.2,
+   "post": "2f8f8a",
+   "seen": "the plaza's name board over the corner entry, white with the supermarket's name in red, photo 589821328645770",
+   "panels": [
+    {
+     "text": "ascot plaza",
+     "bg": "f4f4f0",
+     "fg": "2a2a2a",
+     "h": 0.7,
+     "size": 0.3
+    },
+    {
+     "text": "coles",
+     "bg": "f4f4f0",
+     "fg": "d21f26",
+     "h": 1.0,
+     "size": 0.6
     }
    ]
   }
