@@ -69,6 +69,8 @@ const DeckSection := preload("res://scripts/deck_section.gd")
 const SpireFloorCycle := preload("res://scripts/spire_floor_cycle.gd")
 const SpireBoxOut := preload("res://scripts/spire_boxout.gd")
 const BoomBumpFx := preload("res://scripts/boom_bump_fx.gd")
+const RunStats := preload("res://scripts/run_stats.gd")
+var run_stats = null   # (autotest only: the sweep's numbers, run_stats.gd)
 const ZBoom := preload("res://scripts/zboom.gd")
 const SchwingBoom := preload("res://scripts/schwing_boom.gd")
 const SchwingMast := preload("res://scripts/schwing_mast.gd")
@@ -460,6 +462,9 @@ func _ready() -> void:
 	crane_day.setup(self)
 	if autotest:
 		print("[autotest] started")
+		run_stats = RunStats.new()
+		add_child(run_stats)
+		run_stats.setup(self)
 		# `--human=<job>`: leave that job to an idle "person", to test the rest
 		for arg in args:
 			if arg.begins_with("--human="):
@@ -7516,6 +7521,8 @@ func _start_cover(p, firm: bool) -> void:
 	p.covering = true
 	slipped(p, 0.08)
 	p.cover_firm = firm
+	if run_stats != null:
+		run_stats.covered()
 	p.lost_t = 0.0
 	lead_hand.start(p)
 	var lh: String = lead_hand.lh_name()

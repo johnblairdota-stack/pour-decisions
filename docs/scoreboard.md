@@ -19,13 +19,13 @@ Only a number or a playtest moves a row to 3. A code change alone stops at 2.
 
 | # | Theme | Score | The number | Today | Target |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Bots too perfect | **2 Mostly** | Bot mistakes per pour (slips, misreads, late kills) | not printed yet | 2 or more a pour at bronze tier, 1 at gold |
+| 1 | Bots too perfect | **2 Mostly** | Bot mistakes per pour (slips, misreads, late kills) | **7 slips** a pour, bronze (6 Dec sweep) | 2 or more a pour at bronze tier, 1 at gold |
 | 2 | The game makes decisions for the player | **1 Partly** | Answer leaks: decision prompts where the right option looks different with Gold assist off | **1** (slump call) | 0 |
 | 3 | No difficulty curve | **1 Partly** | Medal spread: all-bot pour time ÷ gold target, bottom floors vs top | **backwards**: L1-3 1.26, L9-11 0.96 | top floors at least 10% harder than L1-3 for the same bots |
-| 4 | Idle jobs | **1 Partly** | Idle %: share of pour time each job has nothing to do | not printed yet | no job above 25% on a pour day |
+| 4 | Idle jobs | **1 Partly** | Idle %: share of pour time each job has nothing to do | **pump op 74%**, gate hand 34% on pour days; gate hand 86% on climb days (6 Dec sweep) | no job above 25% on a pour day |
 | 5 | Text too small for a TV | **1 Partly** | Smallest on-screen text at 1080p, default settings | **about 19 px** (13 px base) | 24 px or more |
 | 6 | Colour-only marking | **2 Mostly** | Marks that use colour alone (audit list below) | **1** to check (trade colours) | 0 |
-| 7 | Empty-hopper spiral | **0 Open** | Blockages from a starved line per pour, all-bot | not printed yet | 0, and the herald says why when it happens |
+| 7 | Empty-hopper spiral | **0 Open** | Blockages from a starved line per pour, all-bot | **0.3** a pour, Riverlight (6 Dec sweep) | 0, and the herald says why when it happens |
 | 8 | A dropped phone stays a person | **0 Open** | Seconds until a dropped phone's job goes to a bot | **never** | 15 s or less |
 
 Total: **8 of 24.** The core-loop month aims for 16.
@@ -46,6 +46,9 @@ Total: **8 of 24.** The core-loop month aims for 16.
 
 **The number.** Count per pour, by tier: slips that happened, wrong slump calls, spike kills slower than 1 s. Print one line per slab.
 **To reach 3.** The number is in range at every tier, and on a TV playtest nobody says "the bots are better than us".
+
+**6 Dec, first sweep (record thread, `tools/record/sweep.py`, main d4e0609).** Every Riverlight level, the tutorial and the boom truck, once for each job with P1 playing it, 15 fps. `run_stats.gd` prints the numbers per pour and climb.
+Bronze-tier bots slip 7.0 times a pour on Riverlight (all six seats together), 7.6 in the tutorial. Misreads and slow spike kills aren't counted yet, so the score stays at 2.
 
 ## 2. The game makes decisions for the player: 1 Partly
 
@@ -74,6 +77,9 @@ Total: **8 of 24.** The core-loop month aims for 16.
 **To reach 3.** L11's ratio is at least 10% worse than L1's for the same bots, more than one job feels it, and a playtest crew says the top floors were harder.
 **Next PR that moves it.** First, trim `FAULT_T` (try clamp 15 s, block 25 s) and re-run, so the top floors are at least as hard as the bottom. Then off-spec loads rising with the floor (about 10% on L2 to 25% by L10) and named-day load rules (review 4, F12). Size S.
 
+**6 Dec, first sweep (record thread, `tools/record/sweep.py`, main d4e0609).** Every Riverlight level, the tutorial and the boom truck, once for each job with P1 playing it, 15 fps. `run_stats.gd` prints the numbers per pour and climb.
+Pour time ÷ gold target, averaged over the six runs: L1-3 **1.33**, L9-11 **1.03**. Still backwards: the same crew does better on the top floors. Score stays at 1.
+
 ## 4. Idle jobs: 1 Partly
 
 **What the critics said.** The poker and screeder wait at the start of every pour; on climb days the rigger pins alone while three watch (review 4, F5 and F10; 29 Oct; both October reviews).
@@ -93,6 +99,20 @@ Total: **8 of 24.** The core-loop month aims for 16.
 **2 Dec, pumpies shovel the extra (John: "pumpies can shovel around extra concrete when excess has been poured").** Extra concrete poured onto full-depth slab now creeps away slowly, so a heap stays a heap. A pumpy on the deck with free hands (the hose hand who has let go of the hose, the boom op off the remote) presses B for a shovel and holds A at the heap; each shovelful goes into the lowest spot within a throw (`shovel_crew.gd`). The pump stops while a pumpy is spreading a heap near where the concrete lands, and the hose bot puts the hose down for a shovel when the pump has stopped anyway (waiting on a truck). This gives the hose hand work in the gaps between trucks. Pay only for a shovelful that went into a spot short of full depth. No new quality penalty. Not measured yet, so the score stays at 1.
 
 **3 Dec, the climb-day pipe install (John: "more than just an A click", "the dogman stands on the slab where the work is being done").** The Spire climb day's pipe fit is now the rigger's real job on the work slab (`pipe_install.gd`). While the column goes up, the rigger picks up the next red pipe and seats its seal ring, then watches the column through the opening. On some lifts it fouls the slab edge, and the rigger has 2 seconds to radio all stop, or it bangs. Bot riggers are sometimes too slow. Then the rigger stands the pipe in, the dogman (on the slab) calls the column down onto it soft or hard, and the rigger does up the 2-bolt clamp, bolts the bracket and pins the ladder. Blind critics on v5 counted the rigger idle in 14 to 19 of 34 frames; in v6 the "waiting on" banner is gone during the lift. Not measured with the idle % yet, so the score stays at 1. (It also adds a bot mistake to row 1.)
+
+**6 Dec, first sweep (record thread, `tools/record/sweep.py`, main d4e0609).** Every Riverlight level, the tutorial and the boom truck, once for each job with P1 playing it, 15 fps. `run_stats.gd` prints the numbers per pour and climb.
+Idle % per seat, averaged (P1 plays one seat, bots the rest):
+
+| Seat | Riverlight pour (61 pours) | Riverlight climb (16 days) | Tutorial erection day | Boom truck pour |
+| --- | --- | --- | --- | --- |
+| Pump op | 74 | 57 | 63 | 60 |
+| Gate hand | 34 | 86 | 80 | 58 |
+| Boom op | 17 | 46 | 74 | 45 |
+| Poker | 20 | 36 | 80 | 39 |
+| End hose | 7 | 74 | 69 | 4 |
+| Screeder | 6 | 20 | 85 | 26 |
+
+Two pour-day seats and almost every climb-day seat are over target. The pump op is the worst seat on a pour, and the gate hand on a climb day. Score stays at 1 until a change brings these down.
 
 ## 5. Text too small for a TV: 1 Partly
 
@@ -139,6 +159,9 @@ Total: **8 of 24.** The core-loop month aims for 16.
 **29 Nov, climb days.** Spire's column lugs were "the 2 red lugs": they're now numbered 1 and 2 on the column, and the steps say "shackle lifting lugs 1 and 2". Score unchanged until the audit list is re-counted.
 
 **Next PR that moves it.** Half-speed `idle_t` while the hopper is empty and no truck is at the bay, plus the herald line (review 4, F15). Size S.
+
+**6 Dec, first sweep (record thread, `tools/record/sweep.py`, main d4e0609).** Every Riverlight level, the tutorial and the boom truck, once for each job with P1 playing it, 15 fps. `run_stats.gd` prints the numbers per pour and climb.
+0.3 blockages a pour on Riverlight came from a line that sat still too long (19 in 61 pours); 0 in the tutorial and the boom truck. Score stays at 0.
 
 ## 8. A dropped phone stays a person: 0 Open
 
@@ -205,3 +228,4 @@ Row 3's number today: **L1-3 ratio 1.26, L9-11 ratio 0.96**, so the top is about
 | Date | Total | What changed |
 | --- | --- | --- |
 | 25 Nov | 8 / 24 | First board. |
+| 6 Dec | 8 / 24 | First sweep: rows 1, 4 and 7 have numbers. No score moves. |

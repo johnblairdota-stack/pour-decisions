@@ -6,7 +6,7 @@
 # --play=<job> is a P1 playing that job from the start; --human=<job> is an idle P1 (Macca covers them).
 # Runs two at a time. Each run gets a throwaway user folder (APPDATA), so saved progress never
 # leaks in. Only the Godot processes this script starts are ever stopped.
-param([string]$Godot, [string]$Out, [string]$List, [int]$Parallel = 2)
+param([string]$Godot, [string]$Out, [string]$List, [int]$Parallel = 2, [switch]$KeepAvi)
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -27,4 +27,17 @@ foreach ($line in $runs) {
   $live += $proc
 }
 $live | ForEach-Object { $_.WaitForExit() }
+# Each raw .avi is about 1 GB: keep an .mp4 for the critics and drop the .avi (-KeepAvi to keep it)
+if (-not $KeepAvi -and (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+  Get-ChildItem $Out -Filter *.avi | ForEach-Object {
+    $mp4 = [IO.Path]::ChangeExtension($_.FullName, ".mp4")
+    & ffmpeg -y -loglevel error -i $_.FullName -vf scale=1280:720 -c:v libx264 -crf 26 $mp4
+    if ($LASTEXITCODE -eq 0 -and (Test-Path $mp4)) { Remove-Item $_.FullName }
+  }
+}
+# Picture sheets for the "looks wrong" critic (SCAN.md): stills every 3 s, stamped with the video time
+$py = Get-Command python -ErrorAction SilentlyContinue
+if ($py -and (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+  & $py.Source (Join-Path $PSScriptRoot "sheets.py") $Out
+}
 "$(Get-Date -Format HH:mm:ss) all done" | Tee-Object -Append (Join-Path $Out "record.log")

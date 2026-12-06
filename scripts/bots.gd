@@ -102,6 +102,8 @@ func _slipping(p, role: String, delta: float) -> bool:
 		if p.busy in ["", "boom"] and p.zone in ["deck", "ground"]:
 			_slip_t[role] = SLIP_T
 			p.bark(SLIP_LINES[randi() % SLIP_LINES.size()], 1.6)
+			if game.get("run_stats") != null:
+				game.run_stats.slip()
 			return true
 	return false
 
@@ -125,6 +127,13 @@ func tick(delta: float) -> void:
 		if not p.covering and not p.autoplay and _slipping(p, role, delta):
 			continue
 		if game.phase == "mastclimb" and game.mast != null and game.mast.bot(p, role, delta):
+			continue
+		if game.climb.active and p.busy == "dogman" and not p.bot:
+			# A person on the dogman's radio, whatever their pour job: Macca covering them (or a test's
+			# --play seat) calls the crane through their stick and A, as they would. Only the boom op's
+			# bot could dog before, so a covered end hose hand on the radio froze the L7 climb
+			# (sweep, 6 Dec)
+			_dog_like_a_person(p)
 			continue
 		match role:
 			"boom": _boom(p, delta)
@@ -964,7 +973,7 @@ func _bay(p, urgent_only: bool) -> bool:
 				p.ai_action = float(tr.get("su", 0.0)) < float(tr["bot_stop"])
 			return true
 	if t != null:
-		if walk(p, bay, 0.6):
+		if _at_plate(p, t) or walk(p, bay, 0.6):
 			if not t["checked"]:
 				p.ai_action = true
 			else:
@@ -998,6 +1007,15 @@ func _bay(p, urgent_only: bool) -> bool:
 	if urgent_only:
 		return false
 	walk(p, bay, 0.8)
+	return true
+
+## At the slump plate the test holds the tester on their spot (slump.gd), so a bot walking on to
+## the bay mark walked on the spot there through the whole test, legs going (sweep log check
+## "wall", 6 Dec). Mid-test they stand still and just work.
+func _at_plate(p, t) -> bool:
+	if t == null or t.get("tester") != p or not (game.line.slump.step_of(t) in ["fill", "lift", "measure", "sheared"]):
+		return false
+	p.ai_move = Vector2.ZERO
 	return true
 
 # ------------------------------------------------------------------ poker hand
