@@ -944,6 +944,489 @@
      }
     }
    }
+  },
+  {
+   "id": "cocobliss",
+   "name": "Cocobliss cafe, Racecourse Road west side (dark box at the street end of the long white-roofed block)",
+   "clear_osm": [
+    1324052506
+   ],
+   "photos": [
+    "476882853428822",
+    "1106949499791558",
+    "808921080036670",
+    "5550884078320001"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3330.3,
+     2963.8
+    ],
+    [
+     3341.7,
+     2962.2
+    ],
+    [
+     3344.7,
+     2964.4
+    ],
+    [
+     3345.5,
+     2970.2
+    ],
+    [
+     3331.2,
+     2972.2
+    ]
+   ],
+   "storeys": [
+    4.2
+   ],
+   "parapet": 0.6,
+   "wall": "24262a",
+   "parapet_wall": "24262a",
+   "cap": "303236",
+   "roof": "c9c9c6",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2e3034",
+      "frame": "3c3f43",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "shop",
+        "fill": "8a8f86"
+       },
+       {
+        "w": 3.6,
+        "kind": "shop",
+        "door": false,
+        "fill": "7d857c"
+       },
+       {
+        "w": 3.9,
+        "kind": "wall"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 6.5,
+       "w": 7,
+       "h": 0.9,
+       "bg": "none",
+       "text": "COCOBLISS",
+       "size": 0.62,
+       "fg": "a8ded2",
+       "dz": -0.5
+      }
+     ],
+     "awning": {
+      "kind": "skillion",
+      "out": 3.2,
+      "z": 2.8,
+      "rise": 0.5,
+      "posts": 3.2,
+      "roof": "e8e8e4",
+      "post": "e8e8e4",
+      "to": 9.0
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "2e3034",
+      "frame": "3c3f43",
+      "bays": [
+       {
+        "w": 3.7,
+        "kind": "door"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "2e3034",
+      "frame": "3c3f43",
+      "bays": [
+       {
+        "w": 5.85,
+        "kind": "shop",
+        "door": false,
+        "fill": "8a8f86"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 2.9,
+       "w": 5.4,
+       "h": 0.9,
+       "bg": "none",
+       "text": "COCOBLISS",
+       "size": 0.55,
+       "fg": "a8ded2",
+       "dz": -0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "cocobliss_rear",
+   "name": "the rest of the Cocobliss block (picture framer behind), same dark walls",
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3330.3,
+     2963.8
+    ],
+    [
+     3331.2,
+     2972.2
+    ],
+    [
+     3301.3,
+     2976.4
+    ],
+    [
+     3298.8,
+     2958.7
+    ],
+    [
+     3313.3,
+     2956.7
+    ],
+    [
+     3314.6,
+     2966.0
+    ]
+   ],
+   "storeys": [
+    4.2
+   ],
+   "parapet": 0.6,
+   "wall": "2a2c30",
+   "parapet_wall": "2a2c30",
+   "cap": "303236",
+   "roof": "c9c9c6",
+   "faces": {}
+  },
+  {
+   "id": "racecourse_flats",
+   "name": "two-storey cream brick walk-up flats round a courtyard, Racecourse Road west side",
+   "clear_osm": [
+    1324052507
+   ],
+   "photos": [
+    "5550884078320001",
+    "281512403644936",
+    "792235524760876",
+    "476882853428822"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3310.4,
+     2977.4
+    ],
+    [
+     3343.1,
+     2972.8
+    ],
+    [
+     3346.7,
+     2998.5
+    ],
+    [
+     3329.1,
+     3001.0
+    ],
+    [
+     3327.7,
+     2991.5
+    ],
+    [
+     3335.9,
+     2990.3
+    ],
+    [
+     3335.0,
+     2983.9
+    ],
+    [
+     3311.6,
+     2987.2
+    ]
+   ],
+   "storeys": [
+    2.9,
+    2.8
+   ],
+   "wall": "c7a67a",
+   "roof": "b5ae9e",
+   "hip": {
+    "rise": 1.7,
+    "over": 0.6,
+    "run": 3.2
+   },
+   "faces": {
+    "1": {
+     "lower": {
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 1.8
+       },
+       {
+        "at": 9.0,
+        "w": 1.8
+       },
+       {
+        "at": 13.0,
+        "w": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 17.0,
+        "w": 1.8
+       },
+       {
+        "at": 22.5,
+        "w": 1.8
+       }
+      ],
+      "frame": "f0f0ec"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 13.0,
+        "w": 1.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "f0f0ec"
+     },
+     "balconies": [
+      {
+       "at": 6.2,
+       "w": 7.4
+      },
+      {
+       "at": 19.8,
+       "w": 7.4
+      }
+     ],
+     "band": "e6dcc4"
+    },
+    "0": {
+     "lower": {
+      "windows": [
+       {
+        "at": 28.5,
+        "w": 1.8
+       },
+       {
+        "at": 22.0,
+        "w": 1.8
+       }
+      ],
+      "frame": "f0f0ec"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 28.5,
+        "w": 1.8
+       },
+       {
+        "at": 22.0,
+        "w": 1.8
+       }
+      ],
+      "frame": "f0f0ec"
+     }
+    },
+    "2": {
+     "lower": {
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 1.8
+       },
+       {
+        "at": 11.0,
+        "w": 1.8
+       }
+      ],
+      "frame": "f0f0ec"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 1.8
+       },
+       {
+        "at": 11.0,
+        "w": 1.8
+       }
+      ],
+      "frame": "f0f0ec"
+     }
+    }
+   }
+  },
+  {
+   "id": "racecourse_corner_w",
+   "name": "white rendered shop with a flat awning, Racecourse Road west side at the street running west",
+   "clear_osm": [
+    1324052508
+   ],
+   "photos": [
+    "792235524760876",
+    "2952265051762106",
+    "281512403644936"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3341.3,
+     3001.6
+    ],
+    [
+     3352.1,
+     3000.0
+    ],
+    [
+     3353.7,
+     3010.8
+    ],
+    [
+     3342.6,
+     3012.4
+    ]
+   ],
+   "storeys": [
+    3.4,
+    1.8
+   ],
+   "parapet": 0.4,
+   "wall": "ecebe6",
+   "parapet_wall": "ecebe6",
+   "cap": "dcdbd6",
+   "roof": "b9b4a8",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "ecebe6",
+      "frame": "e2e2de",
+      "bays": [
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "b9c2c4"
+       },
+       {
+        "w": 2.0,
+        "kind": "door"
+       },
+       {
+        "w": 4.4,
+        "kind": "shop",
+        "door": false,
+        "fill": "aab4b6"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.0,
+      "z": 3.1,
+      "fascia": "5d7180",
+      "fascia_h": 0.5
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "ecebe6",
+      "frame": "e2e2de",
+      "bays": [
+       {
+        "w": 5.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "b9c2c4"
+       },
+       {
+        "w": 6.2,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.4,
+      "z": 3.1,
+      "fascia": "5d7180",
+      "fascia_h": 0.5,
+      "to": 6.0
+     }
+    }
+   }
+  },
+  {
+   "id": "racecourse_corner_w_rear",
+   "name": "long brick range with a rust tin roof behind the white corner shop",
+   "seen": "12.5 cm aerial; walls guessed from the corner shop's side",
+   "plan": [
+    [
+     3318.5,
+     3006.4
+    ],
+    [
+     3341.4,
+     3003.1
+    ],
+    [
+     3342.4,
+     3010.9
+    ],
+    [
+     3319.6,
+     3013.9
+    ]
+   ],
+   "storeys": [
+    3.3
+   ],
+   "wall": "a56a50",
+   "roof": "9c5b47",
+   "gable": 1,
+   "gable_rise": 1.4,
+   "faces": {
+    "2": {
+     "lower": {
+      "windows": [
+       {
+        "at": 5.0,
+        "w": 1.6
+       },
+       {
+        "at": 11.5,
+        "w": 1.6
+       },
+       {
+        "at": 18.0,
+        "w": 1.6
+       }
+      ],
+      "frame": "e8e8e4"
+     }
+    }
+   }
   }
  ],
  "poles": [
@@ -1295,6 +1778,155 @@
       3383.1,
       2995.3
      ]
+    ],
+    [
+     [
+      3350.5,
+      2950.0
+     ],
+     [
+      3353.0,
+      2962.0
+     ],
+     [
+      3355.0,
+      2973.0
+     ],
+     [
+      3356.5,
+      2985.0
+     ],
+     [
+      3357.0,
+      3000.0
+     ],
+     [
+      3357.2,
+      3012.5
+     ],
+     [
+      3366.0,
+      3012.5
+     ],
+     [
+      3366.0,
+      2992.0
+     ],
+     [
+      3375.0,
+      2990.2
+     ],
+     [
+      3375.0,
+      2981.5
+     ],
+     [
+      3366.0,
+      2981.5
+     ],
+     [
+      3360.5,
+      2972.0
+     ],
+     [
+      3358.3,
+      2950.0
+     ]
+    ]
+   ]
+  },
+  {
+   "seen": "Racecourse Road west footpath from the Cocobliss car park to the white corner shop: paved kerb to fence, big poincianas standing in it (the aerial shows only tree crowns here; kerb from the gaps and the stop lines, photos 5550884078320001, 281512403644936)",
+   "kerb": [
+    [
+     3350.5,
+     2950.0
+    ],
+    [
+     3353.0,
+     2962.0
+    ],
+    [
+     3355.0,
+     2973.0
+    ],
+    [
+     3356.5,
+     2985.0
+    ],
+    [
+     3357.0,
+     3000.0
+    ],
+    [
+     3357.2,
+     3012.5
+    ]
+   ],
+   "poly": [
+    [
+     3350.5,
+     2950.0
+    ],
+    [
+     3353.0,
+     2962.0
+    ],
+    [
+     3355.0,
+     2973.0
+    ],
+    [
+     3356.5,
+     2985.0
+    ],
+    [
+     3357.0,
+     3000.0
+    ],
+    [
+     3357.2,
+     3012.5
+    ],
+    [
+     3353.9,
+     3012.6
+    ],
+    [
+     3353.7,
+     3010.8
+    ],
+    [
+     3352.1,
+     3000.0
+    ],
+    [
+     3349.0,
+     2999.5
+    ],
+    [
+     3348.9,
+     2998.2
+    ],
+    [
+     3345.3,
+     2972.6
+    ],
+    [
+     3345.5,
+     2970.2
+    ],
+    [
+     3344.7,
+     2964.4
+    ],
+    [
+     3341.7,
+     2962.2
+    ],
+    [
+     3342.0,
+     2950.0
     ]
    ]
   }
@@ -1339,6 +1971,46 @@
      "size": 0.22
     }
    ]
+  }
+ ],
+ "fences": [
+  {
+   "seen": "flats' front fence on Racecourse Road: cream piers, white panels with arched tops (photos 281512403644936, 792235524760876)",
+   "pts": [
+    [
+     3345.3,
+     2972.6
+    ],
+    [
+     3348.9,
+     2998.2
+    ]
+   ],
+   "h": 1.5,
+   "pier": "d9cfb4",
+   "panel": "f4f3ee",
+   "every": 2.6,
+   "arched": true
+  },
+  {
+   "seen": "Cocobliss's dark screen fence beside the footpath with the name on it (photos 476882853428822, 808921080036670)",
+   "pts": [
+    [
+     3347.4,
+     2955.5
+    ],
+    [
+     3348.3,
+     2962.4
+    ]
+   ],
+   "h": 1.4,
+   "panel": "24262a",
+   "piers": false,
+   "every": 3.5,
+   "text": "COCOBLISS",
+   "fg": "a8ded2",
+   "size": 0.7
   }
  ]
 }

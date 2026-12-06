@@ -278,6 +278,13 @@ def one(K, T, b, G):
     K(wall).prism(ring, zb + h1, eave)
     if b.get("gable") is not None and len(ring) == 4:                    # a gabled shop: the gable end faces the street on edge 'gable'
         gable_roof(K, ring, int(b["gable"]), eave, b.get("gable_rise", 2.0), wall, b.get("roof", "c9c7bd"))
+    elif b.get("hip"):                                                   # a tiled hip roof with eaves, as on walk-up flats
+        hp = b["hip"]
+        roof, over, rise = K(b.get("roof", "b9b3a3")), hp.get("over", 0.6), hp.get("rise", 1.8)
+        wide, ridge = inset(ring, -over), inset(ring, hp.get("run", 3.5))
+        K(hp.get("fascia", "ece9df")).prism(wide, eave - 0.18, eave)
+        roof.loft(wide, eave, ridge, eave + rise)
+        roof.prism(ridge, eave + rise - 0.03, eave + rise)
     else:
         K(b.get("roof", "9a9c9b")).prism(inset(ring, 0.2), eave, pz - 0.6)
     for i in range(len(ring)):
@@ -293,8 +300,23 @@ def one(K, T, b, G):
                 window(K, E, w["at"], z + row.get("sill", 0.95), w["w"], w.get("h", 1.35), row.get("frame", "e8e8e4"), wall, w.get("kind", "slider"))
             if k == 0 and f.get("band"):
                 E.box(K(f["band"]), E.len / 2, 0.0, z - 0.15, E.len, 0.06, 0.3)
-        if b.get("gable") is None:
+        if b.get("gable") is None and not b.get("hip"):
             parapet(K, T, E, f, eave, pz, b)
+        low = f.get("lower", {})                                         # windows of a ground floor that is not a shop
+        for w in low.get("windows", []):
+            window(K, E, w["at"], zb + low.get("sill", 0.95), w["w"], w.get("h", 1.35), low.get("frame", "e8e8e4"), wall, w.get("kind", "slider"))
+        for bc in f.get("balconies", []):                                # a slab, a glazed door behind it, a rail of thin balusters
+            z = tops[bc.get("floor", 1) - 1]
+            out, w, rail = bc.get("out", 1.2), bc["w"], K(bc.get("rail", "f0f0ec"))
+            E.box(K(bc.get("slab", wall)), bc["at"], 0.0, z - 0.16, w, out, 0.16)
+            window(K, E, bc["at"], z + 0.05, min(w - 0.6, bc.get("door", 1.8)), 2.05, bc.get("frame", "f0f0ec"), wall, "slider")
+            E.box(rail, bc["at"], out - 0.05, z + 0.98, w, 0.05, 0.05)
+            for k in range(int(w / 0.14) + 1):
+                E.box(rail, bc["at"] - w / 2 + 0.02 + k * (w - 0.04) / max(1, int(w / 0.14)), out - 0.04, z, 0.02, 0.02, 0.98)
+            for sd in (-1, 1):
+                E.box(rail, bc["at"] + sd * (w / 2 - 0.025), 0.0, z + 0.98, 0.05, out, 0.05)
+                for k in range(1, int(out / 0.14)):
+                    E.box(rail, bc["at"] + sd * (w / 2 - 0.025), k * 0.14, z, 0.02, 0.02, 0.98)
         for bn in f.get("banners", []):                                  # an upright banner sign fixed to the wall
             E.box(K(bn.get("bg", "1c1d1f")), bn["at"], 0.02, zb + 0.9, 0.62, 0.05, 2.6)
             E.box(K(bn.get("logo", "c8102e")), bn["at"], 0.07, zb + 1.1, 0.5, 0.02, 0.55)
@@ -363,6 +385,41 @@ def gable_roof(K, ring, i, eave, rise, wall, roof):
             s0 = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, eave + 0.07)
             s1 = (m0[0] + (m1[0] - m0[0]) * t, m0[1] + (m1[1] - m0[1]) * t, top + 0.07)
             R.beam(s0, s1, 0.04)
+
+
+def fences(K, T, G):
+    """Front fences ('fences': [{"pts", "h", "pier", "panel", "every", "arched", "text"}]): piers with panels between.
+    The street is on the right of the way the points run; 'text' is painted on that side of the first run."""
+    if not os.path.exists(SPEC):
+        return 0
+    n = 0
+    for f in json.load(open(SPEC)).get("fences", []):
+        pts = f["pts"]
+        if not G.has(*pts[0]):
+            continue
+        h, every = f.get("h", 1.5), f.get("every", 2.6)
+        pier, panel = K(f.get("pier", "d9cfb4")), K(f.get("panel", "f4f3ee"))
+        for k, ((ax, ay), (bx, by)) in enumerate(zip(pts, pts[1:])):
+            ln = math.dist((ax, ay), (bx, by))
+            hd = math.atan2(by - ay, bx - ax)
+            m = max(1, int(round(ln / every)))
+            for j in range(m + 1):
+                x, y = ax + (bx - ax) * j / m, ay + (by - ay) * j / m
+                if f.get("piers", True):
+                    pier.box(x, y, G.z(x, y) - 0.2, 0.36, 0.36, h + 0.3, hd)
+                if j < m:
+                    cx, cy = ax + (bx - ax) * (j + 0.5) / m, ay + (by - ay) * (j + 0.5) / m
+                    z = G.z(cx, cy) - 0.2
+                    panel.box(cx, cy, z, ln / m - 0.3, f.get("thick", 0.1), h - (0.15 if f.get("arched") else 0.0), hd)
+                    if f.get("arched"):                                  # the panel's top steps up to a rounded middle
+                        for wd, up in ((0.7, 0.2), (0.4, 0.33)):
+                            panel.box(cx, cy, z + h - 0.15, (ln / m - 0.3) * wd, f.get("thick", 0.1), up, hd)
+            if k == 0 and f.get("text"):
+                nx, ny = math.sin(hd), -math.cos(hd)
+                cx, cy = (ax + bx) / 2 + nx * (f.get("thick", 0.1) / 2 + 0.03), (ay + by) / 2 + ny * (f.get("thick", 0.1) / 2 + 0.03)
+                T.append((f["text"], (cx, cy, G.z(cx, cy) - 0.2 + h * 0.55), math.atan2(ny, nx), f.get("size", 0.6), _hx(f.get("fg", "ffffff"))))
+        n += 1
+    return n
 
 
 def pylons(K, T, G):
@@ -484,6 +541,7 @@ def build(T, G, col):
         one(K, T, b, G)
         done.append(b["id"])
     npyl = pylons(K, T, G)
+    nfen = fences(K, T, G)
     objs = []
     ob = K.glass.object("street_front_glass", col, "road")
     if ob:
@@ -494,4 +552,4 @@ def build(T, G, col):
         if ob:
             ob.data.materials[0] = C.material_rgb("street_front_" + key, rgb, shader="render")
             objs.append(ob.name)
-    return {"buildings": done, "pylons": npyl, "objects": objs}
+    return {"buildings": done, "pylons": npyl, "fences": nfen, "objects": objs}
