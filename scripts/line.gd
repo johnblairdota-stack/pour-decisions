@@ -1621,6 +1621,8 @@ func _block(from_bad: bool, heralded := false) -> void:
 		print("[autotest]   block in section %d of %d, clamps at %s, riser top %.1f, deck %.1f" % [block_s, clamps.size(), str(ys), riser_top, game.work_y])
 	stats["blocks"] += 1
 	stats["jobs"] += 1
+	if game.get("run_stats") != null:
+		game.run_stats.blocked(from_bad)
 	game.score.award(null, -20, "Line blocked", clamps[block_s]["pos"] + Vector3(0, 1.5, 0))
 	if game.autotest:
 		print("[autotest]   BLOCKED in the section above C%d" % (block_s + 1))

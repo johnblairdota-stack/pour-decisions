@@ -102,6 +102,8 @@ func _slipping(p, role: String, delta: float) -> bool:
 		if p.busy in ["", "boom"] and p.zone in ["deck", "ground"]:
 			_slip_t[role] = SLIP_T
 			p.bark(SLIP_LINES[randi() % SLIP_LINES.size()], 1.6)
+			if game.get("run_stats") != null:
+				game.run_stats.slip()
 			return true
 	return false
 
