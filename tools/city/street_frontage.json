@@ -1427,6 +1427,291 @@
      }
     }
    }
+  },
+  {
+   "id": "nab_corner",
+   "name": "NAB bank and the shop row south of it, Racecourse Road at Dobson Street (south-east corner)",
+   "clear_osm": [
+    -56047
+   ],
+   "photos": [
+    "292247939178871",
+    "800257380608915",
+    "209144990815195",
+    "755685108428409"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3390.3,
+     3138.0
+    ],
+    [
+     3402.5,
+     3135.4
+    ],
+    [
+     3410.2,
+     3171.9
+    ],
+    [
+     3398.0,
+     3174.5
+    ]
+   ],
+   "storeys": [
+    3.5,
+    2.8
+   ],
+   "parapet": 0.35,
+   "wall": "e9e4d2",
+   "parapet_wall": "e9e4d2",
+   "cap": "d9d4c2",
+   "roof": "c9c9c6",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "f0eee6",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 5.0,
+        "kind": "shop",
+        "fill": "c9c4b4",
+        "door": false
+       },
+       {
+        "w": 2.2,
+        "kind": "door"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "b9b6a6"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "c4bca8"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "aab0a8"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "c9c4b4"
+       },
+       {
+        "w": 6.1,
+        "kind": "shop",
+        "fill": "b9b6a6"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.8,
+      "z": 3.0,
+      "fascia": "1a1a1a",
+      "fascia_h": 0.45,
+      "posts": 6.0,
+      "post": "2a2a2a",
+      "signs": [
+       {
+        "text": "nab",
+        "at": 3.2,
+        "size": 0.3,
+        "fg": "ffffff",
+        "logo": "c8102e"
+       }
+      ]
+     },
+     "screens": [
+      {
+       "from": 0.0,
+       "to": 37.3,
+       "out": 2.7,
+       "z": 3.5,
+       "h": 1.1
+      }
+     ],
+     "upper": {
+      "windows": [
+       {
+        "at": 6,
+        "w": 1.8
+       },
+       {
+        "at": 14,
+        "w": 1.8
+       },
+       {
+        "at": 22,
+        "w": 1.8
+       },
+       {
+        "at": 30,
+        "w": 1.8
+       }
+      ],
+      "frame": "d8d8d4"
+     },
+     "parapet_signs": [
+      {
+       "at": 10.0,
+       "w": 2,
+       "h": 0.8,
+       "bg": "none",
+       "text": "99",
+       "size": 0.6,
+       "fg": "8f8c80",
+       "dz": -0.6
+      }
+     ]
+    },
+    "2": {
+     "ground": {
+      "base": "f0eee6",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 3.5,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "fill": "b9b6a6",
+        "door": false
+       },
+       {
+        "w": 2.0,
+        "kind": "door"
+       },
+       {
+        "w": 4.0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.0,
+      "z": 3.0,
+      "fascia": "1a1a1a",
+      "fascia_h": 0.45,
+      "signs": [
+       {
+        "text": "nab",
+        "at": 8.5,
+        "size": 0.3,
+        "fg": "ffffff",
+        "logo": "c8102e"
+       }
+      ]
+     },
+     "screens": [
+      {
+       "from": 0.0,
+       "to": 12.5,
+       "out": 1.9,
+       "z": 3.5,
+       "h": 1.1
+      }
+     ],
+     "upper": {
+      "windows": [
+       {
+        "at": 6,
+        "w": 1.8
+       }
+      ],
+      "frame": "d8d8d4"
+     }
+    }
+   }
+  },
+  {
+   "id": "dobson_flats",
+   "name": "the grey-roofed three-storey block behind the NAB row (rest of the traced box)",
+   "seen": "12.5 cm aerial and photo 755685108428409; walls plain",
+   "plan": [
+    [
+     3403.4,
+     3135.2
+    ],
+    [
+     3437.0,
+     3124.5
+    ],
+    [
+     3448.8,
+     3160.8
+    ],
+    [
+     3411.0,
+     3171.7
+    ]
+   ],
+   "storeys": [
+    3.0,
+    2.9,
+    2.9
+   ],
+   "wall": "d6d2c8",
+   "roof": "aeb3b6",
+   "hip": {
+    "rise": 1.6,
+    "over": 0.5,
+    "run": 4.0
+   },
+   "faces": {
+    "2": {
+     "lower": {
+      "windows": [
+       {
+        "at": 6,
+        "w": 1.8
+       },
+       {
+        "at": 14,
+        "w": 1.8
+       },
+       {
+        "at": 24,
+        "w": 1.8
+       },
+       {
+        "at": 32,
+        "w": 1.8
+       }
+      ],
+      "frame": "3a3c40"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 6,
+        "w": 1.8
+       },
+       {
+        "at": 14,
+        "w": 1.8
+       },
+       {
+        "at": 24,
+        "w": 1.8
+       },
+       {
+        "at": 32,
+        "w": 1.8
+       }
+      ],
+      "frame": "3a3c40"
+     }
+    }
+   }
   }
  ],
  "poles": [
@@ -1969,6 +2254,32 @@
      "fg": "ffffff",
      "h": 0.45,
      "size": 0.22
+    }
+   ]
+  },
+  {
+   "at": [
+    3396.6,
+    3176.2
+   ],
+   "face": 78,
+   "h": 6.8,
+   "w": 2.8,
+   "post": "2b2d30",
+   "seen": "NAB's dark slab at the Dobson Street corner with the red star and name at its top, photos 292247939178871, 209144990815195",
+   "panels": [
+    {
+     "text": "nab",
+     "bg": "2b2d30",
+     "fg": "ffffff",
+     "h": 1.7,
+     "size": 0.5,
+     "logo": "c8102e"
+    },
+    {
+     "text": "",
+     "bg": "2b2d30",
+     "h": 4.95
     }
    ]
   }

@@ -325,6 +325,13 @@ def one(K, T, b, G):
                 T.append((ch, (x, y, zb + 3.25 - k * 0.3), E.a, 0.24, (0.92, 0.92, 0.9)))
         if "awning" in f:
             awning(K, T, E, f, zb)
+        for sc in f.get("screens", []):                                  # a band of horizontal slats standing on the awning's edge
+            u0, u1, out = sc.get("from", 0.0), sc.get("to", E.len), sc.get("out", 2.6)
+            z0, hh, col = zb + sc.get("z", 3.6), sc.get("h", 1.2), K(sc.get("col", "1c1c1c"))
+            for k in range(int(hh / 0.13)):
+                E.box(col, (u0 + u1) / 2, out, z0 + k * 0.13, u1 - u0, 0.04, 0.07)
+            for k in range(int((u1 - u0) / 2.4) + 1):
+                E.box(col, min(u0 + 0.05 + k * 2.4, u1 - 0.05), out - 0.05, z0 - 0.1, 0.06, 0.06, hh + 0.1)
         for a in f.get("aircon", []):
             E.box(K((0.86, 0.86, 0.84)), a["at"], 0.0, zb + a["z"], 0.7, 0.35, 0.45)
             E.box(K((0.3, 0.3, 0.3)), a["at"], 0.35, zb + a["z"] + 0.05, 0.6, 0.01, 0.35)
@@ -442,7 +449,10 @@ def pylons(K, T, G):
         for pn in p["panels"]:
             ph = pn.get("h", 1.0)
             K(pn.get("bg", "1c1d1f")).box(x, y, top - ph, 0.14, w, ph - 0.05, a)
-            for s in (1, -1):
+            if pn.get("logo"):                                           # a square badge over the words (a bank's star)
+                for s in (1, -1):
+                    K(pn["logo"]).box(x + math.cos(a) * 0.08 * s, y + math.sin(a) * 0.08 * s, top - ph * 0.42, 0.02, ph * 0.3, ph * 0.3, a)
+            for s in ((1, -1) if pn.get("text", "").strip() else ()):
                 T.append((pn["text"], (x + math.cos(a) * 0.09 * s, y + math.sin(a) * 0.09 * s, top - ph / 2), a + (0 if s > 0 else math.pi), pn.get("size", 0.32), _hx(pn.get("fg", "ffffff"))))
             top -= ph
         n += 1
