@@ -35,6 +35,8 @@ const TOWERS := {
 		"look_up": [3.0, 3.0], "look_tower": [0.3, 0.5], "look_pow": 1.0,
 		"arc": [[6.2, 84.0, -150.0, 34.0, 0.35], [8.4, 70.0, -40.0, 24.0, 0.75], [10.0, 24.0, 42.0, 10.0, 1.0]],
 		"end": -1.0, "floor_y": 24.0, "floor_n": 99, "rise": 0.7, "gate": [],
+		# (the fly-in as a film, as Spire's: when the film's there the river run above isn't flown)
+		"film": {"video": "res://assets/fly/riverlight.ogv", "cams": "res://assets/fly/riverlight_cams.json"},
 	},
 	## The water tower: the same reach, but its own flight. A shorter run, lower and closer in:
 	## it's a small job, and the whole of it is in the frame from the bank.

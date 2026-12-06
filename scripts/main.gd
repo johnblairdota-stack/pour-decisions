@@ -77,6 +77,7 @@ const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
 const SoundPlace := preload("res://scripts/sound_place.gd")
 const FlyFilm := preload("res://scripts/fly_film.gd")
+const FlySites := preload("res://scripts/fly_sites.gd")
 const RoofSet := preload("res://scripts/roof_set.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
 
@@ -1479,6 +1480,7 @@ func _build_world() -> void:
 	world.name = "Surrounds"
 	world.position = -REAL_ORIGIN
 	add_child(world)
+	_spire_world = world      # (Riverlight's surroundings too: its fly-in film stands in for them, FlyFilm.site)
 	Surrounds.build(world)
 	# The site set-up: sheds, fencing, skips, laydown (scripts/yard.gd)
 	yard = Node3D.new()
@@ -2994,20 +2996,21 @@ func _spire_local(p: Vector3) -> Vector3:
 
 func _arrive_film(delta: float, fin: Vector3, a: Dictionary) -> void:
 	var fl := _arrive_fl
+	var to_game: Callable = _spire_local if spire else FlySites.riverlight
 	if _fall_layer == null:
 		_fall_layer = FlyFilm.make(self, fl)
-		FlyFilm.set_wide(_fall_layer, _spire_local)
+		FlyFilm.set_wide(_fall_layer, to_game)
 		if _spire_world != null:
-			FlyFilm.site(_fall_layer, _spire_world, camera, env)
+			FlyFilm.site(_fall_layer, _spire_world, camera, env, spire)
 	# (the film runs down the tower's face past every deck's floor pick and is stopped on the frame of
 	# the one the crew is up to: the game just fades up over that held frame. Only a floor pick the
 	# film has no frame for is flown on to live as the film fades.)
-	var stop := FlyFilm.stop_t(_fall_layer, fin, _spire_local)
+	var stop := FlyFilm.stop_t(_fall_layer, fin, to_game)
 	var same := stop >= 0.0
 	var ft := FlyFilm.end_t(_fall_layer, stop)
 	var last: Array = FlyFilm.cam(_fall_layer, ft)
-	var from := _spire_local(last[0])
-	var aim := _spire_local(last[1])
+	var from: Vector3 = to_game.call(last[0])
+	var aim: Vector3 = to_game.call(last[1])
 	ARRIVE_T = ft + (FlyFilm.HAND_T if same else FlyFilm.LIVE_T)
 	if _human_a and float(a["t"]) > 0.4:
 		a["skip"] = true                 # (A: the film's dropped and the rest goes by at six times the speed)
@@ -3021,8 +3024,8 @@ func _arrive_film(delta: float, fin: Vector3, a: Dictionary) -> void:
 		# (under the film: the same camera, so the live site's already there as the film fades. It is
 		# exactly where the film's was for the frame on the screen now: FlyFilm.clock.)
 		# (and from the end of the run in it looks down onto the deck it's going to stop at: FlyFilm.aim)
-		camera.position = _spire_local(FlyFilm.cam(_fall_layer, float(clk[0]))[0])
-		camera.look_at(FlyFilm.aim(_fall_layer, float(clk[1]), stop, camera.position, cam_focus, _spire_local), Vector3.UP)
+		camera.position = to_game.call(FlyFilm.cam(_fall_layer, float(clk[0]))[0])
+		camera.look_at(FlyFilm.aim(_fall_layer, float(clk[1]), stop, camera.position, cam_focus, to_game), Vector3.UP)
 	elif same:
 		camera.position = fin
 		camera.look_at(cam_focus, Vector3.UP)

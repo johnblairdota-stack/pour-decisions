@@ -46,6 +46,7 @@ FPS = 24
 # straight down. The game cuts its own view out of it (shaders/fly_wide.gdshader), so its camera can
 # look down onto whichever deck it is going to stop at and level out as it gets there.
 WIDE_PITCH, WIDE_PPD, WIDE_SIZE = -33.0, 14.0, (1280, 1568)
+WIDE_FAR = 5000.0                 # m: a wide frame's tiles, where they are picked (a tower with a `clear`)
 WIDE_FOV = 140.0                  # degrees across the whole fisheye: its corners are needed, so it is rendered bigger and cut down to WIDE_SIZE
 IN_T = 2.0                        # s, about: from the run in to the top deck's view (rounded so that lands on a frame)
 CUT_Z = float(os.environ.get("CUT_Z", "42.35"))   # AHD: the tower's cut off here (the game's first deck: it isn't built yet)
@@ -75,17 +76,28 @@ TOWERS = {
     # bend. In from over the Hill End reach, the way the developer's drone photo looks at it (south-west).
     "tannery": {"t": (-3065.5, -2648.7, 22.0), "hdir": (-0.81, -0.58), "s": (2800.0, 300.0), "el": (36.0, 22.0),
                 "end_at": (110.0, 45.0, 22.0), "over": (120.0, 90.0)},
+    # Riverlight (Hamilton Reach): the game's own tower, 11 decks. `end` is its floor pick camera for the first
+    # deck (game 1.6, 4.7, 16.9 looking at 1.6, 3.2, -4.0: the game's map frame is turned 14.4 degrees, x west,
+    # z north, its origin 15.8 m east and 9.5 m north of Riverlight's centroid, y = AHD - 3.5). In from the
+    # east-north-east, so the reach runs away up the frame to the city. The finished building in the model is
+    # cleared off the site (`clear`: surrounds.gd SITE_CLEAR, the game's map frame): the game draws its own.
+    "riverlight": {"t": (5426.3, 2135.5, 20.0), "hdir": (0.249, 0.969), "s": (2800.0, 230.0), "el": (36.0, 24.0), "az": -48.0,
+                   "end": ((5424.42, 2162.65, 8.2), (5419.22, 2142.41, 6.7)), "over": (28.0, 60.0), "floors": (11, 3.0, 4),
+                   "clear": {"origin": (5404.10, 2140.61), "turn": 14.4,
+                             "rects": [(-45, -14, 95, 38), (-50, 10, 88, 22), (-26, -32, 46, 19)], "pad": 8.0},
+                   "far": 8000.0},
 }
 TOWER = "spire"
 
 
 def use(tower):
     """Fly this tower's flight from here on."""
-    global TOWER, T, HDIR, S0, S1, EL0, EL1, END, OVER_OUT, OVER_Z, CUT_Z, FLOORS, TOTAL
+    global TOWER, T, HDIR, S0, S1, EL0, EL1, END, OVER_OUT, OVER_Z, CUT_Z, FLOORS, TOTAL, AZ0
     c = TOWERS[tower]
     TOWER, T, HDIR = tower, c["t"], c["hdir"]
     S0, S1 = c.get("s", (2800.0, 270.0))
     EL0, EL1 = c.get("el", (36.0, 24.0))
+    AZ0 = c.get("az", 32.0)
     OVER_OUT, OVER_Z = c["over"]
     CUT_Z = c.get("cut")
     if "end" in c:
@@ -247,6 +259,110 @@ def cut_tower(_meta):
                 ob.data.materials.append(m)
 
 
+def clear_site():
+    """A tower the game builds itself: what the model has standing on its site (the finished building, its
+    trees and paths) is taken off, and the site is bare ground, a little above the model's own."""
+    c = TOWERS[TOWER].get("clear")
+    if not c:
+        return
+    import bmesh
+    import bpy
+    from mathutils import Vector
+    a = math.radians(c["turn"])
+    ox, oy = c["origin"]
+
+    def to_map(x, y):                       # (the model's metres -> the game's map frame: x west, z north)
+        e, n = x - ox, y - oy
+        return -(e * math.cos(a) - n * math.sin(a)), e * math.sin(a) + n * math.cos(a)
+
+    def to_model(mx, mz):
+        e2, n2 = -mx, mz
+        return ox + e2 * math.cos(a) + n2 * math.sin(a), oy - e2 * math.sin(a) + n2 * math.cos(a)
+
+    def inside(x, y, pad=0.0):
+        mx, mz = to_map(x, y)
+        return any(r[0] - pad <= mx <= r[0] + r[2] + pad and r[1] - pad <= mz <= r[1] + r[3] + pad for r in c["rects"])
+
+    cx, cy = to_model(0.0, 0.0)
+    grounds = []
+    for ob in bpy.data.objects:
+        if ob.type != "MESH":
+            continue
+        mw = ob.matrix_world
+        if not any(math.hypot((mw @ Vector(k)).x - cx, (mw @ Vector(k)).y - cy) < 900.0 for k in ob.bound_box):
+            continue
+        if "ground" in ob.name:
+            grounds.append(ob)
+            print("site ground:", ob.name, flush=True)
+            continue
+        if "river" in ob.name or "water" in ob.name:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        tree = "tree" in ob.name
+        hit = [f for f in bm.faces if inside(*(mw @ f.calc_center_median()).xy, pad=c.get("pad", 0.0) * (2.5 if tree else 1.0))]
+        gone = set(hit)
+        if hit and ob.name.startswith(("bldg_", "city_detail_")):
+            # (a building that stands on the site at all goes whole, piece by connected piece: no wall left half standing)
+            todo = list(hit)
+            while todo:
+                f = todo.pop()
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g not in gone:
+                            gone.add(g)
+                            todo.append(g)
+        gone = list(gone)
+        if gone:
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(ob.data)
+        bm.free()
+    m = bpy.data.materials.new("film_site_ground")
+    col = (0.42, 0.40, 0.37)
+    m.diffuse_color = col + (1.0,)
+    m.use_nodes = True
+    b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = col + (1.0,)
+    b.inputs["Roughness"].default_value = 0.95
+    dg = bpy.context.evaluated_depsgraph_get()
+    import numpy as np
+    verts, faces, step = [], [], 2.0
+    for r in c["rects"]:
+        nx, nz = int(round(r[2] / step)), int(round(r[3] / step))
+        base = len(verts)
+        zs = np.full((nz + 1, nx + 1), np.nan)
+        xy = {}
+        for j in range(nz + 1):
+            for i in range(nx + 1):
+                x, y = to_model(r[0] + i * step, r[1] + j * step)
+                xy[j, i] = (x, y)
+                for g in grounds:
+                    inv = g.matrix_world.inverted()
+                    ok, loc, _n, _i = g.evaluated_get(dg).ray_cast(inv @ Vector((x, y, 200.0)), inv.to_3x3() @ Vector((0, 0, -1)))
+                    if ok:
+                        z = (g.matrix_world @ loc).z
+                        zs[j, i] = z if np.isnan(zs[j, i]) else max(zs[j, i], z)
+        zs[np.isnan(zs)] = np.nanmedian(zs)
+        # (the highest ground within 6 m, so no bump of the model's ground comes up through it, then smoothed)
+        pad = np.pad(zs, 3, mode="edge")
+        hi = np.max([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
+        pad = np.pad(hi, 3, mode="edge")
+        hi = np.mean([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
+        for j in range(nz + 1):
+            for i in range(nx + 1):
+                verts.append((xy[j, i][0], xy[j, i][1], float(hi[j, i]) + 0.25))
+        for j in range(nz):
+            for i in range(nx):
+                k = base + j * (nx + 1) + i
+                faces.append((k, k + nx + 1, k + nx + 2, k + 1))        # (the map frame is mirrored: wound to face up)
+    me = bpy.data.meshes.new("film_site_ground")
+    me.from_pydata(verts, [], faces)
+    me.materials.append(m)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("film_site_ground", me))
+
+
 def main():
     argv = sys.argv[1:]
     out = os.path.abspath(argv[0])
@@ -281,13 +397,36 @@ def main():
         index = json.load(open(os.path.join(tiles_dir, "index.json")))
         half = math.pi if 0 <= wide_from() <= f1 - 1 else math.atan(18.0 / LENS)
         cams = []
-        for i in range(f0, f1):
+        only_i = next(([int(v) for v in x[5:].split(",")] for x in argv if x.startswith("only=")), None)
+        for i in (only_i or range(f0, f1)):
             (x, y, _z), look = cam_at(i / fps)
             cams.append((x, y, math.atan2(look[1] - y, look[0] - x), half))
-        st = TL.load(tiles_dir, TL.tiles_for(index, cams))
+        want = TL.tiles_for(index, cams)
+        if half == math.pi and "clear" in TOWERS[TOWER]:
+            # (the wide frames are low over the site and look one way: only the tiles within WIDE_FAR m on that
+            # side, and the ones right round the site. All 334 took 1 h 44 min to load.)
+            wd = wide_dir()
+
+            def seen(name):
+                e, n_ = (int(v) for v in name.split("_"))
+                x0, y0, x1, y1 = TL.tile_box(e, n_)
+                dx, dy = (x0 + x1) / 2 - END[0][0], (y0 + y1) / 2 - END[0][1]
+                d = math.hypot(dx, dy)
+                return d < 1500.0 or (d < WIDE_FAR and (dx * wd[0] + dy * wd[1]) / d > math.cos(math.radians(105.0)))
+            want = {k: v for k, v in want.items() if seen(k)}
+        far = TOWERS[TOWER].get("far")
+        if far and half != math.pi:
+            # (a flight that looks a long way over the city: only the tiles within `far` m of a camera)
+            def near(name):
+                e, n_ = (int(v) for v in name.split("_"))
+                x0, y0, x1, y1 = TL.tile_box(e, n_)
+                return any(math.hypot((x0 + x1) / 2 - c_[0], (y0 + y1) / 2 - c_[1]) < far for c_ in cams)
+            want = {k: v for k, v in want.items() if near(k)}
+        st = TL.load(tiles_dir, want)
         st.pop("ground")
         print("tiles loaded:", json.dumps(st), flush=True)
         cut_tower(None)
+        clear_site()
     else:
         cut_tower(build_all.build_all(None, write_meta=False))
     P.setup_morning()
@@ -297,7 +436,8 @@ def main():
     sc.render.use_border, sc.render.use_crop_to_border = True, True
     sc.render.use_persistent_data = os.environ.get("PERSIST", "1") == "1"
     strips = num("strips", 3)
-    for i in range(f0, f1):
+    only = next((x[5:] for x in argv if x.startswith("only=")), "")      # (a few frames by number, to look at a flight)
+    for i in ([int(v) for v in only.split(",")] if only else range(f0, f1)):
         dst = os.path.join(out, "film_%04d.png" % i)
         if os.path.exists(dst):
             continue
