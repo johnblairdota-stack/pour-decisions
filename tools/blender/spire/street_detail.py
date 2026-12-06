@@ -234,6 +234,44 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
     return objs
 
 
+class Verge:
+    """Posts and poles never stand on the road: they stand on the footpath just behind the kerb (John, 7 Dec).
+    off(x, y) moves a spot that landed on asphalt to 'back' metres behind the nearest edge of it, when one is within reach."""
+
+    def __init__(self, surf):
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        self.tiles = []
+        for bx0, by1, path in surf:
+            a = np.asarray(Image.open(path))[..., 0] > 140
+            self.tiles.append([bx0, by1, a.shape[0] / 1000.0, a, None])
+
+    def off(self, x, y, back=0.45, reach=6.0):
+        for t in self.tiles:
+            bx0, by1, sc, a, near = t
+            if not (bx0 <= x < bx0 + 1000 and by1 - 1000 < y <= by1):
+                continue
+            i, j = min(int((by1 - y) * sc), a.shape[0] - 1), min(int((x - bx0) * sc), a.shape[1] - 1)
+            if not a[i, j]:
+                return x, y
+            if near is None:
+                from scipy import ndimage
+                near = t[4] = ndimage.distance_transform_edt(a, return_distances=False, return_indices=True).astype("i4")
+            ex, ey = bx0 + (near[1, i, j] + 0.5) / sc, by1 - (near[0, i, j] + 0.5) / sc
+            d = math.hypot(ex - x, ey - y)
+            if d > reach or d < 1e-6:
+                return x, y
+            return ex + (ex - x) / d * back, ey + (ey - y) / d * back
+        return x, y
+
+
+VERGE = None
+
+
+def kerbside(x, y):
+    return VERGE.off(x, y) if VERGE else (x, y)
+
+
 def signal_head(B, x, y, z, a):
     """A three-aspect lantern with its black target board, facing angle a (towards the drivers it controls)."""
     plate(B["black"], x, y, z - 0.1, 0.5, 1.3, a, 0.03)
@@ -277,6 +315,7 @@ def signals(B, pts, G, arms):
                 o = (wd / 2 + 0.7) * side
                 x = p["x"] + math.cos(h_out) * back + lx * o
                 y = p["y"] + math.sin(h_out) * back + ly * o
+                x, y = kerbside(x, y)
                 z = G.z(x, y)
                 B["galv"].beam((x, y, z), (x, y, z + 3.9), 0.11)
                 signal_head(B, x, y, z + 2.6, h_out)
@@ -287,6 +326,7 @@ def signals(B, pts, G, arms):
             for side in (1, -1):
                 o = (p["width"] / 2 + 0.5) * side
                 x, y = p["x"] + lx * o, p["y"] + ly * o
+                x, y = kerbside(x, y)
                 z = G.z(x, y)
                 B["galv"].beam((x, y, z), (x, y, z + 2.9), 0.1)
                 B["black"].box(x, y, z + 2.2, 0.25, 0.25, 0.55, p["h"])
@@ -306,6 +346,7 @@ def control_signs(B, T, pts, G):
         lx, ly = -math.sin(h), math.cos(h)
         o = p["width"] / 2 + 0.9
         x, y = p["x"] + lx * o, p["y"] + ly * o
+        x, y = kerbside(x, y)
         z = G.z(x, y)
         a = h + math.pi
         ca, sa = math.cos(a), math.sin(a)
@@ -338,6 +379,7 @@ def name_blades(B, T, junctions, G):
             continue
         x = j["x"] + math.cos(a1["h"]) * (a2["width"] / 2 + 1.0) + math.cos(a2["h"]) * (a1["width"] / 2 + 1.0)
         y = j["y"] + math.sin(a1["h"]) * (a2["width"] / 2 + 1.0) + math.sin(a2["h"]) * (a1["width"] / 2 + 1.0)
+        x, y = kerbside(x, y)
         z = G.z(x, y)
         B["galv"].beam((x, y, z), (x, y, z + 3.1), 0.06)
         for q, nm in enumerate(names[:3]):
@@ -644,6 +686,9 @@ def build(col=None, d=None, near=None):
     out["paint"] = laid["stats"]
     out["council_lines"] = street_council_lines.build(B, cn.get("parking-line-locations", []), np.concatenate(kerbs) if kerbs else None, laid, R, G, surf, doc["roads"])
     out["paint_marks"] = len(paint)
+    global VERGE
+    VERGE = Verge(surf)
+    street_poles_verge = VERGE.off
     out["signal_posts"] = signals(B, doc["points"], G, arms_of(doc["roads"]))
     out["stop_give_way_signs"] = control_signs(B, T, doc["points"], G)
     out["street_name_posts"] = name_blades(B, T, doc["junctions"], G)
@@ -656,7 +701,7 @@ def build(col=None, d=None, near=None):
     poles = []
     if mly:                                                 # power poles and wires where Mapillary's photos saw them
         hero_poles = [tuple(p["at"]) for b in street_hero.specs() for p in b.get("poles", [])]
-        out["power_poles"], poles = street_poles.build(B, mly, R, G, hero_poles, [(p["x"], p["y"]) for p in doc["points"] if p["k"] == "lamp"])
+        out["power_poles"], poles = street_poles.build(B, mly, R, G, hero_poles, [(p["x"], p["y"]) for p in doc["points"] if p["k"] == "lamp"], verge=street_poles_verge)
     out["furniture"] = furniture(B, doc["points"], R, G, poles)
     out["railway"] = railway(B, doc, G)
     import street_trees

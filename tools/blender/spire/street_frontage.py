@@ -218,8 +218,9 @@ def awning(K, T, E, f, zb):
         for k in range(n + 1):
             uk = min(max(u0 + w * k / n, u0 + 0.2), u1 - 0.2)
             x, y = E.p(uk, out - 0.25)
-            K(a.get("post", "8c9399")).loft([(x + 0.07 * math.cos(math.pi / 4 * j), y + 0.07 * math.sin(math.pi / 4 * j)) for j in range(8)], zb - 0.2,
-                                             [(x + 0.07 * math.cos(math.pi / 4 * j), y + 0.07 * math.sin(math.pi / 4 * j)) for j in range(8)], z)
+            pr = a.get("post_r", 0.07)
+            K(a.get("post", "8c9399")).loft([(x + pr * math.cos(math.pi / 4 * j), y + pr * math.sin(math.pi / 4 * j)) for j in range(8)], zb - 0.2,
+                                             [(x + pr * math.cos(math.pi / 4 * j), y + pr * math.sin(math.pi / 4 * j)) for j in range(8)], z)
     for s in a.get("signs", []):
         size = s.get("size", 0.3)
         x, y = E.p(s["at"], out + 0.02)
@@ -348,8 +349,8 @@ def footpaths():
         return []
     out = []
     for f in json.load(open(SPEC)).get("footpaths", []):
-        if f.get("surface") == "asphalt":                                # road the photo reading lost under tree shade
-            out += [(q, [], "asphalt") for q in f["polys"]]
+        if f.get("surface") in ("asphalt", "grass"):                     # road the photo reading lost under tree shade; garden beds and verges
+            out += [(q, [], f["surface"]) for q in f["polys"]]
         else:
             out.append((f["poly"], f["kerb"]))
     return out
@@ -444,7 +445,7 @@ def pylons(K, T, G):
         a = math.radians(p.get("face", 0.0))
         ux, uy = -math.sin(a), math.cos(a)                               # along the board
         w, h = p.get("w", 2.0), p.get("h", 7.0)
-        for s in (-1, 1):
+        for s in (() if p.get("leg") else (-1, 1)):                      # a portal stands on its leg, not on posts
             K(p.get("post", "e6e6e2")).box(x + ux * s * (w / 2 + 0.08), y + uy * s * (w / 2 + 0.08), z, 0.16, 0.16, h, a)
         top = z + h - 0.15
         if p.get("leg"):
@@ -461,6 +462,35 @@ def pylons(K, T, G):
             for s in ((1, -1) if pn.get("text", "").strip() else ()):
                 T.append((pn["text"], (x + sx + math.cos(a) * 0.09 * s, y + sy + math.sin(a) * 0.09 * s, top - ph / 2), a + (0 if s > 0 else math.pi), pn.get("size", 0.32), _hx(pn.get("fg", "ffffff"))))
             top -= ph
+        n += 1
+    return n
+
+
+def boxes(K, G):
+    """Plain kerbside things seen in the photos ('boxes': [{"at", "size": [along, deep, high], "face" deg, "colour", "lid"}]):
+    a bin enclosure, a cabinet, a clipped hedge. 'face' is the way the 'deep' side points, anticlockwise from east. 'lid' adds a thin overhanging top in that colour."""
+    if not os.path.exists(SPEC):
+        return 0
+    n = 0
+    for b in json.load(open(SPEC)).get("boxes", []):
+        x, y = b["at"]
+        if not G.has(x, y):
+            continue
+        w, dp, h = b["size"]
+        if b.get("to"):                                                  # a flat strip (a dish drain) from 'at' to 'to', in pieces 'along' long that follow the ground
+            tx, ty = b["to"]
+            ln = math.hypot(tx - x, ty - y)
+            k = max(1, int(round(ln / w)))
+            a = math.atan2(ty - y, tx - x) - math.pi / 2
+            for i in range(k):
+                px, py = x + (tx - x) * (i + 0.5) / k, y + (ty - y) * (i + 0.5) / k
+                K(b.get("colour", "8a8d90")).box(px, py, G.z(px, py), dp, ln / k + 0.02, h, a)
+            n += 1
+            continue
+        z, a = G.z(x, y), math.radians(b.get("face", 0.0))
+        K(b.get("colour", "8a8d90")).box(x, y, z, dp, w, h, a)
+        if b.get("lid"):
+            K(b["lid"]).box(x, y, z + h, dp + 0.12, w + 0.12, 0.06, a)
         n += 1
     return n
 
@@ -544,6 +574,12 @@ def roofs():
     out = []
     for r in [b["plan"] for b in specs()]:
         out.append([min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)])
+    doc = json.load(open(SPEC)) if os.path.exists(SPEC) else {}
+    for p in doc.get("pylons", []):                                      # the LiDAR reads a tall sign as a tree
+        r = p.get("w", 2.0) / 2 + 0.2
+        out.append([p["at"][0] - r, p["at"][1] - r, p["at"][0] + r, p["at"][1] + r])
+    for x, y, r in doc.get("no_trees", []):                              # 'no_trees': [x, y, radius] where the photos show none
+        out.append([x - r + 1, y - r + 1, x + r - 1, y + r - 1])
     return out
 
 
@@ -557,6 +593,7 @@ def build(T, G, col):
         one(K, T, b, G)
         done.append(b["id"])
     npyl = pylons(K, T, G)
+    boxes(K, G)
     nfen = fences(K, T, G)
     objs = []
     ob = K.glass.object("street_front_glass", col, "road")

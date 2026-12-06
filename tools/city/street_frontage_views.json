@@ -3,114 +3,106 @@
   "id": "bendigo_from_nw",
   "photo": "500273547994036",
   "pos": [
-   3362.49,
-   2992.31
+   3366.29,
+   2989.42
   ],
-  "z": 10.55,
-  "f35": 26,
+  "z": 10.18,
+  "f35": 26.2,
   "size": [
    4096,
    3072
   ],
   "target": [
-   3392.45,
-   2966.26,
-   15.42
+   3394.42,
+   2961.18,
+   13.53
   ],
   "at": [
    0.5,
    0.5
   ],
   "fit": {
-   "how": "overlay by eye (photo_pose.py overlay)"
-  },
-  "drop": [
-   [
-    3362.49,
-    2992.31,
-    3362.59,
-    2992.31,
-    5.0,
-    9.65
-   ]
-  ]
+   "how": "landmarks (photo_pose.py): Kent Street stop bar, centre line, pole foot",
+   "eye_m": 1.13
+  }
  },
  {
   "id": "bendigo_from_north",
   "photo": "2859632704352376",
   "pos": [
-   3363.5,
-   2998
+   3359.29,
+   2999.81
   ],
-  "z": 10.7,
-  "f35": 26,
+  "z": 10.76,
+  "f35": 27.3,
   "size": [
    4096,
    3072
   ],
   "target": [
-   3373.78,
-   2959.65,
-   15.57
+   3368.27,
+   2960.91,
+   13.16
   ],
   "at": [
    0.5,
    0.5
   ],
   "fit": {
-   "how": "overlay by eye (photo_pose.py overlay)"
+   "how": "landmarks (photo_pose.py): building corners, pole foot, road end",
+   "eye_m": 1.41
   }
  },
  {
   "id": "iga_from_sw",
   "photo": "792204648332465",
   "pos": [
-   3358.5,
-   2984.5
+   3360.22,
+   2984.25
   ],
-  "z": 10.21,
-  "f35": 26,
+  "z": 10.35,
+  "f35": 26.2,
   "size": [
    4096,
    3072
   ],
   "target": [
-   3385.02,
-   3013.96,
-   15.57
+   3385.65,
+   3014.65,
+   15.7
   ],
   "at": [
    0.5,
    0.5
   ],
   "fit": {
-   "how": "overlay by eye (photo_pose.py overlay)"
+   "how": "photo_pose.py fit on road marks: signal post feet, pylon top, far end of Racecourse Road"
   }
  },
  {
   "id": "iga_side_street",
   "photo": "268569831620667",
   "pos": [
-   3390,
-   2984
+   3391.28,
+   2983.3
   ],
-  "z": 9.83,
-  "f35": 26,
+  "z": 9.69,
+  "f35": 25.5,
   "size": [
    4096,
    3072
   ],
   "target": [
-   3429.65,
-   2981.92,
-   14.7
+   3431.11,
+   2984.33,
+   13.2
   ],
   "at": [
    0.5,
    0.5
   ],
   "fit": {
-   "how": "overlay by eye (photo_pose.py overlay)"
+   "how": "photo_pose.py fit on road marks: angle-parking line ends, drain end, pole foot"
   }
  },
  {
@@ -226,7 +218,8 @@
     3392.7,
     3187.6,
     1.6,
-    10.4
+    10.4,
+    14.5
    ]
   ]
  },
