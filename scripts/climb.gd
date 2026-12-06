@@ -909,6 +909,9 @@ func _land() -> void:
 	var dogger = _dogman if _dogman != null else dog_bot
 	if dogger != null:
 		game.score.award(dogger, maxi(20, 60 - 10 * knocks), "Sections landed")
+	if cab_seat != null and cab_seat.cab != null:
+		# (and the crane op who flew it in: cab_rules.gd)
+		cab_seat.pay(knocks)
 	if game.autotest:
 		print("[autotest]   tag lines: %s / %s, both on %.1fs" % [_taggers[0].role if _taggers[0] else "-", _taggers[1].role if _taggers[1] else "-", _steady_t])
 	for n in 2:
@@ -2712,7 +2715,9 @@ func _signal(p, dir: Vector2, vert: float, delta: float, slow := false, dog_all 
 		_pending_code = code
 		_pending_t = 0.0
 	_pending_t += delta
-	if _pending != call_now and _pending_t >= 0.15 and _t - _last_call >= 0.35:
+	# (with a person in the cab a call stands a second before the next: a stop's never held back)
+	var op_wait: bool = cab_seat != null and cab_seat.driving() and _t - _call_since < cab_seat.CabRules.CALL_HOLD and not _pending in ["STOP", "EMERGENCY STOP", "DOG EVERYTHING"]
+	if _pending != call_now and _pending_t >= 0.15 and _t - _last_call >= 0.35 and not op_wait:
 		var was_long := _t - _call_since >= 0.6
 		call_now = _pending
 		_call_since = _t

@@ -133,6 +133,8 @@ Idle % per seat, averaged (P1 plays one seat, bots the rest):
 
 Two pour-day seats and almost every climb-day seat are over target. The pump op is the worst seat on a pour, and the gate hand on a climb day. Score stays at 1 until a change brings these down.
 
+**6 Dec, the crane op's seat (blind critics: a crane operator, a game developer, a first-timer).** The crane op earned nothing on either tower and now is paid and graded for each lift (`cab_rules.gd`: sharp on the calls, slow on the calls, knocks). An idle cab gets a nudge at 8 s before the bot takes it back at 20 s, calls stand at least a second, Spire's crane holds a flying load in a gust over the limit, and Spire's radio line and roster no longer name the cab holder as the top dogger. Score stays at 1: about half the seat is still waiting, and that needs John's call on what the op does in the waits.
+
 ## 5. Text too small for a TV: 1 Partly
 
 **What the critics said.** All three 13 Nov critics, both October reviews; the docket was the smallest text on screen (review 4, F7 and F23).

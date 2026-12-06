@@ -15,6 +15,8 @@
 ## leading hand's for as long as they're up there.
 extends Node3D
 
+const CabRules := preload("res://scripts/cab_rules.gd")
+
 const CabSignal := preload("res://scripts/cab_signal.gd")
 
 const CAB_IDLE := 20.0       # s a call can go unanswered before the crane's own driver takes it back
@@ -25,6 +27,7 @@ var cab = null               # the person in the cab
 var active: bool:
 	get: return climb != null and climb.active
 var signal_fx
+var late := 0.0             # s of calls left unanswered this lift (climb.gd pays on it and clears it)
 var _fly_call := ""        # the dogman's call on the fly over from the laydown
 var _fly_at := -1.0         # climb time fly() last ran
 var _idle := 0.0
@@ -135,10 +138,17 @@ func _seen(working: bool, delta: float) -> void:
 	if working:
 		_idle = 0.0
 		return
+	CabRules.nudge(game, cab, _idle, _idle + delta)
 	_idle += delta
+	late += delta
 	if _idle > CAB_IDLE:
 		game.hud.toast("No hands on the crane: its own driver's taken it back", 2.2)
 		leave_cab()
+
+## The section's landed: the crane op's pay for the lift, graded.
+func pay(knocks: int) -> void:
+	CabRules.pay(game, cab, hook() + Vector3(0, 2.0, 0), late, knocks)
+	late = 0.0
 
 ## Landing it (the guide stage): [the way the trolley goes (world x, z), hoist (+1) or lower (-1), slowly].
 func drive(delta: float) -> Array:
