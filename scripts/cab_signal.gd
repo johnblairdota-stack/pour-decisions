@@ -25,6 +25,7 @@ const PHONE := {
 	"TROLLEY OUT": ["⬆", "Stick up"], "TROLLEY IN": ["⬇", "Stick down"],
 	"ALL STOP": ["✋", "Let go"], "STOP": ["✋", "Let go"], "EMERGENCY STOP": ["✋", "Let go, now"], "DOG EVERYTHING": ["✋", "Let go: wind"],
 	"HOIST": ["⬆", "Hold X"], "LOWER": ["⬇", "Hold A"],
+	"TAKE THE WEIGHT": ["⬆", "Hold X, let go on the weight"],
 }
 
 var mast
@@ -37,6 +38,8 @@ var _ring_text: Label3D
 ## m, how far over the hook the arrow rides (under it, on the load, where the camera can't see over the hook)
 var lift := 3.4
 
+var read_fn := Callable()   # (-> the load, radius and wind readout, "" for none: cab_gauge.gd)
+var _read: Label3D
 var how_fn := Callable()    # (call -> [arrow, how] for the phone, [] for the usual: lattice_cab.gd)
 var _call_fn := Callable()   # (another crane's cab: lattice_cab.gd)
 var _hook_fn := Callable()
@@ -102,6 +105,9 @@ func setup(m) -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+	_read = F.label3d("", 60, Color.WHITE)
+	_read.visible = false
+	add_child(_read)
 	_ring_text = F.label3d("HOOK TO HERE", 54, GREEN)
 	_ring_text.visible = false
 	add_child(_ring_text)
@@ -128,7 +134,7 @@ func call_now() -> String:
 ## The way that call moves the hook, in the world (ZERO for a stop).
 func dir_of(call: String) -> Vector3:
 	match call:
-		"HOIST UP", "UP SLOW", "HOIST": return Vector3.UP
+		"HOIST UP", "UP SLOW", "HOIST", "TAKE THE WEIGHT": return Vector3.UP
 		"LOWER, EASY", "DOWN SLOW", "LOWER": return Vector3.DOWN
 	var base := Vector3.ZERO
 	if _base_fn.is_valid():
@@ -160,9 +166,20 @@ func phone() -> Dictionary:
 			p = mine
 	return {"call": c, "arrow": p[0], "how": p[1]}
 
+## The readout line ("" when nobody's in the cab).
+func readout() -> String:
+	return String(read_fn.call()) if read_fn.is_valid() else ""
+
 func update(t: float) -> void:
 	var c := call_now()
 	var at: Vector3 = _hook() + Vector3(0, lift, 0)
+	var rd := readout()
+	_read.visible = rd != ""
+	if _read.visible:
+		_read.position = _hook() + Vector3(0, lift - 2.2, 0)
+		_read.modulate = RED if rd.contains("OVER") else Color.WHITE
+		if _read.text != rd:
+			_read.text = rd
 	var d := dir_of(c) if c != "" else Vector3.ZERO
 	_arrow.visible = d != Vector3.ZERO
 	_text.visible = c != ""
