@@ -133,7 +133,7 @@ centre build; and each tile loads as hundreds of separate objects, which is most
 | `tools/city/street_tiles.json`, `tools/sites/street_data.py` | the tiles with street-level detail, and their data (`reference/sites/spire/street/`) |
 | `tools/blender/spire/street_detail.py`, `street_ground.py` | the street layer: ground, paint, signs, stops, drains, railway |
 | `tools/city/mapillary_fetch.py` | what Mapillary's street photos saw (poles, lights, signs; every photo's spot and heading) into `<set>/mapillary.json.gz`; needs `MAPILLARY_TOKEN` |
-| `tools/blender/spire/street_frontage.py`, `tools/city/street_frontage.json` | whole blocks rebuilt from notes read off street photos (plan from the aerial, every face noted) |
+| `tools/blender/spire/street_frontage.py`, `tools/city/street_frontage.json` | whole blocks rebuilt from notes read off street photos (plan from the aerial, every face noted; skillion verandahs, gable roofs, wall banners, sign pylons, and road surface the photo reading lost under tree shade) |
 | `tools/blender/spire/street_poles.py` | power poles, cross-arms, conductors and street lights where Mapillary saw the poles |
 
 ## The plan

@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 15
+VERSION = 17
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -155,12 +155,16 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
     hh = cls.shape[0]
     m = Image.new("L", (hh, hh), 0)
     dr = ImageDraw.Draw(m)
-    for poly, _ in paved:
-        dr.polygon([((x - bx0) * sc, (by1 - y) * sc) for x, y in poly], fill=255)
+    road = Image.new("L", (hh, hh), 0)
+    dr2 = ImageDraw.Draw(road)
+    for p in paved:                                         # a third item "asphalt" marks road surface the photo reading lost
+        (dr2 if len(p) > 2 else dr).polygon([((x - bx0) * sc, (by1 - y) * sc) for x, y in p[0]], fill=255)
     m = np.asarray(m) > 0
+    road = (np.asarray(road) > 0) & ~m
+    cls[road] = ASPHALT
     cls[m] = CONCRETE
     lines = []
-    for _, kerb in paved:
+    for kerb in (p[1] for p in paved):
         for (ax, ay), (bx, by) in zip(kerb, kerb[1:]):
             n = max(1, int(math.dist((ax, ay), (bx, by)) / 0.63))      # kerb stones end to end (0.62 long), never overlapping
             h = math.atan2(by - ay, bx - ax)
@@ -168,7 +172,7 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
     new = np.asarray(lines, "f4").reshape(-1, 3)
     if len(kerbs):
         from scipy import ndimage
-        near = ndimage.binary_dilation(m, iterations=int(1.2 * sc) + 1)
+        near = ndimage.binary_dilation(m, iterations=int(1.2 * sc) + 1) | road
         cx, cy = ((kerbs[:, 0] - bx0) * sc).astype(int), ((by1 - kerbs[:, 1]) * sc).astype(int)
         ok = (cx >= 0) & (cx < hh) & (cy >= 0) & (cy < hh)
         drop = np.zeros(len(kerbs), bool)
