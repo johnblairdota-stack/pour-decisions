@@ -45,6 +45,8 @@ def roof_index(rgb):
     if rgb is None:
         return 2
     lin = [(c / 255.0) ** 2.2 for c in rgb]
+    if lin[0] > 1.25 * lin[1] and lin[0] > 1.6 * lin[2]:    # a tile or rust red by its hue, however dull the shaded faces make the median
+        return 5 if sum(lin) > 0.33 else 6
     return min(range(len(ROOFS)), key=lambda i: sum((ROOFS[i][k] - lin[k]) ** 2 for k in range(3)))
 
 

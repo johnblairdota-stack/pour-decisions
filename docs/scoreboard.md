@@ -1,6 +1,6 @@
 # Theme scoreboard
 
-The critics keep finding the same eight problems. This page keeps one row for each, with a score, the number that measures it, and what would move it. **Every core-loop PR names the row it moves and updates that row here in the same PR.** A whole-game critique (about every 25 PRs) re-checks every row.
+The critics keep finding the same eight problems. This page keeps one row for each, with a score, the number that measures it, and what would move it. **Every core-loop PR names the row it moves in its description.** The numbers here are refreshed once a week or with a release (John, 6 Dec), so PRs don't clash on this file. A whole-game critique (about every 25 PRs) re-checks every row.
 
 Sources: `docs/design_review.md` (Oct), `docs/design_review_2.md` (16 Oct), the 29 Oct whole-game critique, review 4 of 12 Nov (`critique-12nov/design_review_4.md` in the project files) and the three blind critics of 13 Nov (`critique-13nov/ranked-report.md`). Code checked against main `a3984fe` (25 Nov).
 

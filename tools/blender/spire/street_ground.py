@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 11
+VERSION = 15
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -55,7 +55,7 @@ def _split(px, py, out, rest, cell, depth=0):
         rest.append((px, py))
 
 
-def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0):
+def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0, known=None):
     """Lay the kerbs as a road builder does: a smooth line at a steady offset from the centre line.
 
     Along each road, every metre and on each side, the photo says how far out the asphalt ends. That ragged
@@ -102,6 +102,17 @@ def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0):
             first = np.where(off.any(axis=1), off.argmax(axis=1), -1)
             k = np.where(first >= 0, d[np.maximum(first, 0)] - 0.4, np.nan)
             have = np.isfinite(k)
+            if known is not None and len(known):            # surveyed yellow lines: 0.3 m in from the kerb, seen or not
+                from scipy.spatial import cKDTree
+                dist, ix = cKDTree(np.c_[x, y]).query(known)
+                lat = (known[:, 0] - x[ix]) * nx[ix] + (known[:, 1] - y[ix]) * ny[ix]
+                fwd = (known[:, 0] - x[ix]) * tx[ix] + (known[:, 1] - y[ix]) * ty[ix]
+                sel = (np.abs(fwd) < 1.0) & (lat > half * 0.5) & (lat < half + reach)
+                kn = np.full(len(st), np.nan)
+                kn[ix[sel]] = lat[sel] + 0.3
+                use = np.isfinite(kn) & (~have | (np.abs(np.nan_to_num(k) - kn) > 1.5))    # the photo has no edge here, or one well off (a shadow's)
+                k = np.where(use, kn, k)
+                have = np.isfinite(k)
             if have.sum() < 8:
                 continue
             fill = np.interp(st, st[have], k[have])
@@ -135,10 +146,41 @@ def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0):
         cx, cy = cx[inside].astype(int), cy[inside].astype(int)
         deep = ndimage.binary_erosion(road, iterations=3)
         k = k[~deep[cy, cx]]
-    return k
+    return k, road
 
 
-def prepare(photo, key, roads, cache, cover=None):
+def _paved(cls, kerbs, paved, bx0, by1, sc):
+    """Footpaths traced by hand: the polygon becomes concrete, laid kerbs in or by it go, the traced kerb goes in."""
+    from PIL import Image, ImageDraw
+    hh = cls.shape[0]
+    m = Image.new("L", (hh, hh), 0)
+    dr = ImageDraw.Draw(m)
+    for poly, _ in paved:
+        dr.polygon([((x - bx0) * sc, (by1 - y) * sc) for x, y in poly], fill=255)
+    m = np.asarray(m) > 0
+    cls[m] = CONCRETE
+    lines = []
+    for _, kerb in paved:
+        for (ax, ay), (bx, by) in zip(kerb, kerb[1:]):
+            n = max(1, int(math.dist((ax, ay), (bx, by)) / 0.63))      # kerb stones end to end (0.62 long), never overlapping
+            h = math.atan2(by - ay, bx - ax)
+            lines += [(ax + (bx - ax) * (i + 0.5) / n, ay + (by - ay) * (i + 0.5) / n, h) for i in range(n)]
+    new = np.asarray(lines, "f4").reshape(-1, 3)
+    if len(kerbs):
+        from scipy import ndimage
+        near = ndimage.binary_dilation(m, iterations=int(1.2 * sc) + 1)
+        cx, cy = ((kerbs[:, 0] - bx0) * sc).astype(int), ((by1 - kerbs[:, 1]) * sc).astype(int)
+        ok = (cx >= 0) & (cx < hh) & (cy >= 0) & (cy < hh)
+        drop = np.zeros(len(kerbs), bool)
+        drop[ok] = near[cy[ok], cx[ok]]
+        kerbs = kerbs[~drop]
+    return np.concatenate([kerbs, new]) if len(kerbs) else new
+
+
+def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
+    """known: [[x, y]] points along the council's surveyed yellow kerb lines, which fix the road's edge where the photo cannot.
+    paved: [(polygon, kerb polyline)] footpaths traced by hand from the aerial (street_frontage.json 'footpaths'):
+    inside the polygon is footpath whatever the photo reading said, and its kerb is the traced line, rounded corner and all."""
     tag = os.path.join(cache, "ground_%s" % key)
     meta = tag + ".json"
     if os.path.exists(meta) and os.path.getmtime(meta) >= os.path.getmtime(photo):
@@ -219,12 +261,14 @@ def prepare(photo, key, roads, cache, cover=None):
     del votes
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
     seen = cls.copy()
-    kerbs = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0)
+    kerbs, laid = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0, known=known)
     # under the street trees the photo shows no ground, and the nearest lit ground is the road: but past the kerb
     # a Brisbane street has a nature strip, so shaded "asphalt" beside a road (not on it, not a side street) is grass
-    road = (cls == ASPHALT) & ((seen != ASPHALT) | lines(h, px / 2, 1.5))
+    road = (cls == ASPHALT) & ((seen != ASPHALT) | laid | lines(h, px / 2, 1.5))     # 'laid': inside the kerb line, whatever OSM says the width is
     strip = shade & (cls == ASPHALT) & ~road & lines(h, px / 2, 16.0) & ~lines(h, px / 2, 1.5)
     cls[strip] = GRASS
+    if paved:
+        kerbs = _paved(cls, kerbs, paved, bx0, by1, h / 1000.0)
     np.save(tag + "_kerbs.npy", kerbs)
     soft = np.stack([ndimage.gaussian_filter(np.where(shade, np.nan_to_num(a[idx[0], idx[1], c]), a[..., c]), 3.0) for c in range(3)], axis=2)
     out = soft.copy()                                       # 'other' keeps the photo's blurred colour
