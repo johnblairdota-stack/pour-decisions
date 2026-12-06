@@ -582,6 +582,368 @@
      ]
     }
    }
+  },
+  {
+   "id": "leos_iga",
+   "name": "Leo's IGA, Racecourse Road at the side street (NE corner)",
+   "clear_osm": [
+    -56221
+   ],
+   "photos": [
+    "792204648332465",
+    "134606195377282",
+    "306575350957527",
+    "196703389017089",
+    "3957271874386630"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3376.5,
+     2999.15
+    ],
+    [
+     3417.68,
+     2992.62
+    ],
+    [
+     3421.66,
+     3017.71
+    ],
+    [
+     3380.47,
+     3024.24
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "parapet": 2.0,
+   "wall": "303236",
+   "parapet_wall": "303236",
+   "cap": "3a3d41",
+   "roof": "b9b4a8",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a3d41",
+      "frame": "d4d4cf",
+      "bays": [
+       {
+        "w": 5.0,
+        "kind": "shop",
+        "fill": "c9c2a8"
+       },
+       {
+        "w": 4.2,
+        "kind": "door"
+       },
+       {
+        "w": 8.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "b8b29c"
+       },
+       {
+        "w": 8.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "9aa39a"
+       },
+       {
+        "w": 8.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "c4b8a0"
+       },
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "a8a08a"
+       },
+       {
+        "w": 4.0,
+        "kind": "door"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 5.5,
+       "w": 5,
+       "h": 1.0,
+       "bg": "none",
+       "text": "6am - 9pm 7 DAYS",
+       "size": 0.3,
+       "fg": "ffffff",
+       "dz": 0.1
+      },
+      {
+       "at": 13.5,
+       "w": 5,
+       "h": 1.0,
+       "bg": "none",
+       "text": "LEO'S",
+       "size": 0.75,
+       "fg": "ffffff",
+       "dz": 0.1,
+       "logo": "c8102e",
+       "logo_text": "IGA"
+      }
+     ],
+     "banners": [
+      {
+       "at": 11.0,
+       "text": "LEO'S"
+      },
+      {
+       "at": 19.0,
+       "text": "LEO'S"
+      },
+      {
+       "at": 27.0,
+       "text": "LEO'S"
+      },
+      {
+       "at": 33.0,
+       "text": "LEO'S"
+      }
+     ],
+     "awning": {
+      "kind": "skillion",
+      "out": 2.8,
+      "z": 2.9,
+      "rise": 0.7,
+      "posts": 3.6,
+      "roof": "8f9496"
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "3a3d41",
+      "frame": "d4d4cf",
+      "bays": [
+       {
+        "w": 8.0,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "wall"
+       },
+       {
+        "w": 5.7,
+        "kind": "shop",
+        "door": false,
+        "fill": "bdb59c"
+       },
+       {
+        "w": 5.7,
+        "kind": "shop",
+        "door": false,
+        "fill": "c9c2a8"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 17.5,
+       "w": 5,
+       "h": 1.0,
+       "bg": "none",
+       "text": "LEO'S",
+       "size": 0.75,
+       "fg": "ffffff",
+       "dz": 0.1,
+       "logo": "c8102e",
+       "logo_text": "IGA"
+      }
+     ],
+     "awning": {
+      "kind": "skillion",
+      "out": 3.3,
+      "z": 2.9,
+      "rise": 0.7,
+      "posts": 3.6,
+      "roof": "8f9496",
+      "from": 10.0
+     }
+    }
+   }
+  },
+  {
+   "id": "bws",
+   "name": "BWS beside Leo's IGA",
+   "clear_osm": [
+    -56221
+   ],
+   "photos": [
+    "268569831620667",
+    "1214271239019709"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3417.68,
+     2992.62
+    ],
+    [
+     3422.62,
+     2991.84
+    ],
+    [
+     3425.63,
+     3010.8
+    ],
+    [
+     3420.69,
+     3011.59
+    ]
+   ],
+   "storeys": [
+    3.8
+   ],
+   "parapet": 1.2,
+   "wall": "4a4038",
+   "cap": "3a322c",
+   "roof": "b9b4a8",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a322c",
+      "frame": "1f1f1f",
+      "bays": [
+       {
+        "w": 5.0,
+        "kind": "shop",
+        "fill": "8a5a2c"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 2.5,
+       "w": 2.6,
+       "h": 0.8,
+       "bg": "1c1d1f",
+       "text": "BWS",
+       "size": 0.5,
+       "fg": "f28c28"
+      }
+     ],
+     "awning": {
+      "out": 2.8,
+      "z": 3.0,
+      "fascia": "e8e2cf",
+      "fascia_h": 0.5,
+      "posts": 5.0,
+      "post": "2a2a2a"
+     }
+    }
+   }
+  },
+  {
+   "id": "gable_shop_w",
+   "name": "Gabled shop east of BWS (west one)",
+   "clear_osm": [
+    -56221
+   ],
+   "photos": [
+    "1214271239019709"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3422.28,
+     2989.67
+    ],
+    [
+     3426.82,
+     2988.95
+    ],
+    [
+     3428.92,
+     3002.18
+    ],
+    [
+     3424.38,
+     3002.9
+    ]
+   ],
+   "storeys": [
+    3.0
+   ],
+   "gable": 0,
+   "gable_rise": 2.1,
+   "wall": "3b3d3a",
+   "roof": "cfcdc2",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2b2d2a",
+      "frame": "1f1f1f",
+      "bays": [
+       {
+        "w": 4.6,
+        "kind": "shop",
+        "fill": "7a6a4a"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "gable_shop_e",
+   "name": "Gabled shop east of BWS (east one)",
+   "clear_osm": [
+    -56221
+   ],
+   "photos": [
+    "1214271239019709"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3427.02,
+     2988.92
+    ],
+    [
+     3431.56,
+     2988.2
+    ],
+    [
+     3433.66,
+     3001.43
+    ],
+    [
+     3429.12,
+     3002.15
+    ]
+   ],
+   "storeys": [
+    3.0
+   ],
+   "gable": 0,
+   "gable_rise": 2.1,
+   "wall": "3b3d3a",
+   "roof": "cfcdc2",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2b2d2a",
+      "frame": "1f1f1f",
+      "bays": [
+       {
+        "w": 4.6,
+        "kind": "shop",
+        "fill": "6a5a3a"
+       }
+      ]
+     }
+    }
+   }
   }
  ],
  "poles": [
@@ -728,6 +1090,254 @@
      3387.8,
      2972.3
     ]
+   ]
+  },
+  {
+   "seen": "IGA corner footpath (paved, with street trees) and its rounded kerb, traced from the 12.5 cm aerial",
+   "kerb": [
+    [
+     3374.3,
+     3003.4
+    ],
+    [
+     3368.5,
+     3003.0
+    ],
+    [
+     3366.4,
+     2998.5
+    ],
+    [
+     3366.6,
+     2994.0
+    ],
+    [
+     3367.8,
+     2991.6
+    ],
+    [
+     3370.0,
+     2990.4
+    ],
+    [
+     3376.0,
+     2990.0
+    ],
+    [
+     3382.5,
+     2989.2
+    ]
+   ],
+   "poly": [
+    [
+     3368.5,
+     3003.0
+    ],
+    [
+     3366.4,
+     2998.5
+    ],
+    [
+     3366.6,
+     2994.0
+    ],
+    [
+     3367.8,
+     2991.6
+    ],
+    [
+     3370.0,
+     2990.4
+    ],
+    [
+     3376.0,
+     2990.0
+    ],
+    [
+     3382.5,
+     2989.2
+    ],
+    [
+     3383.07,
+     2995.27
+    ],
+    [
+     3376.5,
+     2999.15
+    ],
+    [
+     3377.2,
+     3003.59
+    ]
+   ]
+  },
+  {
+   "seen": "footpath under the IGA's Racecourse Road verandah, north of the corner build-out (trucks park against it)",
+   "kerb": [
+    [
+     3374.3,
+     3003.4
+    ],
+    [
+     3377.4,
+     3024.0
+    ]
+   ],
+   "poly": [
+    [
+     3374.3,
+     3003.4
+    ],
+    [
+     3377.3,
+     3003.6
+    ],
+    [
+     3380.3,
+     3024.0
+    ],
+    [
+     3377.4,
+     3024.0
+    ]
+   ]
+  },
+  {
+   "seen": "asphalt the photo reading turned into grass under tree shade: the crossing outside the IGA corner kerb, the Racecourse Road parking bay north of it, and the angle parking along the IGA's south side",
+   "surface": "asphalt",
+   "polys": [
+    [
+     [
+      3364.5,
+      3003.0
+     ],
+     [
+      3362.4,
+      2998.5
+     ],
+     [
+      3362.6,
+      2993.0
+     ],
+     [
+      3365.0,
+      2988.5
+     ],
+     [
+      3370.0,
+      2986.4
+     ],
+     [
+      3382.6,
+      2985.5
+     ],
+     [
+      3382.5,
+      2989.2
+     ],
+     [
+      3376.0,
+      2990.0
+     ],
+     [
+      3370.0,
+      2990.4
+     ],
+     [
+      3367.8,
+      2991.6
+     ],
+     [
+      3366.6,
+      2994.0
+     ],
+     [
+      3366.4,
+      2998.5
+     ],
+     [
+      3368.5,
+      3003.0
+     ]
+    ],
+    [
+     [
+      3364.5,
+      3003.0
+     ],
+     [
+      3374.3,
+      3003.4
+     ],
+     [
+      3377.4,
+      3024.0
+     ],
+     [
+      3366.0,
+      3024.0
+     ]
+    ],
+    [
+     [
+      3382.6,
+      2985.5
+     ],
+     [
+      3430.0,
+      2978.0
+     ],
+     [
+      3430.0,
+      2987.7
+     ],
+     [
+      3383.1,
+      2995.3
+     ]
+    ]
+   ]
+  }
+ ],
+ "pylons": [
+  {
+   "at": [
+    3372.4,
+    3000.8
+   ],
+   "face": 90,
+   "h": 7.2,
+   "w": 2.2,
+   "seen": "IGA pylon on the Racecourse Road footpath, photos 792204648332465, 3957271874386630",
+   "panels": [
+    {
+     "text": "IGA  LEO'S",
+     "bg": "2a2c2e",
+     "fg": "ffffff",
+     "h": 1.5,
+     "size": 0.4
+    },
+    {
+     "text": "BWS",
+     "bg": "1c1d1f",
+     "fg": "f28c28",
+     "h": 1.0,
+     "size": 0.45
+    },
+    {
+     "text": "DISCOUNT DRUG STORES",
+     "bg": "f28c28",
+     "fg": "1c1d1f",
+     "h": 1.2,
+     "size": 0.2
+    },
+    {
+     "text": "BARBER",
+     "bg": "b3222e",
+     "fg": "ffffff",
+     "h": 0.45,
+     "size": 0.22
+    }
    ]
   }
  ]

@@ -176,6 +176,26 @@ def awning(K, T, E, f, zb):
     fh = a.get("fascia_h", 0.6)
     w = u1 - u0
     c = (u0 + u1) / 2
+    if a.get("kind") == "skillion":                                      # a lean-to verandah roof in corrugated sheet, on posts
+        rise = a.get("rise", 0.6)
+        roof = K(a.get("roof", "8f9496"))
+        n = max(1, int(w / 0.76))
+        for k in range(n):                                               # sheet by sheet, so the laps read
+            uk = u0 + w * (k + 0.5) / n
+            p, q = E.p(uk, 0.0), E.p(uk, out + 0.15)
+            roof.beam((p[0], p[1], z + rise), (q[0], q[1], z), w / n - 0.02, 0.03)
+        dark = K(a.get("post", "2a2a2a"))
+        a0, a1 = E.p(u0, out - 0.1), E.p(u1, out - 0.1)
+        dark.beam((a0[0], a0[1], z - 0.12), (a1[0], a1[1], z - 0.12), 0.09, 0.2)          # the beam on the posts
+        g0, g1 = E.p(u0, out + 0.2), E.p(u1, out + 0.2)
+        K((0.75, 0.76, 0.76)).beam((g0[0], g0[1], z - 0.03), (g1[0], g1[1], z - 0.03), 0.13, 0.11)   # the gutter
+        npost = max(1, int(round(w / a.get("posts", 3.6))))
+        for k in range(npost + 1):
+            uk = min(max(u0 + w * k / npost, u0 + 0.1), u1 - 0.1)
+            E.box(dark, uk, out - 0.15, zb - 0.2, 0.1, 0.1, z - zb + 0.1)
+            pw, qw = E.p(uk, 0.0), E.p(uk, out - 0.1)
+            dark.beam((pw[0], pw[1], z + rise - 0.1), (qw[0], qw[1], z - 0.08), 0.06, 0.12)   # the rafter
+        return
     if a.get("stripes"):                                                 # a canvas awning: sloped, striped
         cols = a["stripes"]
         n = max(2, int(w / 0.5))
@@ -225,10 +245,21 @@ def parapet(K, T, E, f, z0, z1, b):
             k += 0.18
     for s in f.get("parapet_signs", []):
         zz = (z0 + z1) / 2 + s.get("dz", 0.0)
-        E.box(K(s.get("bg", "f2f2ee")), s["at"], over, zz - s.get("h", 0.5) / 2, s["w"], 0.04, s.get("h", 0.5))
-        E.box(K((0.15, 0.15, 0.15)), s["at"], over - 0.01, zz - s.get("h", 0.5) / 2 - 0.03, s["w"] + 0.06, 0.04, s.get("h", 0.5) + 0.06)
+        if s.get("bg") != "none":                                        # words painted straight on the wall have no board
+            E.box(K(s.get("bg", "f2f2ee")), s["at"], over, zz - s.get("h", 0.5) / 2, s["w"], 0.04, s.get("h", 0.5))
+            E.box(K((0.15, 0.15, 0.15)), s["at"], over - 0.01, zz - s.get("h", 0.5) / 2 - 0.03, s["w"] + 0.06, 0.04, s.get("h", 0.5) + 0.06)
         x, y = E.p(s["at"], over + 0.05)
         T.append((s["text"], (x, y, zz), E.a, s.get("size", 0.3), _hx(s.get("fg", "1a1a1a"))))
+        if s.get("logo"):                                                # an oval badge after the words (IGA's red oval)
+            size = s.get("size", 0.3)
+            lu = s["at"] + E.right * (len(s["text"]) * size * 0.3 + size * 1.5)
+            cx, cy = E.p(lu, over + 0.05)
+            ring = [(1.3 * size * math.cos(math.pi / 8 * j), 0.8 * size * math.sin(math.pi / 8 * j)) for j in range(16)]
+            vs = [(cx + E.u[0] * a - E.n[0] * 0.0, cy + E.u[1] * a, zz + b) for a, b in ring] + [(cx + E.u[0] * a + E.n[0] * 0.03, cy + E.u[1] * a + E.n[1] * 0.03, zz + b) for a, b in ring]
+            K(s["logo"]).add(vs, [list(range(16)), list(range(31, 15, -1))] + [[j, (j + 1) % 16, 16 + (j + 1) % 16, 16 + j] for j in range(16)])
+            if s.get("logo_text"):
+                tx, ty = E.p(lu, over + 0.1)
+                T.append((s["logo_text"], (tx, ty, zz), E.a, size * 0.7, (0.9, 0.9, 0.9)))
 
 
 def one(K, T, b, G):
@@ -245,7 +276,10 @@ def one(K, T, b, G):
     wall = b["wall"]
     K(wall).prism(inset(ring, 0.3), min(zb - 0.5, zlow), zb + h1)        # the ground floor, set back for the shopfronts
     K(wall).prism(ring, zb + h1, eave)
-    K(b.get("roof", "9a9c9b")).prism(inset(ring, 0.2), eave, pz - 0.6)
+    if b.get("gable") is not None and len(ring) == 4:                    # a gabled shop: the gable end faces the street on edge 'gable'
+        gable_roof(K, ring, int(b["gable"]), eave, b.get("gable_rise", 2.0), wall, b.get("roof", "c9c7bd"))
+    else:
+        K(b.get("roof", "9a9c9b")).prism(inset(ring, 0.2), eave, pz - 0.6)
     for i in range(len(ring)):
         E = Edge(ring, i)
         f = faces.get(i, {})
@@ -259,7 +293,14 @@ def one(K, T, b, G):
                 window(K, E, w["at"], z + row.get("sill", 0.95), w["w"], w.get("h", 1.35), row.get("frame", "e8e8e4"), wall, w.get("kind", "slider"))
             if k == 0 and f.get("band"):
                 E.box(K(f["band"]), E.len / 2, 0.0, z - 0.15, E.len, 0.06, 0.3)
-        parapet(K, T, E, f, eave, pz, b)
+        if b.get("gable") is None:
+            parapet(K, T, E, f, eave, pz, b)
+        for bn in f.get("banners", []):                                  # an upright banner sign fixed to the wall
+            E.box(K(bn.get("bg", "1c1d1f")), bn["at"], 0.02, zb + 0.9, 0.62, 0.05, 2.6)
+            E.box(K(bn.get("logo", "c8102e")), bn["at"], 0.07, zb + 1.1, 0.5, 0.02, 0.55)
+            x, y = E.p(bn["at"], 0.1)
+            for k, ch in enumerate(bn.get("text", "")):
+                T.append((ch, (x, y, zb + 3.25 - k * 0.3), E.a, 0.24, (0.92, 0.92, 0.9)))
         if "awning" in f:
             awning(K, T, E, f, zb)
         for a in f.get("aircon", []):
@@ -273,10 +314,16 @@ def one(K, T, b, G):
 
 
 def footpaths():
-    """[(polygon, kerb polyline)]: footpaths traced from the aerial, for street_ground.prepare 'paved'."""
+    """[(polygon, kerb polyline[, "asphalt"])]: footpaths (and lost road surface) traced from the aerial, for street_ground.prepare 'paved'."""
     if not os.path.exists(SPEC):
         return []
-    return [(f["poly"], f["kerb"]) for f in json.load(open(SPEC)).get("footpaths", [])]
+    out = []
+    for f in json.load(open(SPEC)).get("footpaths", []):
+        if f.get("surface") == "asphalt":                                # road the photo reading lost under tree shade
+            out += [(q, [], "asphalt") for q in f["polys"]]
+        else:
+            out.append((f["poly"], f["kerb"]))
+    return out
 
 
 def kerb_points(R):
@@ -295,6 +342,54 @@ def kerb_points(R):
                 if d > 0.5:
                     out.append((x + (fx - x) / d * 0.3, y + (fy - y) / d * 0.3))
     return np.asarray(out, "f8").reshape(-1, 2)
+
+
+def gable_roof(K, ring, i, eave, rise, wall, roof):
+    """A pitched roof whose gable end stands on edge i: the wall carried up into the triangle, two roof planes."""
+    a, b = ring[i], ring[(i + 1) % 4]
+    c, d = ring[(i + 2) % 4], ring[(i + 3) % 4]
+    m0 = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    m1 = ((c[0] + d[0]) / 2, (c[1] + d[1]) / 2)
+    top = eave + rise
+    for p, q, m in ((a, b, m0), (c, d, m1)):                             # the two gable ends
+        K(wall).add([(p[0], p[1], eave), (q[0], q[1], eave), (m[0], m[1], top)], [[0, 1, 2], [2, 1, 0]])
+    R = K(roof)
+    for p, q in ((a, d), (b, c)):                                        # the two planes, eave to ridge, with a thickness
+        vs = [(p[0], p[1], eave), (q[0], q[1], eave), (m1[0], m1[1], top), (m0[0], m0[1], top)]
+        R.add(vs + [(x, y, z + 0.06) for x, y, z in vs], [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2]])
+    for k in range(1, 12):                                               # barge boards and the ribs of the sheet
+        t = k / 12.0
+        for p, q in ((a, d), (b, c)):
+            s0 = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, eave + 0.07)
+            s1 = (m0[0] + (m1[0] - m0[0]) * t, m0[1] + (m1[1] - m0[1]) * t, top + 0.07)
+            R.beam(s0, s1, 0.04)
+
+
+def pylons(K, T, G):
+    """Free-standing sign pylons ('pylons': [{"at", "face" deg, "h", "w", "panels": [{"text", "bg", "fg", "h", "size"}]}]):
+    two posts and a stack of panels read from both sides."""
+    if not os.path.exists(SPEC):
+        return 0
+    n = 0
+    for p in json.load(open(SPEC)).get("pylons", []):
+        x, y = p["at"]
+        if not G.has(x, y):
+            continue
+        z = G.z(x, y)
+        a = math.radians(p.get("face", 0.0))
+        ux, uy = -math.sin(a), math.cos(a)                               # along the board
+        w, h = p.get("w", 2.0), p.get("h", 7.0)
+        for s in (-1, 1):
+            K(p.get("post", "e6e6e2")).box(x + ux * s * (w / 2 + 0.08), y + uy * s * (w / 2 + 0.08), z, 0.16, 0.16, h, a)
+        top = z + h - 0.15
+        for pn in p["panels"]:
+            ph = pn.get("h", 1.0)
+            K(pn.get("bg", "1c1d1f")).box(x, y, top - ph, 0.14, w, ph - 0.05, a)
+            for s in (1, -1):
+                T.append((pn["text"], (x + math.cos(a) * 0.09 * s, y + math.sin(a) * 0.09 * s, top - ph / 2), a + (0 if s > 0 else math.pi), pn.get("size", 0.32), _hx(pn.get("fg", "ffffff"))))
+            top -= ph
+        n += 1
+    return n
 
 
 def footprints():
@@ -388,6 +483,7 @@ def build(T, G, col):
             continue
         one(K, T, b, G)
         done.append(b["id"])
+    npyl = pylons(K, T, G)
     objs = []
     ob = K.glass.object("street_front_glass", col, "road")
     if ob:
@@ -398,4 +494,4 @@ def build(T, G, col):
         if ob:
             ob.data.materials[0] = C.material_rgb("street_front_" + key, rgb, shader="render")
             objs.append(ob.name)
-    return {"buildings": done, "objects": objs}
+    return {"buildings": done, "pylons": npyl, "objects": objs}
