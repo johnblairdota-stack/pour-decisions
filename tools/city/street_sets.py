@@ -48,6 +48,7 @@ def main(argv):
         if "ground" in argv:
             import numpy as np
             import street_ground as SG
+            import street_council_lines as SCL
             doc = json.load(gzip.open(os.path.join(out, "features.json.gz")))
             for key in keys:
                 photo = os.path.join(street, "aerial_hi", key + ".jpg")
@@ -56,7 +57,11 @@ def main(argv):
                     print("no photo yet", key, flush=True)
                     continue
                 cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
-                SG.prepare(photo, key, doc["roads"], os.path.join(street, "cache"), cover)
+                e, n = [int(v) * 1000 for v in key.split("_")]
+                kn = SCL.kerb_points(doc["council"].get("parking-line-locations", []))
+                bx0, by1 = e - SG.E0, n + 1000 - SG.N0
+                kn = kn[(kn[:, 0] > bx0 - 20) & (kn[:, 0] < bx0 + 1020) & (kn[:, 1] > by1 - 1020) & (kn[:, 1] < by1 + 20)]
+                SG.prepare(photo, key, doc["roads"], os.path.join(street, "cache"), cover, kn)
         done.append(name)
         print("set", name, keys, flush=True)
     print(json.dumps({"sets": len(done)}))

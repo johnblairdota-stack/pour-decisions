@@ -32,7 +32,7 @@ CACHE = os.environ.get("STREET_CACHE", "/tmp/street_cache")
 E0, N0 = L.ORIGIN_MGA56
 GAUGE = 1.067
 COL = {"steel": (0.42, 0.44, 0.46), "galv": (0.6, 0.61, 0.62), "black": (0.02, 0.02, 0.02), "white": (0.9, 0.9, 0.88),
-       "red": (0.62, 0.03, 0.03), "green": (0.02, 0.3, 0.12), "blue": (0.02, 0.12, 0.45), "yellow": (0.85, 0.62, 0.02),
+       "red": (0.62, 0.03, 0.03), "green": (0.02, 0.3, 0.12), "blue": (0.02, 0.12, 0.45), "yellow": (0.85, 0.62, 0.02), "yellow_line": (0.80, 0.60, 0.05),
        "concrete": (0.58, 0.57, 0.54), "ballast": (0.33, 0.3, 0.27), "sleeper": (0.5, 0.49, 0.46), "rail": (0.3, 0.2, 0.15),
        "railtop": (0.6, 0.6, 0.6), "grate": (0.08, 0.08, 0.08), "glass": (0.55, 0.65, 0.68), "timber": (0.35, 0.22, 0.12),
        "lens_red": (0.6, 0.03, 0.02), "lens_amber": (0.7, 0.4, 0.02), "lens_green": (0.03, 0.5, 0.15), "lamp": (0.9, 0.88, 0.8),
@@ -118,7 +118,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
     buf.add(front + back, [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)])
 
 
-def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None):
+def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None):
     """One mesh a tile: a vertex at every 1 m cell centre (one row and column past the tile, so tiles meet)."""
     objs = []
     H, W = G.Z.shape
@@ -154,11 +154,14 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None):
             tex = m.node_tree.nodes.new("ShaderNodeTexImage")
             cf = os.path.join(DIR, "cover_%s.bits.gz" % k)
             cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
-            prep = SG.prepare(f, k, roads, CACHE, cover)              # the photo read into clean surfaces and real paint
+            kn = known[(known[:, 0] > bx0 - 20) & (known[:, 0] < bx0 + 1020) & (known[:, 1] > by1 - 1020) & (known[:, 1] < by1 + 20)] if known is not None else None
+            prep = SG.prepare(f, k, roads, CACHE, cover, kn)              # the photo read into clean surfaces and real paint
             if paint is not None:
                 paint += prep["paint"]
             if kerbs is not None and prep.get("kerbs"):
                 kerbs.append(np.load(prep["kerbs"]))
+            if surf is not None:                            # where the asphalt is, for anything that must sit on the road
+                surf.append((bx0, by1, prep["edges"]))
             tex.image = bpy.data.images.load(prep["albedo"])
             tex.extension, tex.interpolation = "EXTEND", "Cubic"
             nt = m.node_tree
@@ -612,7 +615,9 @@ def build(col=None, d=None, near=None):
     out = {"module": "street_detail", "tiles": doc["tiles"]}
     paint = []
     kerbs = []
-    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs)
+    surf = []
+    import street_council_lines
+    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, street_council_lines.kerb_points(cn.get("parking-line-locations", [])))
     nk = 0
     for arr in kerbs:                                       # the kerb stone, built: 150 high along the real edge of the asphalt
         for x, y, h in arr.tolist():
@@ -631,6 +636,7 @@ def build(col=None, d=None, near=None):
             ax, ay = x + ux * (i - n / 2), y + uy * (i - n / 2)
             B["paint"].beam((ax, ay, G.z(ax, ay) + 0.006), (ax + ux, ay + uy, G.z(ax + ux, ay + uy) + 0.006), wd, 0.004)
     out["paint"] = laid["stats"]
+    out["council_lines"] = street_council_lines.build(B, cn.get("parking-line-locations", []), np.concatenate(kerbs) if kerbs else None, laid, R, G, surf, doc["roads"])
     out["paint_marks"] = len(paint)
     out["signal_posts"] = signals(B, doc["points"], G, arms_of(doc["roads"]))
     out["stop_give_way_signs"] = control_signs(B, T, doc["points"], G)
