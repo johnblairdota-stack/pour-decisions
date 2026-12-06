@@ -21,7 +21,7 @@ Only a number or a playtest moves a row to 3. A code change alone stops at 2.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Bots too perfect | **2 Mostly** | Bot mistakes per pour (slips, misreads, late kills) | **7 slips** a pour, bronze (6 Dec sweep) | 2 or more a pour at bronze tier, 1 at gold |
 | 2 | The game makes decisions for the player | **1 Partly** | Answer leaks: decision prompts where the right option looks different with Gold assist off | **1** (slump call) | 0 |
-| 3 | No difficulty curve | **1 Partly** | Medal spread: all-bot pour time ÷ gold target, bottom floors vs top | **backwards**: L1-3 1.26, L9-11 0.96 | top floors at least 10% harder than L1-3 for the same bots |
+| 3 | No difficulty curve | **1 Partly** | Medal spread: all-bot pour time ÷ gold target, bottom floors vs top | **flat** (6 Dec): L1-3 1.29, L9-11 1.28 (was backwards, 1.38 vs 1.04) | top floors at least 10% harder than L1-3 for the same bots |
 | 4 | Idle jobs | **1 Partly** | Idle %: share of pour time each job has nothing to do | **pump op 74%**, gate hand 34% on pour days; gate hand 86% on climb days (6 Dec sweep) | no job above 25% on a pour day |
 | 5 | Text too small for a TV | **1 Partly** | Smallest on-screen text at 1080p, default settings | **about 19 px** (13 px base) | 24 px or more |
 | 6 | Colour-only marking | **2 Mostly** | Marks that use colour alone (audit list below) | **1** to check (trade colours) | 0 |
@@ -79,6 +79,25 @@ Bronze-tier bots slip 7.0 times a pour on Riverlight (all six seats together), 7
 
 **6 Dec, first sweep (record thread, `tools/record/sweep.py`, main d4e0609).** Every Riverlight level, the tutorial and the boom truck, once for each job with P1 playing it, 15 fps. `run_stats.gd` prints the numbers per pour and climb.
 Pour time ÷ gold target, averaged over the six runs: L1-3 **1.33**, L9-11 **1.03**. Still backwards: the same crew does better on the top floors. Score stays at 1.
+**6 Dec, stakes for the curve (John's design picks, PR 281).** `FAULT_T` halved (clamp 15 s, block 25 s). Off-spec loads rise with the floor, 10% on L1 to 25% on L11 (`floor_curve.gd`), and the toolbox talk says so from L6 up. Overpour now costs quality on purpose: 1.3x the slab free, then 4% for each 0.1x, at most 15% (`overpour.gd`; it replaces a hidden 25% cap past 1.4x). Heavy rain slows everyone (walk 80%, held steps 75%) and still pays double. Botched moves cost a $10 note after the first free slip on each move, and repeats of a move get quicker (1.2x, then 1.4x) until a botch (`work_pace.gd`; people only, so the bot runs below don't see them).
+Two all-bot runs of the chapter each way, bronze bots, cloud (main `1915513` vs this PR):
+
+| Floor | Before: ratio (runs a, b) | Before: quality | Before: medals | After: ratio (runs a, b) | After: quality | After: medals |
+| --- | --- | --- | --- | --- | --- | --- |
+| L1 | 1.35 (1.43, 1.27) | 96 | Bronze, Bronze | 1.23 (1.16, 1.30) | 95 | Bronze, Bronze |
+| L2 | 1.44 (1.52, 1.37) | 81 | Bronze, Bronze | 1.34 (1.33, 1.35) | 78 | Bronze, Bronze |
+| L3 | 1.35 (1.34, 1.36) | 94 | Bronze, Bronze | 1.31 (1.34, 1.28) | 80 | Bronze, Bronze |
+| L4 | 1.08 (1.13, 1.03) | 89 | Bronze, Bronze | 1.32 (1.29, 1.34) | 64 | Bronze, Bronze |
+| L5 | 1.22 (1.20, 1.24) | 85 | Bronze, Bronze | 1.23 (1.19, 1.26) | 70 | Bronze, Bronze |
+| L6 | 1.10 (1.23, 0.97) | 62 | Bronze, Bronze | 1.41 (1.36, 1.47) | 88 | Bronze, Bronze |
+| L7 | 1.08 (0.97, 1.18) | 79 | Bronze, Bronze | 1.25 (1.21, 1.29) | 46 | Bronze, Bronze |
+| L8 | 1.16 (1.13, 1.19) | 92 | Bronze, Bronze | 1.34 (1.36, 1.32) | 78 | Bronze, Bronze |
+| L9 | 1.00 (1.06, 0.94) | 78 | Bronze, Bronze | 1.20 (1.25, 1.16) | 87 | Bronze, Bronze |
+| L10 | 1.04 (1.08, 1.00) | 58 | Bronze, Bronze | 1.27 (1.20, 1.33) | 56 | Bronze, Bronze |
+| L11 | 1.09 (1.12, 1.07) | 92 | Bronze, Silver | 1.35 (1.41, 1.30) | 62 | Bronze, Bronze |
+
+**What it says.** Time: the curve isn't backwards any more. L1-3 went from 1.38 to 1.29 × the gold time and L9-11 from 1.04 to 1.28, so the top is now about as hard as the bottom (it was 24% easier). Quality: it now falls up the tower, 84% on L1-3 against 68% on L9-11 (90% and 76% before), from the wetter loads (more bleed water) and the line faults. Overpour took 1-7% a slab (the bots used 1.32x to 1.50x). Every slab was bronze both ways except one silver on L11 before. Still noisy: L7's quality swung on 2 to 4 bolts the bot rigger forgot to mark on the climb day (8 a run after, 4-5 before; that's `bots.gd`'s random miss, not this change), and pour times move 5-10% run to run.
+**Not there yet.** Target is the top 10% harder on time. The score stays at 1. Next: trim `FAULT_T` again (try 8 s and 15 s), or count quality in the medal number, then a playtest on L10.
 
 ## 4. Idle jobs: 1 Partly
 
@@ -229,3 +248,4 @@ Row 3's number today: **L1-3 ratio 1.26, L9-11 ratio 0.96**, so the top is about
 | --- | --- | --- |
 | 25 Nov | 8 / 24 | First board. |
 | 6 Dec | 8 / 24 | First sweep: rows 1, 4 and 7 have numbers. No score moves. |
+| 6 Dec | 8 / 24 | Row 3's number: the medal curve went from backwards (top 24% easier) to flat (PR 281). Score unchanged. |
