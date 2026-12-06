@@ -9,27 +9,31 @@ Godot 4.7 (Forward+, standard build, GDScript only), couch co-op concrete pours.
 - Anyone can play any job with no experience, have a good time at it, and learn the real physical steps.
 - PAY RULE: no job earns money for actions that don't help the pour (no spam pay, no overfill pay, no idle pay).
 - Dogging: slew left and right are always from the crane operator's point of view. Signal text belongs in the arrows, not floating.
-- Real site practice wins. The slump test follows AS 1012.3.1 (scripts/slump.gd).
-- The recurring critique themes are what we're fixing first: bots too perfect, no difficulty curve, idle jobs, text too small for a TV, colour-only marking, and the game making decisions for the player.
-- Those themes are scored in `docs/scoreboard.md`. A core-loop PR says which row it moves and updates that row in the same PR.
+- **Real steps, game timing** (John, 6 Dec). Every step is the real step, in the real order, with the real names and gear. The slump test follows AS 1012.3.1 (scripts/slump.gd). How long a step takes, how often it repeats and what a mistake costs are game choices made for fun. Ask John only when the step itself would change.
+- Repeats get quicker (John, 6 Dec): the first time a step comes up in a pour is the full phone move; later repeats of the same step are shorter, and go back to full after a botch. Never a skip button.
+- Locked seats stay locked (John, 6 Dec): bot-only jobs (pour-day crane op and doggers, climb-day boom op, gate crew) are not opened to players, because of clashing camera needs and too little work.
+- The recurring critique themes are the main target: bots too perfect, no difficulty curve, idle jobs, text too small for a TV, colour-only marking, and the game making decisions for the player.
+- Those themes are scored in `docs/scoreboard.md`. A core-loop PR names the row it moves in its description. The scoreboard numbers are refreshed once a week or with a release, not in every PR.
 
 ## How work flows
-- One PR per change. John merges each PR himself by saying "merge N". Never merge without that.
+- One PR per topic. A thread may bundle small fixes on the same topic into one PR, with a "How to see it" line for each fix.
+- **Merging** (John, 6 Dec). John OKs merges in words. "merge N" merges that PR; "merge all green" merges every open PR whose CI is green and whose thread says it is done. Render-only PRs (city model and Blender files, no game scripts touched) merge themselves once every check is green. Merges can run from a cloud thread, so they don't wait for John's PC. Never merge a red PR.
 - **CI must be green.** `.github/workflows/smoke.yml` runs `tools/ci/smoke.sh` on every PR. Don't ask John to merge a red PR. If CI is red because of your change, fix it. If main was already red, say so.
 - Every PR description has a **"How to see it"** line: which tower, which level, and what to look at, so John can check it in two minutes.
-- **Work-in-progress limit:** at most 2 threads building code plus 1 design/research thread at a time. New ideas go on the list and wait.
-- **No sync after every merge.** Merges go to main, and the release job (`tools/release/release.ps1` on John's PC) ships main to his PC folder and tablet once or twice a day, or when John says "ship it". Only the release thread runs it.
-- **Core loop first:** until the recurring themes improve, prefer PRs that fix them over new towers, flights or renders.
+- **Work-in-progress limit:** at most 3 threads building game code plus 1 design/research thread at a time. Render and city model threads (which never touch game scripts) don't count. New ideas go on the list and wait.
+- **No sync after every merge.** Merges go to main, and the release job (`tools/release/release.ps1` on John's PC) ships main to his PC folder every evening (about 6 PM Brisbane) when the PC is online and no Godot window is open, or when John says "ship it". The tablet syncs only when it's plugged in and John says so. Only the release thread runs it.
+- **Core loop share:** at least half of each week's game PRs should move a scoreboard row. New towers, flights and renders are fine alongside.
+- **Long runs go to the cloud first.** Full autotests, recordings and builds run in the cloud. John's PC is only for colour, fps and feel checks, and only when a thread asks him.
 - Render critic loops are capped at 5 rounds, or stop after 2 rounds with no gain. Showcase pages are refreshed at milestones, not after every model change.
 
 ## Code map (big files, edit with care)
-| File | Lines (25 Nov) | What's in it |
+| File | Lines (6 Dec) | What's in it |
 | --- | --- | --- |
-| scripts/main.gd | ~9.7k | game flow, phases, levels, camera, autotest flags, Spire extras. **Too big. Don't add to it.** |
+| scripts/main.gd | ~10.2k | game flow, phases, levels, camera, autotest flags, Spire extras. **Too big. Don't add to it.** |
 | scripts/explore.gd | ~4.8k | free roam |
-| scripts/line.gd | ~4.5k | trucks, hopper, pump, riser, clamps, slump (role key "line" = truck hand) |
-| scripts/climb.gd | ~3.5k | climb days, boom tower jacking |
-| scripts/pour.gd | ~1.8k | concrete volume and finish (pour.vol_k) |
+| scripts/line.gd | ~4.8k | trucks, hopper, pump, riser, clamps, slump (role key "line" = truck hand) |
+| scripts/climb.gd | ~3.2k | climb days, boom tower jacking |
+| scripts/pour.gd | ~2.0k | concrete volume and finish (pour.vol_k) |
 | scripts/hud.gd, ui.gd | | TV HUD and shared UI |
 | scripts/bots.gd | | bot behaviour |
 | scripts/controller_page.gd | | the phone controller page |
