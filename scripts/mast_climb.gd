@@ -28,6 +28,7 @@ extends Node3D
 
 signal finished
 
+const CabRules := preload("res://scripts/cab_rules.gd")
 const F := preload("res://scripts/factory.gd")
 const LineScript := preload("res://scripts/line.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -98,6 +99,8 @@ var pi                      # each pipe's install: pipe_install.gd
 ## right as the op sees it, sat facing out along the jib.
 var cab = null
 var signal_fx              # the crane op's arrow on the hook (cab_signal.gd)
+var _cab_late := 0.0        # s of calls left unanswered this lift (pay's graded on it)
+var _cab_since := -9.0      # step_t the call on now was made
 var _cab_idle := 0.0        # s the cab's had a call and no hand on the controls
 var _cab_call := ""         # the call the op's on now (for the radio line when it changes)
 const CAB_IDLE := 20.0      # s before the crane's own driver takes back an idle cab
@@ -273,6 +276,11 @@ func job_base() -> Dictionary:
 	return {}
 
 func _go(s: String) -> void:
+	if cab != null and (step in CRANE_STEPS or (step == "lift" and s != "lift")):
+		# (the crane op's pay for the lift just done, graded: cab_rules.gd)
+		CabRules.pay(game, cab, hook_pos + Vector3(0, 2.0, 0), _cab_late)
+	_cab_late = 0.0
+	_cab_since = -9.0
 	step = s
 	step_t = 0.0
 	_radio_ok = false
@@ -915,6 +923,29 @@ func bot(p, role: String, delta: float) -> bool:
 # ------------------------------------------------------------------ the crane
 
 ## climb.gd's crane, while it's ours: true every frame (it has the hook).
+## A gust over the limit with a load flying: the crane holds it where it is till the gust eases
+## (cab_rules.gd; Riverlight's crane always did). True while it's holding.
+var _wind_t := 0.0
+var _wind_cool := 0.0
+func _wind_hold(delta: float) -> bool:
+	_wind_cool = maxf(0.0, _wind_cool - delta)
+	if _wind_t <= 0.0:
+		if _load == null or _wind_cool > 0.0 or not CabRules.gusting(game):
+			return false
+		_cab_call = "DOG EVERYTHING"
+		_cab_since = step_t
+		game.sfx.hit("radio")
+		game.hud.toast("Radio · \"Dog everything\": gusting %d km/h, the crane's holding the load" % int(game.climb.wind_gust), 2.6)
+		if game.autotest:
+			print("[autotest]   wind hold on the crane at %d km/h (step %s)" % [int(game.climb.wind_gust), step])
+	_wind_t += delta
+	if _wind_t > CabRules.WIND_HOLD_MAX or (_wind_t > 3.0 and not CabRules.gusting(game)):
+		_wind_t = 0.0
+		_wind_cool = CabRules.WIND_COOL
+		game.hud.toast("Gust's eased: carry on", 1.6)
+		return false
+	return true
+
 func _crane(delta: float) -> bool:
 	var c = game.climb
 	# (the sling marker in the waypoints: the load comes on here)
@@ -928,6 +959,10 @@ func _crane(delta: float) -> bool:
 		_load = d["sling"]
 		_load_off = _load.global_position - hook_pos
 		game.sfx.hit("clank")
+	if not _way.is_empty() and _wind_hold(delta):
+		c.trolley_xz = Vector2(hook_pos.x, hook_pos.z)
+		c.cable_len = c.CRANE_H - hook_pos.y
+		return true
 	if not _way.is_empty():
 		var to: Vector3 = _way[0]
 		var dxz := Vector2(to.x - hook_pos.x, to.z - hook_pos.z)
@@ -1157,10 +1192,14 @@ func _cab_move(to: Vector3, dxz: Vector2, dy: float) -> float:
 		ddy = 0.0
 	var need := _cab_need(to, dxz, ddy)
 	if need[0] != _cab_call:
+		if String(need[0]) != "" and _cab_call != "" and step_t - _cab_since < CabRules.CALL_HOLD:
+			return 0.0   # (the dogger holds a call a second before the next)
 		_cab_call = need[0]
+		_cab_since = step_t
 		if _cab_call != "":
+			# (the top dogger's the caller: never the cab's own name, when it's their chibi a bot's working)
 			var dog = game.crew.crew.get("screed")
-			game.hud.toast("Radio · %s: \"%s\"" % [String(dog.char_name) if dog != null else "Top dogger", _cab_call.capitalize()], 1.4)
+			game.hud.toast("Radio · %s: \"%s\"" % [String(dog.char_name) if dog != null and dog != cab else "Top dogger", _cab_call.capitalize()], 1.4)
 	if String(need[1]) == "":
 		return 1.0   # (settling the last few centimetres)
 	var ok := _cab_holding(String(need[1]))
@@ -1181,6 +1220,9 @@ func _cab_holding(what: String) -> bool:
 
 ## An idle cab: after a while the crane's own driver takes it back, so the climb never stalls.
 func _cab_seen(working: bool) -> void:
+	if not working:
+		CabRules.nudge(game, cab, _cab_idle, _cab_idle + get_process_delta_time())
+		_cab_late += get_process_delta_time()
 	_cab_idle = 0.0 if working else _cab_idle + get_process_delta_time()
 	if _cab_idle > CAB_IDLE and cab != null:
 		game.hud.toast("No hands on the crane: its own driver's taken it back", 2.2)
@@ -1374,6 +1416,8 @@ func who_text(role: String) -> String:
 	var job_name := Trades.climb_seat(role, "spire").to_upper()
 	if p == null:
 		return job_name
+	if p == cab:
+		return "(bot) · %s" % job_name   # (they're up in the cab: a bot's working this seat)
 	if p.bot:
 		return "%s (bot) · %s" % [String(p.char_name).to_upper(), job_name]
 	return "P%d %s · %s" % [p.index, String(p.char_name).to_upper(), job_name]
