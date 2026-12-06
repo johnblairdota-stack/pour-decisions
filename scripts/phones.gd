@@ -453,6 +453,8 @@ func _on_message(c: Dictionary, msg: String) -> void:
 			# The phone's side of a move for the playtest log (move_log.gd): a fix-it word, a nudge...
 			if parts.size() >= 2:
 				MoveLog.phone(c["player"], parts[1], " ".join(parts.slice(2)))
+				if parts[1] == "fix":
+					WorkPace.botch(c["player"], " ".join(parts.slice(2)))   # (a move done wrong costs a little: work_pace.gd)
 		"dash":
 			# knocked off, in a ute: a tap on the phone's dash (drive, lock, air)
 			if c["player"] != null and parts.size() >= 2 and game.explore != null:

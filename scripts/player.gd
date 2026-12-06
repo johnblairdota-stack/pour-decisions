@@ -970,7 +970,7 @@ func walk(delta: float, walkable: Callable, cam_yaw: float) -> void:
 		var to := Vector3(run_to.x - position.x, 0, run_to.z - position.z)
 		dir = to.normalized() if to.length() > 0.15 else Vector3.ZERO
 	run_to = Vector3.INF
-	var sp := speed * (0.7 if held_kind == "pipe" else 1.0) * (1.3 if hurry or run else 1.0) * (1.0 - 0.35 * weary) * pace * (1.0 - (0.3 + 0.25 * step_high) * step_over)
+	var sp := speed * (0.7 if held_kind == "pipe" else 1.0) * (1.3 if hurry or run else 1.0) * (1.0 - 0.35 * weary) * pace * WorkPace.move_k() * (1.0 - (0.3 + 0.25 * step_high) * step_over)
 	stepped = false
 	if dir.length() > 0.05:
 		var step := dir * sp * delta

@@ -107,6 +107,7 @@ const COST_HINT := {
 	"Water added to a good load": "Only add water when the slump test reads stiff.",
 	"Water added to a wet load": "A wet load needs no water. Send it back if it's too wet.",
 	"Water added to an old load": "An old load can't be saved with water. Send it back.",
+	"Botched moves": "A move done wrong (the red word on the phone) costs a $10 note and puts the step back to full length. The first slip on each move in a day is free.",
 }
 var rank_i := 0
 var bump := 0.0                # HUD counter bump after a gain
@@ -135,7 +136,10 @@ func start_level() -> void:
 ## the crew shouldn't lose a medal to the floor they're on. (Measured 13 Nov
 ## on level 11, four faults: silver and gold bots took 188-226 s against a
 ## 125 s base, about 29 s for each fault past the first.)
-const FAULT_T := {"clamp": 30.0, "block": 40.0}
+## (6 Dec: halved from 30 and 40 s. At those the slack paid more than a fault really cost the
+## bots, so each extra fault up the tower made the medal easier: the curve ran backwards,
+## docs/scoreboard.md row 3.)
+const FAULT_T := {"clamp": 15.0, "block": 25.0}
 const FAULTS_TUNED := 1
 
 ## The slack for a day's planned faults ([{kind}] from main._plan_incidents).

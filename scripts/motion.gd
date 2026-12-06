@@ -201,7 +201,14 @@ static func _sample(p, kind: String) -> Dictionary:
 		if rs.length() > STICK_ON:
 			var a := rs.angle()
 			if s["ang"] != INF:
-				s["turn"] = float(s["turn"]) + wrapf(a - float(s["ang"]), -PI, PI)
+				var da := wrapf(a - float(s["ang"]), -PI, PI)
+				s["turn"] = float(s["turn"]) + da
+				# (a quarter turn the wrong way on a nut being asked for is a botch, as on the phone)
+				if String(s["ask"]) == TWIST and f - int(s["ask_frame"]) <= 2:
+					s["wrong"] = maxf(0.0, float(s.get("wrong", 0.0)) - da * float(s["dir"]))
+					if float(s["wrong"]) > PI / 2.0:
+						s["wrong"] = 0.0
+						WorkPace.botch(p, "WRONG WAY")
 			s["ang"] = a
 		else:
 			s["ang"] = INF
@@ -356,7 +363,7 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 	t = maxf(0.05, t)
 	var held: bool = p.action_held()
 	if p.bot_hands():
-		return delta / t * (clampf(p.pace, 0.85, 1.0) if p.bot else 1.0) if held else 0.0
+		return delta / t * (clampf(p.pace, 0.85, 1.0) if p.bot else 1.0) * WorkPace.rain_k() if held else 0.0
 	var s := _sample(p, kind)
 	var got := 0.0
 	if kind == STRIKE:
@@ -397,7 +404,10 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 	# (plain A: today's speed, never less)
 	if held:
 		got += delta
-	return got / t
+	# (heavy rain slows everyone; a move done before today goes quicker: work_pace.gd)
+	var share := got / t * WorkPace.rain_k() * WorkPace.repeat_k(p, kind)
+	WorkPace.worked(p, kind, share)
+	return share
 
 ## Is `p` in the middle of a move (the stick out, or the phone pad going)? A
 ## job that eases back when A's let go waits while they're still turning.
@@ -422,7 +432,10 @@ static func held(p, kind: String) -> bool:
 			on = on or rs.y < -STICK_ON
 		LIFT:
 			# (half forward lifts; shoved all the way it's a jerked cone: it waits till you ease off)
+			var was_fast: bool = s["fast"]
 			s["fast"] = rs.y < -0.92
+			if bool(s["fast"]) and not was_fast and pad_of(p) >= 0:
+				WorkPace.botch(p, "TOO FAST")   # (a jerked cone)
 			on = on or (rs.y < -0.25 and not bool(s["fast"]))
 		CHAIR:
 			# (the mesh held up: the phone's left thumb, or L2)
