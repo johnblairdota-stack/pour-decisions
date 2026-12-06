@@ -286,7 +286,8 @@ static func cam(layer: CanvasLayer, t: float) -> Array:
 ## are the game's own from the first frame, drawn by a second camera that leaves the game's city out
 ## (`world`: the surroundings' model, put on a layer of its own for as long as the film's up). So when
 ## the film fades there is only the city behind that changes over: the site is the same picture.
-static func site(layer: CanvasLayer, world: Node3D, cam: Camera3D, env: Environment) -> void:
+## `stand_ins`: the city's buildings hide the site wherever they stand in front of it (a site in among towers).
+static func site(layer: CanvasLayer, world: Node3D, cam: Camera3D, env: Environment, stand_ins := true) -> void:
 	if layer.has_meta("site"):
 		return
 	var sv := SubViewport.new()
@@ -326,7 +327,8 @@ static func site(layer: CanvasLayer, world: Node3D, cam: Camera3D, env: Environm
 	world.get_parent().add_child(covers)
 	var cm := ShaderMaterial.new()
 	cm.shader = COVER
-	_covers(world, covers, cm)
+	if stand_ins:
+		_covers(world, covers, cm)
 	layer.set_meta("covers", covers)
 
 static func _covers(n: Node, into: Node3D, mat: Material) -> void:

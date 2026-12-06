@@ -5,6 +5,7 @@ copied beside it.
     python tools/blender/spire/film_pack.py <frames_dir> [tower=spire] [q=9] [--soon]
 Writes assets/fly/<tower>.ogv and assets/fly/<tower>_cams.json. Needs ffmpeg with libtheora.
 --soon: a tower that isn't built yet (scripts/coming_soon.gd): the film alone, as assets/fly/<tower>_soon.ogv.
+--sky: a tower's own film with no haze band: what is past the model's far edge is painted as far-off sky (Riverlight).
 A frame that isn't rendered yet is stood in for by the nearest one that is (for a look part-way)."""
 import json
 import os
@@ -114,7 +115,8 @@ def main():
         # (the haze is for the far edge of the model seen from high up: gone by the time it's down at the tower)
         tt = (i / float(cams["fps"]) - hz_end) / 1.6      # (and before the wide frames, which have none)
         w = w * (1.0 - min(1.0, max(0.0, tt)))
-        if "--soon" in sys.argv:
+        sky = "--sky" in sys.argv
+        if "--soon" in sys.argv or sky:
             # (a coming-soon film: no white band. What is past the model's far edge at the top of the frame, the
             # dark void or the render's flat sky, is painted as far-off sky, and the film comes down through the
             # cloud base in its first moments, as it has no game cloud over its start, fly_film.gd)
@@ -122,10 +124,10 @@ def main():
             m = sky_mask(a) * min(1.0, max(0.0, (float(cams["cams"][i][2]) - SKY_Z) / 60.0))
             if m.any():
                 g = np.clip(y / max(float(np.nonzero(m.any(axis=1))[0].max() + 1) / a.shape[0], 1e-3), 0.0, 1.0)[:, None]
-                sky = SKY_TOP * (1.0 - g) + SKY_LOW * g
-                a = a * (1.0 - m[:, :, None]) + sky[:, None, :] * m[:, :, None]
+                far = SKY_TOP * (1.0 - g) + SKY_LOW * g
+                a = a * (1.0 - m[:, :, None]) + far[:, None, :] * m[:, :, None]
             c = min(1.0, max(0.0, (i / float(cams["fps"]) - 0.3) / (SOON_CLOUD_T - 0.3)))
-            w = np.full_like(y, 1.0 - c * c * (3.0 - 2.0 * c))
+            w = np.full_like(y, 0.0 if sky else 1.0 - c * c * (3.0 - 2.0 * c))     # (--sky: the game's own cloud parts over the start)
         a = a * (1.0 - w[:, None, None]) + HAZE * w[:, None, None]
         im = Image.fromarray((a * 255.0 + 0.5).astype(np.uint8))
         if wfrom >= 0:
