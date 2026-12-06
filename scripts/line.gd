@@ -1843,7 +1843,8 @@ func _spawn_truck(waiting: bool, top_up := false) -> void:
 	ordered += load
 	# (Spire's one bay has no second truck stood by to swap in, so a bad load costs the pour far more
 	# there: half as many turn up)
-	var r := 1.0 if quiet else randf() * (2.0 if KERB else 1.0)
+	# (and more of them turn up off spec the higher the tower goes: floor_curve.gd)
+	var r := 1.0 if quiet else FloorCurve.load_roll(game, randf() * (2.0 if KERB else 1.0))
 	var slump := randf_range(SPEC_SLUMP - 17.0, SPEC_SLUMP + 17.0)
 	if force_bad > 0 and trucks.size() >= 1:
 		force_bad -= 1

@@ -4640,7 +4640,11 @@ func _toolbox(wait: bool) -> Dictionary:
 	chips.append(["EDGE WET ~%ds" % int(cfg["open"]), ""])
 	if cfg["rain"]:
 		chips.append(["SHOWER DUE · DOUBLE PAY", ""])
-		notes.append("Shower mid-pour: keep pouring. Everything earned in the heavy rain pays double.")
+		notes.append("Shower mid-pour: keep pouring. Everyone works slower in the heavy rain, and everything earned in it pays double.")
+	if not tutorial and FloorCurve.frac(self) >= 0.5:
+		notes.append("Up this high the plant's loads wander more: about 1 in %d is off. Test every truck." % int(roundf(1.0 / FloorCurve.offspec(self))))
+	if not tutorial and k <= 1:
+		notes.append("Fill to level and move on: concrete past %.1fx the slab comes off the quality." % Overpour.ALLOW)
 	if cfg["traffic"] > 1.0:
 		chips.append(["TRAFFIC", "warn"])
 		notes.append("Kingsford Smith Drive's jammed: trucks spaced out, some running old. Check every docket.")
@@ -5154,7 +5158,8 @@ func _grade() -> void:
 		pen.call("Bleed water (over-vibrated or a wet load): %.1f%%" % (d["bleed"] * 100.0), minf(10.0, d["bleed"] * 200.0))
 	var rough: float = pour.rough_share()
 	pen.call("Went off before it was screeded: %d%%" % int(rough * 100.0), minf(15.0, maxf(0.0, rough * 100.0 - 10.0) * 0.5))
-	pen.call("Concrete used: %.2fx the slab" % ratio, minf(25.0, maxf(0.0, ratio - 1.4) * 60.0))
+	for row in Overpour.rows(pour):   # (overpour's quality cost: overpour.gd)
+		pen.call(row[0], row[1])
 	pen.call("Line: %d burst, %d hose whip, %d blockage" % [st["bursts"], st["whips"], st["blocks"]], st["bursts"] * 15.0 + st["whips"] * 8.0 + st["blocks"] * 6.0)
 	pen.call("%d bad load accepted" % st["bad_loads"], st["bad_loads"] * 10.0)
 	if pour.out_of_seq > 0.5:
@@ -5218,6 +5223,7 @@ func _grade() -> void:
 		print("[autotest]   footprints in the finish: %d blamed, %d forgiven" % [prints_n[0], prints_n[1]])
 		prints_n = [0, 0]
 		print("[autotest]   trades: %s" % str(score.by_trade))
+		print("[stakes] level %d: used %.2fx, off-spec share %.2f, botches %d, rain %s" % [k + 1, ratio, FloorCurve.offspec(self), WorkPace.botches(), str(cfg["rain"])])
 		print("[autotest]   level %d: +%d pts (total %d, %s), quality %.0f, medal %s in %.1fs (silver %.0f, gold %.0f, fault slack %.0f) (bots %s) | %s | %s" % [k + 1, score.level, score.total, score.rank_name(), quality, score.MEDALS[medal], pour_clock, tg.x, tg.y, _fault_slack, score.MEDALS[was_tier], " | ".join(score.report_rows()), " | ".join(rows)])
 
 ## The slab report's contents: the medal, each hard hat's points and what
@@ -6050,7 +6056,7 @@ func _update_pour(delta: float) -> void:
 	var raining: bool = cfg["rain"] and pour_clock > cfg["rain_at"] and pour_clock < cfg["rain_at"] + cfg["rain_len"]
 	if raining and not pour.raining:
 		# (work goes on in the rain now, and it pays double while it lasts: John, 28 Nov)
-		hud.toast("Heavy rain. Keep pouring: double pay while it lasts", 3.0)
+		hud.toast("Heavy rain. Everyone slows down in it: double pay while it lasts", 3.0)
 	pour.raining = raining
 	rain.emitting = raining
 	rain.position = Vector3(SC.x + 8.0, work_y + 18.0, SC.z + 6.0)
@@ -8492,7 +8498,7 @@ func _tickets() -> Array:
 	# (trucks waiting in the queue are on the pump panel's count: a ticket is
 	# only for something someone has to do)
 	if pour.raining:
-		out.append({"icon": "R", "text": "Heavy rain: double pay", "frac": 1.0, "color": Color("4fa3ff"), "urgent": false})
+		out.append({"icon": "R", "text": "Heavy rain: slow going, double pay", "frac": 1.0, "color": Color("4fa3ff"), "urgent": false})
 	if climb.wind_gust >= BOOM_WIND:
 		out.append({"icon": "W", "text": "Boom parked in the wind", "frac": 0.3, "color": Color("9fb3c8"), "urgent": true})
 	# Most urgent first, and never more than three: a to-do list, not a log
@@ -8879,6 +8885,7 @@ var _pod_nodes: Array = []    # Spire: the podium's slabs, columns and face (cut
 var _cut_made := {}           # the cut-away copies themselves (for a quick look-up)
 var _cut_sent: Array = []     # the circles last sent to them, and how many there were
 var _cut_t := 0.0
+var _boom_fade := BoomFade.new()   # the boom and its tower: cut only round a person's own chibi (boom_fade.gd)
 
 func _update_see_through(delta: float) -> void:
 	if hoist_mast == null:
@@ -9005,6 +9012,7 @@ func _update_see_through(delta: float) -> void:
 		SpireSite.street_cut(sp)
 	if _spire_street != null:
 		_barrier_cut()
+	_boom_fade.update(self, delta)
 	var n := ps.size()
 	while ps.size() < 6:
 		ps.append(Vector4.ZERO)

@@ -299,7 +299,7 @@ func handle_player(p, delta: float) -> bool:
 	if st["state"] in ["", "in"]:
 		st["spot"] = local + Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y)) * 0.45
 	# (hold A, or push the right stick down / hold the phone's pad: motion.gd)
-	var busy_now := _work(p, st, Motion.held(p, Motion.STEADY), delta, COMPACT_T)
+	var busy_now := _work(p, st, Motion.held(p, Motion.STEADY), delta, COMPACT_T / WorkPace.rain_k())   # (slower in heavy rain: work_pace.gd)
 	if was == "" and st["state"] == "in":
 		st["origin"] = local
 	p.busy = "plunge" if busy_now else ""
@@ -414,7 +414,7 @@ func npc_work(n: Node3D, local: Vector3, delta: float) -> bool:
 	var want: bool = st["state"] != "in" or raw > 0
 	if st["state"] == "in" and st["t"] > 4.0:
 		want = false
-	var busy_now := _work(n, st, want, delta, NPC_T)
+	var busy_now := _work(n, st, want, delta, NPC_T / WorkPace.rain_k())
 	var al: Node3D = n.get_node("ArmL")
 	var ar: Node3D = n.get_node("ArmR")
 	if st["state"] == "in":
