@@ -35,4 +35,9 @@ if (-not $KeepAvi -and (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
     if ($LASTEXITCODE -eq 0 -and (Test-Path $mp4)) { Remove-Item $_.FullName }
   }
 }
+# Picture sheets for the "looks wrong" critic (SCAN.md): stills every 3 s, stamped with the video time
+$py = Get-Command python -ErrorAction SilentlyContinue
+if ($py -and (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+  & $py.Source (Join-Path $PSScriptRoot "sheets.py") $Out
+}
 "$(Get-Date -Format HH:mm:ss) all done" | Tee-Object -Append (Join-Path $Out "record.log")

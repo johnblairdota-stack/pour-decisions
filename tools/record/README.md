@@ -23,11 +23,25 @@ Then re-encode (`ffmpeg -i NAME.avi -vf scale=1280:720 -c:v libx264 -crf 26 NAME
 every 3 s for the critics. `--human=<job>` makes that job P1, idle, so the video shows how the game
 treats a player who's put the controller down (the leading hand covers them).
 
+## Video first: the rotation and the picture sheets
+
+Logs miss bugs that only look wrong, so the videos stay the main lane and every job on every level
+gets watched in turn, not just the runs the logs flag.
+
+- `rotation.py --night N` prints that night's runs list for `record.ps1` (8 a night, 78 in a full
+  turn of Riverlight, the tutorial and the boom truck). `--extra` puts a run the sweep flagged first.
+- `sheets.py <folder>` turns each recording into pages of stills, one every 3 s, each stamped with
+  its time in the video, plus `sheets/sheets.md`.
+- `SCAN.md` is the brief for the "looks wrong" critic. It scans every sheet for things in the wrong
+  place, people passing through things, stuck crew, wrong poses, camera and text trouble, and
+  lists the moments worth watching as video. Those go to the blind critics with the full videos.
+
 ## The sweep (every level and job, logs only)
 
 `sweep.py` runs the autotest for every job with P1 playing it (`--play=<job>`), two at a time, with
-no video. It turns the logs into `sweep.md`: one row per level and job, plus the 10 worst runs.
-Those 10 are what the video lane records next.
+no video. It turns the logs into `sweep.md`: one row per level and job, the 10 worst runs, and every
+log check that fired with its time. It counts, and it points the video lane at moments to watch,
+but a clean sweep never clears a run: only watching does.
 
 ```
 python3 tools/record/sweep.py --godot <godot> --out sweep_out --set riverlight,tutorial,boomtruck
@@ -44,6 +58,18 @@ pour, climb and mast climb, in autotests only. The line gives:
 - covers
 
 These are the numbers behind scoreboard rows 1, 4 and 7.
+
+### Log checks (they grow from video finds)
+
+When a video shows something wrong that the code can measure, add a check to `run_stats.gd`, so
+the sweep catches it on every level from then on. Each check prints a `[check]` line with the time
+into the run (the video time in a fixed-fps recording) and is counted on the `[stats]` line.
+
+| Check | What it catches | Added from |
+| --- | --- | --- |
+| wall | someone pushing the stick for 4 s without moving: legs going, walking on the spot | first check; found the slump tester walking on the spot through every test (6 Dec) |
+| ignored | a button waiting 20 s with nothing pressed and nobody moving | idle-job critiques |
+| pop | someone jumping more than 6 m in one frame | people popping between places in recordings |
 
 ## Judging
 

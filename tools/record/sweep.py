@@ -39,7 +39,8 @@ IDLE_FLAG = 25        # % of a pour a seat may stand with nothing to do (scorebo
 LOW_QUALITY = 80
 
 LEVEL_RE = re.compile(r"level (\d+): \+(-?\d+) pts .*?quality (\d+), medal (\w+) in ([\d.]+)s \(silver ([\d.]+), gold ([\d.]+)")
-STATS_RE = re.compile(r"\[stats\] level (\d+) (\w+) (\d+)s \| idle% (.*?) \| slips (\d+) \| blocks starved (\d+) bad (\d+) \| covers (\d+)")
+STATS_RE = re.compile(r"\[stats\] level (\d+) (\w+) (\d+)s \| idle% (.*?) \| slips (\d+) \| blocks starved (\d+) bad (\d+) \| covers (\d+)(?: \| checks (.*))?")
+CHECK_RE = re.compile(r"\[check\] (\w+) (\w+) at ([\d:]+) \((\w+), level (\d+)\): (.*)")
 STUCK_RE = re.compile(r"stuck in phase (\w+) at level (\d+)")
 
 
@@ -68,10 +69,15 @@ def parse(log):
     rows = {}
     errors = []
     stuck = None
+    found = []
     with open(log, errors="replace") as f:
         for line in f:
             if "SCRIPT ERROR" in line:
                 errors.append(line.strip())
+            m = CHECK_RE.search(line)
+            if m:
+                found.append(m.groups())
+                continue
             m = STUCK_RE.search(line)
             if m:
                 stuck = (m.group(1), int(m.group(2)))
@@ -83,7 +89,8 @@ def parse(log):
                 ph = m.group(2)
                 r.setdefault("phases", {})[ph] = {
                     "secs": int(m.group(3)), "idle": idle, "slips": int(m.group(5)),
-                    "starved": int(m.group(6)), "bad": int(m.group(7)), "covers": int(m.group(8))}
+                    "starved": int(m.group(6)), "bad": int(m.group(7)), "covers": int(m.group(8)),
+                    "checks": dict((k, int(v)) for k, v in re.findall(r"(\w+) (\d+)", m.group(9) or ""))}
                 continue
             m = LEVEL_RE.search(line)
             if m and "[autotest]" in line:
@@ -91,7 +98,7 @@ def parse(log):
                 r = rows.setdefault(lvl, {"level": lvl})
                 r.update(pts=int(m.group(2)), quality=int(m.group(3)), medal=m.group(4),
                          time=float(m.group(5)), silver=float(m.group(6)), gold=float(m.group(7)))
-    return rows, errors, stuck
+    return rows, errors, stuck, found
 
 
 def flags_for(job, r):
@@ -106,6 +113,9 @@ def flags_for(job, r):
             out.append("covered x%d (%s)" % (s["covers"], ph))
         if s["starved"]:
             out.append("starved-line block x%d" % s["starved"])
+        for c, n in s.get("checks", {}).items():
+            if n:
+                out.append("%s x%d (%s)" % (c, n, ph))
     return out
 
 
@@ -113,11 +123,14 @@ def report(out):
     logs = sorted(f for f in os.listdir(out) if f.endswith(".log"))
     lines = ["# Sweep", "", "Build: %s" % _head(), ""]
     worst = []
+    moments = []
     table = ["| Run | Level | Quality | Medal | Pour s (gold) | P1 idle % | Worst seat idle % | Slips | Blocks starved/bad | Covers | Flags |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for name in logs:
         job = name.rsplit("_", 1)[-1][:-4]
-        rows, errors, stuck = parse(os.path.join(out, name))
+        rows, errors, stuck, found = parse(os.path.join(out, name))
+        for check, role, at, ph, lvl, what in found:
+            moments.append("- %s, level %s %s, %s: **%s** %s: %s" % (name[:-4], lvl, ph, at, check, role, what))
         run = name[:-4]
         if errors:
             worst.append((100, "%s: %d script errors, first: %s" % (run, len(errors), errors[0][:160])))
@@ -145,6 +158,11 @@ def report(out):
     lines.append("## Worst runs (what the video lane records next)")
     lines.append("")
     lines += ["%d. %s" % (i + 1, w[1]) for i, w in enumerate(worst[:10])] or ["Nothing flagged."]
+    lines += ["", "## Checks (moments to watch)", "",
+              "Each is a time into the run, which is the video time when the run is recorded.", ""]
+    lines += moments[:60] or ["None."]
+    if len(moments) > 60:
+        lines.append("- ...and %d more in the logs" % (len(moments) - 60))
     lines += ["", "## Every level", ""] + table
     md = "\n".join(lines) + "\n"
     with open(os.path.join(out, "sweep.md"), "w") as f:

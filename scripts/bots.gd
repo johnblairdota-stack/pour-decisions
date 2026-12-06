@@ -973,7 +973,7 @@ func _bay(p, urgent_only: bool) -> bool:
 				p.ai_action = float(tr.get("su", 0.0)) < float(tr["bot_stop"])
 			return true
 	if t != null:
-		if walk(p, bay, 0.6):
+		if _at_plate(p, t) or walk(p, bay, 0.6):
 			if not t["checked"]:
 				p.ai_action = true
 			else:
@@ -1007,6 +1007,15 @@ func _bay(p, urgent_only: bool) -> bool:
 	if urgent_only:
 		return false
 	walk(p, bay, 0.8)
+	return true
+
+## At the slump plate the test holds the tester on their spot (slump.gd), so a bot walking on to
+## the bay mark walked on the spot there through the whole test, legs going (sweep log check
+## "wall", 6 Dec). Mid-test they stand still and just work.
+func _at_plate(p, t) -> bool:
+	if t == null or t.get("tester") != p or not (game.line.slump.step_of(t) in ["fill", "lift", "measure", "sheared"]):
+		return false
+	p.ai_move = Vector2.ZERO
 	return true
 
 # ------------------------------------------------------------------ poker hand
