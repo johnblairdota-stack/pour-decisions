@@ -1008,7 +1008,6 @@ function baseLabel() {
   if (mkind === 'wave') return now && now.gold && !/stop/.test(vb()) ? 'STOP!' : '';
   if (mkind === 'shovel') return dug ? 'PLACE IT' : '';
   if (mkind === 'chair') return meshHeld() ? (chairK < 1 ? 'SLIDE IT IN' : '') : '';
-  if (mkind === 'pinch') return Object.keys(tptr).length >= 2 && pinchK < 1 ? 'PINCH IT SHUT' : '';
   if (mkind === 'lift') return mdown ? 'STEADY' : '';
   if (mkind === 'steady') return np >= .85 ? 'LIFT SLOWLY' : (holdOn() ? 'HOLD STILL' : '');
   return '';
@@ -1317,7 +1316,7 @@ function twoMove(e) {
   // chair: the right thumb slides it in (to the left), only while the left one holds the mesh up
   if (tp.side > 0) {
     const dx = (px - tp.x) / (r * .55);
-    if (dx > 0 && !meshHeld()) { if (tp.px - tp.x > r * .2) nope('HOLD THE MESH UP'); return; }
+    if (dx > 0 && !meshHeld()) { if (tp.px - tp.x > r * .2) nope('NOT HELD UP'); return; }
     if (dx > 0 && chairK < 1) {
       const was = chairK; chairK = Math.min(1, chairK + dx);
       if (Math.floor(chairK * 3) > Math.floor(was * 3)) { beat(); snd('tick'); }
@@ -1487,15 +1486,6 @@ function clampSide(cx, cY, u, k) {
   mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(wx, yt - .07 * u, u * .014, 0, Math.PI * 2); mg.fill();   // its safety-pin hole
   mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.rect(wx - .085 * u, yf - .06 * u, .17 * u, .06 * u); mg.fill(); mg.stroke();   // the head the hammer hits
   mg.fillStyle = 'rgba(154,151,143,.55)'; mg.fillRect(cx + .48 * u, cY - .11 * u, .14 * u, .22 * u);   // (the lugs' face over the wedge inside them)
-  // (the gap the wedge is closing can't be seen side on: a small window looking down the pipe
-  // shows the two lugs drawing together as it goes in, shut when it's home)
-  const ix = cx - .72 * u, iy = cY - .45 * u, ir = u * .2, g = (1 - Math.min(1, k)) * ir * .45;
-  mg.fillStyle = '#15171d'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = u * .012;
-  mg.beginPath(); mg.arc(ix, iy, ir, 0, Math.PI * 2); mg.fill(); mg.stroke();
-  mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(ix, iy + ir * .55, ir * .5, Math.PI, 0); mg.fill();
-  mg.fillStyle = '#9a978f'; mg.strokeStyle = '#15171d';
-  mg.beginPath(); mg.rect(ix - g / 2 - ir * .38, iy - ir * .35, ir * .38, ir * .7); mg.rect(ix + g / 2, iy - ir * .35, ir * .38, ir * .7); mg.fill(); mg.stroke();
-  mg.fillStyle = '#e4e0d4'; mg.beginPath(); mg.rect(ix - ir * .1, iy - ir * .12, ir * .2, ir * .24); mg.fill(); mg.stroke();
   return [wx, yf - .06 * u];
 }
 // The camera coming down round the clamp, t 0 (looking down the riser from above, as clampEnd)
