@@ -212,7 +212,7 @@ def shoot(p, out, width):
         if o.name.startswith("hero_qw_"):
             o.hide_render = p.get("year", 9999) < 2023
     river = bpy.data.materials.get("clay_water")           # "river": the water colour on the photo's day (brown after rain, blue on a clear evening)
-    if river:
+    if river and river.node_tree:
         river.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*p.get("river", (0.20, 0.185, 0.115)), 1)
     cam.location = pos
     cam.rotation_euler = look.to_track_quat("-Z", "Y").to_euler()
@@ -274,6 +274,7 @@ def main():
     warm_neighbours()
     bpy.context.scene.view_settings.exposure += 0.8       # critic round 1: renders read a stop darker than the photos
     river = bpy.data.materials.get("clay_water")           # critic round 2: grey-green, not beige
+    river = river if river and river.node_tree else None   # a tile strip without the river has the name only
     if river:
         for nd in river.node_tree.nodes:
             if nd.type == "MIX" and nd.inputs[6].default_value[0] > nd.inputs[6].default_value[2]:

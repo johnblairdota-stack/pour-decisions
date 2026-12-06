@@ -36,7 +36,8 @@ COL = {"steel": (0.42, 0.44, 0.46), "galv": (0.6, 0.61, 0.62), "black": (0.02, 0
        "concrete": (0.58, 0.57, 0.54), "ballast": (0.33, 0.3, 0.27), "sleeper": (0.5, 0.49, 0.46), "rail": (0.3, 0.2, 0.15),
        "railtop": (0.6, 0.6, 0.6), "grate": (0.08, 0.08, 0.08), "glass": (0.55, 0.65, 0.68), "timber": (0.35, 0.22, 0.12),
        "lens_red": (0.6, 0.03, 0.02), "lens_amber": (0.7, 0.4, 0.02), "lens_green": (0.03, 0.5, 0.15), "lamp": (0.9, 0.88, 0.8),
-       "postbox": (0.7, 0.04, 0.04), "cabinet": (0.3, 0.4, 0.32), "platform": (0.5, 0.5, 0.49), "paint": (0.8, 0.8, 0.78), "tactile": (0.8, 0.65, 0.1)}
+       "postbox": (0.7, 0.04, 0.04), "cabinet": (0.3, 0.4, 0.32), "platform": (0.5, 0.5, 0.49), "paint": (0.8, 0.8, 0.78), "tactile": (0.8, 0.65, 0.1),
+       "pole": (0.36, 0.35, 0.3), "wire": (0.015, 0.015, 0.015), "insulator": (0.5, 0.42, 0.36)}
 HIDE = ("far_ground_real", "far_path_", "far_roads_asphalt", "far_roads_motorway", "far_roads_paint", "far_roads_rail",
         "far_roads_pole", "far_roads_lamp", "far_roads_signal", "far_roads_lens", "city_detail_line", "wide_tree_")
 
@@ -118,7 +119,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
     buf.add(front + back, [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)])
 
 
-def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None):
+def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None, paved=None):
     """One mesh a tile: a vertex at every 1 m cell centre (one row and column past the tile, so tiles meet)."""
     objs = []
     H, W = G.Z.shape
@@ -155,7 +156,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             cf = os.path.join(DIR, "cover_%s.bits.gz" % k)
             cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
             kn = known[(known[:, 0] > bx0 - 20) & (known[:, 0] < bx0 + 1020) & (known[:, 1] > by1 - 1020) & (known[:, 1] < by1 + 20)] if known is not None else None
-            prep = SG.prepare(f, k, roads, CACHE, cover, kn)              # the photo read into clean surfaces and real paint
+            pv = [q for q in (paved or []) if any(bx0 - 20 < x < bx0 + 1020 and by1 - 1020 < y < by1 + 20 for x, y in q[0])]
+            prep = SG.prepare(f, k, roads, CACHE, cover, kn, pv)              # the photo read into clean surfaces and real paint
             if paint is not None:
                 paint += prep["paint"]
             if kerbs is not None and prep.get("kerbs"):
@@ -457,13 +459,15 @@ def parking_signs(B, T, rows, R, G):
     return n
 
 
-def furniture(B, pts, R, G):
+def furniture(B, pts, R, G, poles=()):
     n = {}
     for p in pts:
         k = p["k"]
         x, y = p["x"], p["y"]
         z = G.z(x, y)
         if k == "lamp":
+            if any(math.hypot(x - px, y - py) < 8.0 for px, py in poles):   # the light on the power pole there
+                continue
             d, h, side, half, fx, fy = R.near(x, y)
             if d > 30:
                 continue
@@ -617,7 +621,9 @@ def build(col=None, d=None, near=None):
     kerbs = []
     surf = []
     import street_council_lines
-    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, street_council_lines.kerb_points(cn.get("parking-line-locations", [])))
+    import street_frontage
+    known = np.concatenate([street_council_lines.kerb_points(cn.get("parking-line-locations", [])), street_frontage.kerb_points(R)])
+    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known, street_frontage.footpaths())
     nk = 0
     for arr in kerbs:                                       # the kerb stone, built: 150 high along the real edge of the asphalt
         for x, y, h in arr.tolist():
@@ -644,25 +650,37 @@ def build(col=None, d=None, near=None):
     out["bus_stops"] = bus_stops(B, T, cn.get("brisbane-bus-stops", []), R, G)
     out["gully_inlets"] = gullies(B, cn.get("stormwater-gully-existing", []), R, G)
     out["parking_signs"] = parking_signs(B, T, cn.get("parking-sign-locations", []), R, G)
-    out["furniture"] = furniture(B, doc["points"], R, G)
+    import street_poles
+    import street_hero
+    mly = street_poles.load(DIR)
+    poles = []
+    if mly:                                                 # power poles and wires where Mapillary's photos saw them
+        hero_poles = [tuple(p["at"]) for b in street_hero.specs() for p in b.get("poles", [])]
+        out["power_poles"], poles = street_poles.build(B, mly, R, G, hero_poles, [(p["x"], p["y"]) for p in doc["points"] if p["k"] == "lamp"])
+    out["furniture"] = furniture(B, doc["points"], R, G, poles)
     out["railway"] = railway(B, doc, G)
     import street_trees
     import street_hero
-    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)]      # no LiDAR "tree" grows through a modelled roof
+    import street_frontage
+    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs()   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
-    out["trees"] = street_trees.build(trees, G, col, bpy, R)
+    out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R)
     import street_fronts
-    fronts = street_fronts.build(T, G, R, col, skip={b["osm"] for b in street_hero.specs()})
+    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])}
+    fronts = street_fronts.build(T, G, R, col, skip=rebuilt)
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts
     hero = street_hero.build(T, G, col)                     # buildings modelled piece by piece
     import street_auto
-    known = {b["osm"] for b in street_hero.specs()} | {e.get("osm") for e in json.load(open(os.path.join(L.REPO, "tools", "city", "facades_seen.json")))["buildings"]}
+    known = rebuilt | {e.get("osm") for e in json.load(open(os.path.join(L.REPO, "tools", "city", "facades_seen.json")))["buildings"]}
     auto = street_auto.build(G, R, col, known, T)              # every other house: a usual front, built by rule
     objs += auto.pop("objects", [])
     out["auto_fronts"] = auto
     objs += hero.pop("objects", [])
     out["hero"] = hero
+    front = street_frontage.build(T, G, col)               # whole blocks rebuilt from street photos
+    objs += front.pop("objects", [])
+    out["frontage"] = front
     for k, buf in B.items():
         ob = buf.object("street_" + k, col, "road")
         if ob:
@@ -699,6 +717,8 @@ def after_load(argv):
         global DIR
         DIR = d
         out["hero_faces_cleared"] += street_hero.clear(bpy, Ground(doc))
+        import street_frontage
+        out["hero_faces_cleared"] += street_frontage.clear(bpy, Ground(doc))
         one = build(d=d, near=(cams, reach) if cams else None)
         one.pop("objects", None)
         out["sets"].append(one)

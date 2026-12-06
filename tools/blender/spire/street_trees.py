@@ -217,8 +217,9 @@ def build(trees, G, col, bpy, R=None):
                 bpy.data.objects.remove(ob)
             meshes[(kind, v)] = pair
     count = {}
-    for i, (x, y, h, r, g) in enumerate(trees):
-        kind = kind_of(h, r)
+    for i, t in enumerate(trees):
+        x, y, h, r, g = t[:5]
+        kind = t[5] if len(t) > 5 else kind_of(h, r)     # a kind noted from street photos beats the guess from the LiDAR shape
         if kind == "palm":
             r = max(r, 2.2)
         v = (int(x * 3) * 73856093 ^ int(y * 3) * 19349663) % VARIANTS

@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 12
+VERSION = 15
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -149,8 +149,38 @@ def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0, known=None):
     return k, road
 
 
-def prepare(photo, key, roads, cache, cover=None, known=None):
-    """known: [[x, y]] points along the council's surveyed yellow kerb lines, which fix the road's edge where the photo cannot."""
+def _paved(cls, kerbs, paved, bx0, by1, sc):
+    """Footpaths traced by hand: the polygon becomes concrete, laid kerbs in or by it go, the traced kerb goes in."""
+    from PIL import Image, ImageDraw
+    hh = cls.shape[0]
+    m = Image.new("L", (hh, hh), 0)
+    dr = ImageDraw.Draw(m)
+    for poly, _ in paved:
+        dr.polygon([((x - bx0) * sc, (by1 - y) * sc) for x, y in poly], fill=255)
+    m = np.asarray(m) > 0
+    cls[m] = CONCRETE
+    lines = []
+    for _, kerb in paved:
+        for (ax, ay), (bx, by) in zip(kerb, kerb[1:]):
+            n = max(1, int(math.dist((ax, ay), (bx, by)) / 0.63))      # kerb stones end to end (0.62 long), never overlapping
+            h = math.atan2(by - ay, bx - ax)
+            lines += [(ax + (bx - ax) * (i + 0.5) / n, ay + (by - ay) * (i + 0.5) / n, h) for i in range(n)]
+    new = np.asarray(lines, "f4").reshape(-1, 3)
+    if len(kerbs):
+        from scipy import ndimage
+        near = ndimage.binary_dilation(m, iterations=int(1.2 * sc) + 1)
+        cx, cy = ((kerbs[:, 0] - bx0) * sc).astype(int), ((by1 - kerbs[:, 1]) * sc).astype(int)
+        ok = (cx >= 0) & (cx < hh) & (cy >= 0) & (cy < hh)
+        drop = np.zeros(len(kerbs), bool)
+        drop[ok] = near[cy[ok], cx[ok]]
+        kerbs = kerbs[~drop]
+    return np.concatenate([kerbs, new]) if len(kerbs) else new
+
+
+def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
+    """known: [[x, y]] points along the council's surveyed yellow kerb lines, which fix the road's edge where the photo cannot.
+    paved: [(polygon, kerb polyline)] footpaths traced by hand from the aerial (street_frontage.json 'footpaths'):
+    inside the polygon is footpath whatever the photo reading said, and its kerb is the traced line, rounded corner and all."""
     tag = os.path.join(cache, "ground_%s" % key)
     meta = tag + ".json"
     if os.path.exists(meta) and os.path.getmtime(meta) >= os.path.getmtime(photo):
@@ -237,6 +267,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None):
     road = (cls == ASPHALT) & ((seen != ASPHALT) | laid | lines(h, px / 2, 1.5))     # 'laid': inside the kerb line, whatever OSM says the width is
     strip = shade & (cls == ASPHALT) & ~road & lines(h, px / 2, 16.0) & ~lines(h, px / 2, 1.5)
     cls[strip] = GRASS
+    if paved:
+        kerbs = _paved(cls, kerbs, paved, bx0, by1, h / 1000.0)
     np.save(tag + "_kerbs.npy", kerbs)
     soft = np.stack([ndimage.gaussian_filter(np.where(shade, np.nan_to_num(a[idx[0], idx[1], c]), a[..., c]), 3.0) for c in range(3)], axis=2)
     out = soft.copy()                                       # 'other' keeps the photo's blurred colour
