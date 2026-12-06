@@ -430,8 +430,9 @@ def fences(K, T, G):
 
 
 def pylons(K, T, G):
-    """Free-standing sign pylons ('pylons': [{"at", "face" deg, "h", "w", "panels": [{"text", "bg", "fg", "h", "size"}]}]):
-    two posts and a stack of panels read from both sides."""
+    """Free-standing sign pylons ('pylons': [{"at", "face" deg, "h", "w", "panels": [{"text", "bg", "fg", "h", "size",
+    "shift"}], "leg": [side, width]}]): two posts and a stack of panels read from both sides. 'leg' fills one side below
+    the panels as a solid slab (a portal sign: a beam on one leg); a panel's 'shift' slides its badge and words along the board."""
     if not os.path.exists(SPEC):
         return 0
     n = 0
@@ -446,14 +447,19 @@ def pylons(K, T, G):
         for s in (-1, 1):
             K(p.get("post", "e6e6e2")).box(x + ux * s * (w / 2 + 0.08), y + uy * s * (w / 2 + 0.08), z, 0.16, 0.16, h, a)
         top = z + h - 0.15
+        if p.get("leg"):
+            sd, lw = p["leg"]
+            lh = h - 0.15 - sum(pn.get("h", 1.0) for pn in p["panels"])
+            K(p.get("post", "e6e6e2")).box(x + ux * sd * (w - lw) / 2, y + uy * sd * (w - lw) / 2, z, 0.14, lw, lh, a)
         for pn in p["panels"]:
             ph = pn.get("h", 1.0)
+            sx, sy = ux * pn.get("shift", 0.0), uy * pn.get("shift", 0.0)
             K(pn.get("bg", "1c1d1f")).box(x, y, top - ph, 0.14, w, ph - 0.05, a)
             if pn.get("logo"):                                           # a square badge over the words (a bank's star)
                 for s in (1, -1):
-                    K(pn["logo"]).box(x + math.cos(a) * 0.08 * s, y + math.sin(a) * 0.08 * s, top - ph * 0.42, 0.02, ph * 0.3, ph * 0.3, a)
+                    K(pn["logo"]).box(x + sx + math.cos(a) * 0.08 * s, y + sy + math.sin(a) * 0.08 * s, top - ph * 0.42, 0.02, ph * 0.3, ph * 0.3, a)
             for s in ((1, -1) if pn.get("text", "").strip() else ()):
-                T.append((pn["text"], (x + math.cos(a) * 0.09 * s, y + math.sin(a) * 0.09 * s, top - ph / 2), a + (0 if s > 0 else math.pi), pn.get("size", 0.32), _hx(pn.get("fg", "ffffff"))))
+                T.append((pn["text"], (x + sx + math.cos(a) * 0.09 * s, y + sy + math.sin(a) * 0.09 * s, top - ph / 2), a + (0 if s > 0 else math.pi), pn.get("size", 0.32), _hx(pn.get("fg", "ffffff"))))
             top -= ph
         n += 1
     return n
