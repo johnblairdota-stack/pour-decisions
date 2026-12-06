@@ -69,6 +69,7 @@ def main_hi(tiles):
         e, n = sum(p[0] for p in r) / len(r) + ox, sum(p[1] for p in r) / len(r) + oy
         by.setdefault("%d_%d" % (e // 1000, n // 1000), []).append(b)
     new = kept = 0
+    fresh = {}
     for key in sorted(by):
         jp = os.path.join(tiles, key + ".jpg")
         if not os.path.exists(jp):
@@ -96,9 +97,21 @@ def main_hi(tiles):
                 kept += 1
                 continue
             sel = sel[ok]
-            doc["roofs"][str(b["osm"])] = [int(v) for v in np.median(sel, 0)]
+            fresh[str(b["osm"])] = np.median(sel, 0)
             new += 1
         print(key, len(by[key]), flush=True)
+    # the sharp mosaic is exposed brighter than the 2 m photo that city_wide's roof palette was tuned on. Each roof
+    # keeps its hue and its rank from the sharp tiles, but the spread of brightness over the city is kept as it was
+    # (the n-th brightest roof gets the brightness the n-th brightest had): the sharp tiles change which roof is
+    # which, not how bright the city is
+    keys = list(fresh)
+    lum = np.array([fresh[k].sum() for k in keys])
+    was = np.sort([sum(doc["roofs"][k]) for k in keys if k in doc["roofs"]])
+    if len(was):
+        rank = np.argsort(np.argsort(lum)) / max(len(lum) - 1, 1)
+        want = np.interp(rank, np.linspace(0, 1, len(was)), was)
+        for k, v, l, w in zip(keys, [fresh[k] for k in keys], lum, want):
+            doc["roofs"][k] = [int(min(255, c * w / max(l, 1.0))) for c in v]
     doc["note"] = "median aerial pixel inside each footprint, sRGB 0-255: from the 12.5 cm Qld AerialOrtho tiles where the roof shows, else the 2 m photo. tools/sites/roof_colours.py"
     json.dump(doc, open(fp, "w"), separators=(",", ":"))
     print(new, "roofs read from the sharp tiles,", kept, "kept from the 2 m photo, of", len(recs))
