@@ -620,7 +620,9 @@ def build(col=None, d=None, near=None):
     kerbs = []
     surf = []
     import street_council_lines
-    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, street_council_lines.kerb_points(cn.get("parking-line-locations", [])))
+    import street_frontage
+    known = np.concatenate([street_council_lines.kerb_points(cn.get("parking-line-locations", [])), street_frontage.kerb_points(R)])
+    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known)
     nk = 0
     for arr in kerbs:                                       # the kerb stone, built: 150 high along the real edge of the asphalt
         for x, y, h in arr.tolist():
@@ -661,7 +663,7 @@ def build(col=None, d=None, near=None):
     import street_frontage
     roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs()   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
-    out["trees"] = street_trees.build(trees, G, col, bpy, R)
+    out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R)
     import street_fronts
     rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])}
     fronts = street_fronts.build(T, G, R, col, skip=rebuilt)

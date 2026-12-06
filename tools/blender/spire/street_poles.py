@@ -49,14 +49,16 @@ def _merge(pts, r):
 def noted():
     """Poles seen by eye in the street photos where Mapillary's detector missed them (tools/city/street_frontage.json)."""
     p = os.path.join(L.REPO, "tools", "city", "street_frontage.json")
-    return [tuple(q["at"]) for q in json.load(open(p)).get("poles", [])] if os.path.exists(p) else []
+    return [(q["at"][0], q["at"][1], bool(q.get("lit"))) for q in json.load(open(p)).get("poles", [])] if os.path.exists(p) else []
 
 
 def place(doc, R, G, avoid=(), lamps=()):
     """Poles stood on the verge: [(x, y, road heading, side, has_light)] and the spans between them."""
     feats = doc.get("features", [])
     seen = [(f["x"], f["y"]) for f in feats if f["k"] == POLE and G.has(f["x"], f["y"])]
-    keep = [q for q in noted() if G.has(*q) and all(math.hypot(q[0] - x, q[1] - y) > MERGE for x, y in seen)]
+    nt = [q for q in noted() if G.has(q[0], q[1]) and all(math.hypot(q[0] - x, q[1] - y) > MERGE for x, y in seen)]
+    keep = [(q[0], q[1]) for q in nt]
+    lit_noted = {(q[0], q[1]) for q in nt if q[2]}
     raw = _merge(seen, MERGE) + keep
     lights = [(f["x"], f["y"]) for f in feats if f["k"] == LIGHT]
     poles = []
@@ -69,7 +71,7 @@ def place(doc, R, G, avoid=(), lamps=()):
         ox, oy = -math.sin(h) * side, math.cos(h) * side
         off = max(half + BACK, min(d, half + 3.5))              # on the verge, never on the road
         px, py = (x, y) if (x, y) in keep else (fx + ox * off, fy + oy * off)   # a pole noted by eye stands where it was seen
-        lit = any(math.hypot(px - lx, py - ly) < 6.0 for lx, ly in lights) or any(math.hypot(px - lx, py - ly) < 8.0 for lx, ly in lamps)
+        lit = (x, y) in lit_noted or any(math.hypot(px - lx, py - ly) < 6.0 for lx, ly in lights) or any(math.hypot(px - lx, py - ly) < 8.0 for lx, ly in lamps)
         poles.append((px, py, h, side, lit))
     poles += fill_gaps(poles, R, G)
     spans = set()

@@ -233,24 +233,26 @@ def parapet(K, T, E, f, z0, z1, b):
 
 def one(K, T, b, G):
     ring = [tuple(p) for p in b["plan"]]
-    zb = min(G.z(x, y) for x, y in ring) + 0.1
+    faces = {int(k): v for k, v in b.get("faces", {}).items()}
+    front = [ring[i] for i in faces if "ground" in faces[i]] + [ring[(i + 1) % len(ring)] for i in faces if "ground" in faces[i]]
+    zb = max(G.z(x, y) for x, y in (front or ring)) + 0.1                 # the shop floor is at the footpath, wherever the yard behind falls to
+    zlow = min(G.z(x, y) for x, y in ring) - 0.5
     st = b.get("storeys", [3.6])
     h1 = st[0]
     tops = [zb + sum(st[:k + 1]) for k in range(len(st))]
     eave = tops[-1]
     pz = eave + b.get("parapet", 1.0)
     wall = b["wall"]
-    K(wall).prism(inset(ring, 0.3), zb - 0.5, zb + h1)                   # the ground floor, set back for the shopfronts
+    K(wall).prism(inset(ring, 0.3), min(zb - 0.5, zlow), zb + h1)        # the ground floor, set back for the shopfronts
     K(wall).prism(ring, zb + h1, eave)
     K(b.get("roof", "9a9c9b")).prism(inset(ring, 0.2), eave, pz - 0.6)
-    faces = {int(k): v for k, v in b.get("faces", {}).items()}
     for i in range(len(ring)):
         E = Edge(ring, i)
         f = faces.get(i, {})
         if "ground" in f:
             ground_floor(K, T, E, f, zb, h1, wall)
         else:
-            E.box(K(wall), E.len / 2, -0.3, zb, E.len, 0.3, h1)
+            E.box(K(wall), E.len / 2, -0.3, min(zb, zlow), E.len, 0.3, zb + h1 - min(zb, zlow))
         for k, z in enumerate(tops[:-1]):
             row = f.get("upper", {})
             for w in row.get("windows", []):
@@ -268,6 +270,24 @@ def one(K, T, b, G):
         for p in f.get("planters", []):
             E.box(K(p.get("box", "b7b8b4")), p["at"], p.get("out", 2.0), zb - 0.1, p.get("w", 1.6), 0.8, 0.65)
             E.box(K((0.12, 0.22, 0.08)), p["at"], p.get("out", 2.0) + 0.05, zb + 0.55, p.get("w", 1.6) - 0.1, 0.7, 0.45)
+
+
+def kerb_points(R):
+    """Kerb lines noted from the aerial where the photo reading lost them (under trees, past a kerb build-out):
+    a point every metre, 0.3 m in from the kerb towards the road, the form street_ground.prepare's 'known' takes."""
+    import numpy as np
+    out = []
+    p = os.path.exists(SPEC) and json.load(open(SPEC)).get("kerbs", [])
+    for k in p or []:
+        pts = k["pts"]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            n = max(1, int(math.dist((ax, ay), (bx, by))))
+            for i in range(n + 1):
+                x, y = ax + (bx - ax) * i / n, ay + (by - ay) * i / n
+                d, h, side, half, fx, fy = R.near(x, y)
+                if d > 0.5:
+                    out.append((x + (fx - x) / d * 0.3, y + (fy - y) / d * 0.3))
+    return np.asarray(out, "f8").reshape(-1, 2)
 
 
 def footprints():
@@ -331,10 +351,23 @@ def clear(bpy, G):
     return cut
 
 
+def tree_kinds(trees):
+    """Trees noted from the street photos ('trees': [{"at", "kind"}]): the LiDAR tree nearest each note (within 4 m)
+    takes that kind, e.g. a Canary Island palm whose wide head the LiDAR reads as a spreading tree."""
+    notes = json.load(open(SPEC)).get("trees", []) if os.path.exists(SPEC) else []
+    out = [list(t) for t in trees]
+    for n in notes:
+        best = min(range(len(out)), key=lambda i: math.dist(out[i][:2], n["at"]), default=None)
+        if best is not None and math.dist(out[best][:2], n["at"]) < 4.0:
+            out[best] = out[best][:5] + [n["kind"]]
+    return out
+
+
 def roofs():
-    """Plan boxes of what this builds, so no LiDAR 'tree' grows through it."""
+    """Plan boxes of what this builds, so no LiDAR 'tree' grows through it (the plans only: a traced footprint
+    often reaches over the footpath and its palms)."""
     out = []
-    for r in list(footprints().values()) + [b["plan"] for b in specs()]:
+    for r in [b["plan"] for b in specs()]:
         out.append([min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)])
     return out
 
