@@ -192,6 +192,11 @@ def shoot(p, out, width):
         import numpy as np
         ex, ey = x1 - x0, y1 - y0
         el = ex * ex + ey * ey
+        for o in bpy.data.objects:                         # a sign's words are objects of their own
+            if o.type == "FONT" and o.location.z > zmin:
+                t = min(max(((o.location.x - x0) * ex + (o.location.y - y0) * ey) / (el or 1.0), 0.0), 1.0)
+                if math.hypot(o.location.x - x0 - t * ex, o.location.y - y0 - t * ey) < hw:
+                    o.hide_render = True
         for o in bpy.data.objects:
             if o.type != "MESH" or o.name.startswith("hero_") or not len(o.data.vertices):
                 continue

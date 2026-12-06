@@ -1440,30 +1440,30 @@
     "209144990815195",
     "755685108428409"
    ],
-   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "seen": "Mapillary street photos 2018 (hamish), read by eye; sizes checked against the fitted camera of photo 292247939178871 (tools/city/photo_pose.py)",
    "plan": [
     [
-     3390.3,
-     3138.0
+     3391.7,
+     3137.7
     ],
     [
      3402.5,
      3135.4
     ],
     [
-     3410.2,
-     3171.9
+     3410.6,
+     3169.7
     ],
     [
-     3398.0,
-     3174.5
+     3399.0,
+     3172.2
     ]
    ],
    "storeys": [
-    3.5,
-    2.8
+    2.9,
+    2.3
    ],
-   "parapet": 0.35,
+   "parapet": 0.2,
    "wall": "e9e4d2",
    "parapet_wall": "e9e4d2",
    "cap": "d9d4c2",
@@ -1505,17 +1505,17 @@
         "fill": "c9c4b4"
        },
        {
-        "w": 6.1,
+        "w": 4.1,
         "kind": "shop",
         "fill": "b9b6a6"
        }
       ]
      },
      "awning": {
-      "out": 2.8,
-      "z": 3.0,
+      "out": 2.9,
+      "z": 2.5,
       "fascia": "1a1a1a",
-      "fascia_h": 0.45,
+      "fascia_h": 0.4,
       "posts": 6.0,
       "post": "2a2a2a",
       "signs": [
@@ -1531,32 +1531,37 @@
      "screens": [
       {
        "from": 0.0,
-       "to": 37.3,
-       "out": 2.7,
-       "z": 3.5,
-       "h": 1.1
+       "to": 35.3,
+       "out": 2.8,
+       "z": 2.95,
+       "h": 0.75
       }
      ],
      "upper": {
       "windows": [
        {
         "at": 6,
-        "w": 1.8
+        "w": 1.8,
+        "h": 1.1
        },
        {
         "at": 14,
-        "w": 1.8
+        "w": 1.8,
+        "h": 1.1
        },
        {
         "at": 22,
-        "w": 1.8
+        "w": 1.8,
+        "h": 1.1
        },
        {
         "at": 30,
-        "w": 1.8
+        "w": 1.8,
+        "h": 1.1
        }
       ],
-      "frame": "d8d8d4"
+      "frame": "d8d8d4",
+      "sill": 0.7
      },
      "parapet_signs": [
       {
@@ -1567,7 +1572,7 @@
        "text": "99",
        "size": 0.6,
        "fg": "8f8c80",
-       "dz": -0.6
+       "dz": -0.5
       }
      ]
     },
@@ -1591,16 +1596,16 @@
         "kind": "door"
        },
        {
-        "w": 4.0,
+        "w": 3.4,
         "kind": "wall"
        }
       ]
      },
      "awning": {
-      "out": 2.0,
-      "z": 3.0,
+      "out": 3.2,
+      "z": 2.5,
       "fascia": "1a1a1a",
-      "fascia_h": 0.45,
+      "fascia_h": 0.4,
       "signs": [
        {
         "text": "nab",
@@ -1614,20 +1619,22 @@
      "screens": [
       {
        "from": 0.0,
-       "to": 12.5,
-       "out": 1.9,
-       "z": 3.5,
-       "h": 1.1
+       "to": 11.9,
+       "out": 3.1,
+       "z": 2.95,
+       "h": 0.75
       }
      ],
      "upper": {
       "windows": [
        {
         "at": 6,
-        "w": 1.8
+        "w": 1.8,
+        "h": 1.1
        }
       ],
-      "frame": "d8d8d4"
+      "frame": "d8d8d4",
+      "sill": 0.7
      }
     }
    }
@@ -1998,6 +2005,38 @@
    "parapet_wall": "c4c6c4",
    "cap": "b4b6b4",
    "roof": "b9bcba",
+   "faces": {}
+  },
+  {
+   "id": "nab_tower",
+   "name": "the grey clad fin beside the NAB's dark corner slab",
+   "seen": "aerial + photo 292247939178871",
+   "plan": [
+    [
+     3398.3,
+     3172.1
+    ],
+    [
+     3399.5,
+     3172.1
+    ],
+    [
+     3399.5,
+     3174.0
+    ],
+    [
+     3398.3,
+     3174.0
+    ]
+   ],
+   "storeys": [
+    4.9
+   ],
+   "parapet": 0.1,
+   "wall": "8e9194",
+   "parapet_wall": "8e9194",
+   "cap": "7c7f82",
+   "roof": "8e9194",
    "faces": {}
   }
  ],
@@ -2673,10 +2712,10 @@
  "pylons": [
   {
    "at": [
-    3372.4,
-    3000.8
+    3371.95,
+    3001.2
    ],
-   "face": 90,
+   "face": 230,
    "h": 7.2,
    "w": 2.2,
    "seen": "IGA pylon on the Racecourse Road footpath, photos 792204648332465, 3957271874386630",
@@ -2713,12 +2752,12 @@
   },
   {
    "at": [
-    3396.6,
-    3176.2
+    3396.75,
+    3172.6
    ],
-   "face": 78,
-   "h": 6.8,
-   "w": 2.8,
+   "face": 90,
+   "h": 4.7,
+   "w": 3.1,
    "post": "2b2d30",
    "seen": "NAB's dark slab at the Dobson Street corner with the red star and name at its top, photos 292247939178871, 209144990815195",
    "panels": [
@@ -2726,15 +2765,15 @@
      "text": "nab",
      "bg": "2b2d30",
      "fg": "ffffff",
-     "h": 1.7,
-     "size": 0.5,
-     "logo": "c8102e"
-    },
-    {
-     "text": "",
-     "bg": "2b2d30",
-     "h": 4.95
+     "h": 1.5,
+     "size": 0.34,
+     "logo": "c8102e",
+     "shift": 0.9
     }
+   ],
+   "leg": [
+    1,
+    1.3
    ]
   },
   {
