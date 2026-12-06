@@ -11,7 +11,7 @@
     "500273547994036",
     "2859632704352376"
    ],
-   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "seen": "Mapillary street photos 2018 (hamish), read by eye; heights re-read 7 Dec against cameras fitted to road marks (it was modelled 8.2 m tall, it is about 6.5 m)",
    "plan": [
     [
      3368.76,
@@ -31,10 +31,10 @@
     ]
    ],
    "storeys": [
-    4.0,
-    2.6
+    3.4,
+    2.2
    ],
-   "parapet": 1.6,
+   "parapet": 0.9,
    "wall": "efe3a6",
    "parapet_wall": "e6dfb8",
    "parapet_clad": "weatherboard",
@@ -98,51 +98,51 @@
        {
         "at": 2,
         "w": 1.2,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 5,
         "w": 1.2,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 8,
         "w": 1.2,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 11.5,
         "w": 1.4,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 14.5,
         "w": 1.5,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 17.5,
         "w": 1.5,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 20.5,
         "w": 1.5,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 24,
         "w": 1.0,
         "kind": "tall",
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 28.5,
         "w": 2.6,
-        "h": 1.6
+        "h": 1.25
        }
       ],
-      "sill": 0.8
+      "sill": 0.7
      },
      "downpipes": [
       12.8,
@@ -178,10 +178,10 @@
      ],
      "awning": {
       "out": 2.8,
-      "z": 3.0,
+      "z": 2.75,
       "fascia": "8a1f2c",
-      "fascia_h": 0.9,
-      "posts": 6.0,
+      "fascia_h": 0.65,
+      "posts": 3.6,
       "signs": [
        {
         "at": 22,
@@ -195,7 +195,9 @@
         "size": 0.3,
         "logo": "f2c200"
        }
-      ]
+      ],
+      "post_r": 0.1,
+      "post": "7d8794"
      },
      "planters": [
       {
@@ -252,20 +254,20 @@
        {
         "at": 3.2,
         "w": 1.6,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 6.3,
         "w": 1.6,
-        "h": 1.5
+        "h": 1.25
        },
        {
         "at": 14,
         "w": 1.4,
-        "h": 1.5
+        "h": 1.25
        }
       ],
-      "sill": 0.8
+      "sill": 0.7
      },
      "aircon": [
       {
@@ -288,10 +290,10 @@
      ],
      "awning": {
       "out": 3.5,
-      "z": 3.0,
+      "z": 2.75,
       "fascia": "8a1f2c",
-      "fascia_h": 0.9,
-      "posts": 6.0,
+      "fascia_h": 0.65,
+      "posts": 3.6,
       "signs": [
        {
         "at": 6.5,
@@ -299,7 +301,9 @@
         "size": 0.3,
         "logo": "f2c200"
        }
-      ]
+      ],
+      "post_r": 0.1,
+      "post": "7d8794"
      }
     }
    }
@@ -2006,48 +2010,23 @@
    "cap": "b4b6b4",
    "roof": "b9bcba",
    "faces": {}
-  },
-  {
-   "id": "nab_tower",
-   "name": "the grey clad fin beside the NAB's dark corner slab",
-   "seen": "aerial + photo 292247939178871",
-   "plan": [
-    [
-     3398.3,
-     3172.1
-    ],
-    [
-     3399.5,
-     3172.1
-    ],
-    [
-     3399.5,
-     3174.0
-    ],
-    [
-     3398.3,
-     3174.0
-    ]
-   ],
-   "storeys": [
-    4.9
-   ],
-   "parapet": 0.1,
-   "wall": "8e9194",
-   "parapet_wall": "8e9194",
-   "cap": "7c7f82",
-   "roof": "8e9194",
-   "faces": {}
   }
  ],
  "poles": [
   {
    "at": [
-    3373.4,
-    2979.4
+    3372.9,
+    2979.5
    ],
    "lit": true,
-   "seen": "timber pole with a street light at the kerb of the side-street footpath in front of the bank (its shadow in the aerial; photos 500273547994036, 2859632704352376)"
+   "seen": "timber pole with a street light at the kerb of the side-street footpath in front of the bank (its shadow in the aerial; photos 500273547994036, 2859632704352376); 7 Dec: no wires run east along the side street from it (photo 500273547994036 shows clear sky there), only across Racecourse Road",
+   "to": [
+    [
+     3351.9,
+     2982.8
+    ]
+   ],
+   "only": true
   },
   {
    "at": [
@@ -2055,6 +2034,53 @@
     2982.8
    ],
    "seen": "timber pole across Racecourse Road on the west footpath (its cross-arm in the aerial); the corner pole's wires cross the road to it (photo 2859632704352376)"
+  },
+  {
+   "at": [
+    3405.0,
+    3177.0
+   ],
+   "lit": true,
+   "head": 142,
+   "to": [
+    [
+     3382.0,
+     3195.0
+    ]
+   ],
+   "seen": "timber pole with cross-arm and street light on Dobson Street's south footpath beside the bank; its wires cross to the pole over Racecourse Road (photo 292247939178871, aerial)"
+  },
+  {
+   "at": [
+    3382.0,
+    3195.0
+   ],
+   "lit": true,
+   "seen": "pole with a street light on the west footpath opposite Dobson Street (cross-arm and lamp arm in the aerial)"
+  },
+  {
+   "at": [
+    3426.3,
+    2971.6
+   ],
+   "head": 97,
+   "seen": "first timber pole of the Kent Street line, on the SOUTH footpath (its shadow in the aerial; photo 268569831620667). John 7 Dec: poles stand behind the kerb, never on the road"
+  },
+  {
+   "at": [
+    3449.4,
+    2969.0
+   ],
+   "head": 97,
+   "seen": "second Kent Street pole, south footpath (aerial shadow)"
+  },
+  {
+   "at": [
+    3488.2,
+    2964.6
+   ],
+   "head": 97,
+   "seen": "third Kent Street pole, south footpath (aerial shadow, less sure)"
   }
  ],
  "kerbs": [
@@ -2515,6 +2541,48 @@
       3393.5,
       3202.5
      ]
+    ],
+    [
+     [
+      3381.2,
+      3160.0
+     ],
+     [
+      3382.8,
+      3180.0
+     ],
+     [
+      3384.6,
+      3198.0
+     ],
+     [
+      3398.0,
+      3200.0
+     ],
+     [
+      3398.0,
+      3188.0
+     ],
+     [
+      3437.0,
+      3188.3
+     ],
+     [
+      3437.0,
+      3172.0
+     ],
+     [
+      3416.0,
+      3175.4
+     ],
+     [
+      3397.0,
+      3178.1
+     ],
+     [
+      3392.5,
+      3160.0
+     ]
     ]
    ]
   },
@@ -2614,7 +2682,7 @@
    ]
   },
   {
-   "seen": "Ascot Plaza's paved forecourt and footpaths on Racecourse Road and Dobson Street (the photo reading made the corner grass under the trees)",
+   "seen": "Ascot Plaza's paved forecourt and footpaths on Racecourse Road and Dobson Street (the photo reading made the corner grass under the trees); the corner's garden build-out under the tree added from John's mark-up 7 Dec (photo 209144990815195)",
    "kerb": [
     [
      3437.5,
@@ -2625,12 +2693,32 @@
      3188.0
     ],
     [
-     3398.2,
-     3188.8
+     3397.5,
+     3188.2
     ],
     [
-     3397.1,
-     3190.5
+     3395.6,
+     3188.9
+    ],
+    [
+     3394.4,
+     3190.3
+    ],
+    [
+     3394.2,
+     3192.5
+    ],
+    [
+     3394.5,
+     3195.0
+    ],
+    [
+     3395.6,
+     3196.6
+    ],
+    [
+     3397.2,
+     3197.6
     ],
     [
      3397.4,
@@ -2659,12 +2747,32 @@
      3188.0
     ],
     [
-     3398.2,
-     3188.8
+     3397.5,
+     3188.2
     ],
     [
-     3397.1,
-     3190.5
+     3395.6,
+     3188.9
+    ],
+    [
+     3394.4,
+     3190.3
+    ],
+    [
+     3394.2,
+     3192.5
+    ],
+    [
+     3394.5,
+     3195.0
+    ],
+    [
+     3395.6,
+     3196.6
+    ],
+    [
+     3397.2,
+     3197.6
     ],
     [
      3397.4,
@@ -2707,13 +2815,283 @@
      3189.8
     ]
    ]
+  },
+  {
+   "seen": "NAB corner: Dobson Street's south kerb, the rounded corner and the garden build-out on Racecourse Road, traced from the 12.5 cm aerial (John's mark-up 7 Dec, photos 292247939178871, 209144990815195)",
+   "kerb": [
+    [
+     3416,
+     3175.4
+    ],
+    [
+     3406,
+     3177.2
+    ],
+    [
+     3400,
+     3177.9
+    ],
+    [
+     3397,
+     3178.1
+    ],
+    [
+     3395.2,
+     3177.8
+    ],
+    [
+     3394,
+     3177
+    ],
+    [
+     3392.6,
+     3176.2
+    ],
+    [
+     3391.4,
+     3176.0
+    ],
+    [
+     3390.5,
+     3175.0
+    ],
+    [
+     3390.0,
+     3173.2
+    ],
+    [
+     3389.9,
+     3170.0
+    ],
+    [
+     3389.9,
+     3167.5
+    ],
+    [
+     3390.6,
+     3166.0
+    ],
+    [
+     3392.0,
+     3165.2
+    ],
+    [
+     3391.6,
+     3160.0
+    ]
+   ],
+   "poly": [
+    [
+     3416,
+     3175.4
+    ],
+    [
+     3406,
+     3177.2
+    ],
+    [
+     3400,
+     3177.9
+    ],
+    [
+     3397,
+     3178.1
+    ],
+    [
+     3395.2,
+     3177.8
+    ],
+    [
+     3394,
+     3177
+    ],
+    [
+     3392.6,
+     3176.2
+    ],
+    [
+     3391.4,
+     3176.0
+    ],
+    [
+     3390.5,
+     3175.0
+    ],
+    [
+     3390.0,
+     3173.2
+    ],
+    [
+     3389.9,
+     3170.0
+    ],
+    [
+     3389.9,
+     3167.5
+    ],
+    [
+     3390.6,
+     3166.0
+    ],
+    [
+     3392.0,
+     3165.2
+    ],
+    [
+     3391.6,
+     3160.0
+    ],
+    [
+     3396.4,
+     3160.0
+    ],
+    [
+     3399.0,
+     3172.2
+    ],
+    [
+     3410.6,
+     3169.7
+    ],
+    [
+     3416,
+     3168.6
+    ]
+   ]
+  },
+  {
+   "seen": "garden beds in the two kerb build-outs at Dobson Street and the grass verge along the bank's side (photos 292247939178871, 209144990815195)",
+   "surface": "grass",
+   "polys": [
+    [
+     [
+      3390.4,
+      3175.0
+     ],
+     [
+      3391.6,
+      3175.7
+     ],
+     [
+      3392.3,
+      3174.5
+     ],
+     [
+      3391.9,
+      3168.5
+     ],
+     [
+      3390.3,
+      3168.0
+     ],
+     [
+      3390.2,
+      3173.0
+     ]
+    ],
+    [
+     [
+      3394.6,
+      3190.5
+     ],
+     [
+      3396.8,
+      3189.2
+     ],
+     [
+      3398.0,
+      3190.5
+     ],
+     [
+      3397.6,
+      3196.6
+     ],
+     [
+      3395.8,
+      3196.2
+     ],
+     [
+      3394.6,
+      3194.5
+     ]
+    ],
+    [
+     [
+      3396.5,
+      3177.7
+     ],
+     [
+      3415.5,
+      3175.0
+     ],
+     [
+      3415.3,
+      3173.6
+     ],
+     [
+      3401.0,
+      3176.0
+     ],
+     [
+      3396.8,
+      3176.4
+     ]
+    ]
+   ]
+  },
+  {
+   "seen": "brick-paved kerb build-out at the east end of the angle parking, Kent Street north side (12.5 cm aerial)",
+   "kerb": [
+    [
+     3424.5,
+     2987.0
+    ],
+    [
+     3425.0,
+     2983.6
+    ],
+    [
+     3425.8,
+     2982.9
+    ],
+    [
+     3430.2,
+     2982.4
+    ]
+   ],
+   "poly": [
+    [
+     3424.5,
+     2987.0
+    ],
+    [
+     3425.0,
+     2983.6
+    ],
+    [
+     3425.8,
+     2982.9
+    ],
+    [
+     3430.2,
+     2982.4
+    ],
+    [
+     3430.9,
+     2988.3
+    ],
+    [
+     3424.9,
+     2989.1
+    ]
+   ]
   }
  ],
  "pylons": [
   {
    "at": [
-    3371.95,
-    3001.2
+    3372.5,
+    3000.7
    ],
    "face": 230,
    "h": 7.2,
@@ -2802,6 +3180,28 @@
      "size": 0.6
     }
    ]
+  },
+  {
+   "at": [
+    3398.9,
+    3173.05
+   ],
+   "face": 0,
+   "h": 4.9,
+   "w": 1.9,
+   "post": "8e9194",
+   "leg": [
+    1,
+    1.9
+   ],
+   "seen": "the grey clad fin beside the NAB's dark portal sign (photo 292247939178871)",
+   "panels": [
+    {
+     "text": "",
+     "bg": "8e9194",
+     "h": 0.4
+    }
+   ]
   }
  ],
  "fences": [
@@ -2842,6 +3242,137 @@
    "text": "COCOBLISS",
    "fg": "a8ded2",
    "size": 0.7
+  }
+ ],
+ "no_poles": [
+  [
+   3384.4,
+   3172.9,
+   5.0
+  ],
+  [
+   3422.8,
+   2977.2,
+   3.0
+  ],
+  [
+   3430.7,
+   2981.5,
+   3.0
+  ],
+  [
+   3442.6,
+   2975.1,
+   3.0
+  ],
+  [
+   3459.9,
+   2975.7,
+   3.0
+  ]
+ ],
+ "boxes": [
+  {
+   "at": [
+    3375.3,
+    2979.0
+   ],
+   "size": [
+    1.4,
+    0.8,
+    1.2
+   ],
+   "face": 90,
+   "colour": "8a8d90",
+   "lid": "6f7376",
+   "seen": "grey bin enclosure on the side-street footpath east of the pole (John's mark-up 7 Dec; photos 500273547994036, 2859632704352376)"
+  },
+  {
+   "at": [
+    3371.4,
+    3000.6
+   ],
+   "size": [
+    2.2,
+    1.8,
+    1.25
+   ],
+   "face": 0,
+   "colour": "3f6b2a",
+   "seen": "clipped hedge round the foot of the IGA pylon (John's mark-up 7 Dec; photo 792204648332465)"
+  },
+  {
+   "at": [
+    3370.6,
+    3002.5
+   ],
+   "size": [
+    1.8,
+    1.2,
+    0.95
+   ],
+   "face": 0,
+   "colour": "44702d",
+   "seen": "lower clipped hedge north of it, behind the A-frame sign (photo 792204648332465)"
+  },
+  {
+   "at": [
+    3372.9,
+    2999.8
+   ],
+   "size": [
+    0.9,
+    0.9,
+    0.6
+   ],
+   "face": 0,
+   "colour": "8d8f8c",
+   "seen": "square concrete planter at the pylon foot (photo 792204648332465)"
+  },
+  {
+   "at": [
+    3375.2,
+    2995.0
+   ],
+   "size": [
+    0.6,
+    0.7,
+    1.15
+   ],
+   "face": 140,
+   "colour": "8a8d90",
+   "seen": "grey bin of the pair on the IGA corner footpath (photo 792204648332465)"
+  },
+  {
+   "at": [
+    3376.0,
+    2995.7
+   ],
+   "size": [
+    1.3,
+    0.7,
+    1.15
+   ],
+   "face": 140,
+   "colour": "e8b71c",
+   "seen": "yellow recycling bin beside it"
+  },
+  {
+   "at": [
+    3381.45,
+    2987.95
+   ],
+   "to": [
+    3425.15,
+    2982.9
+   ],
+   "size": [
+    0.5,
+    0.55,
+    0.03
+   ],
+   "colour": "8c8a83",
+   "seen": "concrete dish drain between the IGA's angle parking and Kent Street's lane, laid as short flat pieces that follow the ground (John's mark-up 7 Dec; 12.5 cm aerial and photo 268569831620667)"
   }
  ]
 }

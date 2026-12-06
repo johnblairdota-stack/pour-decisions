@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 20
+VERSION = 23
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -157,14 +157,17 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
     dr = ImageDraw.Draw(m)
     road = Image.new("L", (hh, hh), 0)
     dr2 = ImageDraw.Draw(road)
-    for p in paved:                                         # a third item "asphalt" marks road surface the photo reading lost
-        (dr2 if len(p) > 2 else dr).polygon([((x - bx0) * sc, (by1 - y) * sc) for x, y in p[0]], fill=255)
+    green = Image.new("L", (hh, hh), 0)
+    dr3 = ImageDraw.Draw(green)
+    for p in paved:                                         # a third item marks road surface the photo reading lost ("asphalt") or a garden bed or verge ("grass")
+        (dr if len(p) < 3 else dr3 if p[2] == "grass" else dr2).polygon([((x - bx0) * sc, (by1 - y) * sc) for x, y in p[0]], fill=255)
     m = np.asarray(m) > 0
     road = (np.asarray(road) > 0) & ~m
     cls[road] = ASPHALT
     cls[m] = CONCRETE
+    cls[np.asarray(green) > 0] = GRASS
     lines = []
-    for kerb in (p[1] for p in paved):
+    for kerb in (p[1] for p in paved if len(p) < 3 or p[1]):
         for (ax, ay), (bx, by) in zip(kerb, kerb[1:]):
             n = max(1, int(math.dist((ax, ay), (bx, by)) / 0.63))      # kerb stones end to end (0.62 long), never overlapping
             h = math.atan2(by - ay, bx - ax)

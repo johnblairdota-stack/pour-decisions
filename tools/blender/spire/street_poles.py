@@ -49,16 +49,24 @@ def _merge(pts, r):
 def noted():
     """Poles seen by eye in the street photos where Mapillary's detector missed them (tools/city/street_frontage.json)."""
     p = os.path.join(L.REPO, "tools", "city", "street_frontage.json")
-    return [(q["at"][0], q["at"][1], bool(q.get("lit"))) for q in json.load(open(p)).get("poles", [])] if os.path.exists(p) else []
+    return [(q["at"][0], q["at"][1], bool(q.get("lit")), q) for q in json.load(open(p)).get("poles", [])] if os.path.exists(p) else []
 
 
-def place(doc, R, G, avoid=(), lamps=()):
+def not_there():
+    """[x, y, radius]: spots where Mapillary's detector put a pole that the street photos show is not there ('no_poles')."""
+    p = os.path.join(L.REPO, "tools", "city", "street_frontage.json")
+    return json.load(open(p)).get("no_poles", []) if os.path.exists(p) else []
+
+
+def place(doc, R, G, avoid=(), lamps=(), verge=None):
     """Poles stood on the verge: [(x, y, road heading, side, has_light)] and the spans between them."""
     feats = doc.get("features", [])
-    seen = [(f["x"], f["y"]) for f in feats if f["k"] == POLE and G.has(f["x"], f["y"])]
+    gone = not_there()
+    seen = [(f["x"], f["y"]) for f in feats if f["k"] == POLE and G.has(f["x"], f["y"]) and not any(math.hypot(f["x"] - g[0], f["y"] - g[1]) < g[2] for g in gone)]
     nt = [q for q in noted() if G.has(q[0], q[1]) and all(math.hypot(q[0] - x, q[1] - y) > MERGE for x, y in seen)]
     keep = [(q[0], q[1]) for q in nt]
     lit_noted = {(q[0], q[1]) for q in nt if q[2]}
+    extra = {(q[0], q[1]): q[3] for q in nt}                 # 'head': the wires' heading there (deg), 'to': poles its wires also run to
     raw = _merge(seen, MERGE) + keep
     lights = [(f["x"], f["y"]) for f in feats if f["k"] == LIGHT]
     poles = []
@@ -71,10 +79,20 @@ def place(doc, R, G, avoid=(), lamps=()):
         ox, oy = -math.sin(h) * side, math.cos(h) * side
         off = max(half + BACK, min(d, half + 3.5))              # on the verge, never on the road
         px, py = (x, y) if (x, y) in keep else (fx + ox * off, fy + oy * off)   # a pole noted by eye stands where it was seen
+        if verge and (x, y) not in keep:                        # never on the road: just behind the kerb
+            px, py = verge(px, py, 0.6)
         lit = (x, y) in lit_noted or any(math.hypot(px - lx, py - ly) < 6.0 for lx, ly in lights) or any(math.hypot(px - lx, py - ly) < 8.0 for lx, ly in lamps)
+        if "head" in extra.get((x, y), {}):
+            h, side = math.radians(extra[(x, y)]["head"]), 1
         poles.append((px, py, h, side, lit))
-    poles += fill_gaps(poles, R, G)
+    poles = [p for p in poles + fill_gaps(poles, R, G) if not any(math.hypot(p[0] - g[0], p[1] - g[1]) < g[2] for g in gone)]
     spans = set()
+    for (x, y), q in extra.items():                             # a line seen crossing the road to another pole
+        i = next((k for k, p in enumerate(poles) if p[0] == x and p[1] == y), None)
+        for tx, ty in q.get("to", []) if i is not None else []:
+            j = min(range(len(poles)), key=lambda k: math.hypot(poles[k][0] - tx, poles[k][1] - ty))
+            if j != i and math.hypot(poles[j][0] - tx, poles[j][1] - ty) < 4.0:
+                spans.add(tuple(sorted((i, j))))
     for i, (x, y, h, s, _) in enumerate(poles):
         ux, uy = math.cos(h), math.sin(h)
         for sgn in (1, -1):                                     # the nearest pole ahead and behind, in line with the road
@@ -93,6 +111,11 @@ def place(doc, R, G, avoid=(), lamps=()):
                     best = (dist, j)
             if best:
                 spans.add(tuple(sorted((i, best[1]))))
+    for (x, y), q in extra.items():                             # 'only': its wires run to the poles named in 'to' and nowhere else
+        i = next((k for k, p in enumerate(poles) if p[0] == x and p[1] == y), None)
+        if q.get("only") and i is not None:
+            ok = [min(range(len(poles)), key=lambda k: math.hypot(poles[k][0] - tx, poles[k][1] - ty)) for tx, ty in q.get("to", [])]
+            spans = {sp for sp in spans if i not in sp or (sp[0] if sp[1] == i else sp[1]) in ok}
     return poles, sorted(spans)
 
 
@@ -124,9 +147,9 @@ def fill_gaps(poles, R, G):
     return add
 
 
-def build(B, doc, R, G, avoid=(), lamps=()):
+def build(B, doc, R, G, avoid=(), lamps=(), verge=None):
     """B: street_detail's mesh buffers ('pole', 'wire', 'galv', 'lamp', 'insulator')."""
-    poles, spans = place(doc, R, G, avoid, lamps)
+    poles, spans = place(doc, R, G, avoid, lamps, verge)
     tops = []
     for x, y, h, side, lit in poles:
         z = G.z(x, y)
