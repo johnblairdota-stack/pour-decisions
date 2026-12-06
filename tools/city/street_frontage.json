@@ -1,0 +1,594 @@
+{
+ "about": "Buildings rebuilt from street photos by tools/blender/spire/street_frontage.py. Plans from the 12.5 cm Queensland aerial (CC BY 4.0); storeys, openings, colours and words read by eye from Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors; ids under 'photos'). Nothing from a photo is pasted on.",
+ "buildings": [
+  {
+   "id": "bendigo_corner",
+   "name": "Bendigo Bank and Robert Downey Lawyers, Racecourse Road at the side street (SE corner)",
+   "clear_osm": [
+    -56272
+   ],
+   "photos": [
+    "500273547994036",
+    "2859632704352376"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3368.76,
+     2955.22
+    ],
+    [
+     3404.71,
+     2953.34
+    ],
+    [
+     3405.65,
+     2971.32
+    ],
+    [
+     3369.7,
+     2973.2
+    ]
+   ],
+   "storeys": [
+    3.9,
+    3.1
+   ],
+   "parapet": 1.3,
+   "wall": "efe3a6",
+   "parapet_wall": "e6dfb8",
+   "parapet_clad": "weatherboard",
+   "parapet_over": 0.6,
+   "cap": "d9d3b2",
+   "roof": "a3a5a3",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "7d8288",
+      "frame": "2d3033",
+      "bays": [
+       {
+        "w": 4,
+        "kind": "shop",
+        "fill": "d9c9a8"
+       },
+       {
+        "w": 4,
+        "kind": "shop",
+        "door": false,
+        "fill": "c94f8c"
+       },
+       {
+        "w": 3,
+        "kind": "entry"
+       },
+       {
+        "w": 3,
+        "kind": "wall"
+       },
+       {
+        "w": 8,
+        "kind": "wall"
+       },
+       {
+        "w": 4,
+        "kind": "shop",
+        "door": false,
+        "fill": "b3222e"
+       },
+       {
+        "w": 3,
+        "kind": "door"
+       },
+       {
+        "w": 4,
+        "kind": "shop",
+        "door": false,
+        "fill": "b3222e"
+       },
+       {
+        "w": 3,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f0f0ec",
+      "windows": [
+       {
+        "at": 2,
+        "w": 1.2,
+        "h": 1.5
+       },
+       {
+        "at": 5,
+        "w": 1.2,
+        "h": 1.5
+       },
+       {
+        "at": 8,
+        "w": 1.2,
+        "h": 1.5
+       },
+       {
+        "at": 11.5,
+        "w": 1.4,
+        "h": 1.5
+       },
+       {
+        "at": 14.5,
+        "w": 1.5,
+        "h": 1.5
+       },
+       {
+        "at": 17.5,
+        "w": 1.5,
+        "h": 1.5
+       },
+       {
+        "at": 20.5,
+        "w": 1.5,
+        "h": 1.5
+       },
+       {
+        "at": 24,
+        "w": 1.0,
+        "kind": "tall",
+        "h": 1.5
+       },
+       {
+        "at": 28.5,
+        "w": 2.6,
+        "h": 1.6
+       }
+      ]
+     },
+     "downpipes": [
+      12.8,
+      27.2
+     ],
+     "aircon": [
+      {
+       "at": 3.5,
+       "z": 4.6
+      },
+      {
+       "at": 9.6,
+       "z": 4.6
+      }
+     ],
+     "parapet_signs": [
+      {
+       "at": 30,
+       "w": 7.2,
+       "h": 0.55,
+       "text": "ROBERT DOWNEY LAWYERS",
+       "size": 0.36
+      },
+      {
+       "at": 6,
+       "w": 2.6,
+       "h": 0.4,
+       "text": "WWhites IFM",
+       "size": 0.17,
+       "bg": "2b3440",
+       "fg": "ffffff"
+      }
+     ],
+     "awning": {
+      "out": 2.8,
+      "z": 3.1,
+      "fascia": "8a1f2c",
+      "fascia_h": 0.75,
+      "posts": 6.0,
+      "signs": [
+       {
+        "at": 22,
+        "text": "Bendigo Bank",
+        "size": 0.3,
+        "logo": "f2c200"
+       },
+       {
+        "at": 33.2,
+        "text": "Bendigo Bank",
+        "size": 0.3,
+        "logo": "f2c200"
+       }
+      ]
+     },
+     "planters": [
+      {
+       "at": 15,
+       "out": 2.3,
+       "w": 1.8
+      },
+      {
+       "at": 19,
+       "out": 2.3,
+       "w": 1.8
+      },
+      {
+       "at": 30.5,
+       "out": 2.3,
+       "w": 2.0
+      }
+     ]
+    },
+    "3": {
+     "ground": {
+      "base": "7d8288",
+      "frame": "2d3033",
+      "bays": [
+       {
+        "w": 3,
+        "kind": "glass"
+       },
+       {
+        "w": 5,
+        "kind": "shop",
+        "door": false,
+        "fill": "b3222e"
+       },
+       {
+        "w": 3,
+        "kind": "door",
+        "sign": {
+         "text": "Bendigo Bank",
+         "w": 1.8,
+         "size": 0.12
+        }
+       },
+       {
+        "w": 7,
+        "kind": "shop",
+        "fill": "d6d0c0"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f0f0ec",
+      "windows": [
+       {
+        "at": 3.2,
+        "w": 1.6,
+        "h": 1.5
+       },
+       {
+        "at": 6.3,
+        "w": 1.6,
+        "h": 1.5
+       },
+       {
+        "at": 14,
+        "w": 1.4,
+        "h": 1.5
+       }
+      ]
+     },
+     "aircon": [
+      {
+       "at": 9.5,
+       "z": 5.0
+      },
+      {
+       "at": 11.0,
+       "z": 5.0
+      }
+     ],
+     "parapet_signs": [
+      {
+       "at": 4.5,
+       "w": 4.8,
+       "h": 0.42,
+       "text": "ROBERT DOWNEY LAWYERS",
+       "size": 0.22
+      }
+     ],
+     "awning": {
+      "out": 3.5,
+      "z": 3.1,
+      "fascia": "8a1f2c",
+      "fascia_h": 0.75,
+      "posts": 6.0,
+      "signs": [
+       {
+        "at": 6.5,
+        "text": "Bendigo Bank",
+        "size": 0.3,
+        "logo": "f2c200"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "trattoria_row",
+   "name": "Shops south of the Bendigo corner (Trattoria), Racecourse Road east side",
+   "clear_osm": [
+    -56272
+   ],
+   "photos": [
+    "513911283125618",
+    "293460549092844"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3367.06,
+     2942.0
+    ],
+    [
+     3395.02,
+     2940.53
+    ],
+    [
+     3395.71,
+     2953.61
+    ],
+    [
+     3367.75,
+     2955.08
+    ]
+   ],
+   "storeys": [
+    4.2
+   ],
+   "parapet": 0.9,
+   "wall": "f1efe8",
+   "cap": "cfcfcb",
+   "roof": "b5b8b8",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "3a3a3a",
+      "frame": "1f1f1f",
+      "bays": [
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "fill": "c8a06b"
+       },
+       {
+        "w": 2.6,
+        "kind": "door"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "9a6b4a"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 2.2,
+       "w": 1.4,
+       "h": 0.6,
+       "text": "63",
+       "size": 0.4,
+       "bg": "1d1d1d",
+       "fg": "ffffff"
+      }
+     ],
+     "awning": {
+      "out": 3.6,
+      "z": 3.2,
+      "fascia": "f1efe8",
+      "fascia_h": 0.55,
+      "roof": "6d7175",
+      "signs": [
+       {
+        "at": 8.5,
+        "text": "Trattoria",
+        "size": 0.28,
+        "fg": "2a2a2a"
+       }
+      ]
+     },
+     "planters": [
+      {
+       "at": 2.5,
+       "out": 2.6,
+       "w": 1.8,
+       "box": "1c1c1c"
+      },
+      {
+       "at": 5.0,
+       "out": 2.6,
+       "w": 1.8,
+       "box": "e8e8e8"
+      },
+      {
+       "at": 7.5,
+       "out": 2.6,
+       "w": 1.8,
+       "box": "1c1c1c"
+      },
+      {
+       "at": 10.0,
+       "out": 2.6,
+       "w": 1.8,
+       "box": "e8e8e8"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "subway_row",
+   "name": "Subway row, Racecourse Road east side",
+   "clear_osm": [
+    -56272
+   ],
+   "photos": [
+    "482813622940480"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3364.74,
+     2926.4
+    ],
+    [
+     3397.2,
+     2924.69
+    ],
+    [
+     3398.02,
+     2940.37
+    ],
+    [
+     3365.57,
+     2942.07
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "parapet": 1.0,
+   "wall": "d8d6d0",
+   "cap": "bdbdb8",
+   "roof": "c9cccc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "2b2d30",
+      "frame": "1a1a1a",
+      "bays": [
+       {
+        "w": 5,
+        "kind": "shop",
+        "fill": "3f7a3a"
+       },
+       {
+        "w": 5,
+        "kind": "shop",
+        "fill": "d9cfb4"
+       },
+       {
+        "w": 5.7,
+        "kind": "shop",
+        "fill": "a98d63"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.2,
+      "z": 3.0,
+      "fascia": "2b2d30",
+      "fascia_h": 0.7,
+      "signs": [
+       {
+        "at": 3,
+        "text": "SUBWAY",
+        "size": 0.42,
+        "fg": "f6c90e"
+       },
+       {
+        "at": 10.5,
+        "text": "Pharmacy",
+        "size": 0.3,
+        "fg": "ffffff"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "striped_cafe",
+   "name": "Cafe with striped awnings, Racecourse Road east side",
+   "clear_osm": [
+    -56272
+   ],
+   "photos": [
+    "482813622940480",
+    "478446289936763"
+   ],
+   "seen": "Mapillary street photos 2018 (hamish), read by eye",
+   "plan": [
+    [
+     3364.14,
+     2914.81
+    ],
+    [
+     3388.6,
+     2913.53
+    ],
+    [
+     3389.21,
+     2925.11
+    ],
+    [
+     3364.74,
+     2926.4
+    ]
+   ],
+   "storeys": [
+    3.8
+   ],
+   "parapet": 0.9,
+   "wall": "2d2d2d",
+   "cap": "1b1b1b",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "1b1b1b",
+      "frame": "111111",
+      "bays": [
+       {
+        "w": 5.6,
+        "kind": "shop",
+        "fill": "c79a5b"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "b07a48"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.6,
+      "z": 2.7,
+      "stripes": [
+       "161616",
+       "f2f2f2"
+      ]
+     },
+     "planters": [
+      {
+       "at": 2.0,
+       "out": 1.8,
+       "w": 1.6,
+       "box": "1c1c1c"
+      },
+      {
+       "at": 6.0,
+       "out": 1.8,
+       "w": 1.6,
+       "box": "1c1c1c"
+      },
+      {
+       "at": 9.5,
+       "out": 1.8,
+       "w": 1.6,
+       "box": "1c1c1c"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    3363.2,
+    2978.2
+   ],
+   "seen": "timber pole with a street light at the corner footpath, photos 500273547994036, 2859632704352376"
+  }
+ ]
+}

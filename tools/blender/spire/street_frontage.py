@@ -1,0 +1,361 @@
+"""Buildings rebuilt from street photos (tools/city/street_frontage.json): any plan, any angle, every face noted.
+
+street_hero.py builds one kind of building by hand. This builds any low-rise street building from notes, so a
+whole block can be done from photos: a plan from the 12.5 cm aerial, then for each face that a person on the
+footpath sees, the storeys, the shopfront bays (glass in frames, doors, solid piers and dado), the upper windows
+with frames and sills, air-conditioner boxes, downpipes, a cantilevered parapet in weatherboard or render, the
+footpath awning on posts with its fascia and the words on it, signs on the parapet and the planters at the kerb.
+
+The notes come from Mapillary street photos (CC BY-SA 4.0, "Mapillary and its contributors"; the photo ids are
+in each entry) read by eye: nothing from a photo is pasted onto the model. The LiDAR box the tile already has is
+cut out first (clear()), by the traced footprints named in 'clear_osm' (a footprint often holds a whole row of
+shops, so an entry that clears one must rebuild every building in it).
+
+Face notes ("faces", keyed by edge index; edge i runs from plan[i] to plan[i+1] and u is metres along it):
+  ground  {"base": dado colour, "frame": hex, "bays": [{"w", "kind": shop|door|wall|entry|glass, "fill": hex}]}
+  upper   {"windows": [{"at", "w", "h"?, "kind": "slider"|"tall"}], "frame": hex}  one row per upper storey
+  awning  {"out", "z", "fascia", "fascia_h", "from", "to", "posts": every m, "signs": [{"at", "text", "size", "fg", "logo"}],
+           "stripes": [hex, hex] for a canvas awning}
+  parapet_signs [{"at", "w", "text", "size", "bg", "fg", "dz"}]
+  aircon  [{"at", "z"}], downpipes [u], planters [{"at", "w", "out"}]
+"""
+import gzip
+import json
+import math
+import os
+
+import layout as L
+import common as C
+
+SPEC = os.path.join(L.REPO, "tools", "city", "street_frontage.json")
+
+
+def specs():
+    return json.load(open(SPEC))["buildings"] if os.path.exists(SPEC) else []
+
+
+def _hx(s):
+    return tuple((int(s[i:i + 2], 16) / 255.0) ** 2.2 for i in (0, 2, 4))
+
+
+def _area(r):
+    return 0.5 * sum(r[i][0] * r[(i + 1) % len(r)][1] - r[(i + 1) % len(r)][0] * r[i][1] for i in range(len(r)))
+
+
+def inset(ring, d):
+    """The ring moved d metres inwards (each edge slid along its normal, corners re-met)."""
+    r = ring if _area(ring) > 0 else ring[::-1]
+    n = len(r)
+    lines = []
+    for i in range(n):
+        (ax, ay), (bx, by) = r[i], r[(i + 1) % n]
+        ln = math.dist((ax, ay), (bx, by))
+        nx, ny = -(by - ay) / ln, (bx - ax) / ln                    # left of a CCW edge = inwards
+        lines.append(((ax + nx * d, ay + ny * d), ((bx - ax) / ln, (by - ay) / ln)))
+    out = []
+    for i in range(n):
+        (p, u), (q, v) = lines[i - 1], lines[i]
+        den = u[0] * v[1] - u[1] * v[0]
+        if abs(den) < 1e-6:
+            out.append(q)
+            continue
+        t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den
+        out.append((p[0] + u[0] * t, p[1] + u[1] * t))
+    return out
+
+
+class Edge:
+    """One wall of the plan: u runs from plan[i] to plan[i+1], out is the outward normal."""
+
+    def __init__(self, ring, i):
+        ccw = _area(ring) > 0
+        (ax, ay), (bx, by) = ring[i], ring[(i + 1) % len(ring)]
+        self.len = math.dist((ax, ay), (bx, by))
+        self.o = (ax, ay)
+        self.u = ((bx - ax) / self.len, (by - ay) / self.len)
+        s = 1.0 if ccw else -1.0
+        self.n = (s * self.u[1], -s * self.u[0])                 # right of a CCW edge = outwards
+        self.h = math.atan2(self.u[1], self.u[0])
+        self.a = math.atan2(self.n[1], self.n[0])
+        # the viewer facing the wall has u running to their right when the wall is walked CCW
+        self.right = 1.0 if ccw else -1.0
+
+    def p(self, u, out=0.0):
+        return (self.o[0] + self.u[0] * u + self.n[0] * out, self.o[1] + self.u[1] * u + self.n[1] * out)
+
+    def box(self, buf, u, out, z, w, d, hgt):
+        """A box centred at u along the wall, its back face 'out' metres in front of the wall line."""
+        x, y = self.p(u, out + d / 2)
+        buf.box(x, y, z, w, d, hgt, self.h)
+
+
+class Kit:
+    def __init__(self):
+        self.bufs = {}
+        self.glass = C.MeshBuf()
+
+    def __call__(self, rgb):
+        if isinstance(rgb, str):
+            rgb = _hx(rgb)
+        key = "%02x%02x%02x" % tuple(min(255, int(v ** (1 / 2.2) * 255 + 0.5)) for v in rgb)
+        if key not in self.bufs:
+            self.bufs[key] = (C.MeshBuf(), rgb)
+        return self.bufs[key][0]
+
+
+def window(K, E, u, z, w, h, frame, wall, kind="slider"):
+    """A framed window: glass just behind the wall face, frame, a centre stile for a slider, sill and head."""
+    E.box(K.glass, u, -0.06, z, w, 0.08, h)
+    fr = K(frame)
+    for zz, hh in ((z - 0.05, 0.06), (z + h, 0.06)):
+        E.box(fr, u, 0.0, zz, w + 0.1, 0.06, hh)
+    for s in (-1, 1):
+        E.box(fr, u + s * (w / 2 + 0.025), 0.0, z, 0.06, 0.06, h)
+    if kind == "slider":
+        E.box(fr, u, 0.0, z, 0.05, 0.05, h)
+    elif kind == "tall":
+        E.box(fr, u, 0.0, z + h * 0.7, w, 0.05, 0.05)
+    E.box(K(wall), u, 0.0, z - 0.12, w + 0.3, 0.12, 0.07)                # the sill
+    for k in range(int(h / 0.25)):                                       # blinds drawn part way, as most are
+        if k % 2 == 0 and k < int(h / 0.25) * 0.45:
+            E.box(K((0.62, 0.62, 0.6)), u, -0.12, z + h - 0.25 * (k + 1), w - 0.05, 0.02, 0.2)
+
+
+def ground_floor(K, T, E, f, zb, h1, wall):
+    g = f["ground"]
+    base, frame = g.get("base", "6b6e70"), g.get("frame", "2a2c2e")
+    u = g.get("start", 0.0)
+    for bay in g["bays"]:
+        w = bay["w"] if bay.get("w") else max(0.5, E.len - u)
+        c = u + w / 2
+        kind = bay["kind"]
+        E.box(K(wall), c, -0.32, zb, w, 0.02, h1)                         # the shop wall, set back
+        if kind in ("shop", "glass", "door", "entry"):
+            riser = 0.45 if kind == "shop" else 0.0
+            if riser:
+                E.box(K(base), c, -0.3, zb, w - 0.3, 0.3, riser)
+            top = zb + min(h1 - 0.35, 3.0)
+            E.box(K.glass, c, -0.24, zb + riser, w - 0.3, 0.04, top - zb - riser)
+            fr = K(frame)
+            E.box(fr, c, -0.22, top, w - 0.2, 0.08, 0.09)
+            E.box(fr, c, -0.22, zb + riser, w - 0.2, 0.08, 0.06)
+            n = max(1, int(round((w - 0.3) / 1.6)))
+            for k in range(n + 1):                                       # mullions
+                E.box(fr, c - (w - 0.3) / 2 + (w - 0.3) * k / n, -0.22, zb + riser, 0.07, 0.08, top - zb - riser)
+            if kind in ("door", "entry", "shop") and bay.get("door", kind != "shop") is not False:
+                du = c + (bay.get("door_at", 0.0))
+                E.box(fr, du, -0.2, zb, 0.08, 0.1, 2.2)
+                E.box(fr, du - 0.9, -0.2, zb, 0.08, 0.1, 2.2)
+                E.box(fr, du - 0.45, -0.2, zb + 2.15, 0.98, 0.1, 0.08)
+                E.box(fr, du - 0.45, -0.2, zb + 0.98, 0.9, 0.06, 0.05)    # push bar
+            if bay.get("fill"):                                           # posters, shelves: a lit coloured panel inside
+                E.box(K(bay["fill"]), c, -0.55, zb + 0.6, (w - 0.3) * 0.8, 0.04, 1.6)
+                E.box(K((0.85, 0.85, 0.82)), c, -0.6, zb + 0.4, (w - 0.3) * 0.9, 0.04, 2.3)
+            else:
+                E.box(K((0.22, 0.21, 0.2)), c, -0.9, zb, w - 0.3, 0.04, top - zb)   # a dim room behind the glass
+            E.box(K(base), c - w / 2 + 0.15, -0.3, zb, 0.3, 0.32, h1)         # piers between bays
+            E.box(K(base), c + w / 2 - 0.15, -0.3, zb, 0.3, 0.32, h1)
+            E.box(K(wall), c - w / 2 + 0.15, -0.3, zb + 0.6, 0.3, 0.33, h1 - 0.6)
+            E.box(K(wall), c + w / 2 - 0.15, -0.3, zb + 0.6, 0.3, 0.33, h1 - 0.6)
+        else:                                                            # solid: rendered wall over a grey dado
+            E.box(K(wall), c, -0.3, zb + 0.6, w, 0.3, h1 - 0.6)
+            E.box(K(base), c, -0.3, zb, w, 0.32, 0.6)
+        if bay.get("sign"):                                              # a small sign over the door, under the awning
+            s = bay["sign"]
+            E.box(K(s.get("bg", "8a1f2c")), c, 0.0, zb + h1 - 0.3, min(w - 0.4, s.get("w", 2.0)), 0.05, 0.28)
+            x, y = E.p(c, 0.07)
+            T.append((s["text"], (x, y, zb + h1 - 0.16), E.a, s.get("size", 0.13), _hx(s.get("fg", "ffffff"))))
+        u += w
+    E.box(K(wall), E.len / 2, -0.3, zb + h1 - 0.35, E.len, 0.32, 0.35)          # the head over the glass line
+
+
+def awning(K, T, E, f, zb):
+    a = f["awning"]
+    u0, u1 = a.get("from", 0.0), a.get("to", E.len)
+    out, z = a["out"], zb + a.get("z", 3.1)
+    fh = a.get("fascia_h", 0.6)
+    w = u1 - u0
+    c = (u0 + u1) / 2
+    if a.get("stripes"):                                                 # a canvas awning: sloped, striped
+        cols = a["stripes"]
+        n = max(2, int(w / 0.5))
+        for k in range(n):
+            buf = K(cols[k % len(cols)])
+            uk = u0 + w * (k + 0.5) / n
+            p, q = E.p(uk, 0.0), E.p(uk, out)
+            buf.beam((p[0], p[1], z + 0.7), (q[0], q[1], z), w / n, 0.02)
+            E.box(buf, uk, out - 0.02, z - 0.3, w / n, 0.02, 0.3)              # the valance
+    else:
+        E.box(K(a.get("soffit", "e4e2da")), c, 0.0, z, w, out, 0.06)
+        E.box(K(a.get("roof", "9ea2a3")), c, 0.0, z + fh - 0.12, w, out - 0.1, 0.05)
+        fas = K(a.get("fascia", "8a1f2c"))
+        E.box(fas, c, out - 0.08, z, w, 0.08, fh)                         # the fascia on the street side
+        for s in (u0, u1):                                               # and its ends
+            E.box(fas, s + (0.04 if s == u0 else -0.04), 0.0, z, 0.08, out, fh)
+        E.box(K((0.86, 0.86, 0.84)), c, out - 0.1, z + fh, w, 0.1, 0.05)    # flashing on top
+    if a.get("posts"):
+        n = max(1, int(round(w / a["posts"])))
+        for k in range(n + 1):
+            uk = min(max(u0 + w * k / n, u0 + 0.2), u1 - 0.2)
+            x, y = E.p(uk, out - 0.25)
+            K(a.get("post", "8c9399")).loft([(x + 0.07 * math.cos(math.pi / 4 * j), y + 0.07 * math.sin(math.pi / 4 * j)) for j in range(8)], zb - 0.2,
+                                             [(x + 0.07 * math.cos(math.pi / 4 * j), y + 0.07 * math.sin(math.pi / 4 * j)) for j in range(8)], z)
+    for s in a.get("signs", []):
+        size = s.get("size", 0.3)
+        x, y = E.p(s["at"], out + 0.02)
+        T.append((s["text"], (x, y, z + fh / 2), E.a, size, _hx(s.get("fg", "ffffff"))))
+        if s.get("logo"):                                                # the round or square badge before the words
+            lu = s["at"] - E.right * (len(s["text"]) * size * 0.3 + size * 0.9)
+            lx, ly = E.p(lu, out + 0.01)
+            K(s["logo"]).box(lx, ly, z + fh / 2 - size * 0.55, size * 1.1, 0.03, size * 1.1, E.h)
+
+
+def parapet(K, T, E, f, z0, z1, b):
+    clad = b.get("parapet_clad", "render")
+    over = b.get("parapet_over", 0.0)
+    col = K(b.get("parapet_wall", b["wall"]))
+    E.box(col, E.len / 2, -0.2 + 0.0, z0, E.len + 2 * over, 0.2 + over, z1 - z0)
+    E.box(K(b.get("cap", "d8d4c4")), E.len / 2, -0.2, z1, E.len + 2 * over + 0.05, 0.25 + over, 0.08)
+    if over > 0.05:
+        E.box(K(b.get("soffit", "e9e6d8")), E.len / 2, 0.0, z0 - 0.04, E.len + 2 * over, over, 0.04)
+    if clad == "weatherboard":                                           # the shadow line under each board
+        k = z0 + 0.18
+        while k < z1 - 0.05:
+            E.box(K((0.55, 0.53, 0.45)), E.len / 2, over, k, E.len + 2 * over, 0.025, 0.025)
+            k += 0.18
+    for s in f.get("parapet_signs", []):
+        zz = (z0 + z1) / 2 + s.get("dz", 0.0)
+        E.box(K(s.get("bg", "f2f2ee")), s["at"], over, zz - s.get("h", 0.5) / 2, s["w"], 0.04, s.get("h", 0.5))
+        E.box(K((0.15, 0.15, 0.15)), s["at"], over - 0.01, zz - s.get("h", 0.5) / 2 - 0.03, s["w"] + 0.06, 0.04, s.get("h", 0.5) + 0.06)
+        x, y = E.p(s["at"], over + 0.05)
+        T.append((s["text"], (x, y, zz), E.a, s.get("size", 0.3), _hx(s.get("fg", "1a1a1a"))))
+
+
+def one(K, T, b, G):
+    ring = [tuple(p) for p in b["plan"]]
+    zb = min(G.z(x, y) for x, y in ring) + 0.1
+    st = b.get("storeys", [3.6])
+    h1 = st[0]
+    tops = [zb + sum(st[:k + 1]) for k in range(len(st))]
+    eave = tops[-1]
+    pz = eave + b.get("parapet", 1.0)
+    wall = b["wall"]
+    K(wall).prism(inset(ring, 0.3), zb - 0.5, zb + h1)                   # the ground floor, set back for the shopfronts
+    K(wall).prism(ring, zb + h1, eave)
+    K(b.get("roof", "9a9c9b")).prism(inset(ring, 0.2), eave, pz - 0.6)
+    faces = {int(k): v for k, v in b.get("faces", {}).items()}
+    for i in range(len(ring)):
+        E = Edge(ring, i)
+        f = faces.get(i, {})
+        if "ground" in f:
+            ground_floor(K, T, E, f, zb, h1, wall)
+        else:
+            E.box(K(wall), E.len / 2, -0.3, zb, E.len, 0.3, h1)
+        for k, z in enumerate(tops[:-1]):
+            row = f.get("upper", {})
+            for w in row.get("windows", []):
+                window(K, E, w["at"], z + row.get("sill", 0.95), w["w"], w.get("h", 1.35), row.get("frame", "e8e8e4"), wall, w.get("kind", "slider"))
+            if k == 0 and f.get("band"):
+                E.box(K(f["band"]), E.len / 2, 0.0, z - 0.15, E.len, 0.06, 0.3)
+        parapet(K, T, E, f, eave, pz, b)
+        if "awning" in f:
+            awning(K, T, E, f, zb)
+        for a in f.get("aircon", []):
+            E.box(K((0.86, 0.86, 0.84)), a["at"], 0.0, zb + a["z"], 0.7, 0.35, 0.45)
+            E.box(K((0.3, 0.3, 0.3)), a["at"], 0.35, zb + a["z"] + 0.05, 0.6, 0.01, 0.35)
+        for u in f.get("downpipes", []):
+            E.box(K((0.85, 0.85, 0.82)), u, 0.02, zb, 0.09, 0.09, eave - zb)
+        for p in f.get("planters", []):
+            E.box(K(p.get("box", "b7b8b4")), p["at"], p.get("out", 2.0), zb - 0.1, p.get("w", 1.6), 0.8, 0.65)
+            E.box(K((0.12, 0.22, 0.08)), p["at"], p.get("out", 2.0) + 0.05, zb + 0.55, p.get("w", 1.6) - 0.1, 0.7, 0.45)
+
+
+def footprints():
+    bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
+    if not os.path.exists(bp):
+        return {}
+    want = {o for b in specs() for o in b.get("clear_osm", [])}
+    if not want:
+        return {}
+    d = json.load(gzip.open(bp))
+    return {b["osm"]: b["tiers"][0]["ring"] for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
+
+
+def _inside(ring, x, y, tol=0.15):
+    n = len(ring)
+    c = False
+    for i in range(n):
+        (ax, ay), (bx, by) = ring[i], ring[(i + 1) % n]
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            c = not c
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1.0)))
+        if math.hypot(x - ax - t * dx, y - ay - t * dy) < tol:
+            return True
+    return c
+
+
+def clear(bpy, G):
+    """Cut out of the loaded tiles every face above the ground whose middle is inside a footprint we rebuild."""
+    import bmesh
+    import mathutils
+    rings = list(footprints().values()) + [b["plan"] for b in specs()]
+    if not rings:
+        return 0
+    boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)) for r in rings]
+    cut = 0
+    for ob in bpy.data.objects:
+        if ob.type != "MESH" or "@" not in ob.name or ob.hide_render:
+            continue
+        bb = [ob.matrix_world @ mathutils.Vector(c) for c in ob.bound_box]
+        mx0, mx1, my0, my1 = min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb)
+        hit = [r for r, (x0, y0, x1, y1) in zip(rings, boxes) if not (mx1 < x0 or mx0 > x1 or my1 < y0 or my0 > y1)]
+        if not hit:
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        mw = ob.matrix_world
+        gone = []
+        for f in bm.faces:
+            ws = [mw @ v.co for v in f.verts]
+            cx, cy = sum(v.x for v in ws) / len(ws), sum(v.y for v in ws) / len(ws)
+            if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy) for r in hit):
+                gone.append(f)
+        if gone:
+            cut += len(gone)
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(ob.data)
+        bm.free()
+    return cut
+
+
+def roofs():
+    """Plan boxes of what this builds, so no LiDAR 'tree' grows through it."""
+    out = []
+    for r in list(footprints().values()) + [b["plan"] for b in specs()]:
+        out.append([min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)])
+    return out
+
+
+def build(T, G, col):
+    K = Kit()
+    done = []
+    for b in specs():
+        x, y = b["plan"][0]
+        if not (G.x0 < x < G.x1 and G.y0 < y < G.y1):
+            continue
+        one(K, T, b, G)
+        done.append(b["id"])
+    objs = []
+    ob = K.glass.object("street_front_glass", col, "road")
+    if ob:
+        ob.data.materials[0] = C.material_rgb("street_front_glass", (0.03, 0.045, 0.05), shader="glass")
+        objs.append(ob.name)
+    for key, (mb, rgb) in K.bufs.items():
+        ob = mb.object("street_front_" + key, col, "road")
+        if ob:
+            ob.data.materials[0] = C.material_rgb("street_front_" + key, rgb, shader="render")
+            objs.append(ob.name)
+    return {"buildings": done, "objects": objs}
