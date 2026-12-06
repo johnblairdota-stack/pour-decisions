@@ -128,6 +128,13 @@ func tick(delta: float) -> void:
 			continue
 		if game.phase == "mastclimb" and game.mast != null and game.mast.bot(p, role, delta):
 			continue
+		if game.climb.active and p.busy == "dogman" and not p.bot:
+			# A person on the dogman's radio, whatever their pour job: Macca covering them (or a test's
+			# --play seat) calls the crane through their stick and A, as they would. Only the boom op's
+			# bot could dog before, so a covered end hose hand on the radio froze the L7 climb
+			# (sweep, 6 Dec)
+			_dog_like_a_person(p)
+			continue
 		match role:
 			"boom": _boom(p, delta)
 			"line": _line(p, delta)
