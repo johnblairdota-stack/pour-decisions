@@ -119,7 +119,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
     buf.add(front + back, [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)])
 
 
-def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None):
+def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None, paved=None):
     """One mesh a tile: a vertex at every 1 m cell centre (one row and column past the tile, so tiles meet)."""
     objs = []
     H, W = G.Z.shape
@@ -156,7 +156,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             cf = os.path.join(DIR, "cover_%s.bits.gz" % k)
             cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
             kn = known[(known[:, 0] > bx0 - 20) & (known[:, 0] < bx0 + 1020) & (known[:, 1] > by1 - 1020) & (known[:, 1] < by1 + 20)] if known is not None else None
-            prep = SG.prepare(f, k, roads, CACHE, cover, kn)              # the photo read into clean surfaces and real paint
+            pv = [q for q in (paved or []) if any(bx0 - 20 < x < bx0 + 1020 and by1 - 1020 < y < by1 + 20 for x, y in q[0])]
+            prep = SG.prepare(f, k, roads, CACHE, cover, kn, pv)              # the photo read into clean surfaces and real paint
             if paint is not None:
                 paint += prep["paint"]
             if kerbs is not None and prep.get("kerbs"):
@@ -622,7 +623,7 @@ def build(col=None, d=None, near=None):
     import street_council_lines
     import street_frontage
     known = np.concatenate([street_council_lines.kerb_points(cn.get("parking-line-locations", [])), street_frontage.kerb_points(R)])
-    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known)
+    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known, street_frontage.footpaths())
     nk = 0
     for arr in kerbs:                                       # the kerb stone, built: 150 high along the real edge of the asphalt
         for x, y, h in arr.tolist():

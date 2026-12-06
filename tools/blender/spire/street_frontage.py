@@ -272,6 +272,13 @@ def one(K, T, b, G):
             E.box(K((0.12, 0.22, 0.08)), p["at"], p.get("out", 2.0) + 0.05, zb + 0.55, p.get("w", 1.6) - 0.1, 0.7, 0.45)
 
 
+def footpaths():
+    """[(polygon, kerb polyline)]: footpaths traced from the aerial, for street_ground.prepare 'paved'."""
+    if not os.path.exists(SPEC):
+        return []
+    return [(f["poly"], f["kerb"]) for f in json.load(open(SPEC)).get("footpaths", [])]
+
+
 def kerb_points(R):
     """Kerb lines noted from the aerial where the photo reading lost them (under trees, past a kerb build-out):
     a point every metre, 0.3 m in from the kerb towards the road, the form street_ground.prepare's 'known' takes."""

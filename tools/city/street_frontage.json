@@ -587,11 +587,18 @@
  "poles": [
   {
    "at": [
-    3378.2,
-    2978.0
+    3373.4,
+    2979.4
    ],
    "lit": true,
-   "seen": "timber pole with a street light on the side-street footpath, about 8 m east of the Bendigo corner (photos 500273547994036, 2859632704352376; its cross-arm shows in the aerial)"
+   "seen": "timber pole with a street light at the kerb of the side-street footpath in front of the bank (its shadow in the aerial; photos 500273547994036, 2859632704352376)"
+  },
+  {
+   "at": [
+    3351.9,
+    2982.8
+   ],
+   "seen": "timber pole across Racecourse Road on the west footpath (its cross-arm in the aerial); the corner pole's wires cross the road to it (photo 2859632704352376)"
   }
  ],
  "kerbs": [
@@ -629,6 +636,99 @@
    ],
    "kind": "palm",
    "seen": "second date palm south of it, photo 513911283125618"
+  }
+ ],
+ "footpaths": [
+  {
+   "seen": "Bendigo corner footpath and its rounded kerb, traced from the 12.5 cm aerial (John's mark-up 6 Dec)",
+   "kerb": [
+    [
+     3387.8,
+     2980.0
+    ],
+    [
+     3368.7,
+     2980.0
+    ],
+    [
+     3365.9,
+     2979.5
+    ],
+    [
+     3364.4,
+     2978.5
+    ],
+    [
+     3363.7,
+     2977.1
+    ],
+    [
+     3363.5,
+     2975.1
+    ],
+    [
+     3363.3,
+     2969.5
+    ],
+    [
+     3361.0,
+     2966.5
+    ],
+    [
+     3360.3,
+     2964.0
+    ]
+   ],
+   "poly": [
+    [
+     3387.8,
+     2980.0
+    ],
+    [
+     3368.7,
+     2980.0
+    ],
+    [
+     3365.9,
+     2979.5
+    ],
+    [
+     3364.4,
+     2978.5
+    ],
+    [
+     3363.7,
+     2977.1
+    ],
+    [
+     3363.5,
+     2975.1
+    ],
+    [
+     3363.3,
+     2969.5
+    ],
+    [
+     3361.0,
+     2966.5
+    ],
+    [
+     3360.3,
+     2964.0
+    ],
+    [
+     3369.2,
+     2964.0
+    ],
+    [
+     3369.7,
+     2973.2
+    ],
+    [
+     3387.8,
+     2972.3
+    ]
+   ]
   }
  ]
 }
