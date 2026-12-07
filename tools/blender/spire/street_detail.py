@@ -691,10 +691,14 @@ def build(col=None, d=None, near=None):
         for i in range(n):
             ax, ay = x + ux * (i - n / 2), y + uy * (i - n / 2)
             B["paint"].beam((ax, ay, G.z(ax, ay) + 0.006), (ax + ux, ay + uy, G.z(ax + ux, ay + uy) + 0.006), wd, 0.004)
-    for x, y, ln, h in BAYS:                                # bay lines go down where they were seen
-        ux, uy = math.cos(h) * ln / 2, math.sin(h) * ln / 2
-        B["paint"].beam((x - ux, y - uy, G.z(x - ux, y - uy) + 0.006), (x + ux, y + uy, G.z(x + ux, y + uy) + 0.006), 0.12, 0.004)
-    out["bay_lines"] = len(BAYS)
+    import street_bays                                      # parking rows worked out from the lines the photo shows
+    bl = street_bays.rows(BAYS, asphalt, lambda x, y: R.near(x, y)[0])
+    for x0, y0, x1, y1 in bl:
+        n = max(1, int(math.dist((x0, y0), (x1, y1))))
+        for i in range(n):
+            a, b = (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n)
+            B["paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), 0.12, 0.004)
+    out["bay_lines"] = {"seen": len(BAYS), "laid": len(bl)}
     out["paint"] = laid["stats"]
     out["council_lines"] = street_council_lines.build(B, cn.get("parking-line-locations", []), np.concatenate(kerbs) if kerbs else None, laid, R, G, surf, doc["roads"])
     out["paint_marks"] = len(paint)
