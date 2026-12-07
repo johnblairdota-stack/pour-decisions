@@ -968,7 +968,7 @@ func _crane(delta: float) -> bool:
 		game.sfx.hit("clank")
 		if cab != null and step in CRANE_STEPS:
 			# (slung on: the dogger wants the weight taken before it leaves the ground. cab_gauge.gd)
-			gauge.start(CabGauge.boom_t(35.0 if game.schwing_kit() else 34.0) if _load == game.head else CabGauge.ADAPTOR_T)
+			gauge.start(CabGauge.boom_t(game.schwing_kit()) if _load == game.head else CabGauge.ADAPTOR_T)
 			_cab_call = "TAKE THE WEIGHT"
 			_cab_since = step_t
 			game.sfx.hit("radio")

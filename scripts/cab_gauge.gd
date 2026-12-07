@@ -15,13 +15,15 @@ const SNATCH := 1.15     # past this and it's snatched
 const SETTLE := 0.6      # s hands off in the band before the dogger calls the hoist
 const WIND_GRACE := 2.0  # s to let go once a gust's over the limit
 
-const ADAPTOR_T := 0.9   # t: the adaptor between column and boom (a guess: not published)
+const ADAPTOR_T := 0.9   # t: the adaptor between column and boom (a guess: Putzmeister doesn't publish it)
 
-## A placing boom's weight on the hook, by its reach (John: "boom weight depends on length", and
-## "more like 8.5-9 t": it's lifted whole, turret and all. The SPB 35's sheet says 8.6 t without
-## the mast). 250 kg a metre: 8.5 t for the 34 m Putzmeister, 8.8 t for the 35 m Schwing.
-static func boom_t(reach: float) -> float:
-	return snappedf(reach * 0.25, 0.1)
+## A placing boom's weight on the hook, from the makers' sheets. It's lifted whole, slewing head and
+## power pack on it (John's photo of the Tannery boom on the hook), which is why it's well over the
+## arms alone:
+##  - Putzmeister MXR 35-4: boom 5.6 t + pedestal 2.5 t = 8.1 t (Putzmeister's MXR sheet)
+##  - Schwing SPB 35: 8.6 t without the mast (Schwing data sheet; boom 5.8 t + power pack 2.7 t)
+static func boom_t(schwing: bool) -> float:
+	return 8.6 if schwing else 8.1
 
 var load_t := 0.0        # t: what's slung on weighs
 var weight := 0.0        # t: what the gauge reads
