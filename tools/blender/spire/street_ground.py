@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 38
+VERSION = 39
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -535,6 +535,12 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     if cover is not None:                                   # and so is ground under a roof or a tree crown (LiDAR)
         big = np.kron(cover, np.ones((h // cover.shape[0],) * 2, bool))
         shade |= ndimage.binary_dilation(big, iterations=3)
+    # A roof built since the LiDAR flight is not in the cover mask, and its picture lay on the ground as a pale blur
+    # (the "flooded" patch beside Riverlight, John 8 Dec). Away from the roads a solid white patch 4 m across or more
+    # is a roof or a truck, not ground: it takes the ground round it.
+    pale = ndimage.binary_opening((sat < 30) & (lum > 190), np.ones((16, 16), bool)) & ~lines(h, px / 2, 12.0)
+    shade |= ndimage.binary_dilation(pale, iterations=6)
+    del pale
     if shade.all():
         shade[:] = False
     idx = ndimage.distance_transform_edt(shade, return_distances=False, return_indices=True)
@@ -566,7 +572,27 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     if paved:
         kerbs = _paved(cls, kerbs, paved, bx0, by1, h / 1000.0)
     np.save(tag + "_kerbs.npy", kerbs)
-    soft = np.stack([ndimage.gaussian_filter(np.where(shade, np.nan_to_num(a[idx[0], idx[1], c]), a[..., c]), 3.0) for c in range(3)], axis=2)
+    # Where the photo shows no ground (shadow, a roof, a tree crown) the colour comes from the lit ground round about,
+    # weighed by distance. Taking the one nearest lit pixel instead drew fans and blobs many metres wide, and a
+    # building's blurred picture lay on its own cleared site (Riverlight fly-in, John 8 Dec).
+    lit = (~shade).astype("f4")
+    fillc = a[idx[0], idx[1]].astype("f4")
+    for sg in (40.0, 10.0):                                 # 10 m, then 2.5 m where there is lit ground that near
+        den = ndimage.gaussian_filter(lit, sg, truncate=2.5)
+        okd = den > 0.08
+        for c in range(3):
+            num = ndimage.gaussian_filter(a[..., c] * lit, sg, truncate=2.5)
+            fillc[..., c] = np.where(okd, num / np.maximum(den, 1e-3), fillc[..., c])
+        del den, okd
+    soft = np.stack([ndimage.gaussian_filter(np.where(shade, fillc[..., c], a[..., c]), 3.0) for c in range(3)], axis=2)
+    if out_back.any():                                      # open ground: the photo's colour over 2 m, so parked plant,
+        wide = out_back & ~shade                            # ruts and puddles do not read as dark blotches from the air
+        wl = ndimage.gaussian_filter(wide.astype("f4"), 8.0)
+        for c in range(3):
+            num = ndimage.gaussian_filter(np.where(wide, a[..., c], 0.0), 8.0)
+            soft[..., c] = np.where(wide & (wl > 0.2), num / np.maximum(wl, 1e-3), soft[..., c])
+        del wide, wl
+    del lit, fillc
     out = soft.copy()                                       # 'other' keeps the photo's blurred colour
     for c in (CONCRETE, DRY):
         out[cls == c] = np.array(TONE[c], "f4")

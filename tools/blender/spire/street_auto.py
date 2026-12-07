@@ -49,7 +49,7 @@ def kind_of(b, area, h):
         return None
     if (t.get("shop") or t.get("amenity") in FOOD or use in ("retail", "commercial")) and 3.0 < h < 16.0 and 50.0 < area < 4000.0:
         return "shop"
-    if (use == "apartments" or (use in ("residential", "yes") and h >= 8.5 and area >= 250.0 and not t.get("amenity"))) and 5.5 < h < 45.0 and 150.0 < area < 3000.0:
+    if (use == "apartments" or (use in ("residential", "yes") and h >= 8.5 and area >= 250.0 and not t.get("amenity"))) and 5.5 < h < 45.0 and 150.0 < area < 9000.0:
         return "flats"
     if use in ("industrial", "warehouse", "service") or (use in ("yes", "commercial", "retail") and area >= 400.0):
         if 3.2 < h < 16.0 and area >= 300.0:                             # the big low sheds of a works area (Northshore Hamilton)
@@ -119,7 +119,7 @@ def build(G, R, col, skip=(), T=None):
                 T.append((name, (mx + nx * (proud + 0.08), my + ny * (proud + 0.08), z + 3.26), a, size, (0.9, 0.9, 0.88) if sum(brgb) < 0.9 else (0.03, 0.03, 0.03)))
                 named = True
 
-    def flat(b, edges, rnd):
+    def flat(b, edges, rnd, entry=True):
         """A block of flats: a balcony to each unit up the street face with a glass door behind it, and a glazed
         entry under a canopy at the ground."""
         ax, ay, bx, by, a, d = edges[0]
@@ -137,6 +137,10 @@ def build(G, R, col, skip=(), T=None):
         bars = rnd.random() < 0.45                                              # a rail of bars, or a glass balustrade
         dep = rnd.choice((1.4, 1.7, 2.0))
         every = rnd.random() < 0.6                                              # a balcony in every bay, or every second
+        if lev >= 4 and nb >= 2:                                                # a taller block: blade walls between the units,
+            for i in range(nb + 1):                                             # which is what reads from the air
+                u = -ln / 2 + w * i
+                slab.box(mx + ux * u + nx * dep / 2, my + uy * u + ny * dep / 2, z + 3.0, 0.22, dep, (lev - 1) * 3.0, h)
         for k in range(1, lev):
             fz = z + k * 3.0
             for i in range(nb):
@@ -164,6 +168,8 @@ def build(G, R, col, skip=(), T=None):
                     for ex, ey in ends:
                         glass.box(ex, ey, fz + 0.05, 0.02, dep, 0.98, h)
                         slab.box(ex, ey, fz + 1.03, 0.06, dep, 0.04, h)
+        if not entry:
+            return True
         u = (rnd.randrange(nb) + 0.5) * w - ln / 2 if nb > 1 else 0.0              # the entry: glass doors under a canopy
         cx, cy = mx + ux * u, my + uy * u
         glass.box(cx + nx * 0.05, cy + ny * 0.05, z + 0.05, 1.8, 0.08, 2.3, h)
@@ -242,11 +248,14 @@ def build(G, R, col, skip=(), T=None):
         if not (G.x0 + 2 < cx < G.x1 - 2 and G.y0 + 2 < cy < G.y1 - 2) or not G.has(cx, cy) or b["osm"] in skip:
             continue
         area = abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
-        hgt = b["tiers"][0]["top_ahd"] - b["base_ahd"]
+        tall = max(b["tiers"], key=lambda t: t["top_ahd"])                       # (a traced block is often a low rectangle with the real shape
+        hgt = tall["top_ahd"] - b["base_ahd"]                                   # standing on it: its height and its faces are the tall part's)
         kind = "house" if is_house(b, area, hgt) else kind_of(b, area, hgt)
         if not kind:
             continue
-        edges = sorted(SF.street_edges(ring, R, 28.0), key=lambda t: t[5])
+        if kind == "flats" and tall is not b["tiers"][0]:
+            b, ring = dict(b, tiers=[tall]), tall["ring"]
+        edges = sorted(SF.street_edges(ring, R, 28.0 if kind != "flats" else 45.0), key=lambda t: t[5])
         if not edges:
             continue
         if kind == "shop":
@@ -256,6 +265,15 @@ def build(G, R, col, skip=(), T=None):
             continue
         if kind == "flats":
             flats += flat(b, edges, random.Random(b["osm"]))
+            # (the other long faces get their balconies too: a film flies round the block, and from the air a block
+            # with one dressed face and three blank ones read as a plain box: John, 8 Dec)
+            sg = 1.0 if sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring))) > 0 else -1.0
+            for i in range(len(ring)):
+                (ax, ay), (bx, by) = ring[i], ring[(i + 1) % len(ring)]
+                if math.dist((ax, ay), (bx, by)) < 8.0 or (math.dist((ax, ay), edges[0][:2]) < 0.05 and math.dist((bx, by), edges[0][2:4]) < 0.05) \
+                        or (math.dist((bx, by), edges[0][:2]) < 0.05 and math.dist((ax, ay), edges[0][2:4]) < 0.05):
+                    continue
+                flat(b, [(ax, ay, bx, by, math.atan2(-(bx - ax) * sg, (by - ay) * sg), 99.0)], random.Random(b["osm"]), entry=False)
             continue
         if kind == "shed":
             sheds += shed(b, edges, random.Random(b["osm"]))
