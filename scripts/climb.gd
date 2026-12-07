@@ -21,6 +21,7 @@ signal finished
 const F := preload("res://scripts/factory.gd")
 const SmokoRun := preload("res://scripts/smoko_run.gd")
 const LatticeCab := preload("res://scripts/lattice_cab.gd")
+const CabHands := preload("res://scripts/cab_hands.gd")
 const Settings := preload("res://scripts/settings.gd")
 ## The dogman's ghost: see-through and dashed (bands round it), so it never
 ## reads as the real load.
@@ -180,6 +181,7 @@ var _wreck_v := Vector3.ZERO
 var _wreck_spin := Vector3.ZERO
 var _wreck_landed := -1.0
 var align_arrow: Node3D
+var _radio_was := ""        # the last call off a phone's radio pad (for the test log)
 var dog_bot = null          # a crew bot acting as dogman this frame
 var _taggers := [null, null]  # whoever held each tag line during this lift
 var _tag_work := [0.0, 0.0]   # s each tag line was taut in someone's hands this lift
@@ -2353,6 +2355,19 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 					_emergency()
 				_last_slow_tap = _t
 			var slow: bool = p.slow_held()
+			# On the phone's radio pad: hold TALK and point at the call, close in for "easy".
+			# Radio silence is stop, and two quick taps is "STOP, STOP" (cab_hands.gd)
+			var rc: Array = CabHands.radio(p)
+			if not rc.is_empty():
+				key = String(rc[0]) if call_dirs().has(rc[0]) else ""
+				vert = 1.0 if rc[0] == "HOIST UP" else (-1.0 if rc[0] == "LOWER" else 0.0)
+				dog_all = false
+				slow = bool(rc[1])
+				if game.autotest and String(rc[0]) != _radio_was:
+					print("[autotest]   dogman's phone radio: %s%s" % [rc[0] if rc[0] != "" else "(silence)", ", easy" if slow else ""])
+				_radio_was = String(rc[0])
+			if CabHands.stop_stop(p):
+				_emergency()
 			var dir: Vector2 = call_dirs().get(key, Vector2.ZERO)
 			_call = key
 			_stick = stick_of(dir)
@@ -2373,6 +2388,10 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 			_stick = Vector2.ZERO
 			_vert = 0.0
 			game.hud.set_signal("")
+			# (the dogman's "STOP, STOP" stops the crane anywhere, not only over the legs: John, 7 Dec)
+			_estop_t = maxf(0.0, _estop_t - delta)
+			if CabHands.stop_stop(p):
+				_emergency()
 			p.say("crane coming…" if stage == "fly" else "next section's coming… (B: step off)")
 		return true
 
@@ -2683,6 +2702,8 @@ func _emergency() -> void:
 	_last_call = _t
 	_ring_t = 0.0
 	game.hud.toast("EMERGENCY STOP", 1.2)
+	if game.autotest:
+		print("[autotest]   emergency stop called (stage %s)" % stage)
 
 func _signal(p, dir: Vector2, vert: float, delta: float, slow := false, dog_all := false) -> void:
 	_estop_t = maxf(0.0, _estop_t - delta)

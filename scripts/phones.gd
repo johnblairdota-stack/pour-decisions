@@ -685,6 +685,12 @@ func _send_state(c: Dictionary) -> void:
 		if not bool(p.get_meta("pads_crane", false)):
 			pads.erase("move")
 		now.merge(pads, true)
+	# The dogman on a phone with the radio pad: hold TALK and point the call (cab_hands.gd)
+	if scr == "play" and game.phase == "climb" and game.climb != null and game.climb._dogman == p and game.climb.stage == "guide" and bool(p.get_meta("pads_crane", false)):
+		now["move"] = "radio"
+		now["live"] = 1
+		now["i"] = -1
+		now["verb"] = "radio the crane onto the legs"
 	if not cday.is_empty():
 		now["climb"] = true
 		now["i"] = int(cday["i"])
