@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 32
+VERSION = 34
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -387,6 +387,13 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     cls[(sat < 30) & (lum < 150)] = ASPHALT
     cls[(r > g) & (g > b) & (sat >= 26) & (sat < 80) & (lum > 95) & (lum < 190)] = DRY
     cls[green] = GRASS
+    # Turf that has dried off reads brown, and a golf course or a park came out as tan blotches in the lawn (Riverlight
+    # fly-in, 7 Dec). Dry-looking ground with lawn all round it is lawn; bright sand (a bunker) stays.
+    turf = ndimage.uniform_filter((cls == GRASS).astype("f4"), int(12 * h / 1000))
+    cls[(cls == DRY) & (turf > 0.3) & (lum < 165)] = GRASS
+    turf = ndimage.uniform_filter((cls == GRASS).astype("f4"), int(12 * h / 1000))
+    cls[(cls == ASPHALT) & (turf > 0.6)] = GRASS             # and dull turf is not asphalt (a 6 m road through a park keeps under half lawn round it)
+    del turf
     shade = lum < 62                                        # shadow: take the class of the nearest lit ground
     if cover is not None:                                   # and so is ground under a roof or a tree crown (LiDAR)
         big = np.kron(cover, np.ones((h // cover.shape[0],) * 2, bool))
