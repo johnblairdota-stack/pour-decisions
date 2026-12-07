@@ -120,6 +120,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
 
 
 WATER = 0.4                                                 # m AHD: ground lower than this on all sides is open water
+WET_MIN = 800                                               # m2: smaller low patches are pools and dips, not the river
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
 BAYS = []                                                   # parking bay lines read from the photo: [x, y, length, heading]
 
@@ -140,15 +141,25 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
         xs = G.x0 + ca + 0.5 + np.arange(cols)
         ys = G.y1 - ra - 0.5 - np.arange(rows)
         X, Y = np.meshgrid(xs, ys)
+        from scipy import ndimage
         ok = np.isfinite(Z)
-        quad = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, :-1] & ok[1:, 1:]
         wet = np.where(ok, Z, 9.0) < WATER                  # the river: the LiDAR's flat water, left to the tile's own river surface
+        if wet.any():                                       # a backyard pool or a dip in a park is not the river, so keep the big water only
+            lab, n = ndimage.label(wet)
+            cnt = np.bincount(lab.ravel(), minlength=n + 1)
+            cnt[0] = 0
+            wet = (cnt >= WET_MIN)[lab]
+        if ok.any() and not ok.all():                       # gaps in the LiDAR ground would show the dark river sheet through the suburb
+            ind = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True)
+            Z = np.where(ok, Z, Z[tuple(ind)])
+            ok = np.isfinite(Z)
+        quad = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, :-1] & ok[1:, 1:]
         quad &= ~(wet[:-1, :-1] & wet[:-1, 1:] & wet[1:, :-1] & wet[1:, 1:])
         idx = np.arange(rows * cols).reshape(rows, cols)
         faces = np.stack([idx[1:, :-1][quad], idx[1:, 1:][quad], idx[:-1, 1:][quad], idx[:-1, :-1][quad]], axis=1)
         verts = np.stack([X.ravel(), Y.ravel(), np.where(ok, Z, 0).ravel()], axis=1)
         ob = C.mesh_fast("street_ground_" + k, verts, faces, col, "ground")
-        if (~quad).any():                                   # no LiDAR ground: the river. The coarse ground that carried the
+        if wet.any():                                       # no LiDAR ground: the river. The coarse ground that carried the
             wv = [(bx0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1, WATER - 0.6), (bx0, by1, WATER - 0.6)]
             wo = C.mesh_fast("street_water_" + k, wv, [[0, 1, 2, 3]], col, "ground")       # river's picture is hidden with the tile
             wm = bpy.data.materials.new("street_water")
