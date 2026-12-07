@@ -452,6 +452,12 @@ func _on_message(c: Dictionary, msg: String) -> void:
 					if p.covering:
 						_uncover(c, p)
 					p.idle_in = 0.0
+				if p != null and parts[1] == "crane" and CabSeat.holder(game) == p:
+					# (the hoist lever's X and A too, for the steps that still ask for them:
+					# Spire's column lift and the pipe fit)
+					var hv := float(p.get_meta("cab_hoist", 0.0))
+					_set_button(p, "X", hv > 0.05)
+					_set_button(p, "A", hv < -0.05)
 				return
 			if p != null and parts.size() >= 3 and not (p.cover_firm and not game.firm_cover_done(p)):
 				if p.covering:
