@@ -58,7 +58,7 @@ static func ticket(p, width: float) -> PanelContainer:
 	for line in ["Drive the tower crane on the doggers' radio calls. It only moves while you hold what they call.",
 			"STICK  push toward the call's arrow: slew left / right, trolley out / in",
 			"X  hold: hoist        A  hold: lower",
-			"ALL STOP means let go, now. No call, no move."]:
+			"ALL STOP means let go, now. The crane goes where you send it."]:
 		var l: Label = UI.label(line, 16, ink, 0)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(width - 28, 0)
