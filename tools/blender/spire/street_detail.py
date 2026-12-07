@@ -119,6 +119,8 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
     buf.add(front + back, [list(range(n)), list(range(2 * n - 1, n - 1, -1))] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)])
 
 
+WATER = 0.4                                                 # m AHD: ground lower than this on all sides is open water
+NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
 BAYS = []                                                   # parking bay lines read from the photo: [x, y, length, heading]
 
 
@@ -140,10 +142,25 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
         X, Y = np.meshgrid(xs, ys)
         ok = np.isfinite(Z)
         quad = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, :-1] & ok[1:, 1:]
+        wet = np.where(ok, Z, 9.0) < WATER                  # the river: the LiDAR's flat water, left to the tile's own river surface
+        quad &= ~(wet[:-1, :-1] & wet[:-1, 1:] & wet[1:, :-1] & wet[1:, 1:])
         idx = np.arange(rows * cols).reshape(rows, cols)
         faces = np.stack([idx[1:, :-1][quad], idx[1:, 1:][quad], idx[:-1, 1:][quad], idx[:-1, :-1][quad]], axis=1)
         verts = np.stack([X.ravel(), Y.ravel(), np.where(ok, Z, 0).ravel()], axis=1)
         ob = C.mesh_fast("street_ground_" + k, verts, faces, col, "ground")
+        if (~quad).any():                                   # no LiDAR ground: the river. The coarse ground that carried the
+            wv = [(bx0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1, WATER - 0.6), (bx0, by1, WATER - 0.6)]
+            wo = C.mesh_fast("street_water_" + k, wv, [[0, 1, 2, 3]], col, "ground")       # river's picture is hidden with the tile
+            wm = bpy.data.materials.new("street_water")
+            wm.use_nodes = True
+            wm["look_done"] = True                          # (the film's look pass repaints any material without this)
+            wb = wm.node_tree.nodes["Principled BSDF"]
+            wb.inputs["Base Color"].default_value = (0.03, 0.04, 0.055, 1.0)
+            wb.inputs["Roughness"].default_value = 0.95      # (matt, as the draped photo it stands in for: a glossy sheet mirrors the whole sky)
+            if "Specular IOR Level" in wb.inputs:
+                wb.inputs["Specular IOR Level"].default_value = 0.0
+            wo.data.materials.clear()
+            wo.data.materials.append(wm)
         uv = np.stack([np.clip((X.ravel() - bx0) / 1000.0, 0, 1), np.clip((Y.ravel() - (by1 - 1000.0)) / 1000.0, 0, 1)], axis=1)
         lay = ob.data.uv_layers.new(name="aerial")
         lay.data.foreach_set("uv", uv[faces.ravel()].astype("f4").ravel())
@@ -723,7 +740,7 @@ def build(col=None, d=None, near=None):
     import street_trees
     import street_hero
     import street_frontage
-    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs()   # no LiDAR "tree" grows through a modelled roof
+    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs() + NO_TREES   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
     out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R)
     import street_fronts
@@ -754,16 +771,19 @@ def build(col=None, d=None, near=None):
     return out
 
 
-def after_load(argv):
+def after_load(argv, points=None):
     """On top of saved tiles: for every set of street tiles within reach of a camera, hide the coarse ground, road
     ribbons and paths of its tiles, cut out the buildings modelled by hand, then build the set."""
     import bpy
     import street_hero
     reach = float(next((a[7:] for a in argv if a.startswith("street=")), 300.0))
-    cams = [p["pos"] for p in json.load(open(argv[0]))] if argv and os.path.exists(argv[0]) else []
-    only = next((a[5:].split(",") for a in argv if a.startswith("only=")), None)
-    if only:
-        cams = [p["pos"] for p in json.load(open(argv[0])) if p["id"] in only]
+    if points is not None:                                  # a film: the points its frames fly over and look at (render_film extra=)
+        cams = [tuple(p[:2]) for p in points]
+    else:
+        cams = [p["pos"] for p in json.load(open(argv[0]))] if argv and os.path.isfile(argv[0]) else []
+        only = next((a[5:].split(",") for a in argv if a.startswith("only=")), None)
+        if only:
+            cams = [p["pos"] for p in json.load(open(argv[0])) if p["id"] in only]
     out = {"module": "street_detail", "sets": [], "hidden_coarse_objects": 0, "hero_faces_cleared": 0}
     for d in sets():
         doc = json.load(L.ropen(os.path.join(d, "features.json.gz")))

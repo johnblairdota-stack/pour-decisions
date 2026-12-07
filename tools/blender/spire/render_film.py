@@ -427,6 +427,24 @@ def main():
         print("tiles loaded:", json.dumps(st), flush=True)
         cut_tower(None)
         clear_site()
+        extra = next((a[6:] for a in argv if a.startswith("extra=")), None)
+        if extra:
+            # extra=street_detail street=<m>: the street layer (real tree shapes, kerbs, road paint, building fronts) for
+            # the street tiles within <m> of where these frames fly and of what they look at (John, 7 Dec: "I want the
+            # front to exist on the fly over"). Without it a film shows the plain city tiles only.
+            pts = []
+            for i in (only_i or range(f0, f1)):
+                pos, look = cam_at(i / fps)
+                pts += [pos[:2], look[:2]]
+            mod = __import__(extra)
+            c = TOWERS[TOWER].get("clear")
+            if c and hasattr(mod, "NO_TREES"):              # the cleared site stays bare: no street trees grow on it
+                a = math.radians(c["turn"])
+                for rx, rz, rw, rd in c["rects"]:
+                    cs = [(c["origin"][0] - mx * math.cos(a) + mz * math.sin(a), c["origin"][1] + mx * math.sin(a) + mz * math.cos(a))
+                          for mx, mz in ((rx - 8, rz - 8), (rx + rw + 8, rz - 8), (rx + rw + 8, rz + rd + 8), (rx - 8, rz + rd + 8))]
+                    mod.NO_TREES.append([min(p[0] for p in cs), min(p[1] for p in cs), max(p[0] for p in cs), max(p[1] for p in cs)])
+            print("extra:", json.dumps(mod.after_load(argv, points=pts)), flush=True)
     else:
         cut_tower(build_all.build_all(None, write_meta=False))
     P.setup_morning()

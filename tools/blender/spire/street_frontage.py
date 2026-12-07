@@ -285,9 +285,9 @@ def one(K, T, b, G):
         wide, ridge = inset(ring, -over), inset(ring, hp.get("run", 3.5))
         K(hp.get("fascia", "ece9df")).prism(wide, eave - 0.18, eave)
         roof.loft(wide, eave, ridge, eave + rise)
-        roof.prism(ridge, eave + rise - 0.03, eave + rise)
+        roof.prism(ridge, eave + rise - 0.03, eave + rise + 0.03)       # (clear of the loft's own top face: two faces in one plane render black from the air)
     else:
-        K(b.get("roof", "9a9c9b")).prism(inset(ring, 0.2), eave, pz - 0.6)
+        K(b.get("roof", "9a9c9b")).prism(inset(ring, 0.2), eave, max(pz - 0.6, eave + 0.06))      # (a low parapet left no roof deck: the dark wall top showed from the air)
     for i in range(len(ring)):
         E = Edge(ring, i)
         f = faces.get(i, {})
