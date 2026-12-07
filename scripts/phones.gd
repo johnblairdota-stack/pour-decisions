@@ -676,7 +676,10 @@ func _send_state(c: Dictionary) -> void:
 		if not sg.is_empty():
 			now["arrow"] = String(sg["arrow"])
 			# (a phone on the lever pads gets the dogger's call alone: its levers say the rest)
-			now["verb"] = String(sg["call"]) if bool(p.get_meta("pads_crane", false)) else "%s · %s" % [sg["call"], sg["how"]]
+			# (and past First Day the call's all anyone gets: the op knows their own buttons by then. The
+			# critique called naming the button every time Simon Says)
+			var plain: bool = bool(p.get_meta("pads_crane", false)) or (game.climb != null and game.climb.help() > 0)
+			now["verb"] = String(sg["call"]) if plain else "%s · %s" % [sg["call"], sg["how"]]
 			now["i"] = -1
 		# (and the cab's readout under it: load, radius, wind)
 		now["read"] = CabSeat.host(game).signal_fx.readout()

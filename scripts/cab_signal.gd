@@ -135,6 +135,8 @@ func call_now() -> String:
 		return ""
 	if mast.step in mast.CRANE_STEPS and mast._radio_ok:
 		return String(mast._cab_call)
+	if mast.step in mast.PREP_STEPS and not mast._way.is_empty():
+		return String(mast._cab_call)   # (the hook brought over ready for the next lift)
 	if mast.step == "check" and mast.park.on():
 		return String(mast._cab_call)   # (the wind park: cab_park.gd)
 	return ""
@@ -221,7 +223,7 @@ func update(t: float) -> void:
 		_text.text = c
 	# Where the hook's got to end up on this lift
 	var to := Vector3.INF
-	if not _call_fn.is_valid() and mast.cab != null and mast.step in mast.CRANE_STEPS:
+	if not _call_fn.is_valid() and mast.cab != null and (mast.step in mast.CRANE_STEPS or mast.step in mast.PREP_STEPS):
 		for w in mast._way:
 			if w is Vector3:
 				to = w
