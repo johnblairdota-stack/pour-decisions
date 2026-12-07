@@ -27,6 +27,9 @@ static func phone_msg(p, parts: PackedStringArray) -> bool:
 				p.set_meta("cab_lever_t", _now())
 		"radio":
 			if parts.size() >= 5:
+				if parts[2] == "STOP_STOP":
+					p.set_meta("radio_stop", true)
+					return true
 				p.set_meta("radio_call", parts[2].replace("_", " "))
 				p.set_meta("radio_easy", parts[3] == "1")
 				p.set_meta("radio_weight", parts[4].to_float())
@@ -47,3 +50,18 @@ static func busy(p) -> bool:
 	if not lv.is_empty() and (absf(lv[0]) > 0.05 or absf(lv[1]) > 0.05 or absf(lv[2]) > 0.05):
 		return true
 	return _now() - float(p.get_meta("radio_t", -9.0)) < STALE and String(p.get_meta("radio_call", "-")) != "-"
+
+## The dogman's radio from the phone's pad: [the call ("" for radio silence, which is stop), easy],
+## or [] when this person's not on the radio pad.
+static func radio(p) -> Array:
+	if p == null or _now() - float(p.get_meta("radio_t", -9.0)) > STALE:
+		return []
+	var c := String(p.get_meta("radio_call", "-"))
+	return ["" if c == "-" else c, bool(p.get_meta("radio_easy", false))]
+
+## "STOP, STOP" from the phone (two quick taps): true once for each.
+static func stop_stop(p) -> bool:
+	if p == null or not bool(p.get_meta("radio_stop", false)):
+		return false
+	p.set_meta("radio_stop", false)
+	return true
