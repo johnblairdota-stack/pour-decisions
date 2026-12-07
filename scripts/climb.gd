@@ -1216,9 +1216,12 @@ func _operate(delta: float) -> Vector2:
 		_op_dir = mine[0]
 		_op_vert = mine[1]
 		_op_slow = mine[2]
+		_op_dog = false
 	# Over the wind limit the dogman should call "dog everything". If they
-	# don't, the driver holds anyway after a moment, and it's noted.
-	if wind_gust >= WIND_STOP:
+	# don't, the driver holds anyway after a moment, and it's noted. (A person in the cab hears
+	# the wind alarm and decides for themselves: John, 7 Dec.)
+	var op_in_cab: bool = cab_seat != null and (cab_seat.driving() or cab_seat.flying())
+	if wind_gust >= WIND_STOP and not op_in_cab:
 		_wind_over_t += delta
 		if _op_dog or _wind_over_t > WIND_GRACE:
 			_op_dir = Vector2.ZERO
