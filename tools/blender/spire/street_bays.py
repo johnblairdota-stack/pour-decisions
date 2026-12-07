@@ -5,7 +5,7 @@ lines street_ground reads, each row's spacing and open edge are fitted, and the 
 one bay at a time, for as long as the next line would still lie on the car park's asphalt.
 
     rows(bays, asphalt) -> [(x0, y0, x1, y1)] every line of every row, seen and worked out
-      bays: [[x, y, length, heading]] lines read from the photo; asphalt(x, y) -> True on road surface;
+      bays: [[x, y, length, heading, shut]] lines read from the photo (shut: +1/-1 = that end is on a double row's spine line); asphalt(x, y) -> True on road surface;
       road(x, y) -> metres to the nearest road or parking aisle centre line
 """
 import math
@@ -14,7 +14,7 @@ import numpy as np
 
 BAY = (2.2, 3.1)                # a bay's width
 DEPTH = 4.8                     # a line is at least this long once it is whole (the photo shows the sunlit part)
-MORE = 14                       # bays a row may be carried on past the last line seen, each way
+MORE = 6                        # bays a row may be carried on past the last line seen, each way
 
 
 def _groups(bays):
@@ -46,7 +46,12 @@ def _groups(bays):
 
 def rows(bays, asphalt, road=None):
     out = []
-    for g in _groups(bays):
+    on = []
+    for b in bays:                                                                      # a line that is not on road surface is a roof seam or a fence, not a bay line
+        ux, uy = math.cos(b[3]) * b[2] / 4, math.sin(b[3]) * b[2] / 4
+        if asphalt(b[0], b[1]) and asphalt(b[0] + ux, b[1] + uy) and asphalt(b[0] - ux, b[1] - uy):
+            on.append(list(b) + [0] * (5 - len(b)))
+    for g in _groups(on):
         h = math.atan2(np.sin(2 * g[:, 3]).mean(), np.cos(2 * g[:, 3]).mean()) / 2      # the lines' heading (mod 180)
         u = np.array([math.cos(h), math.sin(h)])
         v = np.array([-u[1], u[0]])
@@ -55,6 +60,9 @@ def rows(bays, asphalt, road=None):
         a = (g[:, :2] - c) @ u                                                          # along the lines
         order = np.argsort(t)
         t, a, ln = t[order], a[order], g[order, 2]
+        shut = 0.0
+        if True:                                                                        # a double row: the lines end on a spine line
+            shut = float(np.sign((g[:, 4] * np.sign(np.cos(g[:, 3] - h))).sum()))
         gaps = np.diff(t)
         one = gaps[(gaps >= BAY[0]) & (gaps <= BAY[1])]
         if not len(one):
@@ -91,6 +99,8 @@ def rows(bays, asphalt, road=None):
         depth = max(hi - lo, min(max(DEPTH, hi - lo + back), 5.6))                     # to the kerb behind, a bay's depth at most
         if hi - lo + back < 3.5:
             depth = hi - lo                                                             # nothing known behind: as seen
+        if shut:
+            e0, sign, depth = (lo, 1.0, hi - lo) if shut > 0 else (hi, -1.0, hi - lo)
         e1 = e0 + sign * depth
 
         ends = (a - ln / 2) if e0 == lo else (a + ln / 2)                              # the open ends follow the road, which need not be square to the lines
@@ -113,10 +123,13 @@ def rows(bays, asphalt, road=None):
         for step in (-1, 1):
             i = (seen[0] if step < 0 else seen[-1]) + step
             n = 0
-            while n < MORE and fits(i):
+            while n < (2 if shut else MORE) and fits(i):
                 idx.append(i)
                 i += step
                 n += 1
+        if shut > 0:                                                                    # the spine itself, once for the pair of rows
+            p0, p1 = line(min(idx))[1], line(max(idx))[1]
+            out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
         for i in idx:
             p0, p1 = line(i)
             out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
