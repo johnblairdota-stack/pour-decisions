@@ -155,7 +155,7 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             wm.use_nodes = True
             wm["look_done"] = True                          # (the film's look pass repaints any material without this)
             wb = wm.node_tree.nodes["Principled BSDF"]
-            wb.inputs["Base Color"].default_value = (0.03, 0.04, 0.055, 1.0)
+            wb.inputs["Base Color"].default_value = (0.063, 0.071, 0.074, 1.0)
             wb.inputs["Roughness"].default_value = 0.95      # (matt, as the draped photo it stands in for: a glossy sheet mirrors the whole sky)
             if "Specular IOR Level" in wb.inputs:
                 wb.inputs["Specular IOR Level"].default_value = 0.0

@@ -286,7 +286,7 @@ def clear_site():
     cx, cy = to_model(0.0, 0.0)
     grounds = []
     for ob in bpy.data.objects:
-        if ob.type != "MESH":
+        if ob.type != "MESH" or ob.hide_render:            # (the street layer hides the coarse ground it replaces: a hidden object has no mesh to read)
             continue
         mw = ob.matrix_world
         if not any(math.hypot((mw @ Vector(k)).x - cx, (mw @ Vector(k)).y - cy) < 900.0 for k in ob.bound_box):
@@ -425,8 +425,6 @@ def main():
         st = TL.load(tiles_dir, want)
         st.pop("ground")
         print("tiles loaded:", json.dumps(st), flush=True)
-        cut_tower(None)
-        clear_site()
         extra = next((a[6:] for a in argv if a.startswith("extra=")), None)
         if extra:
             # extra=street_detail street=<m>: the street layer (real tree shapes, kerbs, road paint, building fronts) for
@@ -445,6 +443,8 @@ def main():
                           for mx, mz in ((rx - 8, rz - 8), (rx + rw + 8, rz - 8), (rx + rw + 8, rz + rd + 8), (rx - 8, rz + rd + 8))]
                     mod.NO_TREES.append([min(p[0] for p in cs), min(p[1] for p in cs), max(p[0] for p in cs), max(p[1] for p in cs)])
             print("extra:", json.dumps(mod.after_load(argv, points=pts)), flush=True)
+        cut_tower(None)
+        clear_site()
     else:
         cut_tower(build_all.build_all(None, write_meta=False))
     P.setup_morning()
