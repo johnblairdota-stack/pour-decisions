@@ -149,10 +149,15 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             cnt = np.bincount(lab.ravel(), minlength=n + 1)
             cnt[0] = 0
             wet = (cnt >= WET_MIN)[lab]
-        if ok.any() and not ok.all():                       # gaps in the LiDAR ground would show the dark river sheet through the suburb
+        if ok.any() and not ok.all():                       # small gaps in the LiDAR ground would show the dark river
+            lab, n = ndimage.label(~ok)                     # sheet through the suburb, so fill them from the ground
+            cnt = np.bincount(lab.ravel(), minlength=n + 1)  # round about. The river itself is a gap too (water gives
+            cnt[0] = 0                                      # no ground return) and must stay one, or the bank's
+            small = (cnt < WET_MIN)[lab]                    # height fans out over the water.
             ind = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True)
-            Z = np.where(ok, Z, Z[tuple(ind)])
-            ok = np.isfinite(Z)
+            Z = np.where(small, Z[tuple(ind)], Z)
+            ok |= small
+            wet |= ~ok
         quad = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, :-1] & ok[1:, 1:]
         quad &= ~(wet[:-1, :-1] & wet[:-1, 1:] & wet[1:, :-1] & wet[1:, 1:])
         idx = np.arange(rows * cols).reshape(rows, cols)

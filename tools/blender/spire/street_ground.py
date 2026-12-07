@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 35
+VERSION = 37
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -407,6 +407,19 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     votes = np.stack([ndimage.uniform_filter((cls == c).astype("f4"), 7) for c in range(5)])
     cls = votes.argmax(axis=0).astype("u1")
     del votes
+    # Open ground away from the roads (yards, parks, the cleared works land along the river at Northshore Hamilton)
+    # has no clean surfaces to find, and broken concrete flips between asphalt and concrete on a few levels of
+    # brightness: from the air that came out as camouflage streaks (Riverlight fly-in, 7 Dec). Out there only lawn
+    # is worth naming, over a 5 m vote; everything else keeps the photo's own soft colour instead of being forced
+    # into the palette. Near the roads (and in car parks, whose aisles count as roads) the 1.75 m vote stands.
+    out_back = ~lines(h, px / 2, 12.0)
+    if cover is not None:
+        out_back &= ~big
+    if out_back.any():
+        votes = np.stack([ndimage.uniform_filter((cls == c).astype("f4"), 21) for c in range(5)])
+        wide = votes.argmax(axis=0).astype("u1")
+        cls = np.where(out_back, np.where(wide == GRASS, GRASS, OTHER), cls)
+        del votes, wide
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
     seen = cls.copy()
     kerbs, laid = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0, known=known)
