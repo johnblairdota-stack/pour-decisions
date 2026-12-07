@@ -2277,11 +2277,11 @@ function ccall() {
   if (/stop|dog everything/.test(v)) return {ax: 'stop', s: 0, easy};
   if (/free slew|slew brake/.test(v)) return {ax: 'free', s: 0, easy};
   // "hoist/lower" leaves the way to the op (the game's live mm to go shows which)
-  if (/hoist\s*\/\s*lower/.test(v)) return {ax: 'h', s: 0, easy};
-  if (/\b(hoist|up)\b|take the weight/.test(v)) return {ax: 'h', s: 1, easy};
-  if (/\b(lower|down|land)\b/.test(v)) return {ax: 'h', s: -1, easy};
-  if (/\b(left|right)\b/.test(v)) return {ax: 'x', s: /\bright\b/.test(v) ? 1 : -1, easy};
-  if (/\b(out|in)\b/.test(v)) return {ax: 'y', s: /\bin\b/.test(v) ? -1 : 1, easy};
+  if (/hoist\\s*\\/\\s*lower/.test(v)) return {ax: 'h', s: 0, easy};
+  if (/\\b(hoist|up)\\b|take the weight/.test(v)) return {ax: 'h', s: 1, easy};
+  if (/\\b(lower|down|land)\\b/.test(v)) return {ax: 'h', s: -1, easy};
+  if (/\\b(left|right)\\b/.test(v)) return {ax: 'x', s: /\\bright\\b/.test(v) ? 1 : -1, easy};
+  if (/\\b(out|in)\\b/.test(v)) return {ax: 'y', s: /\\bin\\b/.test(v) ? -1 : 1, easy};
   return {ax: '', s: 0, easy};
 }
 function craneAsk(was) {
@@ -2350,7 +2350,7 @@ function cradioCall() {
 // the weight wheel: 0.5 t to 6 t; the right one is on the load's tag (from the step: "... 2.5 t")
 const CW = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 function cwheel() { return mkind === 'radio' && /weight/.test(vb()); }
-function cweight() { const m = /(\d+(?:\.\d+)?)\s*t\b/.exec(vb()) || /(\d+(?:\.\d+)?)\s*t\b/.exec(String((now && now.weight) || '') + ' t'); return m ? parseFloat(m[1]) : 2.5; }
+function cweight() { const m = /(\\d+(?:\\.\\d+)?)\\s*t\\b/.exec(vb()) || /(\\d+(?:\\.\\d+)?)\\s*t\\b/.exec(String((now && now.weight) || '') + ' t'); return m ? parseFloat(m[1]) : 2.5; }
 // the cab's readouts (the game's numbers in the real thing; defaults for a calm day, light load)
 let calarm = false, cSid, cslack = 0, cwPh = 0, cchkT = 0, cfreeT = 0, cHaltAt = -1e9, cchipAt = 0;
 // how far to go, in mm (the game sends now.dist; the clips use a few metres)
