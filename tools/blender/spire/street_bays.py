@@ -1,0 +1,123 @@
+"""Where the parking lines are, worked out from the ones the photo shows (John, 7 Dec: "can we create logic to
+work out where parking lines might be?"). Cars and shade hide half the lines of a row, but a row is regular:
+the lines are parallel, evenly spaced, the same length, and their open ends sit on one line. So from the
+lines street_ground reads, each row's spacing and open edge are fitted, and the row is carried on both ways,
+one bay at a time, for as long as the next line would still lie on the car park's asphalt.
+
+    rows(bays, asphalt) -> [(x0, y0, x1, y1)] every line of every row, seen and worked out
+      bays: [[x, y, length, heading]] lines read from the photo; asphalt(x, y) -> True on road surface;
+      road(x, y) -> metres to the nearest road or parking aisle centre line
+"""
+import math
+
+import numpy as np
+
+BAY = (2.2, 3.1)                # a bay's width
+DEPTH = 4.8                     # a line is at least this long once it is whole (the photo shows the sunlit part)
+MORE = 14                       # bays a row may be carried on past the last line seen, each way
+
+
+def _groups(bays):
+    B = np.asarray(bays, "f8")
+    left = set(range(len(B)))
+    out = []
+    while left:
+        a = left.pop()
+        row, grew = [a], True
+        while grew:
+            grew = False
+            for b in list(left):
+                for c in row:
+                    dh = abs((B[b, 3] - B[c, 3] + math.pi / 2) % math.pi - math.pi / 2)
+                    if dh > 0.14:
+                        continue
+                    u = np.array([math.cos(B[c, 3]), math.sin(B[c, 3])])
+                    rel = B[b, :2] - B[c, :2]
+                    al, ac = abs(rel @ u), abs(rel @ np.array([-u[1], u[0]]))
+                    if al < 1.5 and (BAY[0] <= ac <= BAY[1] or 2 * BAY[0] <= ac <= 2 * BAY[1]):
+                        row.append(b)
+                        left.discard(b)
+                        grew = True
+                        break
+        if len(row) >= 3:
+            out.append(B[row])
+    return out
+
+
+def rows(bays, asphalt, road=None):
+    out = []
+    for g in _groups(bays):
+        h = math.atan2(np.sin(2 * g[:, 3]).mean(), np.cos(2 * g[:, 3]).mean()) / 2      # the lines' heading (mod 180)
+        u = np.array([math.cos(h), math.sin(h)])
+        v = np.array([-u[1], u[0]])
+        c = g[:, :2].mean(axis=0)
+        t = (g[:, :2] - c) @ v                                                          # along the row
+        a = (g[:, :2] - c) @ u                                                          # along the lines
+        order = np.argsort(t)
+        t, a, ln = t[order], a[order], g[order, 2]
+        gaps = np.diff(t)
+        one = gaps[(gaps >= BAY[0]) & (gaps <= BAY[1])]
+        if not len(one):
+            continue
+        P = float(np.median(one))
+        k = np.round((t - t[0]) / P)
+        P, t0 = np.polyfit(k, t, 1) if len(set(k)) > 1 else (P, t[0])                   # spacing and start, fitted to every line seen
+        lo, hi = float(np.median(a - ln / 2)), float(np.median(a + ln / 2))
+
+        def run(e, sign):
+            """How far the asphalt carries on past the seen end e (m, up to 9), averaged over the lines seen."""
+            tot = 0.0
+            for tt in t:
+                p, d = c + v * tt + u * e, 0.0
+                while d < 9.0 and asphalt(*(p + u * sign * (d + 0.5))):
+                    d += 0.5
+                tot += d
+            return tot / len(t)
+
+        r_lo, r_hi = run(lo, -1.0), run(hi, 1.0)
+        if road is not None:                                                            # a row opens onto its road or aisle: the end nearer one is the open end
+            d_lo, d_hi = road(*(c + u * lo)), road(*(c + u * hi))
+            if abs(d_lo - d_hi) > 0.5:
+                r_lo, r_hi, back_lo, back_hi = (1.0, 0.0, r_lo, r_hi) if d_lo < d_hi else (0.0, 1.0, r_lo, r_hi)
+                r_keep = (back_hi, back_lo)
+            else:
+                r_keep = (r_hi, r_lo)
+        else:
+            r_keep = (r_hi, r_lo)
+        if r_lo >= r_hi:                                                                # the aisle or the road is past the low end: that end is the open one
+            e0, sign, back = lo, 1.0, r_keep[0]
+        else:
+            e0, sign, back = hi, -1.0, r_keep[1]
+        depth = max(hi - lo, min(max(DEPTH, hi - lo + back), 5.6))                     # to the kerb behind, a bay's depth at most
+        if hi - lo + back < 3.5:
+            depth = hi - lo                                                             # nothing known behind: as seen
+        e1 = e0 + sign * depth
+
+        ends = (a - ln / 2) if e0 == lo else (a + ln / 2)                              # the open ends follow the road, which need not be square to the lines
+        m = float(np.polyfit(t, ends, 1)[0]) if len(t) >= 4 else 0.0
+        m = m if abs(m) < 0.3 else 0.0
+        tm = float(np.median(t))
+
+        def line(i):
+            tt = t0 + P * i
+            p = c + v * tt
+            sk = m * (tt - tm)
+            return p + u * (e0 + sk), p + u * (e1 + sk)
+
+        def fits(i):
+            p0, p1 = line(i)
+            return all(asphalt(*(p0 + (p1 - p0) * f)) for f in (0.05, 0.3, 0.6, 0.85))
+
+        seen = sorted(set(int(q) for q in k))
+        idx = list(range(seen[0], seen[-1] + 1))                                        # the gaps between seen lines are lines too
+        for step in (-1, 1):
+            i = (seen[0] if step < 0 else seen[-1]) + step
+            n = 0
+            while n < MORE and fits(i):
+                idx.append(i)
+                i += step
+                n += 1
+        for i in idx:
+            p0, p1 = line(i)
+            out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
+    return out

@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 27
+VERSION = 28
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -184,6 +184,59 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
     return np.concatenate([kerbs, new]) if len(kerbs) else new
 
 
+def _bays(lum, sat, px, ok=None):
+    """Parking bay lines: thin pale lines 3.5 to 6.5 m long, four or more side by side 2.2 to 3.1 m apart.
+    Found by local contrast, so they are read in building shade too. -> [[cx, cy, length, heading]] in pixels."""
+    from scipy import ndimage
+    k = int(round(0.75 * px)) | 1
+    hat = lum - ndimage.grey_opening(lum, size=(k, k))
+    m = (hat > 11) & (sat < 45)
+    if ok is not None:
+        m &= ok
+    lab, cnt = ndimage.label(m, structure=np.ones((3, 3)))
+    cand = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if max(h, w) < 1.8 * px or max(h, w) > 7.5 * px:
+            continue
+        yy, xx = np.nonzero(lab[sl] == i + 1)
+        if len(yy) < 2.0 * px:
+            continue
+        cx, cy = xx.mean(), yy.mean()
+        dx, dy = xx - cx, yy - cy
+        cov = np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]]) + np.eye(2) / 12.0
+        ev, vec = np.linalg.eigh(cov)
+        mj = vec[:, 1]
+        t = dx * mj[0] + dy * mj[1]
+        s = -dx * mj[1] + dy * mj[0]
+        ln = (t.max() - t.min() + 1) / px
+        wd = (np.percentile(s, 95) - np.percentile(s, 5) + 1) / px
+        if 2.0 <= ln <= 6.5 and wd <= 0.7 and len(yy) / (ln * px * wd * px) > 0.5:
+            cand.append((cx + sl[1].start, cy + sl[0].start, ln, math.atan2(mj[1], mj[0]) % math.pi))
+    if not cand:
+        return []
+    C = np.array(cand)
+    from scipy.spatial import cKDTree
+    kd = cKDTree(C[:, :2])
+    keep = set()
+    for a in range(len(C)):
+        u = np.array([math.cos(C[a, 3]), math.sin(C[a, 3])])
+        nb = [b for b in kd.query_ball_point(C[a, :2], 16 * px) if abs((C[b, 3] - C[a, 3] + math.pi / 2) % math.pi - math.pi / 2) < 0.14]
+        rel = (C[nb, :2] - C[a, :2]) / px
+        al, ac = rel @ u, rel @ np.array([-u[1], u[0]])
+        row = sorted((float(c), b) for c, l, b in zip(ac, al, nb) if abs(l) < 1.3)
+        i0 = [b for _, b in row].index(a)
+        lo = hi = i0
+        ok2 = lambda g: 2.2 <= g <= 3.1 or 4.5 <= g <= 6.1
+        while lo > 0 and ok2(row[lo][0] - row[lo - 1][0]):
+            lo -= 1
+        while hi < len(row) - 1 and ok2(row[hi + 1][0] - row[hi][0]):
+            hi += 1
+        if hi - lo + 1 >= 4:
+            keep.update(b for _, b in row[lo:hi + 1])
+    return [list(C[b]) for b in sorted(keep)]
+
+
 def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     """known: [[x, y]] points along the council's surveyed yellow kerb lines, which fix the road's edge where the photo cannot.
     paved: [(polygon, kerb polyline)] footpaths traced by hand from the aerial (street_frontage.json 'footpaths'):
@@ -223,6 +276,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     hat = lum - ndimage.grey_opening(lum, size=(k, k))
     base = ndimage.uniform_filter(lum, int(6 * px))
     m = (hat > 34) & (lum > base + 26) & (lum > 125) & (sat < 48) & lines(n, px, 1.0)
+    bays = _bays(lum, sat, px)                              # parking bay lines, read by local contrast (building shade hides them from the reading above)
     del hat, base, lum, sat
     lab, cnt = ndimage.label(m, structure=np.ones((3, 3)))
     rects, rest = [], []
@@ -243,6 +297,9 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
                     c = not c
             return c
         paint = [q for q in paint if not any(inside(r, q[0], q[1]) for r in redo)]
+    bays = [[round(bx0 + b[0] / px, 2), round(by1 - b[1] / px, 2), round(b[2], 2), round(-b[3], 3)] for b in bays]
+    if redo:
+        bays = [b for b in bays if not any(inside(r, b[0], b[1]) for r in redo)]
     left = np.zeros((n, n), bool)
     for qx, qy in rest:
         if len(qx) >= 48:                                   # arrows and letters (0.75 m2 and up): kept as a mask
@@ -305,6 +362,6 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     edges[..., 1] = np.clip(ndimage.gaussian_filter((cls == GRASS).astype("f4"), 1.0) * 255, 0, 255)
     Image.fromarray(edges).save(tag + "_edges.png")
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
-    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "paint": paint, "share": share}
+    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "paint": paint, "bays": bays, "share": share}
     json.dump(doc, open(meta, "w"))
     return doc
