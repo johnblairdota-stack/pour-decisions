@@ -1026,7 +1026,7 @@ function baseLabel() {
 let lblShown = '';
 // (a ✕ marks what went wrong (TOO EARLY, WRONG WAY). A word that says what to do next has no
 // mark and shows pale gold, so "KEEP IT MOVING" can't read as "don't")
-function xw(w) { return /^(TOO|WRONG|HALF|MISS|NOT|STILL|OVERLOAD|WIND HOLD)/.test(w) ? '✕ ' + w : w; }
+function xw(w) { return /^(TOO|WRONG|HALF|MISS|NOT|STILL|OVERLOAD|PAST)/.test(w) ? '✕ ' + w : w; }
 function showLabel() {
   const tn = performance.now(), flt = performance.now() - flashAt < (flashLong ? 1000 : 900);
   const fault = tn - faultAt < 200, fl = fault || flt;
@@ -2275,6 +2275,7 @@ function ccall() {
   const v = vb();
   const easy = /easy|slow/.test(v);
   if (/stop/.test(v)) return {ax: 'stop', s: 0, easy};
+  if (/free slew|slew brake/.test(v)) return {ax: 'free', s: 0, easy};
   if (/\b(hoist|up)\b|take the weight/.test(v)) return {ax: 'h', s: 1, easy};
   if (/\b(lower|down|land)\b/.test(v)) return {ax: 'h', s: -1, easy};
   if (/\b(left|right)\b/.test(v)) return {ax: 'x', s: /\bright\b/.test(v) ? 1 : -1, easy};
@@ -2295,7 +2296,7 @@ function craneAsk(was) {
   const sid = now && now.sid !== undefined ? now.sid : cSid;
   if (mkind !== cmode || vb() !== cstepVb || sid !== cSid) {
     cSid = sid; ctaps = []; stepAt = performance.now();
-    cprog = 0; cdone = false; cload = 0; cgap = 120; cgapV = 0; cbang = 0; cover = 0; cpos = 0; cstopped = false; ceasing = false; cpeak = 0;
+    cprog = 0; cdone = false; cload = 0; cslack = 0; cwPh = 0; cchkT = 0; cfreeT = 0; cHaltAt = -1e9; cgap = 120; cgapV = 0; cbang = 0; cover = 0; cpos = 0; cstopped = false; ceasing = false; cpeak = 0;
     cstopAt = performance.now(); cwPos = 1; cwTalk = 0;
     cstepVb = vb();
     if (mkind === 'cab' && ccall().ax === 'stop') { buzz(BUZZ.alarm); snd('beep'); shake(6); }
@@ -2347,7 +2348,10 @@ const CW = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 function cwheel() { return mkind === 'radio' && /weight/.test(vb()); }
 function cweight() { const m = /(\d+(?:\.\d+)?)\s*t\b/.exec(vb()) || /(\d+(?:\.\d+)?)\s*t\b/.exec(String((now && now.weight) || '') + ' t'); return m ? parseFloat(m[1]) : 2.5; }
 // the cab's readouts (the game's numbers in the real thing; defaults for a calm day, light load)
-let calarm = false, cSid;
+let calarm = false, cSid, cslack = 0, cwPh = 0, cchkT = 0, cfreeT = 0, cHaltAt = -1e9, cchipAt = 0;
+// how far to go, in mm (the game sends now.dist; the clips use a few metres)
+function cdist() { return now && now.dist ? now.dist : (ccall().ax === 'h' ? 3000 : 4000); }
+function cmm(p) { return Math.max(0, Math.round(Math.abs(1 - p) * cdist() / 10) * 10); }
 function cwind() { return now && typeof now.wind === 'number' ? now.wind : 14; }
 function cwindMax() { return now && now.windMax ? now.windMax : 36; }
 function cwindHold() { return cwind() >= cwindMax(); }
@@ -2387,14 +2391,15 @@ mpad.addEventListener('pointermove', (e) => {
   if (e.pointerId !== cpp) return;
   cpp = null;
   if (mkind === 'weight' && !cdone && cswing < .12 && e.type !== 'pointercancel') {
-    if (cload >= .9 && cload <= 1.15 && clm() < 1 && !cwindHold()) cfinish('WEIGHT ON!');
-    else if (cload > .05 && cload < .9) nope('NOT TIGHT YET');
+    if (cwPh === 2 && cload >= .9 && cload <= 1.15 && clm() < 1) cfinish('WEIGHT ON!');
+    else if (cwPh === 0 && cslack > .05 && cslack < 1) nope('NOT TIGHT YET');
+    else if (cwPh === 2 && cload > .05 && cload < .9) nope('NOT TIGHT YET');
   }
   if (mkind !== 'weight' && e.type !== 'pointercancel') crelease('h', Math.abs(clh));
   clh = 0;
 }));
 cchips.querySelectorAll('div').forEach(c => {
-  c.addEventListener('pointerdown', (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {} cchip = c.dataset.c; c.classList.add('on'); idleSince = performance.now(); });
+  c.addEventListener('pointerdown', (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (err) {} cchip = c.dataset.c; cchipAt = performance.now(); c.classList.add('on'); idleSince = performance.now(); });
   ['pointerup', 'pointercancel'].forEach(t => c.addEventListener(t, () => { cchip = ''; c.classList.remove('on'); }));
 });
 // "STOP, STOP": two quick taps on the pad
@@ -2403,6 +2408,7 @@ function cstopCall() {
   flash('STOP, STOP', true); snd('beep'); buzz(BUZZ.alarm); cpt = null;
   const near = Math.abs(cpos - 1) < .07;
   if (near && !cdone) cfinish('ON THE MARK!');
+  else cHaltAt = performance.now();
 }
 function cright() { if (!flashGood && performance.now() - flashAt < 900) flashAt = -1e9; faultAt = -1e9; }
 function cfinish(w) {
@@ -2431,30 +2437,41 @@ function craneTick() {
       if (held && n - cstopAt > 900) fault('NOT STOPPED');
       return;
     }
-    const v = {x: clx, y: cly, h: clh}[c.ax] * c.s * (c.ax === 'h' ? 1 : 1);
-    const hv = c.ax === 'h' ? clh : 0;
-    // (hoist: pulled toward you is +; the ticket's "lower" wants it pushed away)
-    const along = c.ax === 'h' ? hv * c.s : v;
-    const others = ['x', 'y', 'h'].filter(a => a !== c.ax).some(a => ({x: clx, y: cly, h: clh})[a] !== 0);
-    if (along < 0) nope('WRONG WAY');
-    else if (others && !along) nope('WRONG LEVER');
-    if (c.easy && Math.abs(along) > 2) fault('TOO FAST');
-    // the cab's own limits: the overload cut-out stops hoist up and trolley out (lower and
-    // trolley in still work), and at the wind limit only lowering works: land it and stop
-    const over = clm() >= 1 && (cly > 0 || clh > 0), wh = cwindHold() && (clx || cly || clh > 0);
-    if (over) fault('OVERLOAD'); else if (wh) fault('WIND HOLD');
     if ((clm() >= 1 || cwindHold()) !== calarm) { calarm = !calarm; if (calarm) { buzz(BUZZ.alarm); snd('beep'); } }
-    const slow = clm() >= .9 && (cly > 0 || clh > 0), sp = slow ? Math.min(1, along) : along;
-    if (along > 0 && !over && !wh && !(c.easy && along > 2)) cright();
-    if (!waiting && !over && !wh && along > 0 && !(c.easy && along > 2) && cprog < 1) cprog = Math.min(1, cprog + dt * sp / 4 * .45);
-    if (cprog >= 1) {
-      // there: ease it home (a snap from notch 3-4 swings it, and the swing is the wait)
-      if (!clx && !cly && !clh && !waiting) cfinish(c.ax === 'h' ? (c.s > 0 ? 'HOISTED!' : 'LOWERED!') : (c.ax === 'x' ? 'SLEWED!' : 'TROLLEYED!'));
+    if (c.ax === 'free') {
+      // wind park: hold the SLEW BRAKE switch till it flips off, and the jib's free to weathervane
+      if (cpp !== null) { cfreeT += dt; if (cfreeT >= .9) cfinish('SLEW BRAKE OFF!'); } else cfreeT = 0;
+      return;
     }
+    // the crane goes where the levers send it (freedom of movement): the called lever's
+    // way runs the load toward the mark, the other way runs it back; the other levers move
+    // the crane too and are no fault (real ops combine moves)
+    const along = {x: clx, y: cly, h: clh}[c.ax] * c.s;
+    const near = Math.abs(cprog - 1) < .08, past = cprog > 1.08;
+    if (along < 0 && !past) nope('WRONG WAY');
+    if (along > 0 && past) fault('PAST THE MARK');
+    if (c.easy && Math.abs(along) > 2) fault('TOO FAST');
+    // the overload cut-out stops hoist up and trolley out (lower and trolley in still work);
+    // from 90% they go slow. Wind over the limit is an alarm: the op decides to land it.
+    const over = clm() >= 1 && (cly > 0 || clh > 0);
+    if (over) fault('OVERLOAD');
+    const slow = clm() >= .9 && (cly > 0 || clh > 0), spd = slow ? Math.sign(along) * Math.min(1, Math.abs(along)) : along;
+    if ((along > 0 && !past) || (along < 0 && past)) { if (!over && !(c.easy && Math.abs(along) > 2)) cright(); }
+    if (!waiting && !(over && along > 0)) cprog = Math.max(-.25, Math.min(1.25, cprog + dt * spd / 4 * .45));
+    // there: ease it home (a snap from notch 3-4 swings it, and the swing is the wait)
+    if (near && !clx && !cly && !clh && !waiting) cfinish(c.ax === 'h' ? (c.s > 0 ? 'HOISTED!' : 'LOWERED!') : (c.ax === 'x' ? 'SLEWED!' : 'TROLLEYED!'));
   } else if (mkind === 'weight') {
     if (clh < 0) nope('WRONG WAY');
-    const lim = clh > 0 && (clm() >= 1 || cwindHold());
-    if (lim) fault(clm() >= 1 ? 'OVERLOAD' : 'WIND HOLD');
+    const lim = clh > 0 && clm() >= 1;
+    if (lim) fault('OVERLOAD');
+    if (cwPh === 0) {
+      // take up the slack: notch 1 till the slings come tight, then let go ("hold it")
+      if (clh === 1 && !waiting) { cslack = Math.min(1.4, cslack + dt * .7); if (cslack > 1.3) fault('HOLD IT: LET GO'); }
+      if (clh >= 2 && !waiting) { cslack = 1; cload = 1.3; cswingA = 1; cswingT = n; nope('TOO HARD'); snd('clack'); shake(8); cwPh = 2; }
+      if (clh === 0 && cslack >= 1) { cwPh = 1; cchkT = 0; snd('tick'); }
+      return;
+    }
+    if (cwPh === 1) { cchkT += dt; if (cchkT > 1.4) { cwPh = 2; snd('beep'); buzz(BUZZ.turn); } return; }
     if ((clm() >= 1 || cwindHold()) !== calarm) { calarm = !calarm; if (calarm) { buzz(BUZZ.alarm); snd('beep'); } }
     if (!waiting && !lim) {
       if (clh === 1) cload = Math.min(1.3, cload + dt * .32);
@@ -2482,16 +2499,16 @@ function craneTick() {
     } else cwTalk = 0;
   } else if (mkind === 'radio') {
     // the call the dogman's making: TALK held and the thumb on a call
-    const k = cradioCall(), talk = ctalk && k;
+    const k0 = cradioCall(), k = k0 && (k0.ax === 'h' ? cchipAt > cHaltAt : cptAt > cHaltAt) ? k0 : null, talk = ctalk && k;
     if (k && !ctalk && cptAt > cquietAt) fault('NOT TALKING');
     const want = c;
     if (talk && k.ax === want.ax && !(k.s * want.s < 0 && cpos < .93) && cpos <= 1.07) cright();
     if (talk) {
       const right = k.ax === want.ax, sp = (k.easy ? .16 : .42) * dt;
       if (!right) nope('WRONG CALL');
-      else if (k.s * want.s < 0 && cpos < .93) nope('WRONG WAY');
       else {
-        cpos += sp * k.s * want.s;
+        if (k.s * want.s < 0 && cpos < .93) nope('WRONG WAY');
+        cpos = Math.max(-.2, cpos + sp * k.s * want.s);
         if (cpos > 1.07 && k.s * want.s > 0) fault('TOO FAR');
       }
     }
@@ -2502,13 +2519,16 @@ setInterval(craneTick, 16);
 function craneLabel() {
   const n = performance.now(), c = ccall();
   if (cswing > .12) return 'WAIT FOR THE SWING';
-  if (mkind === 'cab') { if (c.ax === 'stop') return !cdone ? 'LET GO!' : ''; if (cprog >= 1 && !cdone) return 'EASE IT HOME'; if ((clm() >= .9 && clm() < 1) && (cly > 0 || clh > 0)) return 'NEAR THE LIMIT: SLOW'; return ''; }
-  if (mkind === 'weight') return cload >= .9 && cload <= 1.15 && !cdone && clm() < 1 && !cwindHold() ? 'LET GO!' : '';
+  if (cwindHold() && mkind !== 'radio' && !cdone) return 'WIND ALARM: LAND IT';
+  if (mkind === 'cab') { if (c.ax === 'stop') return !cdone ? 'LET GO!' : ''; if (c.ax === 'free') return cpp !== null && !cdone ? 'HOLD…' : ''; if (cprog > 1.08 && !cdone) return 'BRING IT BACK'; if (Math.abs(cprog - 1) < .08 && !cdone) return 'EASE IT HOME'; if ((clm() >= .9 && clm() < 1) && (cly > 0 || clh > 0)) return 'NEAR THE LIMIT: SLOW'; return ''; }
+  if (mkind === 'weight') { if (cdone) return ''; if (cwPh === 0) return cslack >= 1 ? 'HOLD IT: LET GO' : (clh === 1 ? 'TAKING UP THE SLACK' : ''); if (cwPh === 1) return 'CHECKING THE SLINGS…'; return cload >= .9 && cload <= 1.15 && clm() < 1 ? 'LET GO!' : (clh === 0 && cload < .05 ? 'TAKE THE WEIGHT' : ''); }
   if (mkind === 'micro') return '';
   if (mkind === 'radio') {
     if (cwheel()) return ctalk && cwDrag === null && !cdone ? '"TAKE THE WEIGHT"' : '';
     const k = cradioCall();
+    // (the mm to go is in the ring; the radio says it too, on the TV)
     if (ctalk && k) return k.easy ? '"…EASY"' : '';
+    if (!cdone && n - cHaltAt < 4000 && Math.abs(cpos - 1) >= .07) return 'CRANE STOPPED';
     if (!cdone && cpos > 1.07) return '✕ PAST IT: BRING IT BACK';
     if (!cdone && Math.abs(cpos - 1) < .07) return 'TAP TAP: STOP, STOP';
     if (!ctalk && cpos > .05 && n - cquietAt > 500 && !cdone) return 'RADIO QUIET: CRANE STOPPED';
@@ -2557,7 +2577,7 @@ function drawCrane(cx, cy, r) {
     const hint = !cdone && c.ax === 'h' && cprog < 1 && !clh ? [lx, cy - c.s * r * .05, lx, cy + c.s * r * .45] : null;
     cleverPad(lx, cy, r, clh, along > 0 ? 1 : (clh && c.ax !== 'h') || along < 0 ? -1 : 0, hint);
     // where the load is: hoist/lower moves the hook, slew/trolley moves it along; the gold dashes are the mark
-    const hz = c.ax === 'h', p = Math.min(1, cprog);
+    const hz = c.ax === 'h', p = Math.max(-.2, Math.min(1.2, cprog));
     const hk = hz ? (c.s > 0 ? 1 - p * .75 : .25 + p * .75) : .55;
     const tk = hz ? .5 : (c.s > 0 ? .15 + p * .7 : .85 - p * .7);
     const x0 = cx - r * .2, x1 = cx + r * .72;
@@ -2567,7 +2587,17 @@ function drawCrane(cx, cy, r) {
       else { const tx = x0 + (x1 - x0) * (c.s > 0 ? .85 : .15); mg.moveTo(tx, cy - r * .45); mg.lineTo(tx, cy + r * .6); }
       mg.stroke(); mg.setLineDash([]);
     }
-    if (c.ax === 'x') {
+    if (c.ax === 'free') {
+      // the slew brake switch: hold it and it flips to OFF; the jib then swings free with the wind
+      const sx = cx + r * .25, sy = cy, on = cdone || cfreeT >= .9;
+      mg.fillStyle = '#1a1d24'; mg.strokeStyle = '#6d6a63'; mg.lineWidth = r * .02; mg.beginPath(); mg.roundRect(sx - r * .28, sy - r * .14, r * .56, r * .28, r * .14); mg.fill(); mg.stroke();
+      const kx = sx + (on ? r * .14 : -r * .14) * 1;
+      mg.fillStyle = on ? '#7cd992' : '#ff5a5f'; mg.beginPath(); mg.arc(kx, sy, r * .11, 0, Math.PI * 2); mg.fill();
+      mg.font = '800 ' + Math.round(r * .12) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = '#c4c0b6';
+      mg.fillText('SLEW BRAKE', sx, sy - r * .26); mg.fillStyle = on ? '#7cd992' : '#f4f2ec'; mg.fillText(on ? 'OFF' : 'ON', sx, sy + r * .26);
+      if (cpp !== null && !on) { mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .04; mg.beginPath(); mg.arc(sx, sy, r * .36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, cfreeT / .9)); mg.stroke(); }
+      if (!cdone && cpp === null) ghost([sx, sy, sx, sy], true, 900);
+    } else if (c.ax === 'x') {
       // slewing, seen from above: the jib swings round the mast to the gold mark
       const mx = cx + r * .22, my = cy + r * .22, L = r * .62, a0 = -Math.PI / 2, a1 = a0 + c.s * .9, a = a0 + (a1 - a0) * p;
       mg.fillStyle = '#3a3d46'; mg.fillRect(mx - r * .06, my - r * .06, r * .12, r * .12);
@@ -2577,11 +2607,16 @@ function drawCrane(cx, cy, r) {
       mg.fillStyle = '#5d606b'; mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .015;
       mg.save(); mg.translate(mx + Math.cos(la) * lr, my + Math.sin(la) * lr); mg.rotate(la); mg.beginPath(); mg.rect(-r * .08, -r * .08, r * .16, r * .16); mg.fill(); mg.stroke(); mg.restore();
     } else cside(x0, x1, cy, r, tk, hk, sw);
+    if (c.ax === 'x' || c.ax === 'y' || c.ax === 'h') {
+      mg.font = '800 ' + Math.round(r * .14) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+      mg.fillStyle = Math.abs(cprog - 1) < .08 ? '#7cd992' : (cprog > 1.08 ? '#ff8a8d' : '#f4f2ec'); mg.fillText(cmm(cprog) + ' mm', cx + r * .3, cy + r * .72);
+    }
   } else if (mkind === 'weight') {
-    const hint = !cdone && !clh && cload < .9 ? [lx, cy, lx, cy + r * .15] : null;
+    const hint = !cdone && !clh && cwPh !== 1 && cload < .9 && !(cwPh === 0 && cslack >= 1) ? [lx, cy, lx, cy + r * .2] : null;
     cleverPad(lx, cy, r, clh, clh === 1 ? 1 : (clh ? -1 : 0), hint);
     // the load on the ground, slings going tight; the gauge on the right, gold where to let go
-    const tight = Math.min(1, cload / .9), off = cload > 1.15 ? 1 : 0;
+    const tight = cwPh === 0 ? Math.min(1, cslack) : 1, off = cload > 1.15 ? 1 : 0;
+    if (cwPh === 1) { mg.font = '800 ' + Math.round(r * .14) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.fillStyle = '#7cd992'; mg.fillText(cchkT > .5 ? '✓ SLINGS' : '', cx + r * .18, cy - r * .3); mg.fillText(cchkT > 1 ? '✓ LATCH' : '', cx + r * .18, cy - r * .12); }
     const gx = cx + r * .62, gt = cy - r * .5, gb = cy + r * .5, gh = gb - gt, fy = (v) => gb - gh * Math.min(1, v / 1.3);
     const hx = cx + r * .2, groundY = cy + r * .5;
     mg.strokeStyle = '#3a3d46'; mg.lineWidth = r * .02; mg.beginPath(); mg.moveTo(cx - r * .15, groundY); mg.lineTo(cx + r * .5, groundY); mg.stroke();
@@ -2663,6 +2698,7 @@ function drawCrane(cx, cy, r) {
       mg.strokeStyle = live ? '#ffd23f' : '#6d6a63'; mg.lineWidth = r * .06; mg.lineCap = 'round'; mg.beginPath(); mg.moveTo(cx, cy); mg.lineTo(ax, ay); mg.stroke();
     }
     mg.fillStyle = '#f4f2ec'; mg.beginPath(); mg.arc(cx, cy, r * .05, 0, Math.PI * 2); mg.fill();
+    mg.font = '800 ' + Math.round(r * .13) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = Math.abs(cpos - 1) < .07 ? '#ffd23f' : (cpos > 1.07 ? '#ff8a8d' : '#c4c0b6'); mg.fillText(cmm(cpos) + ' mm', cx, cy + r * .2);
     if (!cdone && cpt === null && !cchip && Math.abs(cpos - 1) >= .07 && cpos < 1) {
       const w = ccall(); if (w.ax === 'x' || w.ax === 'y') { const dx = w.ax === 'x' ? w.s : 0, dy = w.ax === 'y' ? -w.s : 0; ghost([cx + dx * r * .2, cy + dy * r * .2, cx + dx * r * .7, cy + dy * r * .7]); }
     }
