@@ -123,7 +123,7 @@ def rows(bays, asphalt, road=None):
         for step in (-1, 1):
             i = (seen[0] if step < 0 else seen[-1]) + step
             n = 0
-            while n < (1 if shut else MORE) and fits(i):
+            while n < (2 if shut else MORE) and fits(i):
                 idx.append(i)
                 i += step
                 n += 1

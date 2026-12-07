@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 29
+VERSION = 31
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -250,7 +250,14 @@ def _bays(lum, sat, px, ok=None):
             if not any(abs((c[3] - k[3] + math.pi / 2) % math.pi - math.pi / 2) < 0.3 and abs((c[0] - k[0]) * -u[1] + (c[1] - k[1]) * u[0]) < 0.8 * px
                        and abs((c[0] - k[0]) * u[0] + (c[1] - k[1]) * u[1]) < (c[2] + k[2]) / 2 * px for k in kept):
                 kept.append(c)
+        long = [k for k in kept if k[2] > 7.0]
+        near = lambda a, b: abs((a - b + math.pi / 2) % math.pi - math.pi / 2) < 0.14
+        hd0 = max((k[3] for k in long), key=lambda a: sum(near(a, k[3]) for k in long), default=0.0)
+        if sum(near(hd0, k[3]) for k in long) < 2:          # no comb without two whole teeth side by side
+            continue
         for cx, cy, ln, hd in kept:
+            if abs((hd - hd0 + math.pi / 2) % math.pi - math.pi / 2) > 0.14:
+                continue
             if ln <= 6.5:
                 cand.append((cx, cy, ln, hd, 0.0))          # one side only: a car hides the other
             elif ln > 7.0:
@@ -321,6 +328,9 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     base = ndimage.uniform_filter(lum, int(6 * px))
     m = (hat > 34) & (lum > base + 26) & (lum > 125) & (sat < 48) & lines(n, px, 1.0)
     bays = _bays(lum, sat, px)                              # parking bay lines, read by local contrast (building shade hides them from the reading above)
+    if cover is not None:                                   # a pale seam on a roof is no bay line (LiDAR knows the roofs)
+        roof = ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7        # mostly covered for 9 m around: a roof, not a parked car
+        bays = [b for b in bays if not roof[min(int(b[1] / px), cover.shape[0] - 1), min(int(b[0] / px), cover.shape[1] - 1)]]
     del hat, base, lum, sat
     lab, cnt = ndimage.label(m, structure=np.ones((3, 3)))
     rects, rest = [], []
