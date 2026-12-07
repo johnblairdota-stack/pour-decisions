@@ -2274,8 +2274,10 @@ let cstopAt = -1e9, cstopped = false, ceasing = false, cstepVb = '', cpeak = 0;
 function ccall() {
   const v = vb();
   const easy = /easy|slow/.test(v);
-  if (/stop/.test(v)) return {ax: 'stop', s: 0, easy};
+  if (/stop|dog everything/.test(v)) return {ax: 'stop', s: 0, easy};
   if (/free slew|slew brake/.test(v)) return {ax: 'free', s: 0, easy};
+  // "hoist/lower" leaves the way to the op (the game's live mm to go shows which)
+  if (/hoist\s*\/\s*lower/.test(v)) return {ax: 'h', s: 0, easy};
   if (/\b(hoist|up)\b|take the weight/.test(v)) return {ax: 'h', s: 1, easy};
   if (/\b(lower|down|land)\b/.test(v)) return {ax: 'h', s: -1, easy};
   if (/\b(left|right)\b/.test(v)) return {ax: 'x', s: /\bright\b/.test(v) ? 1 : -1, easy};
@@ -2299,6 +2301,8 @@ function craneAsk(was) {
     cprog = 0; cdone = false; cload = 0; cslack = 0; cwPh = 0; cchkT = 0; cfreeT = 0; cHaltAt = -1e9; cgap = 120; cgapV = 0; cbang = 0; cover = 0; cpos = 0; cstopped = false; ceasing = false; cpeak = 0;
     cstopAt = performance.now(); cwPos = 1; cwTalk = 0;
     cstepVb = vb();
+    // live, the game calls the weight in three steps: slack, hold it, take the weight
+    if (mkind === 'weight' && clive()) cwPh = /hold it/.test(cstepVb) ? 1 : (/take the weight/.test(cstepVb) ? 2 : 0);
     if (mkind === 'cab' && ccall().ax === 'stop') { buzz(BUZZ.alarm); snd('beep'); shake(6); }
   }
   cmode = mkind;
@@ -2352,10 +2356,11 @@ let calarm = false, cSid, cslack = 0, cwPh = 0, cchkT = 0, cfreeT = 0, cHaltAt =
 // how far to go, in mm (the game sends now.dist; the clips use a few metres)
 // live: the game owns the move. now.dist is then the game's mm to go (negative = past the
 // mark) and now.load the share of the weight on; the page only draws and sends the levers
-function clive() { return !!(now && now.live && now.dist !== undefined); }
-function cdist() { return clive() ? cdist0 : (now && now.dist ? now.dist : (ccall().ax === 'h' ? 3000 : 4000)); }
-function clivep() { return cdist0 > 0 ? 1 - now.dist / cdist0 : 1; }
-function cmm(p) { if (clive()) return Math.max(0, Math.round(Math.abs(now.dist) / 10) * 10); return Math.max(0, Math.round(Math.abs(1 - p) * cdist() / 10) * 10); }
+function clive() { return !!(now && now.live); }
+function cldist() { return clive() && typeof now.dist === 'number'; }
+function cdist() { return cldist() ? cdist0 : (now && now.dist ? now.dist : (ccall().ax === 'h' ? 3000 : 4000)); }
+function clivep() { return cdist0 > 0 ? Math.max(-.25, Math.min(1.25, 1 - now.dist / cdist0)) : 1; }
+function cmm(p) { if (cldist()) return Math.max(0, Math.round(Math.abs(now.dist) / 10) * 10); return Math.max(0, Math.round(Math.abs(1 - p) * cdist() / 10) * 10); }
 function cwind() { return now && typeof now.wind === 'number' ? now.wind : 14; }
 function cwindMax() { return now && now.windMax ? now.windMax : 36; }
 function cwindHold() { return cwind() >= cwindMax(); }
@@ -2461,7 +2466,7 @@ function craneTick() {
     if (over) fault('OVERLOAD');
     const slow = clm() >= .9 && (cly > 0 || clh > 0), spd = slow ? Math.sign(along) * Math.min(1, Math.abs(along)) : along;
     if ((along > 0 && !past) || (along < 0 && past)) { if (!over && !(c.easy && Math.abs(along) > 2)) cright(); }
-    if (clive()) cprog = clivep();
+    if (cldist()) cprog = clivep();
     else if (!waiting && !(over && along > 0)) cprog = Math.max(-.25, Math.min(1.25, cprog + dt * spd / 4 * .45));
     // there: ease it home (a snap from notch 3-4 swings it, and the swing is the wait)
     if (near && !clx && !cly && !clh && !waiting) cfinish(c.ax === 'h' ? (c.s > 0 ? 'HOISTED!' : 'LOWERED!') : (c.ax === 'x' ? 'SLEWED!' : 'TROLLEYED!'));
@@ -2476,7 +2481,7 @@ function craneTick() {
       if (clh === 0 && cslack >= 1) { cwPh = 1; cchkT = 0; snd('tick'); }
       return;
     }
-    if (cwPh === 1) { cchkT += dt; if (cchkT > 1.4) { cwPh = 2; snd('beep'); buzz(BUZZ.turn); } return; }
+    if (cwPh === 1) { cchkT += dt; if (cchkT > 1.4 && !clive()) { cwPh = 2; snd('beep'); buzz(BUZZ.turn); } return; }
     if ((clm() >= 1 || cwindHold()) !== calarm) { calarm = !calarm; if (calarm) { buzz(BUZZ.alarm); snd('beep'); } }
     if (clive() && now.load !== undefined) cload = now.load;
     else if (!waiting && !lim) {
@@ -2514,7 +2519,7 @@ function craneTick() {
       if (!right) nope('WRONG CALL');
       else {
         if (k.s * want.s < 0 && cpos < .93) nope('WRONG WAY');
-        cpos = clive() ? clivep() : Math.max(-.2, cpos + sp * k.s * want.s);
+        cpos = cldist() ? clivep() : Math.max(-.2, cpos + sp * k.s * want.s);
         if (cpos > 1.07 && k.s * want.s > 0) fault('TOO FAR');
       }
     }
