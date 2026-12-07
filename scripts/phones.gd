@@ -675,7 +675,8 @@ func _send_state(c: Dictionary) -> void:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
 		if not sg.is_empty():
 			now["arrow"] = String(sg["arrow"])
-			now["verb"] = "%s · %s" % [sg["call"], sg["how"]]
+			# (a phone on the lever pads gets the dogger's call alone: its levers say the rest)
+			now["verb"] = String(sg["call"]) if bool(p.get_meta("pads_crane", false)) else "%s · %s" % [sg["call"], sg["how"]]
 			now["i"] = -1
 		# (and the cab's readout under it: load, radius, wind)
 		now["read"] = CabSeat.host(game).signal_fx.readout()
