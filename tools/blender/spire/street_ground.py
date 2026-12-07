@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 23
+VERSION = 26
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -234,12 +234,26 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     paint = []
     for cx, cy, ln, wd, h in rects:                         # pixel frame (y down) to local metres (y up)
         paint.append([round(bx0 + cx / px, 2), round(by1 - cy / px, 2), round(ln, 2), round(min(max(wd, 0.1), 0.6), 2), round(-h, 3)])
+    redo = [p[0] for p in (paved or []) if len(p) > 2 and p[2] == "repaint"]      # marks noted by hand replace the photo's reading here
+    if redo:
+        def inside(r, x, y):
+            c = False
+            for (ax, ay), (bx_, by_) in zip(r, r[1:] + r[:1]):
+                if (ay > y) != (by_ > y) and x < ax + (bx_ - ax) * (y - ay) / (by_ - ay):
+                    c = not c
+            return c
+        paint = [q for q in paint if not any(inside(r, q[0], q[1]) for r in redo)]
     left = np.zeros((n, n), bool)
     for qx, qy in rest:
         if len(qx) >= 48:                                   # arrows and letters (0.75 m2 and up): kept as a mask
             left[qy.astype(int), qx.astype(int)] = True
     fat = ndimage.binary_dilation(ndimage.binary_erosion(left, iterations=3), iterations=5)
     left &= ~fat                                            # paint is never a solid patch: that is a car roof or a slab
+    if redo:
+        wipe = Image.new("L", (n, n), 0)
+        for r in redo:
+            ImageDraw.Draw(wipe).polygon([((x - bx0) * px, (by1 - y) * px) for x, y in r], fill=255)
+        left &= ~(np.asarray(wipe) > 0)
     Image.fromarray(np.clip(ndimage.gaussian_filter(left.astype("f4"), 0.8) * 255, 0, 255).astype("u1")).save(tag + "_mask.png")
     del lab, left
 

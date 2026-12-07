@@ -349,11 +349,71 @@ def footpaths():
         return []
     out = []
     for f in json.load(open(SPEC)).get("footpaths", []):
-        if f.get("surface") in ("asphalt", "grass"):                     # road the photo reading lost under tree shade; garden beds and verges
+        if f.get("surface") in ("asphalt", "grass", "repaint"):                     # road the photo reading lost under tree shade; garden beds and verges
             out += [(q, [], f["surface"]) for q in f["polys"]]
         else:
             out.append((f["poly"], f["kerb"]))
+    for q in json.load(open(SPEC)).get("marks", {}).get("clear", []):    # road whose paint is noted by hand ('marks'): the photo's reading of it goes
+        out.append((q, [], "repaint"))
     return out
+
+
+def marks(K, G):
+    """Road paint noted by hand from the aerial where the photo reading garbles it ('marks'):
+    'lines' [{"pts", "w", "dash": [on, off], "colour"}], 'bays' [{"from", "step", "n", "len"}] parking bay lines,
+    'hatch' [{"poly", "angle" deg, "gap", "w"}] painted islands. 'clear' polygons drop the photo's own marks first."""
+    if not os.path.exists(SPEC):
+        return 0
+    m = json.load(open(SPEC)).get("marks", {})
+    n = 0
+
+    def run(a, b, w, col, dash=None):
+        ln = math.dist(a, b)
+        if ln < 0.05 or not G.has(*a):
+            return 0
+        ux, uy = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+        on, off = dash or (ln, 0.0)
+        s, k = 0.0, 0
+        while s < ln - 0.05:
+            e = min(s + on, ln)
+            t = s
+            while t < e - 1e-6:                                          # a metre at a time, so it lies on the ground
+                u = min(t + 1.0, e)
+                p, q = (a[0] + ux * t, a[1] + uy * t), (a[0] + ux * u, a[1] + uy * u)
+                K(col).beam((p[0], p[1], G.z(*p) + 0.008), (q[0], q[1], G.z(*q) + 0.008), w, 0.004)
+                t = u
+            s, k = e + off, k + 1
+        return k
+
+    tone = {"white": "cdcdc7", "yellow": "d8b21c"}
+    for l in m.get("lines", []):
+        for a, b in zip(l["pts"], l["pts"][1:]):
+            n += run(a, b, l.get("w", 0.12), tone[l.get("colour", "white")], l.get("dash"))
+    for b in m.get("bays", []):
+        for i in range(b["n"]):
+            a = (b["from"][0] + b["step"][0] * i, b["from"][1] + b["step"][1] * i)
+            n += run(a, (a[0] + b["len"][0], a[1] + b["len"][1]), b.get("w", 0.12), tone["white"])
+    for h in m.get("hatch", []):
+        def inp(x, y, r=h["poly"]):
+            c = False
+            for (ax, ay), (bx, by) in zip(r, r[1:] + r[:1]):
+                if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay):
+                    c = not c
+            return c
+        an = math.radians(h.get("angle", 45.0))
+        ux, uy = math.cos(an), math.sin(an)
+        cx, cy = sum(p[0] for p in h["poly"]) / len(h["poly"]), sum(p[1] for p in h["poly"]) / len(h["poly"])
+        r = max(math.dist((cx, cy), p) for p in h["poly"])
+        k = -int(r / h.get("gap", 1.0)) - 1
+        while k * h.get("gap", 1.0) <= r:
+            ox, oy = cx - uy * k * h.get("gap", 1.0), cy + ux * k * h.get("gap", 1.0)
+            ins = [t / 10.0 for t in range(int(-r * 10), int(r * 10) + 1) if inp(ox + ux * t / 10.0, oy + uy * t / 10.0)]
+            if ins:
+                n += run((ox + ux * ins[0], oy + uy * ins[0]), (ox + ux * ins[-1], oy + uy * ins[-1]), h.get("w", 0.4), tone["white"])
+            k += 1
+        for a, b in zip(h["poly"], h["poly"][1:] + h["poly"][:1]):
+            n += run(a, b, 0.12, tone["white"])
+    return n
 
 
 def kerb_points(R):
@@ -594,6 +654,7 @@ def build(T, G, col):
         done.append(b["id"])
     npyl = pylons(K, T, G)
     boxes(K, G)
+    marks(K, G)
     nfen = fences(K, T, G)
     objs = []
     ob = K.glass.object("street_front_glass", col, "road")
