@@ -17,10 +17,11 @@ const WIND_GRACE := 2.0  # s to let go once a gust's over the limit
 
 const ADAPTOR_T := 0.9   # t: the adaptor between column and boom (a guess: not published)
 
-## A placing boom's weight by its reach (John: "boom weight depends on length"). 166 kg a metre
-## fits the two we know: the Schwing SPB 35 at 5.8 t and the 34 m Putzmeister at 5.6 t.
+## A placing boom's weight on the hook, by its reach (John: "boom weight depends on length", and
+## "more like 8.5-9 t": it's lifted whole, turret and all. The SPB 35's sheet says 8.6 t without
+## the mast). 250 kg a metre: 8.5 t for the 34 m Putzmeister, 8.8 t for the 35 m Schwing.
 static func boom_t(reach: float) -> float:
-	return snappedf(reach * 0.166, 0.1)
+	return snappedf(reach * 0.25, 0.1)
 
 var load_t := 0.0        # t: what's slung on weighs
 var weight := 0.0        # t: what the gauge reads
