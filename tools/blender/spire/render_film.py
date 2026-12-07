@@ -33,6 +33,7 @@ END = ((-21.673, 23.822, 43.978), (-7.386, 8.502, 42.51))
 OVER_OUT, OVER_Z = 28.0, 154.0
 LEG = (2.1, 1.9)                  # s: to the point over the street, and down the face
 TOTAL = DUR + LEG[0] + LEG[1]
+STREET_UNDER = 150.0              # m AHD: below this the street layer is also built under the camera, not only at what it looks at
 # A tower with decks to pick (FLOORS: how many, m apart, film frames a deck) ends another way: END is
 # the first deck's view, and every deck above it has the same view FLOORS[1] m higher. The film comes
 # in to the TOP deck's view and then runs straight down the face at a steady rate, standing on each
@@ -433,7 +434,9 @@ def main():
             pts = []
             for i in (only_i or range(f0, f1)):
                 pos, look = cam_at(i / fps)
-                pts += [pos[:2], look[:2]]
+                pts.append(look[:2])
+                if pos[2] < STREET_UNDER:                   # high up, the streets under the camera are too small to
+                    pts.append(pos[:2])                     # see and their tiles ran a 45-frame run out of memory
             mod = __import__(extra)
             c = TOWERS[TOWER].get("clear")
             if c and hasattr(mod, "NO_TREES"):              # the cleared site stays bare: no street trees grow on it
