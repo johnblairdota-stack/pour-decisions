@@ -108,6 +108,10 @@ var _cab_since := -9.0      # step_t the call on now was made
 var _cab_idle := 0.0        # s the cab's had a call and no hand on the controls
 var _cab_call := ""         # the call the op's on now (for the radio line when it changes)
 const CAB_IDLE := 20.0      # s before the crane's own driver takes back an idle cab
+const CabPark := preload("res://scripts/cab_park.gd")
+var park := CabPark.new()   # the wind park once the boom's back on (cab_park.gd)
+const PARK_DROP := 6.0      # m under the jib with the hook right up
+const PARK_R := 6.0         # m out from the mast with the trolley in
 const CRANE_STEPS := ["boom_hook", "boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on"]
 ## What the top dogger radios for each crane lift, and the crane op's answer.
 const RADIO := {"boom_hook": ["Hook on the boom, take the weight", "Taking the weight"], "boom_off": ["Take the boom up", "Boom's coming up"], "adaptor_off": ["Adaptor's free, take it up", "Adaptor up"],
@@ -493,7 +497,8 @@ func update(delta: float) -> void:
 			if game.climb.park_stage == "done":
 				_done_step()
 		"check":
-			if prog >= 1.0:
+			# (the day's end waits while the person in the cab parks the crane for the wind)
+			if prog >= 1.0 and not (cab != null and not park.parked()):
 				_done_step()
 		"boom_hook", "boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on":
 			if _radio_ok and _way.is_empty():
@@ -965,6 +970,12 @@ func _crane(delta: float) -> bool:
 		c.trolley_xz = Vector2(hook_pos.x, hook_pos.z)
 		c.cable_len = c.CRANE_H - hook_pos.y
 		return true
+	if cab != null and step == "check":
+		# (the boom's back on and being tested: the person in the cab parks the crane for the wind)
+		_cab_park(delta)
+		c.trolley_xz = Vector2(hook_pos.x, hook_pos.z)
+		c.cable_len = c.CRANE_H - hook_pos.y
+		return true
 	if not _way.is_empty() and _way[0] is Dictionary:
 		var d: Dictionary = _way.pop_front()
 		_load = d["sling"]
@@ -1165,6 +1176,7 @@ func take_cab(p) -> void:
 	cab = p
 	_cab_idle = 0.0
 	_cab_call = ""
+	park.reset()
 	_absent[p.role] = true
 	if game.autotest:
 		print("[autotest]   P%d (%s) takes the crane cab" % [p.index, p.role])
@@ -1195,7 +1207,7 @@ func _cab_down(p) -> void:
 
 ## The cab's readout for the TV and the phone: load, radius, wind ("" with nobody in the cab).
 func cab_readout() -> String:
-	if cab == null or not active or not (step in CRANE_STEPS or step == "lift"):
+	if cab == null or not active or not (step in CRANE_STEPS or step == "lift" or (step == "check" and park.on())):
 		return ""
 	var base: Vector3 = game.climb.crane.global_position if game.climb.crane != null else Vector3.ZERO
 	return gauge.read(game, _load != null, Vector2(hook_pos.x - base.x, hook_pos.z - base.z).length(), absf(_cab_mm))
@@ -1335,6 +1347,42 @@ func _cab_fly(to: Vector3, delta: float) -> bool:
 	hook_pos = Vector3(base.x + nrel.x, clampf(hook_pos.y + v_y * delta, minf(low, hook_pos.y), c.CRANE_H - 3.0), base.z + nrel.y)
 	return false
 
+## The wind park, the op's own (cab_park.gd): hook up, trolley in, slew brake off, and then the
+## jib's left free to come round with the wind. The crane goes wherever they send it.
+func _cab_park(delta: float) -> void:
+	var c = game.climb
+	_way.clear()
+	var base: Vector3 = c.crane.global_position if c.crane != null else Vector3.ZERO
+	var rel := Vector2(hook_pos.x - base.x, hook_pos.z - base.z)
+	var r := maxf(rel.length(), 0.5)
+	var out := rel / r
+	if park.parked():
+		var a := park.vane(rel.angle(), (c.wind_dir as Vector2).angle(), delta)
+		hook_pos = Vector3(base.x + cos(a) * r, hook_pos.y, base.z + sin(a) * r)
+		_cab_call = ""
+		_cab_mm = 0.0
+		return
+	var e_up: float = (c.CRANE_H - PARK_DROP) - hook_pos.y
+	var e_in: float = r - PARK_R
+	var h := _cab_hands()
+	var pads: bool = bool(cab.get_meta("pads_crane", false))
+	_cab_call = park.step(game, cab, e_up, e_in, bool(h[3]) and not pads, hook_pos, delta)
+	_cab_mm = (maxf(e_up, 0.0) if _cab_call == "HOOK UP" else (maxf(e_in, 0.0) if _cab_call == "TROLLEY IN" else 0.0)) * 1000.0
+	if not park.on():
+		return
+	# (a cab gone quiet's taken back, so the day never waits on it)
+	_cab_seen(absf(h[0]) > 0.05 or absf(h[1]) > 0.05 or absf(h[2]) > 0.05 or bool(h[3]))
+	if cab == null:
+		return
+	var k: float = 0.15 if h[3] else 1.0
+	var v_slew: float = h[0] * 4.5 * k
+	var v_trol: float = h[1] * 4.5 * k * _ease(-e_in, h[1], CabPark.TOL)
+	var v_y: float = h[2] * 3.5 * k * _ease(e_up, h[2], CabPark.TOL)
+	var nr := clampf(r + v_trol * delta, 3.0, c.JIB - 2.0)
+	var nrel := out.rotated(v_slew * delta / r) * nr
+	# (never down into the boom it's just put back, nor up into the jib)
+	hook_pos = Vector3(base.x + nrel.x, clampf(hook_pos.y + v_y * delta, minf(to_head + 6.0, hook_pos.y), c.CRANE_H - 3.0), base.z + nrel.y)
+
 ## 0 or 1: the op's holding what the call wants. (The radio line goes out as the call changes.)
 func _cab_move(to: Vector3, dxz: Vector2, dy: float) -> float:
 	if step in CRANE_STEPS and not _radio_ok:
@@ -1415,6 +1463,13 @@ func _cab_cues(p) -> void:
 		var btn := {"HOIST UP": "alt", "LOWER, EASY": "action"}
 		p.cue(String(btn.get(_cab_call, "stick")), "hold: " + _cab_call, -1.0, true)
 		return
+	if step == "check" and park.on() and _cab_call != "":
+		var pbtn := {"HOOK UP": "alt", "SLEW BRAKE OFF": "slow"}
+		p.cue(String(pbtn.get(_cab_call, "stick")), "hold: " + _cab_call + " (wind park)", -1.0, true)
+		return
+	if step == "check" and park.parked():
+		p.cue("alt", "crane's parked, free to slew", -1.0)
+		return
 	p.cue("alt", "in the cab: next lift soon", -1.0)
 
 ## Dev / test: a person in the cab driven like a bot (ai), holding whatever the call wants.
@@ -1422,6 +1477,8 @@ func cab_ai(p) -> void:
 	p.ai_alt = false
 	p.ai_action = false
 	p.ai_move = Vector2.ZERO
+	if step == "check":
+		p.ai_slow = _cab_call == "SLEW BRAKE OFF"
 	if gauge.taking:
 		p.ai_alt = gauge.wants_up()
 		return
@@ -1437,7 +1494,7 @@ func cab_ai(p) -> void:
 		return
 	match _cab_call:
 		"TAKE UP THE SLACK", "TAKE THE WEIGHT": p.ai_alt = gauge.wants_up()
-		"HOIST UP": p.ai_alt = true
+		"HOIST UP", "HOOK UP": p.ai_alt = true
 		"LOWER, EASY": p.ai_action = true
 		"SLEW LEFT": p.ai_move = Vector2(-1, 0)
 		"SLEW RIGHT": p.ai_move = Vector2(1, 0)

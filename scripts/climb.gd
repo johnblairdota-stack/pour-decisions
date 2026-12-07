@@ -1068,7 +1068,8 @@ func update(delta: float) -> void:
 				trolley_acc = _fly_step(delta)
 			var u := clampf(stage_t / 0.7, 0.0, 1.0)
 			game.head.position.y = lerpf(_seat_from, gap_bottom() + LS, u)
-			if u >= 1.0:
+			# (the last one: the day's end waits while the person in the cab parks the crane for the wind)
+			if u >= 1.0 and not cab_seat.parking():
 				_finish_section()
 
 	var crane_on := crane_busy()
@@ -1077,6 +1078,12 @@ func update(delta: float) -> void:
 		_hold_at_laydown(delta)
 	elif crane_on:
 		_update_load(delta, trolley_acc)
+	elif cab_seat.parking():
+		# (the last section's down: the person in the cab parks the crane for the wind themselves)
+		_fly_by_op(cab_seat.park_step(delta))
+		_operate(delta)
+	elif cab_seat.vaning():
+		cab_seat.vane(delta)
 	elif not (borrow.is_valid() and borrow.call(delta)):
 		_park_crane(delta)
 	_update_bundle(delta)
@@ -1222,7 +1229,7 @@ func _operate(delta: float) -> Vector2:
 	# Over the wind limit the dogman should call "dog everything". If they
 	# don't, the driver holds anyway after a moment, and it's noted. (A person in the cab hears
 	# the wind alarm and decides for themselves: John, 7 Dec.)
-	var op_in_cab: bool = cab_seat != null and (cab_seat.driving() or cab_seat.flying())
+	var op_in_cab: bool = cab_seat != null and (cab_seat.driving() or cab_seat.flying() or cab_seat.parking())
 	if wind_gust >= WIND_STOP and not op_in_cab:
 		_wind_over_t += delta
 		if _op_dog or _wind_over_t > WIND_GRACE:

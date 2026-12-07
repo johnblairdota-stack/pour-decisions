@@ -28,6 +28,7 @@ const PHONE := {
 	"TAKE THE WEIGHT": ["⬆", "Hold X, let go on the weight"],
 	"TAKE UP THE SLACK": ["⬆", "Hold X till the slings are tight"],
 	"HOLD IT": ["✋", "Let go: sling check"],
+	"HOOK UP": ["⬆", "Hold X: hook right up"], "SLEW BRAKE OFF": ["🔓", "Hold Y: brake off"],
 }
 
 var mast
@@ -134,12 +135,14 @@ func call_now() -> String:
 		return ""
 	if mast.step in mast.CRANE_STEPS and mast._radio_ok:
 		return String(mast._cab_call)
+	if mast.step == "check" and mast.park.on():
+		return String(mast._cab_call)   # (the wind park: cab_park.gd)
 	return ""
 
 ## The way that call moves the hook, in the world (ZERO for a stop).
 func dir_of(call: String) -> Vector3:
 	match call:
-		"HOIST UP", "UP SLOW", "HOIST", "TAKE THE WEIGHT", "TAKE UP THE SLACK": return Vector3.UP
+		"HOIST UP", "UP SLOW", "HOIST", "TAKE THE WEIGHT", "TAKE UP THE SLACK", "HOOK UP": return Vector3.UP
 		"LOWER, EASY", "DOWN SLOW", "LOWER": return Vector3.DOWN
 	var base := Vector3.ZERO
 	if _base_fn.is_valid():
@@ -213,7 +216,7 @@ func update(t: float) -> void:
 	elif c != "":
 		# (a stop: a red sign, no arrow)
 		_text.position = at
-		_text.modulate = RED
+		_text.modulate = GOLD if c == "SLEW BRAKE OFF" else RED
 	if _text.visible and _text.text != c:
 		_text.text = c
 	# Where the hook's got to end up on this lift
