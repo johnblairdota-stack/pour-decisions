@@ -43,6 +43,7 @@ const Trades := preload("res://scripts/trades.gd")
 const MastClimb := preload("res://scripts/mast_climb.gd")
 const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const CabSeat := preload("res://scripts/cab_seat.gd")
+const CabHands := preload("res://scripts/cab_hands.gd")
 const ClimbHats := preload("res://scripts/climb_hats.gd")
 const UtePreview := preload("res://scripts/ute_preview.gd")
 const PhoneTest := preload("res://scripts/phone_test.gd")
@@ -444,6 +445,14 @@ func _on_message(c: Dictionary, msg: String) -> void:
 		"g":
 			# The phone's move pad (motion.gd): "g strike 1|0" or "g twist <radians>"
 			var p = c["player"]
+			if CabHands.phone_msg(p, parts):
+				# (the crane's levers and the dogman's radio: cab_hands.gd. A lever off its
+				# home is a hand on the job, the same as the stick)
+				if p != null and CabHands.busy(p) and not (p.cover_firm and not game.firm_cover_done(p)):
+					if p.covering:
+						_uncover(c, p)
+					p.idle_in = 0.0
+				return
 			if p != null and parts.size() >= 3 and not (p.cover_firm and not game.firm_cover_done(p)):
 				if p.covering:
 					_uncover(c, p)
@@ -664,6 +673,11 @@ func _send_state(c: Dictionary) -> void:
 			now["i"] = -1
 		# (and the cab's readout under it: load, radius, wind)
 		now["read"] = CabSeat.host(game).signal_fx.readout()
+		# (and the numbers for the crane pads: the lever pad itself only for a phone that has it)
+		var pads: Dictionary = CabSeat.host(game).signal_fx.pads()
+		if not bool(p.get_meta("pads_crane", false)):
+			pads.erase("move")
+		now.merge(pads, true)
 	if not cday.is_empty():
 		now["climb"] = true
 		now["i"] = int(cday["i"])

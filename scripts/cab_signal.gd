@@ -26,6 +26,8 @@ const PHONE := {
 	"ALL STOP": ["✋", "Let go"], "STOP": ["✋", "Let go"], "EMERGENCY STOP": ["✋", "Let go, now"], "DOG EVERYTHING": ["✋", "Let go: wind"],
 	"HOIST": ["⬆", "Hold X"], "LOWER": ["⬇", "Hold A"],
 	"TAKE THE WEIGHT": ["⬆", "Hold X, let go on the weight"],
+	"TAKE UP THE SLACK": ["⬆", "Hold X till the slings are tight"],
+	"HOLD IT": ["✋", "Let go: sling check"],
 }
 
 var mast
@@ -39,6 +41,9 @@ var _ring_text: Label3D
 var lift := 3.4
 
 var read_fn := Callable()   # (-> the load, radius and wind readout, "" for none: cab_gauge.gd)
+var now_fn := Callable()    # (-> the phone crane pads' numbers: move, weight, wind, lm, dist)
+var sid := 0                # the call's number: up by one each time the call changes (the pads' step id)
+var _sid_call := ""
 var _read: Label3D
 var how_fn := Callable()    # (call -> [arrow, how] for the phone, [] for the usual: lattice_cab.gd)
 var _call_fn := Callable()   # (another crane's cab: lattice_cab.gd)
@@ -134,7 +139,7 @@ func call_now() -> String:
 ## The way that call moves the hook, in the world (ZERO for a stop).
 func dir_of(call: String) -> Vector3:
 	match call:
-		"HOIST UP", "UP SLOW", "HOIST", "TAKE THE WEIGHT": return Vector3.UP
+		"HOIST UP", "UP SLOW", "HOIST", "TAKE THE WEIGHT", "TAKE UP THE SLACK": return Vector3.UP
 		"LOWER, EASY", "DOWN SLOW", "LOWER": return Vector3.DOWN
 	var base := Vector3.ZERO
 	if _base_fn.is_valid():
@@ -166,6 +171,13 @@ func phone() -> Dictionary:
 			p = mine
 	return {"call": c, "arrow": p[0], "how": p[1]}
 
+## For the phone's crane pads (controller_page.gd): the game's own numbers, and the call's id.
+func pads() -> Dictionary:
+	var d: Dictionary = now_fn.call() if now_fn.is_valid() else {}
+	if not d.is_empty():
+		d["sid"] = sid
+	return d
+
 ## The readout line ("" when nobody's in the cab).
 func readout() -> String:
 	return String(read_fn.call()) if read_fn.is_valid() else ""
@@ -173,6 +185,9 @@ func readout() -> String:
 func update(t: float) -> void:
 	var c := call_now()
 	var at: Vector3 = _hook() + Vector3(0, lift, 0)
+	if c != _sid_call:
+		_sid_call = c
+		sid += 1
 	var rd := readout()
 	_read.visible = rd != ""
 	if _read.visible:

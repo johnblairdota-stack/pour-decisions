@@ -30,6 +30,7 @@ signal finished
 
 const CabRules := preload("res://scripts/cab_rules.gd")
 const CabGauge := preload("res://scripts/cab_gauge.gd")
+const CabHands := preload("res://scripts/cab_hands.gd")
 const F := preload("res://scripts/factory.gd")
 const LineScript := preload("res://scripts/line.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -101,6 +102,7 @@ var pi                      # each pipe's install: pipe_install.gd
 var cab = null
 var signal_fx              # the crane op's arrow on the hook (cab_signal.gd)
 var gauge := CabGauge.new()   # the cab's load gauge: take the weight, the wind, the readout
+var _cab_mm := 0.0          # mm to go on the call that's out (signed: under 0 once it's past the mark)
 var _cab_late := 0.0        # s of calls left unanswered this lift (pay's graded on it)
 var _cab_since := -9.0      # step_t the call on now was made
 var _cab_idle := 0.0        # s the cab's had a call and no hand on the controls
@@ -133,6 +135,7 @@ func _ready() -> void:
 	add_child(signal_fx)
 	signal_fx.setup(self)
 	signal_fx.read_fn = Callable(self, "cab_readout")
+	signal_fx.now_fn = Callable(self, "cab_pads")
 	pi = PipeInstall.new()
 	add_child(pi)
 	pi.setup(self)
@@ -932,6 +935,11 @@ var _wind_t := 0.0
 var _wind_cool := 0.0
 func _wind_hold(delta: float) -> bool:
 	_wind_cool = maxf(0.0, _wind_cool - delta)
+	if cab != null:
+		# (a person in the cab hears the wind alarm and decides for themselves: John, 7 Dec)
+		gauge.wind(game, cab, CabRules.gusting(game))
+		_wind_t = 0.0
+		return false
 	if _wind_t <= 0.0:
 		if _load == null or _wind_cool > 0.0 or not CabRules.gusting(game):
 			return false
@@ -942,12 +950,8 @@ func _wind_hold(delta: float) -> bool:
 		if game.autotest:
 			print("[autotest]   wind hold on the crane at %d km/h (step %s)" % [int(game.climb.wind_gust), step])
 	_wind_t += delta
-	if cab != null:
-		# (the op's part: hands off the levers inside two seconds, or it's marked. cab_gauge.gd)
-		gauge.wind(game, true, cab.alt_held() or cab.action_held() or cab.move_input().length() > 0.4, hook_pos, delta)
 	if _wind_t > CabRules.WIND_HOLD_MAX or (_wind_t > 3.0 and not CabRules.gusting(game)):
 		_wind_t = 0.0
-		gauge.wind(game, false, false, hook_pos, delta)
 		_wind_cool = CabRules.WIND_COOL
 		game.hud.toast("Gust's eased: carry on", 1.6)
 		return false
@@ -968,16 +972,21 @@ func _crane(delta: float) -> bool:
 		game.sfx.hit("clank")
 		if cab != null and step in CRANE_STEPS:
 			# (slung on: the dogger wants the weight taken before it leaves the ground. cab_gauge.gd)
-			gauge.start(CabGauge.boom_t(game.schwing_kit()) if _load == game.head else CabGauge.ADAPTOR_T)
-			_cab_call = "TAKE THE WEIGHT"
+			var far := _radius(hook_pos)
+			for w in _way:
+				if w is Vector3:
+					far = maxf(far, _radius(w))
+			gauge.start(CabGauge.boom_t(game.schwing_kit()) if _load == game.head else CabGauge.ADAPTOR_T, far)
 			_cab_since = step_t
 			game.sfx.hit("radio")
-			game.hud.toast("Radio · Top dogger: \"Take the weight\"", 1.6)
+			game.hud.toast("Radio · Top dogger: \"Take up the slack\"", 1.6)
 	if gauge.taking:
 		if cab == null:
 			gauge.taking = false
 		else:
-			var up: bool = cab.alt_held()
+			var up: bool = _cab_hands()[2] > 0.1
+			_cab_call = gauge.asking()
+			_cab_mm = 0.0
 			_cab_seen(gauge.working(up))
 			gauge.take(game, cab, up, hook_pos, delta)
 			c.trolley_xz = Vector2(hook_pos.x, hook_pos.z)
@@ -997,7 +1006,13 @@ func _crane(delta: float) -> bool:
 			step_xz = Vector2.ZERO
 		elif to.y < hook_pos.y - 0.05 and dxz.length() > 0.2:
 			dy = 0.0
-		if cab != null:
+		if cab != null and step in CRANE_STEPS:
+			# (the person in the cab flies it, wherever they send it: _cab_fly)
+			step_xz = Vector2.ZERO
+			dy = 0.0
+			if _cab_fly(to, delta):
+				hook_pos = to
+		elif cab != null:
 			# (the person in the cab moves it: only on the call, and only while they hold it)
 			var k := _cab_move(to, dxz, dy)
 			step_xz *= k
@@ -1183,7 +1198,19 @@ func cab_readout() -> String:
 	if cab == null or not active or not (step in CRANE_STEPS or step == "lift"):
 		return ""
 	var base: Vector3 = game.climb.crane.global_position if game.climb.crane != null else Vector3.ZERO
-	return gauge.read(game, _load != null, Vector2(hook_pos.x - base.x, hook_pos.z - base.z).length())
+	return gauge.read(game, _load != null, Vector2(hook_pos.x - base.x, hook_pos.z - base.z).length(), absf(_cab_mm))
+
+## For the phone's crane pads: the numbers behind the readout.
+func cab_pads() -> Dictionary:
+	if cab == null or not active:
+		return {}
+	var d := {"move": "weight" if _cab_call == "TAKE THE WEIGHT" else "cab", "live": 1,
+		"weight": snappedf(gauge.weight if gauge.taking else (gauge.load_t if _load != null else 0.0), 0.1),
+		"wind": int(game.climb.wind_gust), "windMax": int(game.climb.WIND_STOP),
+		"lm": snappedf(gauge.moment(_load != null, _radius(hook_pos)), 0.01), "dist": int(_cab_mm)}
+	if gauge.taking and gauge.stage == 2:
+		d["load"] = snappedf(gauge.weight / maxf(gauge.load_t, 0.01), 0.01)
+	return d
 
 func leave_cab() -> void:
 	_cab_down(cab)
@@ -1210,6 +1237,103 @@ func _cab_need(to: Vector3, dxz: Vector2, dy: float) -> Array:
 		var r1 := Vector2(to.x - base.x, to.z - base.z).length()
 		return ["TROLLEY OUT", "up"] if r1 > r0 else ["TROLLEY IN", "down"]
 	return ["", ""]
+
+func _radius(at: Vector3) -> float:
+	var base: Vector3 = game.climb.crane.global_position if game.climb.crane != null else Vector3.ZERO
+	return Vector2(at.x - base.x, at.z - base.z).length()
+
+## The op's hands on the crane: [slew (+ right, as they see it), trolley (+ out), hoist (+ up), slowly].
+## The phone's lever pads if they're on them (cab_hands.gd), or the stick, X and A.
+func _cab_hands() -> Array:
+	var lv := CabHands.levers(cab)
+	if not lv.is_empty() and not (game.autotest and OS.get_cmdline_user_args().has("--nophones")):
+		return lv
+	var m: Vector2 = cab.move_input()
+	return [m.x if absf(m.x) > 0.3 else 0.0, -m.y if absf(m.y) > 0.3 else 0.0,
+		(1.0 if cab.alt_held() else 0.0) - (1.0 if cab.action_held() else 0.0), cab.slow_held()]
+
+## How fast a move goes for how far it's got to its mark (`e`, signed) and the way it's sent.
+func _ease(e: float, sent: float, tol: float) -> float:
+	if absf(e) <= tol:
+		return 0.12
+	return clampf(absf(e) / 2.0, 0.12, 1.0) if signf(e) == signf(sent) else 1.0
+
+const TOL_XZ := 0.35   # m: this near on the slew or the trolley and that move's done
+const TOL_Y := 0.25
+
+## The person in the cab flies the hook to `to`, one call at a time, and the crane goes wherever
+## they send it (John, 7 Dec: "crane should have freedom of movement"): the wrong way too, two
+## moves at once if they like. Each move ends on the dogger's "all stop". True once it's there.
+func _cab_fly(to: Vector3, delta: float) -> bool:
+	if not _radio_ok:
+		return false
+	var c = game.climb
+	var base: Vector3 = c.crane.global_position if c.crane != null else Vector3.ZERO
+	var rel := Vector2(hook_pos.x - base.x, hook_pos.z - base.z)
+	var r := maxf(rel.length(), 0.5)
+	var out := rel / r
+	var right := Vector2(-out.y, out.x)
+	var trel := Vector2(to.x - base.x, to.z - base.z)
+	# How far each move's got to go (m): the slew along its arc, the trolley, the hoist
+	var turn := wrapf(atan2(-trel.y, trel.x) - atan2(-rel.y, rel.x), -PI, PI)
+	var e_slew := -turn * r            # (+ = to the right)
+	var e_trol := trel.length() - r    # (+ = out)
+	var e_y := to.y - hook_pos.y       # (+ = up)
+	# The call: up before across, across before down
+	var need := ""
+	var err := 0.0
+	var across: bool = absf(e_slew) > TOL_XZ or absf(e_trol) > TOL_XZ
+	if e_y > TOL_Y and across:
+		need = "HOIST UP"; err = e_y
+	elif absf(e_slew) > TOL_XZ:
+		need = "SLEW RIGHT" if e_slew > 0.0 else "SLEW LEFT"; err = absf(e_slew)
+	elif absf(e_trol) > TOL_XZ:
+		need = "TROLLEY OUT" if e_trol > 0.0 else "TROLLEY IN"; err = absf(e_trol)
+	elif absf(e_y) > TOL_Y:
+		need = "HOIST UP" if e_y > 0.0 else "LOWER, EASY"; err = absf(e_y)
+	var h := _cab_hands()
+	var on: bool = absf(h[0]) > 0.05 or absf(h[1]) > 0.05 or absf(h[2]) > 0.05
+	if need != _cab_call and _cab_call != "ALL STOP":
+		# (that move's done, or they've flown it off the mark: "all stop" till their hands are off)
+		_cab_call = "ALL STOP" if on and _cab_call != "" else ""
+	if _cab_call == "ALL STOP" and not on:
+		_cab_call = ""
+	if _cab_call == "" and need != "":
+		_cab_call = need
+		_cab_since = step_t
+		game.sfx.hit("radio")
+		game.hud.toast("Radio · Top dogger: \"%s\"" % need.capitalize(), 1.4)
+	if need == "" and not on:
+		_cab_mm = 0.0
+		return true
+	# Where their hands send it
+	var along := 0.0
+	match _cab_call:
+		"SLEW RIGHT": along = h[0]
+		"SLEW LEFT": along = -h[0]
+		"TROLLEY OUT": along = h[1]
+		"TROLLEY IN": along = -h[1]
+		"HOIST UP": along = h[2]
+		"LOWER, EASY": along = -h[2]
+	_cab_mm = err * 1000.0 if _cab_call == need else 0.0
+	_cab_seen(along > 0.3 if _cab_call != "ALL STOP" else not on)
+	var k: float = 0.15 if h[3] else 1.0
+	# (each move eases in as it comes up to its mark, and creeps while it's on it, so it can be
+	# stopped there; sent away from the mark it just goes)
+	var lm := gauge.moment(_load != null, r)
+	var cut := gauge.cut(game, lm, h[1] > 0.05 or h[2] > 0.05)
+	var v_slew: float = h[0] * 4.5 * k * _ease(e_slew, h[0], TOL_XZ)
+	var v_trol: float = h[1] * 4.5 * k * _ease(e_trol, h[1], TOL_XZ) * (cut if h[1] > 0.0 else 1.0)
+	var v_y: float = h[2] * 3.5 * k * _ease(e_y, h[2], TOL_Y) * (cut if h[2] > 0.0 else 1.0)
+	var nr := clampf(r + v_trol * delta, 3.0, c.JIB - 2.0)
+	var nrel := (out.rotated(v_slew * delta / r)) * nr
+	# (never lower than this lift ever goes, nor up into the jib)
+	var low := to.y
+	for w in _way:
+		if w is Vector3:
+			low = minf(low, w.y)
+	hook_pos = Vector3(base.x + nrel.x, clampf(hook_pos.y + v_y * delta, minf(low, hook_pos.y), c.CRANE_H - 3.0), base.z + nrel.y)
+	return false
 
 ## 0 or 1: the op's holding what the call wants. (The radio line goes out as the call changes.)
 func _cab_move(to: Vector3, dxz: Vector2, dy: float) -> float:
@@ -1312,6 +1436,7 @@ func cab_ai(p) -> void:
 		p.ai_action = hoist == "creep_down"
 		return
 	match _cab_call:
+		"TAKE UP THE SLACK", "TAKE THE WEIGHT": p.ai_alt = gauge.wants_up()
 		"HOIST UP": p.ai_alt = true
 		"LOWER, EASY": p.ai_action = true
 		"SLEW LEFT": p.ai_move = Vector2(-1, 0)
