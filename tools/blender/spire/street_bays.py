@@ -14,7 +14,7 @@ import numpy as np
 
 BAY = (2.2, 3.1)                # a bay's width
 DEPTH = 4.8                     # a line is at least this long once it is whole (the photo shows the sunlit part)
-MORE = 6                        # bays a row may be carried on past the last line seen, each way
+MORE = 8                        # bays a row may be carried on past the last line seen, each way
 
 
 def _groups(bays):
@@ -45,7 +45,7 @@ def _groups(bays):
 
 
 def rows(bays, asphalt, road=None):
-    out = []
+    out, doubles, singles = [], [], []
     on = []
     for b in bays:                                                                      # a line that is not on road surface is a roof seam or a fence, not a bay line
         ux, uy = math.cos(b[3]) * b[2] / 4, math.sin(b[3]) * b[2] / 4
@@ -120,17 +120,75 @@ def rows(bays, asphalt, road=None):
 
         seen = sorted(set(int(q) for q in k))
         idx = list(range(seen[0], seen[-1] + 1))                                        # the gaps between seen lines are lines too
+        more = {-1: [], 1: []}
         for step in (-1, 1):
             i = (seen[0] if step < 0 else seen[-1]) + step
             n = 0
-            while n < (2 if shut else MORE) and fits(i):
-                idx.append(i)
+            while n < (3 if shut else MORE) and fits(i):
+                more[step].append(i)
                 i += step
                 n += 1
-        if shut > 0:                                                                    # the spine itself, once for the pair of rows
-            p0, p1 = line(min(idx))[1], line(max(idx))[1]
+        if shut:
+            doubles.append({"v": v, "lines": [line(i) for i in idx + more[-1] + more[1]]})
+            continue
+        singles.append({"core": [line(i) for i in idx], "more": {q: [line(i) for i in more[q]] for q in more}})
+    # A row cannot carry on where another row's bays are in its way (John, 7 Dec, the corner of the car park east of
+    # the IGA): a worked-out line goes, and the row stops there, if it lies on another row's line or if the way out of
+    # its bay, 1.5 to 4.5 m past its open end, does.
+    def lines_of(S):
+        return S["lines"] if "lines" in S else S["core"] + S["more"][-1] + S["more"][1]
+
+    def blocked(l, others):
+        p0, p1 = l
+        out_ = (p0 - p1) / max(np.hypot(*(p0 - p1)), 1e-6)
+        pts = [p0 + out_ * d for d in (1.5, 3.0, 4.5)] + [p1 + (p0 - p1) * f for f in (0.15, 0.5, 0.85)]
+        for q0, q1 in others:
+            d = q1 - q0
+            dd = max(float(d @ d), 1e-9)
+            for pt in pts:
+                f = min(max(float((pt - q0) @ d) / dd, 0.0), 1.0)
+                if np.hypot(*(pt - q0 - d * f)) < 0.5:
+                    return True
+        return False
+
+    changed = True
+    while changed:
+        changed = False
+        for S in singles:
+            others = [l for T in singles + doubles if T is not S for l in lines_of(T)]
+            for q in (-1, 1):
+                for n, l in enumerate(S["more"][q]):
+                    if blocked(l, others):
+                        S["more"][q] = S["more"][q][:n]
+                        changed = True
+                        break
+    for S in singles:
+        for p0, p1 in lines_of(S):
             out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
-        for i in idx:
-            p0, p1 = line(i)
-            out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
+    # The two sides of a double row share their lines: where a car hid a line on one side, the other side's line says
+    # it is there. Then the spine runs from the first line to the last.
+    used = set()
+    for a in range(len(doubles)):
+        if a in used:
+            continue
+        A = doubles[a]
+        sides = [A]
+        for b in range(a + 1, len(doubles)):
+            B = doubles[b]
+            if b not in used and any(np.hypot(*(la[1] - lb[1])) < 0.8 for la in A["lines"] for lb in B["lines"]):
+                used.add(b)
+                sides.append(B)
+                for S, T in ((A, B), (B, A)):
+                    vec = np.mean([l[0] - l[1] for l in T["lines"]], axis=0)       # spine to open end, on T's side
+                    for l in list(S["lines"]):
+                        if not any(np.hypot(*(l[1] - m[1])) < 0.8 for m in T["lines"]):
+                            T["lines"].append((l[1] + vec, l[1]))
+                break
+        ends = np.array([l[1] for S in sides for l in S["lines"]])
+        tt = ends @ A["v"]
+        p0, p1 = ends[tt.argmin()], ends[tt.argmax()]
+        out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
+        for S in sides:
+            for p0, p1 in S["lines"]:
+                out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
     return out

@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 31
+VERSION = 32
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -191,6 +191,13 @@ def _bays(lum, sat, px, ok=None):
     k = int(round(0.75 * px)) | 1
     hat = lum - ndimage.grey_opening(lum, size=(k, k))
     m = (hat > 11) & (sat < 45)
+    # In deep shade a line is only a few grey levels above the asphalt (John, 7 Dec: the shaded row along the north of
+    # the car park east of the IGA). There the photo is smoothed first and the bar is set by how dark it is.
+    base = ndimage.uniform_filter(lum, int(4 * px))
+    soft = ndimage.gaussian_filter(lum, 1.0)
+    hat2 = soft - ndimage.grey_opening(soft, size=(k, k))
+    m |= (base < 55) & (lum < 80) & (hat2 > np.maximum(2.5, 0.09 * base)) & (sat < 45)
+    del base, soft, hat2
     if ok is not None:
         m &= ok
     lab, cnt = ndimage.label(m, structure=np.ones((3, 3)))
