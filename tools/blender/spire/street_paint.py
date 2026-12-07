@@ -122,6 +122,68 @@ def _runs(marks):
     yield run
 
 
+def dash_rows(paint, F):
+    """Dotted lines that do not run with the road (the crossing lines over a side street's mouth, turn lines):
+    four or more short marks evenly spaced on one straight line. Laid where they were seen, each dash turned
+    onto the row's line. Returns ([[a, b], width] pieces, the indices of the marks used)."""
+    from scipy.spatial import cKDTree
+    S = [i for i, q in enumerate(paint) if 0.4 <= q[2] <= 1.3 and q[3] <= 0.55]
+    if len(S) < 4:
+        return [], set()
+    P = np.array([[paint[i][0], paint[i][1]] for i in S])
+    kd = cKDTree(P)
+    used, out = set(), []
+    for a in range(len(S)):
+        if a in used:
+            continue
+        best = None
+        for b in kd.query_ball_point(P[a], 2.6):
+            if b == a or b in used:
+                continue
+            u = P[b] - P[a]
+            ln = math.hypot(*u)
+            if ln < 0.5:
+                continue
+            u /= ln
+            near = [k for k in kd.query_ball_point(P[a], 14.0) if k not in used]
+            rel = P[near] - P[a]
+            t, off = rel @ u, np.abs(rel @ np.array([-u[1], u[0]]))
+            on = sorted((float(tt), k) for tt, o, k in zip(t, off, near) if o < 0.3)
+            i0 = [k for _, k in on].index(a)
+            lo = hi = i0
+            while lo > 0 and on[lo][0] - on[lo - 1][0] <= 2.6:
+                lo -= 1
+            while hi < len(on) - 1 and on[hi + 1][0] - on[hi][0] <= 2.6:
+                hi += 1
+            row = on[lo:hi + 1]
+            if len(row) < 4:
+                continue
+            gaps = np.diff([tt for tt, _ in row])
+            if gaps.min() < 0.7 or gaps.std() > 0.35 * np.median(gaps):
+                continue
+            if best is None or len(row) > len(best[0]):
+                best = (row, u.copy())
+        if best is None:
+            continue
+        row, u = best
+        mid = P[[k for _, k in row]].mean(axis=0)
+        hr = F.to(float(mid[0]), float(mid[1]))[3]
+        if abs((math.atan2(u[1], u[0]) - hr + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
+            continue                                        # runs with the road: the lane-line logic below lays it better
+        pts = P[[k for _, k in row]]
+        c = pts.mean(axis=0)
+        w, v = np.linalg.eigh(np.cov((pts - c).T))
+        u = v[:, 1]
+        dash = float(np.median([paint[S[k]][2] for _, k in row]))
+        dash = min((0.6, 1.0), key=lambda q: abs(q - dash))
+        for _, k in row:
+            tt = float((P[k] - c) @ u)
+            p0, p1 = c + u * (tt - dash / 2), c + u * (tt + dash / 2)
+            out.append([[[round(float(p0[0]), 3), round(float(p0[1]), 3)], [round(float(p1[0]), 3), round(float(p1[1]), 3)]], 0.2])
+            used.add(k)
+    return out, {S[k] for k in used}
+
+
 def lay(paint, roads, kerbs=None):
     kd = None
     if kerbs is not None and len(kerbs):                    # a kerb's pale lip reads as a white line in the photo: it is not paint
@@ -132,7 +194,11 @@ def lay(paint, roads, kerbs=None):
     along, bars, stats = {}, [], {"found": len(paint), "solid_m": 0.0, "dashes": 0, "filled": 0, "bars": 0, "dropped": 0}
     if not len(F.s):
         return {"lines": [], "bars": [], "stats": stats}
-    for x, y, ln, wd, h in paint:
+    rows, taken = dash_rows(paint, F)
+    stats["row_dashes"] = len(rows)
+    for i, (x, y, ln, wd, h) in enumerate(paint):
+        if i in taken:
+            continue
         c, s, d, hr, width = F.to(x, y, h if ln >= 1.5 else None)
         if abs(d) > width / 2 + 2.5:
             stats["dropped"] += 1
@@ -140,13 +206,14 @@ def lay(paint, roads, kerbs=None):
         df = (h - hr + math.pi / 2) % math.pi - math.pi / 2
         if abs(abs(df) - math.pi / 2) < 0.3 and ln >= 1.5:  # square across the road
             ln = min(ln, width + 1.0)
-            bars.append([x, y, round(ln, 2), 0.3 if wd < 0.45 else 0.6, round(hr + math.pi / 2, 3)])
+            # the 12.5 cm photo blurs a line about 0.2 m wider than it is: a crossing line is 0.2, a stop line 0.3 to 0.6
+            bars.append([x, y, round(ln, 2), 0.2 if wd < 0.4 else 0.3 if wd < 0.6 else 0.6, round(hr + math.pi / 2, 3)])
         elif ln >= 0.6 and (abs(df) < 0.3 or ln < 1.5):
             along.setdefault(c, []).append((s, ln * (abs(math.cos(df)) if ln >= 1.5 else 1.0), d, (abs(df) < 0.3) if ln >= 1.5 else None))
         else:
             stats["dropped"] += 1
     stats["bars"] = len(bars)
-    lines = []
+    lines = list(rows)
 
     def put(c, a, b, off):
         """One painted piece from a to b along chain c; off(s) is its offset. A point every metre, so it bends with the road."""
@@ -171,7 +238,7 @@ def lay(paint, roads, kerbs=None):
                 Ln = np.array([m[1] for m in run])
                 D = np.array([m[2] for m in run])
                 long = [m[3] for m in run if m[3] is not None]     # short marks have no heading worth trusting
-                if (Ln.sum() < 4.0 and len(run) < 4) or sum(long) * 2 < len(long):
+                if (Ln.sum() < 2.5 and len(run) < 4) or sum(long) * 2 < len(long):     # one clean 2.5 m piece is a line (the leg of an L at a stop line)
                     stats["dropped"] += len(run)
                     continue
                 k = np.array([np.median(D[max(0, i - 3):i + 4]) for i in range(len(D))])   # the offset, steadied

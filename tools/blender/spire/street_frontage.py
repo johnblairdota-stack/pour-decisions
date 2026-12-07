@@ -353,7 +353,7 @@ def footpaths():
             out += [(q, [], f["surface"]) for q in f["polys"]]
         else:
             out.append((f["poly"], f["kerb"]))
-    for q in json.load(open(SPEC)).get("marks", {}).get("clear", []):    # road whose paint is noted by hand ('marks'): the photo's reading of it goes
+    for q in ([] if os.environ.get("STREET_NO_MARKS") else json.load(open(SPEC)).get("marks", {}).get("clear", [])):    # road whose paint is noted by hand ('marks'): the photo's reading of it goes
         out.append((q, [], "repaint"))
     return out
 
@@ -364,7 +364,7 @@ def marks(K, G):
     'hatch' [{"poly", "angle" deg, "gap", "w"}] painted islands. 'clear' polygons drop the photo's own marks first."""
     if not os.path.exists(SPEC):
         return 0
-    m = json.load(open(SPEC)).get("marks", {})
+    m = {} if os.environ.get("STREET_NO_MARKS") else json.load(open(SPEC)).get("marks", {})    # STREET_NO_MARKS=1: test the automatic reading alone
     n = 0
 
     def run(a, b, w, col, dash=None):
