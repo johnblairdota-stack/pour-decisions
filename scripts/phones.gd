@@ -43,6 +43,7 @@ const Trades := preload("res://scripts/trades.gd")
 const MastClimb := preload("res://scripts/mast_climb.gd")
 const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const CabSeat := preload("res://scripts/cab_seat.gd")
+const CabHands := preload("res://scripts/cab_hands.gd")
 const ClimbHats := preload("res://scripts/climb_hats.gd")
 const UtePreview := preload("res://scripts/ute_preview.gd")
 const PhoneTest := preload("res://scripts/phone_test.gd")
@@ -444,6 +445,20 @@ func _on_message(c: Dictionary, msg: String) -> void:
 		"g":
 			# The phone's move pad (motion.gd): "g strike 1|0" or "g twist <radians>"
 			var p = c["player"]
+			if CabHands.phone_msg(p, parts):
+				# (the crane's levers and the dogman's radio: cab_hands.gd. A lever off its
+				# home is a hand on the job, the same as the stick)
+				if p != null and CabHands.busy(p) and not (p.cover_firm and not game.firm_cover_done(p)):
+					if p.covering:
+						_uncover(c, p)
+					p.idle_in = 0.0
+				if p != null and parts[1] == "crane" and CabSeat.holder(game) == p:
+					# (the hoist lever's X and A too, for the steps that still ask for them:
+					# Spire's column lift and the pipe fit)
+					var hv := float(p.get_meta("cab_hoist", 0.0))
+					_set_button(p, "X", hv > 0.05)
+					_set_button(p, "A", hv < -0.05)
+				return
 			if p != null and parts.size() >= 3 and not (p.cover_firm and not game.firm_cover_done(p)):
 				if p.covering:
 					_uncover(c, p)
@@ -660,10 +675,16 @@ func _send_state(c: Dictionary) -> void:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
 		if not sg.is_empty():
 			now["arrow"] = String(sg["arrow"])
-			now["verb"] = "%s · %s" % [sg["call"], sg["how"]]
+			# (a phone on the lever pads gets the dogger's call alone: its levers say the rest)
+			now["verb"] = String(sg["call"]) if bool(p.get_meta("pads_crane", false)) else "%s · %s" % [sg["call"], sg["how"]]
 			now["i"] = -1
 		# (and the cab's readout under it: load, radius, wind)
 		now["read"] = CabSeat.host(game).signal_fx.readout()
+		# (and the numbers for the crane pads: the lever pad itself only for a phone that has it)
+		var pads: Dictionary = CabSeat.host(game).signal_fx.pads()
+		if not bool(p.get_meta("pads_crane", false)):
+			pads.erase("move")
+		now.merge(pads, true)
 	if not cday.is_empty():
 		now["climb"] = true
 		now["i"] = int(cday["i"])
@@ -849,9 +870,10 @@ func card(role: String, who = null) -> Dictionary:
 		# (in the crane cab: not the job their chibi's left to a bot)
 		return {"t": "card", "role": "cab", "icon": "crane", "name": "Crane op · Cab", "trade": Trades.trade_name("crane"),
 			"col": (Trades.COL["crane"] as Color).to_html(false), "goal": "Drive the tower crane on the doggers' radio calls.",
-			"steps": [["X", "hold: HOIST UP, on the dogger's call"], ["A", "hold: LOWER, on the call"],
+			# (a phone on the lever pads has its labels on the levers: no how-to lines to read twice)
+			"steps": [] if bool(who.get_meta("pads_crane", false)) else [["X", "hold: HOIST UP, on the dogger's call"], ["A", "hold: LOWER, on the call"],
 				["stick", "push: SLEW LEFT / RIGHT, TROLLEY OUT / IN, on the call"]],
-			"watch": "ALL STOP means let go, now. No call, no move.", "climb": "", "climbsteps": []}
+			"watch": "ALL STOP means let go, now. The crane goes where you send it, so watch the millimetres.", "climb": "", "climbsteps": []}
 	if kind != "":
 		# (a climb day: today's trade and seat, not the pour-day hat)
 		var tr := Trades.climb_trade(role, kind)
