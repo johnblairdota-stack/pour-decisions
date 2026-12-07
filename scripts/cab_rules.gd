@@ -25,18 +25,24 @@ static func nudge(game, p, was: float, now: float) -> void:
 		game.phones.vibrate(p, "90,60,90")
 
 ## Pay the crane op for a lift, graded: `late` s of calls they left unanswered, `knocks` it hit.
-static func pay(game, p, at: Vector3, late: float, knocks := 0) -> void:
+static func pay(game, p, at: Vector3, late: float, knocks := 0, notes: Array = []) -> void:
 	if p == null or not is_instance_valid(p) or p.bot:
 		return
-	var clean: bool = knocks == 0 and late < SHARP
-	var amount: int = 30 if clean else maxi(10, 20 - 5 * knocks)
+	var faults: int = knocks + notes.size()
+	var clean: bool = faults == 0 and late < SHARP
+	var amount: int = 30 if clean else maxi(10, 20 - 5 * faults)
 	# (their slab seat's covered while they're up in the cab, and a covered seat earns nothing:
 	# this is pay for the crane, which they're working themselves)
 	var cov = p.get("covering")
 	p.set("covering", false)
 	game.score.award(p, amount, "Crane lifts")
 	p.set("covering", cov)
-	var why := "SHARP ON THE CALLS" if clean else ("%d KNOCK%s" % [knocks, "" if knocks == 1 else "S"] if knocks > 0 else "SLOW ON THE CALLS")
+	var bits: Array = notes.duplicate()
+	if knocks > 0:
+		bits.append("%d KNOCK%s" % [knocks, "" if knocks == 1 else "S"])
+	if bits.is_empty() and not clean:
+		bits.append("SLOW ON THE CALLS")
+	var why := "SHARP ON THE CALLS" if clean else " · ".join(bits)
 	if game.autotest:
 		print("[autotest]   crane op paid %d (%s, %.1fs late, %d knocks)" % [amount, why, late, knocks])
 	game.pop("CRANE OP · %s  +$%d" % [why, amount * Wallet.CASH], at, Color("7cd992") if clean else Color("ffc72c"))

@@ -662,6 +662,8 @@ func _send_state(c: Dictionary) -> void:
 			now["arrow"] = String(sg["arrow"])
 			now["verb"] = "%s · %s" % [sg["call"], sg["how"]]
 			now["i"] = -1
+		# (and the cab's readout under it: load, radius, wind)
+		now["read"] = CabSeat.host(game).signal_fx.readout()
 	if not cday.is_empty():
 		now["climb"] = true
 		now["i"] = int(cday["i"])

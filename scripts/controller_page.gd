@@ -177,6 +177,7 @@ body.boomsp #B{left:22%;top:12%}
 .st.past{color:#8c887d}
 .st.arw{font-size:5vmin;font-weight:800;align-items:center;gap:3vmin}
 .st.arw b{font-size:11vmin;line-height:1}
+.st .rd{display:block;font-size:3.4vmin;font-style:normal;font-weight:700;opacity:.8;margin-top:.6vmin}
 .st.go{background:color-mix(in srgb,var(--job) 22%,#fff);border-color:var(--job);font-weight:800;font-size:4vmin;align-items:center}
 .st.go svg{width:5.6vmin;height:5.6vmin;flex-shrink:0}
 .st.brief{flex-direction:column;align-items:stretch;gap:1.4vmin}
@@ -788,7 +789,8 @@ function drawSteps() {
     if (now.i < 0 && now.verb && same(s[1], now.verb)) return;
     html += '<div class="st' + (on ? ' now' : '') + (s[2] ? ' past' : '') + '">' + chip(s[0]) + '<span>' + esc(s[1]) + (on && now.verb && !same(s[1], now.verb) ? '<span class="v">Now: ' + esc(now.verb) + '</span>' : '') + '</span></div>';
   });
-  if (now.i < 0 && now.verb) html = '<div class="st now' + (now.arrow || (now.move && !simpleA) ? ' arw' : '') + '">' + (now.arrow ? '<b>' + now.arrow + '</b>' : (now.move && !simpleA ? '<b>◎</b>' : chip(now.btn || 'A'))) + '<span>' + esc(now.verb) + '</span></div>' + (pump ? '' : html);
+  if (now.i < 0 && now.verb) html = '<div class="st now' + (now.arrow || (now.move && !simpleA) ? ' arw' : '') + '">' + (now.arrow ? '<b>' + now.arrow + '</b>' : (now.move && !simpleA ? '<b>◎</b>' : chip(now.btn || 'A'))) + '<span>' + esc(now.verb) + (now.read ? '<i class="rd">' + esc(now.read) + '</i>' : '') + '</span></div>' + (pump ? '' : html);
+  else if (now.read) html = '<div class="st now"><i class="rd">' + esc(now.read) + '</i></div>' + html;
   // Nothing to press yet, but the job wants you somewhere: say where
   if (now.go) html = '<div class="st go">' + PIN + '<span>' + esc(now.go) + '</span></div>' + html;
   // The toolbox talk's up on the TV: hold A here to start, the same as there

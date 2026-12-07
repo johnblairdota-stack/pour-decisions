@@ -29,6 +29,7 @@ extends Node3D
 signal finished
 
 const CabRules := preload("res://scripts/cab_rules.gd")
+const CabGauge := preload("res://scripts/cab_gauge.gd")
 const F := preload("res://scripts/factory.gd")
 const LineScript := preload("res://scripts/line.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -99,6 +100,7 @@ var pi                      # each pipe's install: pipe_install.gd
 ## right as the op sees it, sat facing out along the jib.
 var cab = null
 var signal_fx              # the crane op's arrow on the hook (cab_signal.gd)
+var gauge := CabGauge.new()   # the cab's load gauge: take the weight, the wind, the readout
 var _cab_late := 0.0        # s of calls left unanswered this lift (pay's graded on it)
 var _cab_since := -9.0      # step_t the call on now was made
 var _cab_idle := 0.0        # s the cab's had a call and no hand on the controls
@@ -130,6 +132,7 @@ func _ready() -> void:
 	signal_fx = CabSignal.new()
 	add_child(signal_fx)
 	signal_fx.setup(self)
+	signal_fx.read_fn = Callable(self, "cab_readout")
 	pi = PipeInstall.new()
 	add_child(pi)
 	pi.setup(self)
@@ -278,7 +281,7 @@ func job_base() -> Dictionary:
 func _go(s: String) -> void:
 	if cab != null and (step in CRANE_STEPS or (step == "lift" and s != "lift")):
 		# (the crane op's pay for the lift just done, graded: cab_rules.gd)
-		CabRules.pay(game, cab, hook_pos + Vector3(0, 2.0, 0), _cab_late)
+		CabRules.pay(game, cab, hook_pos + Vector3(0, 2.0, 0), _cab_late, 0, gauge.notes())
 	_cab_late = 0.0
 	_cab_since = -9.0
 	step = s
@@ -939,8 +942,12 @@ func _wind_hold(delta: float) -> bool:
 		if game.autotest:
 			print("[autotest]   wind hold on the crane at %d km/h (step %s)" % [int(game.climb.wind_gust), step])
 	_wind_t += delta
+	if cab != null:
+		# (the op's part: hands off the levers inside two seconds, or it's marked. cab_gauge.gd)
+		gauge.wind(game, true, cab.alt_held() or cab.action_held() or cab.move_input().length() > 0.4, hook_pos, delta)
 	if _wind_t > CabRules.WIND_HOLD_MAX or (_wind_t > 3.0 and not CabRules.gusting(game)):
 		_wind_t = 0.0
+		gauge.wind(game, false, false, hook_pos, delta)
 		_wind_cool = CabRules.WIND_COOL
 		game.hud.toast("Gust's eased: carry on", 1.6)
 		return false
@@ -959,6 +966,23 @@ func _crane(delta: float) -> bool:
 		_load = d["sling"]
 		_load_off = _load.global_position - hook_pos
 		game.sfx.hit("clank")
+		if cab != null and step in CRANE_STEPS:
+			# (slung on: the dogger wants the weight taken before it leaves the ground. cab_gauge.gd)
+			gauge.start(CabGauge.boom_t(game.schwing_kit()) if _load == game.head else CabGauge.ADAPTOR_T)
+			_cab_call = "TAKE THE WEIGHT"
+			_cab_since = step_t
+			game.sfx.hit("radio")
+			game.hud.toast("Radio · Top dogger: \"Take the weight\"", 1.6)
+	if gauge.taking:
+		if cab == null:
+			gauge.taking = false
+		else:
+			var up: bool = cab.alt_held()
+			_cab_seen(gauge.working(up))
+			gauge.take(game, cab, up, hook_pos, delta)
+			c.trolley_xz = Vector2(hook_pos.x, hook_pos.z)
+			c.cable_len = c.CRANE_H - hook_pos.y
+			return true
 	if not _way.is_empty() and _wind_hold(delta):
 		c.trolley_xz = Vector2(hook_pos.x, hook_pos.z)
 		c.cable_len = c.CRANE_H - hook_pos.y
@@ -1154,6 +1178,13 @@ func _cab_down(p) -> void:
 			p.zone = _cab_was[1]
 	_cab_was = []
 
+## The cab's readout for the TV and the phone: load, radius, wind ("" with nobody in the cab).
+func cab_readout() -> String:
+	if cab == null or not active or not (step in CRANE_STEPS or step == "lift"):
+		return ""
+	var base: Vector3 = game.climb.crane.global_position if game.climb.crane != null else Vector3.ZERO
+	return gauge.read(game, _load != null, Vector2(hook_pos.x - base.x, hook_pos.z - base.z).length())
+
 func leave_cab() -> void:
 	_cab_down(cab)
 	if game.autotest and cab != null:
@@ -1267,6 +1298,11 @@ func cab_ai(p) -> void:
 	p.ai_alt = false
 	p.ai_action = false
 	p.ai_move = Vector2.ZERO
+	if gauge.taking:
+		p.ai_alt = gauge.wants_up()
+		return
+	if _wind_t > 0.0:
+		return   # (a gust: hands off)
 	if step == "fit_pipe":
 		p.ai_action = hoist == "lowering"
 		return

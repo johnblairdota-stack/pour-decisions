@@ -19,6 +19,9 @@ const CabRules := preload("res://scripts/cab_rules.gd")
 
 const CabSignal := preload("res://scripts/cab_signal.gd")
 
+const CabGauge := preload("res://scripts/cab_gauge.gd")
+const SECTION_T := 2.5       # t: a Liebherr 21 HC 290 tower section
+const INCH_H := 0.5          # m over the legs: from here down it's inched in on the slow button
 const CAB_IDLE := 20.0       # s a call can go unanswered before the crane's own driver takes it back
 
 var game
@@ -28,6 +31,9 @@ var active: bool:
 	get: return climb != null and climb.active
 var signal_fx
 var late := 0.0             # s of calls left unanswered this lift (climb.gd pays on it and clears it)
+var gauge := CabGauge.new()   # the load gauge: take the weight, the wind, the readout
+var _weighed := false      # this lift's weight's been taken
+var _fast_t := 0.0         # s lowered onto the legs at full speed
 var _fly_call := ""        # the dogman's call on the fly over from the laydown
 var _fly_at := -1.0         # climb time fly() last ran
 var _idle := 0.0
@@ -40,6 +46,7 @@ func setup(c) -> void:
 	add_child(signal_fx)
 	signal_fx.setup_with(self, Callable(self, "call_now"), Callable(self, "hook"), Callable(self, "base"))
 	signal_fx.how_fn = Callable(self, "how")
+	signal_fx.read_fn = Callable(self, "readout")
 	signal_fx.lift = -(climb.SLING + climb.LS * 0.5)   # (on the hung section itself)
 
 func take_cab(p) -> void:
@@ -47,6 +54,10 @@ func take_cab(p) -> void:
 		return
 	cab = p
 	_idle = 0.0
+	# (a lift that's already off the ground when they get in: its weight's taken)
+	_weighed = climb.load_state != "laydown" and not (climb.load_state == "lift" and climb._load_bottom() < game.work_y + 0.3)
+	gauge.drop()
+	gauge.load_t = SECTION_T if _weighed else 0.0
 	if game.autotest:
 		print("[autotest]   P%d (%s) takes the crane cab (Riverlight)" % [p.index, p.role])
 	game.hud.toast("P%d's in the crane cab. Drive it on the dogman's calls: follow the gold arrow" % p.index, 3.0)
@@ -80,6 +91,8 @@ const GLYPHS := ["➡", "↘", "⬇", "↙", "⬅", "↖", "⬆", "↗"]
 ## arrow lies on the ring as the TV shows it ([] for the rest: cab_signal's own).
 func how(call: String) -> Array:
 	var dirs: Dictionary = climb.call_dirs()
+	if call == "LOWER" and inching():
+		return ["⬇", "Hold Y and A: inch it"]
 	if not dirs.has(call):
 		return []
 	var s: Vector2 = climb.stick_of(dirs[call])
@@ -91,6 +104,17 @@ func hook() -> Vector3:
 
 func base() -> Vector3:
 	return Vector3(climb.MAST.x, 0.0, climb.MAST.z)
+
+## Whether the load's in the last half metre over the legs.
+func inching() -> bool:
+	return driving() and climb._load_bottom() - climb.gap_bottom() < INCH_H
+
+## The readout for the TV and the phone ("" with nobody in the cab).
+func readout() -> String:
+	if cab == null or not active:
+		return ""
+	var r: float = (climb.trolley_xz - Vector2(climb.MAST.x, climb.MAST.z)).length()
+	return gauge.read(game, _weighed, r)
 
 ## Whether the op's driving the crane now (climb.gd asks before it lets its own driver act).
 func driving() -> bool:
@@ -110,9 +134,13 @@ func _hands() -> Array:
 		# test run: a phone's person is `ai` too, and nothing may hold the crane for them)
 		var c := call_now()
 		key = c if climb.call_dirs().has(c) else ""
-		up = c == "HOIST"
+		up = c == "HOIST" or (c == "TAKE THE WEIGHT" and gauge.wants_up())
 		down = c == "LOWER"
-		slow = climb.stage == "guide" and not climb._cmds.is_empty() and bool(climb._cmds[-1][3])
+		slow = (climb.stage == "guide" and not climb._cmds.is_empty() and bool(climb._cmds[-1][3])) or inching()
+		if CabRules.gusting(game):
+			key = ""
+			up = false
+			down = false
 	elif p.ai:
 		# (a phone: their thumb and buttons themselves, phones.gd keeps them here while a
 		# trade-mate has their chibi)
@@ -147,8 +175,11 @@ func _seen(working: bool, delta: float) -> void:
 
 ## The section's landed: the crane op's pay for the lift, graded.
 func pay(knocks: int) -> void:
-	CabRules.pay(game, cab, hook() + Vector3(0, 2.0, 0), late, knocks)
+	CabRules.pay(game, cab, hook() + Vector3(0, 2.0, 0), late, knocks, gauge.notes())
 	late = 0.0
+	_weighed = false
+	_fast_t = 0.0
+	gauge.drop()
 
 ## Landing it (the guide stage): [the way the trolley goes (world x, z), hoist (+1) or lower (-1), slowly].
 func drive(delta: float) -> Array:
@@ -157,11 +188,19 @@ func drive(delta: float) -> Array:
 	var vert := (1.0 if h[1] else 0.0) - (1.0 if h[2] else 0.0)
 	var wanted: bool = not call_now() in ["", "STOP", "EMERGENCY STOP", "DOG EVERYTHING"]
 	_seen(not wanted or dir != Vector2.ZERO or vert != 0.0, delta)
+	gauge.wind(game, CabRules.gusting(game), dir != Vector2.ZERO or vert != 0.0, hook(), delta)
+	# (the last half metre onto the legs is inched: at full speed it's marked on the lift)
+	if vert < 0.0 and not h[3] and inching():
+		_fast_t += delta
+		if _fast_t > 0.5 and _fast_t - delta <= 0.5:
+			gauge.note("CAME DOWN FAST")
+			game.hud.toast("Inch it onto the legs: hold Y with A for the last half metre", 2.4)
 	return [dir, vert, h[3]]
 
 ## Whether the fly over from the laydown is the op's (climb.gd asks before its own driver flies it).
 func flying() -> bool:
-	return cab != null and is_instance_valid(cab) and active and climb.stage in ["fly", "jack"]
+	# (and the next section, fetched from the laydown while the riggers bolt this one up)
+	return cab != null and is_instance_valid(cab) and active and (climb.stage in ["fly", "jack"] or (climb.stage in ["pin", "seat"] and climb._early_fly))
 
 ## The fly over from the laydown, the op's too: the dogman calls it one move at a time (hoist it
 ## clear, slew, trolley, then down to height) and the crane only goes while the op holds that call.
@@ -171,7 +210,12 @@ func flying() -> bool:
 func fly(to: Vector2, err: float, lifting: bool, delta: float) -> Array:
 	var dirs: Dictionary = climb.call_dirs()
 	var want := ""
-	if lifting:
+	if lifting and not _weighed:
+		# (first the weight: the slings come tight and the dogger checks them before it leaves the ground)
+		if not gauge.taking:
+			gauge.start(SECTION_T)
+		want = "TAKE THE WEIGHT"
+	elif lifting:
 		want = "HOIST"
 	elif to.length() > 0.45:
 		# (the same call till that move's done, then the next biggest)
@@ -190,13 +234,20 @@ func fly(to: Vector2, err: float, lifting: bool, delta: float) -> Array:
 		_fly_call = want
 		if want != "":
 			game.sfx.hit("radio")
-			game.sfx.say(climb.RADIO.get(want, ""))
+			if climb.RADIO.has(want):
+				game.sfx.say(climb.RADIO[want])
 			game.hud.toast("RADIO · %s" % String(climb.RADIO.get(want, want)).to_upper().trim_suffix("…").trim_suffix("."), 1.6)
 	_fly_at = climb._t
 	if want == "":
 		return [Vector2.ZERO, 0.0]
 	var h := _hands()
 	var held: String = h[0] if h[0] != "" else ("HOIST" if h[1] and not h[2] else ("LOWER" if h[2] and not h[1] else ""))
+	if want == "TAKE THE WEIGHT":
+		_seen(gauge.working(held == "HOIST"), delta)
+		if gauge.take(game, cab, held == "HOIST", hook(), delta):
+			_weighed = true
+		return [Vector2.ZERO, 0.0]
+	gauge.wind(game, CabRules.gusting(game), held != "", hook(), delta)
 	_seen(held == want, delta)
 	if held != want:
 		return [Vector2.ZERO, 0.0]
