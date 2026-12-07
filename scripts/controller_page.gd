@@ -2513,6 +2513,8 @@ function craneTick() {
     const k0 = cradioCall(), k = k0 && (k0.ax === 'h' ? cchipAt > cHaltAt : cptAt > cHaltAt) ? k0 : null, talk = ctalk && k;
     if (k && !ctalk && cptAt > cquietAt) fault('NOT TALKING');
     const want = c;
+    // (no call in the verb: the dogman picks the calls himself, so there's no wrong call and no mark)
+    if (!want.ax) return;
     if (talk && k.ax === want.ax && !(k.s * want.s < 0 && cpos < .93) && cpos <= 1.07) cright();
     if (talk) {
       const right = k.ax === want.ax, sp = (k.easy ? .16 : .42) * dt;
@@ -2540,6 +2542,7 @@ function craneLabel() {
     // (the mm to go is in the ring; the radio says it too, on the TV)
     if (ctalk && k) return k.easy ? '"…EASY"' : '';
     if (!cdone && n - cHaltAt < 4000 && Math.abs(cpos - 1) >= .07) return 'CRANE STOPPED';
+    if (!ccall().ax) return '';
     if (!cdone && cpos > 1.07) return '✕ PAST IT: BRING IT BACK';
     if (!cdone && Math.abs(cpos - 1) < .07) return 'TAP TAP: STOP, STOP';
     if (!ctalk && cpos > .05 && n - cquietAt > 500 && !cdone) return 'RADIO QUIET: CRANE STOPPED';
@@ -2694,8 +2697,9 @@ function drawCrane(cx, cy, r) {
     mg.strokeStyle = '#2a2d36'; mg.lineWidth = r * .015; mg.setLineDash([r * .04, r * .04]); mg.beginPath(); mg.arc(cx, cy, r * .52, 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
     // (how far the load's come to the mark, round the rim)
     mg.strokeStyle = '#2a2d36'; mg.lineWidth = r * .05; mg.beginPath(); mg.arc(cx, cy, r * .92, -Math.PI / 2, Math.PI * 1.5); mg.stroke();
-    mg.strokeStyle = Math.abs(cpos - 1) < .07 ? '#ffd23f' : (cpos > 1.07 ? '#ff5a5f' : '#f4f2ec'); mg.beginPath(); mg.arc(cx, cy, r * .92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1.2, cpos)) / 1.2); mg.stroke();
-    { const a = -Math.PI / 2 + Math.PI * 2 / 1.2; mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .03; mg.beginPath(); mg.moveTo(cx + Math.cos(a) * r * .84, cy + Math.sin(a) * r * .84); mg.lineTo(cx + Math.cos(a) * r * 1.0, cy + Math.sin(a) * r * 1.0); mg.stroke(); }
+    const freeR = !ccall().ax && !cldist();
+    if (!freeR) { mg.strokeStyle = Math.abs(cpos - 1) < .07 ? '#ffd23f' : (cpos > 1.07 ? '#ff5a5f' : '#f4f2ec'); mg.beginPath(); mg.arc(cx, cy, r * .92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1.2, cpos)) / 1.2); mg.stroke(); }
+    if (!freeR) { const a = -Math.PI / 2 + Math.PI * 2 / 1.2; mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .03; mg.beginPath(); mg.moveTo(cx + Math.cos(a) * r * .84, cy + Math.sin(a) * r * .84); mg.lineTo(cx + Math.cos(a) * r * 1.0, cy + Math.sin(a) * r * 1.0); mg.stroke(); }
     mg.font = '800 ' + Math.round(r * .125) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
     cs.forEach(([t, dx, dy]) => {
       const on = live && ((dx && k.ax === 'x' && k.s === dx) || (dy && k.ax === 'y' && k.s === -dy));
@@ -2709,7 +2713,7 @@ function drawCrane(cx, cy, r) {
       mg.strokeStyle = live ? '#ffd23f' : '#6d6a63'; mg.lineWidth = r * .06; mg.lineCap = 'round'; mg.beginPath(); mg.moveTo(cx, cy); mg.lineTo(ax, ay); mg.stroke();
     }
     mg.fillStyle = '#f4f2ec'; mg.beginPath(); mg.arc(cx, cy, r * .05, 0, Math.PI * 2); mg.fill();
-    mg.font = '800 ' + Math.round(r * .13) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = Math.abs(cpos - 1) < .07 ? '#ffd23f' : (cpos > 1.07 ? '#ff8a8d' : '#c4c0b6'); mg.fillText(cmm(cpos) + ' mm', cx, cy + r * .2);
+    if (!freeR) { mg.font = '800 ' + Math.round(r * .13) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = Math.abs(cpos - 1) < .07 ? '#ffd23f' : (cpos > 1.07 ? '#ff8a8d' : '#c4c0b6'); mg.fillText(cmm(cpos) + ' mm', cx, cy + r * .2); }
     if (!cdone && cpt === null && !cchip && Math.abs(cpos - 1) >= .07 && cpos < 1) {
       const w = ccall(); if (w.ax === 'x' || w.ax === 'y') { const dx = w.ax === 'x' ? w.s : 0, dy = w.ax === 'y' ? -w.s : 0; ghost([cx + dx * r * .2, cy + dy * r * .2, cx + dx * r * .7, cy + dy * r * .7]); }
     }
