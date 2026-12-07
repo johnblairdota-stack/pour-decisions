@@ -37,19 +37,23 @@ def is_house(b, area, h):
 
 FOOD = ("cafe", "fast_food", "restaurant", "pub", "bar", "pharmacy", "bank", "dentist", "doctors", "post_office", "ice_cream")
 BAND = [(0.06, 0.06, 0.065), (0.8, 0.79, 0.74), (0.1, 0.16, 0.24), (0.3, 0.08, 0.07), (0.12, 0.22, 0.16), (0.5, 0.5, 0.5)]
+SHED = ((0.72, 0.72, 0.70), (0.62, 0.64, 0.66), (0.78, 0.76, 0.71), (0.5, 0.52, 0.55))   # the painted sheet of a works shed
 
 
 def kind_of(b, area, h):
     """'shop' or 'flats' for the larger buildings that get a street front by rule; None for the rest
-    (sheds, schools, factories, towers: those keep the plain box until someone looks at them)."""
+    (schools, churches, hospitals, towers: those keep the plain box until someone looks at them)."""
     t = b.get("tags") or {}
     use = t.get("building")
-    if use in ("garage", "garages", "shed", "roof", "carport", "school", "university", "hospital", "industrial", "warehouse", "church", "construction", "service", "container"):
+    if use in ("garage", "garages", "shed", "roof", "carport", "school", "university", "hospital", "church", "construction", "container"):
         return None
     if (t.get("shop") or t.get("amenity") in FOOD or use in ("retail", "commercial")) and 3.0 < h < 16.0 and 50.0 < area < 4000.0:
         return "shop"
     if (use == "apartments" or (use in ("residential", "yes") and h >= 8.5 and area >= 250.0 and not t.get("amenity"))) and 5.5 < h < 45.0 and 150.0 < area < 3000.0:
         return "flats"
+    if use in ("industrial", "warehouse", "service") or (use in ("yes", "commercial", "retail") and area >= 400.0):
+        if 3.2 < h < 16.0 and area >= 300.0:                             # the big low sheds of a works area (Northshore Hamilton)
+            return "shed"
     return None
 
 
@@ -68,7 +72,7 @@ def build(G, R, col, skip=(), T=None):
         return bufs[key][0]
 
     glass = C.MeshBuf()
-    n = verandahs = fences = shops = flats = 0
+    n = verandahs = fences = shops = flats = sheds = 0
 
     def shop(b, edges, rnd):
         """A row of shop windows between piers, a door to each, a sign band, and an awning over the footpath."""
@@ -184,6 +188,54 @@ def build(G, R, col, skip=(), T=None):
             K((0.55, 0.55, 0.55)).box(x, y, G.z(x, y), 1.2, 0.3, 1.2, h)
         return True
 
+    def shed(b, edges, rnd):
+        """A works shed: roller doors along the street face, a personnel door, a window strip under the eaves and
+        a painted band at the top. What most of a works area is, and a plain box otherwise."""
+        ax, ay, bx, by, a, d = edges[0]
+        ln = math.dist((ax, ay), (bx, by))
+        if ln < 8.0:
+            return 0
+        ux, uy, nx, ny = (bx - ax) / ln, (by - ay) / ln, math.cos(a), math.sin(a)
+        h = math.atan2(uy, ux)
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        z = min(G.z(ax, ay), G.z(bx, by))
+        top = b["tiers"][0]["top_ahd"] - z
+        wall = K(SHED[rnd.randrange(len(SHED))])
+        trim = K((0.55, 0.56, 0.57))
+        dh = min(4.6, max(3.0, top - 0.8))                                      # a roller door is as tall as the shed lets it be
+        side = -1 if rnd.random() < 0.5 else 1                                  # the doors are at one end, the office at the other
+        nd = 1 if ln < 22.0 else (2 if ln < 40.0 else 3)
+        dw = min(4.4, max(3.0, ln / (nd + 3.0)))
+        for i in range(nd):
+            u = side * (ln / 2 - 1.2 - dw / 2 - i * (dw + 1.6))
+            if abs(u) > ln / 2 - dw / 2 - 0.4:
+                continue
+            x, y = mx + ux * u + nx * 0.06, my + uy * u + ny * 0.06
+            K((0.42, 0.43, 0.45)).box(x, y, z, dw, 0.1, dh, h)
+            trim.box(x, y, z + dh, dw + 0.3, 0.16, 0.18, h)
+            for s_ in (-1, 1):
+                trim.box(x + ux * s_ * (dw / 2 + 0.08), y + uy * s_ * (dw / 2 + 0.08), z, 0.16, 0.16, dh + 0.18, h)
+        ou = -side * (ln / 2 - 1.0)                                             # the office end: a door and a window beside it
+        K((0.2, 0.2, 0.21)).box(mx + ux * ou + nx * 0.06, my + uy * ou + ny * 0.06, z, 0.95, 0.1, 2.1, h)
+        trim.box(mx + ux * ou + nx * 0.07, my + uy * ou + ny * 0.07, z + 2.1, 1.15, 0.14, 0.1, h)
+        ow = min(7.0, ln * 0.3)
+        if ow > 2.0:
+            wu = ou + side * (0.8 + ow / 2)
+            glass.box(mx + ux * wu + nx * 0.06, my + uy * wu + ny * 0.06, z + 1.0, ow, 0.1, 1.5, h)
+            for zz in (0.9, 2.5):
+                trim.box(mx + ux * wu + nx * 0.09, my + uy * wu + ny * 0.09, z + zz, ow + 0.2, 0.16, 0.1, h)
+            for q in range(1, max(1, int(ow / 2.2))):
+                uq = wu - ow / 2 + q * ow / max(1, int(ow / 2.2))
+                trim.box(mx + ux * uq + nx * 0.08, my + uy * uq + ny * 0.08, z + 1.0, 0.1, 0.14, 1.5, h)
+        if top > dh + 1.8:                                                      # a band of clear sheet under the eaves
+            glass.box(mx + nx * 0.06, my + ny * 0.06, z + top - 1.3, ln - 1.6, 0.08, 0.7, h)
+            trim.box(mx + nx * 0.09, my + ny * 0.09, z + top - 1.45, ln - 1.5, 0.16, 0.1, h)
+        wall.box(mx + nx * 0.07, my + ny * 0.07, z + top - 0.28, ln, 0.2, 0.3, h)     # the gutter line
+        name = (b.get("tags") or {}).get("name")
+        if T is not None and name and len(name) <= 24 and ln > 9.0 and top > dh + 1.0:
+            T.append((name, (mx + nx * 0.2, my + ny * 0.2, z + dh + 0.55), a, min(0.5, (ln - 2.0) / max(len(name), 4) * 1.3), (0.15, 0.15, 0.16)))
+        return 1
+
     for b in recs:
         ring = b["tiers"][0]["ring"]
         cx, cy = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
@@ -204,6 +256,9 @@ def build(G, R, col, skip=(), T=None):
             continue
         if kind == "flats":
             flats += flat(b, edges, random.Random(b["osm"]))
+            continue
+        if kind == "shed":
+            sheds += shed(b, edges, random.Random(b["osm"]))
             continue
         ax, ay, bx, by, a, dist = edges[0]
         ln = math.dist((ax, ay), (bx, by))
@@ -317,4 +372,4 @@ def build(G, R, col, skip=(), T=None):
         if ob:
             ob.data.materials[0] = C.material_rgb("street_auto_" + key, rgb, shader="render")
             objs.append(ob.name)
-    return {"houses": n, "verandahs": verandahs, "fences": fences, "shops": shops, "flats": flats, "objects": objs}
+    return {"houses": n, "verandahs": verandahs, "fences": fences, "shops": shops, "flats": flats, "sheds": sheds, "objects": objs}
