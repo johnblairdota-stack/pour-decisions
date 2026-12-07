@@ -15,6 +15,13 @@ const SNATCH := 1.15     # past this and it's snatched
 const SETTLE := 0.6      # s hands off in the band before the dogger calls the hoist
 const WIND_GRACE := 2.0  # s to let go once a gust's over the limit
 
+const ADAPTOR_T := 0.9   # t: the adaptor between column and boom (a guess: not published)
+
+## A placing boom's weight by its reach (John: "boom weight depends on length"). 166 kg a metre
+## fits the two we know: the Schwing SPB 35 at 5.8 t and the 34 m Putzmeister at 5.6 t.
+static func boom_t(reach: float) -> float:
+	return snappedf(reach * 0.166, 0.1)
+
 var load_t := 0.0        # t: what's slung on weighs
 var weight := 0.0        # t: what the gauge reads
 var taking := false      # the dogger's asked for the weight and hasn't got it yet
