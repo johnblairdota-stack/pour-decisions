@@ -122,6 +122,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
 WATER = 0.4                                                 # m AHD: ground lower than this on all sides is open water
 WET_MIN = 800                                               # m2: smaller low patches are pools and dips, not the river
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
+HATCH = []                                                  # hatched spots read from the photo: [[x0, y0, x1, y1, width] per stripe] per spot
 BAYS = []                                                   # parking bay lines read from the photo: [x, y, length, heading]
 
 
@@ -197,6 +198,7 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             if paint is not None:
                 paint += prep["paint"]
             BAYS.extend(prep.get("bays", []))
+            HATCH.extend(prep.get("hatch", []))
             if kerbs is not None and prep.get("kerbs"):
                 kerbs.append(np.load(prep["kerbs"]))
             if surf is not None:                            # where the asphalt is, for anything that must sit on the road
@@ -703,6 +705,7 @@ def build(col=None, d=None, near=None):
     import street_frontage
     known = np.concatenate([street_council_lines.kerb_points(cn.get("parking-line-locations", [])), street_frontage.kerb_points(R)])
     del BAYS[:]
+    del HATCH[:]
     objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known, street_frontage.footpaths())
     import street_kerbs                                     # kerb and channel as one smooth piece, ramped down at driveways
     tiles_a = Verge(surf).tiles
@@ -732,6 +735,17 @@ def build(col=None, d=None, near=None):
             a, b = (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n)
             B["paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), 0.12, 0.004)
     out["bay_lines"] = {"seen": len(BAYS), "laid": len(bl)}
+    hs = 0
+    for sp in HATCH:                                        # hatched spots and zebra bars, stripe by stripe at their own angle
+        if asphalt(sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp))) is False:
+            continue
+        hs += 1
+        for x0, y0, x1, y1, wd in sp:
+            n = max(1, int(math.dist((x0, y0), (x1, y1))))
+            for i in range(n):
+                a, b = (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n)
+                B["paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), wd, 0.004)
+    out["hatched_spots"] = hs
     out["paint"] = laid["stats"]
     out["council_lines"] = street_council_lines.build(B, cn.get("parking-line-locations", []), np.concatenate(kerbs) if kerbs else None, laid, R, G, surf, doc["roads"])
     out["paint_marks"] = len(paint)

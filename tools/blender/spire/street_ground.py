@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 37
+VERSION = 38
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -184,6 +184,129 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
     return np.concatenate([kerbs, new]) if len(kerbs) else new
 
 
+def _hatch(lum, sat, px, near=None, cover=None):
+    """Hatched-out spots (the painted no-go wedge beside a crossing or at the end of a parking row): three or more
+    fat white stripes side by side at an even gap. A blob of paint is opened with a short line at twelve angles, so
+    the stripes come apart from the border lines that join them; a run of like stripes then has to be bright against
+    the gaps between them (solar panels, roof sheets and worn road texture are not) and off any roof.
+    -> [[[cx, cy, length, width, angle], ...] per spot] in pixels."""
+    from scipy import ndimage
+    k = int(round(1.1 * px)) | 1
+    hat = lum - ndimage.grey_opening(lum, size=(k, k))
+    m = (hat > 20) & (sat < 45) & (lum > 105)
+    del hat
+    if near is not None:
+        m &= near
+    w3 = int(3 * px)
+    dens = ndimage.uniform_filter(m.astype("f4"), w3)
+    edge = ndimage.uniform_filter(np.pad((m[:, 1:] != m[:, :-1]).astype("f4"), ((0, 0), (0, 1))), w3)
+    edge += ndimage.uniform_filter(np.pad((m[1:] != m[:-1]).astype("f4"), ((0, 1), (0, 0))), w3)
+    cand = ndimage.binary_dilation((dens > 0.12) & (dens < 0.7) & (edge > 0.10), iterations=int(px))       # busy paint: stripes, not one line
+    del dens, edge
+    roof = ndimage.uniform_filter(cover.astype("f4"), 5) > 0.4 if cover is not None else None
+    lab, cnt = ndimage.label(cand)
+    L = int(round(0.9 * px))
+    fps = []
+    for q in range(12):
+        fp = np.zeros((L | 1, L | 1), bool)
+        for r in np.linspace(-(L // 2), L // 2, 2 * L):
+            fp[int(round(L // 2 + r * math.sin(math.pi * q / 12))), int(round(L // 2 + r * math.cos(math.pi * q / 12)))] = True
+        fps.append(fp)
+    out = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        piece = np.pad(m[sl] & (lab[sl] == i + 1), L)
+        if piece.sum() < 1.5 * px * px:
+            continue
+        found = []
+        for q, fp in enumerate(fps):
+            lb, c = ndimage.label(ndimage.binary_opening(piece, fp), structure=np.ones((3, 3)))
+            for j, s2 in enumerate(ndimage.find_objects(lb)):
+                yy, xx = np.nonzero(lb[s2] == j + 1)
+                if len(yy) < 0.2 * px * px:
+                    continue
+                cx, cy = xx.mean(), yy.mean()
+                dx, dy = xx - cx, yy - cy
+                cov = np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]]) + np.eye(2) / 12.0
+                mj = np.linalg.eigh(cov)[1][:, 1]
+                t, s_ = dx * mj[0] + dy * mj[1], -dx * mj[1] + dy * mj[0]
+                tb = np.round(t - t.min()).astype(int)      # the stripe's own run: where it keeps its width (a border line it
+                cnt_t = np.bincount(tb)                     # touches at either end adds a thin tail)
+                core = np.nonzero(cnt_t >= 0.6 * np.median(cnt_t[cnt_t > 0]))[0]
+                mid = (core[0] + core[-1]) / 2.0 + t.min()
+                cx, cy = cx + mj[0] * mid, cy + mj[1] * mid
+                ln = (core[-1] - core[0] + 1) / px
+                wd = (np.percentile(s_, 95) - np.percentile(s_, 5) + 1) / px
+                a = math.atan2(mj[1], mj[0]) % math.pi
+                full = len(yy) / (ln * px * wd * px)        # solid paint fills its own box; a kerb's corner or a car's bonnet does not
+                if 0.8 <= ln <= 4.5 and 0.42 <= wd <= 1.15 and ln > 1.6 * wd and full > 0.6 and abs((a - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
+                    found.append((cx + s2[1].start + sl[1].start - L, cy + s2[0].start + sl[0].start - L, ln, wd, a))
+        if len(found) < 3:
+            continue
+        found.sort(key=lambda c: -c[2] * c[3])
+        kept = []
+        for c in found:                                     # the same stripe comes out of several angles: keep its fullest reading
+            if not any(math.hypot(c[0] - k_[0], c[1] - k_[1]) < 0.4 * px for k_ in kept):
+                kept.append(c)
+        A = np.array(kept)
+        used = np.zeros(len(A), bool)
+        for q in range(12):
+            sel = np.nonzero((np.abs((A[:, 4] - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.27) & ~used)[0]
+            if len(sel) < 3:
+                continue
+            S = A[sel]
+            a0 = math.atan2(np.sin(2 * S[:, 4]).mean(), np.cos(2 * S[:, 4]).mean()) / 2
+            u, nrm = np.array([math.cos(a0), math.sin(a0)]), np.array([-math.sin(a0), math.cos(a0)])
+            o = np.argsort(S[:, :2] @ nrm)
+            S, sel = S[o], sel[o]
+            sn, su = S[:, :2] @ nrm / px, S[:, :2] @ u / px
+            runs, run = [], [0]
+            for j in range(1, len(S)):
+                g = sn[j] - sn[j - 1]
+                if (0.6 <= g <= 2.2 and 1.25 * max(S[j, 3], S[j - 1, 3]) < g < 3.2 * min(S[j, 3], S[j - 1, 3]) and abs(S[j, 3] - S[j - 1, 3]) < 0.3
+                        and abs(su[j] - su[j - 1]) < 0.45 * min(S[j, 2], S[j - 1, 2]) and max(S[j, 2], S[j - 1, 2]) < 1.6 * min(S[j, 2], S[j - 1, 2]) and (len(run) < 2 or abs(g - (sn[run[-1]] - sn[run[-2]])) < 0.35)):
+                    run.append(j)
+                else:
+                    if len(run) >= 3:
+                        runs.append(run)
+                    run = [j]
+            if len(run) >= 3:
+                runs.append(run)
+            for run in runs:
+                gap = float(np.mean(np.diff(sn[run])))
+                grew = True
+                while grew:                                 # the rest of the island: like stripes one or two gaps on from the run
+                    grew = False
+                    for j in range(len(S)):
+                        if j in run or used[sel[j]]:
+                            continue
+                        e = min(run, key=lambda r_: abs(sn[r_] - sn[j]))
+                        d = abs(sn[j] - sn[e])
+                        if min(abs(d - gap), abs(d - 2 * gap)) < 0.3 and abs(su[j] - su[e]) < 0.6 * S[e, 2] * max(1.0, d / gap) and S[j, 2] < 1.8 * S[e, 2]:
+                            run.append(j)
+                            grew = True
+                run.sort(key=lambda r_: sn[r_])
+                R = S[run]
+                if R[:, 3].mean() < 0.5 or R[:, 2].mean() < 1.3:        # thin lines side by side are parking bays, chips of a kerb are short
+                    continue
+                if len(R) == 3 and (R[:, 3].max() - R[:, 3].min() > 0.25 or R[:, 2].max() > 1.4 * R[:, 2].min()):      # only three: they must be alike (a median's kerbs are not)
+                    continue
+                c = R[:, :2].mean(axis=0)
+                if roof is not None and roof[min(int(c[1] / px), roof.shape[0] - 1), min(int(c[0] / px), roof.shape[1] - 1)]:
+                    continue
+                half = int((sn[run[-1]] - sn[run[0]]) * px / 2 + R[:, 3].max() * px)        # brightness across the stripes, down the middle
+                prof = []
+                for d in range(-half, half + 1):
+                    v = [lum[int(round(c[1] + nrm[1] * d + u[1] * e)), int(round(c[0] + nrm[0] * d + u[0] * e))] for e in (-3, -1, 1, 3)
+                         if 0 <= int(round(c[1] + nrm[1] * d + u[1] * e)) < lum.shape[0] and 0 <= int(round(c[0] + nrm[0] * d + u[0] * e)) < lum.shape[1]]
+                    if v:
+                        prof.append(sum(v) / len(v))
+                if len(prof) < 8 or np.percentile(prof, 85) < 165 or np.percentile(prof, 85) - np.percentile(prof, 15) < 50:
+                    continue
+                used[sel[run]] = True
+                out.append([[float(v) for v in r_] for r_ in R])
+    return out
+
+
 def _bays(lum, sat, px, ok=None):
     """Parking bay lines: thin pale lines 3.5 to 6.5 m long, four or more side by side 2.2 to 3.1 m apart.
     Found by local contrast, so they are read in building shade too. -> [[cx, cy, length, heading]] in pixels."""
@@ -338,6 +461,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     if cover is not None:                                   # a pale seam on a roof is no bay line (LiDAR knows the roofs)
         roof = ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7        # mostly covered for 9 m around: a roof, not a parked car
         bays = [b for b in bays if not roof[min(int(b[1] / px), cover.shape[0] - 1), min(int(b[0] / px), cover.shape[1] - 1)]]
+    hatch = _hatch(lum, sat, px, lines(n, px, 8.0), cover)   # hatched-out spots: fat stripes side by side (lay() would square them to the road)
     del hat, base, lum, sat
     lab, cnt = ndimage.label(m, structure=np.ones((3, 3)))
     rects, rest = [], []
@@ -359,6 +483,15 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
             return c
         paint = [q for q in paint if not any(inside(r, q[0], q[1]) for r in redo)]
     bays = [[round(bx0 + b[0] / px, 2), round(by1 - b[1] / px, 2), round(b[2], 2), round(-b[3], 3), int(b[4])] for b in bays]
+    boxes = []                                              # a hatched spot is laid stripe by stripe: its rough marks go
+    for sp in hatch:
+        xs, ys, r = [bx0 + q[0] / px for q in sp], [by1 - q[1] / px for q in sp], max(q[2] for q in sp) / 2 + 0.3
+        boxes.append((min(xs) - r, min(ys) - r, max(xs) + r, max(ys) + r))
+    paint = [q for q in paint if not any(b[0] < q[0] < b[2] and b[1] < q[1] < b[3] for b in boxes)]
+    hatch = [[[round(bx0 + q[0] / px - math.cos(q[4]) * q[2] / 2, 2), round(by1 - q[1] / px + math.sin(q[4]) * q[2] / 2, 2),
+               round(bx0 + q[0] / px + math.cos(q[4]) * q[2] / 2, 2), round(by1 - q[1] / px - math.sin(q[4]) * q[2] / 2, 2), round(min(q[3], 0.6), 2)] for q in sp] for sp in hatch]
+    if redo:
+        hatch = [sp for sp in hatch if not any(inside(r, sp[0][0], sp[0][1]) for r in redo)]
     if redo:
         bays = [b for b in bays if not any(inside(r, b[0], b[1]) for r in redo)]
     left = np.zeros((n, n), bool)
@@ -367,6 +500,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
             left[qy.astype(int), qx.astype(int)] = True
     fat = ndimage.binary_dilation(ndimage.binary_erosion(left, iterations=3), iterations=5)
     left &= ~fat                                            # paint is never a solid patch: that is a car roof or a slab
+    for b in boxes:
+        left[max(int((by1 - b[3]) * px), 0):int((by1 - b[1]) * px) + 1, max(int((b[0] - bx0) * px), 0):int((b[2] - bx0) * px) + 1] = False
     if redo:
         wipe = Image.new("L", (n, n), 0)
         for r in redo:
@@ -445,6 +580,6 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     edges[..., 1] = np.clip(ndimage.gaussian_filter((cls == GRASS).astype("f4"), 1.0) * 255, 0, 255)
     Image.fromarray(edges).save(tag + "_edges.png")
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
-    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "paint": paint, "bays": bays, "share": share}
+    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "paint": paint, "bays": bays, "hatch": hatch, "share": share}
     json.dump(doc, open(meta, "w"))
     return doc
