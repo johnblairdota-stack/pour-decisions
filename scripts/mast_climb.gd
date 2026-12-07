@@ -109,10 +109,16 @@ var _cab_idle := 0.0        # s the cab's had a call and no hand on the controls
 var _cab_call := ""         # the call the op's on now (for the radio line when it changes)
 const CAB_IDLE := 20.0      # s before the crane's own driver takes back an idle cab
 const CabPark := preload("res://scripts/cab_park.gd")
+const CabRing := preload("res://scripts/cab_ring.gd")
+var ring                    # the op's ring under the hook, as Riverlight's cab has (cab_ring.gd)
 var park := CabPark.new()   # the wind park once the boom's back on (cab_park.gd)
 const PARK_DROP := 6.0      # m under the jib with the hook right up
 const PARK_R := 6.0         # m out from the mast with the trolley in
 const CRANE_STEPS := ["boom_hook", "boom_off", "adaptor_off", "hook_down", "adaptor_on", "boom_on"]
+## The hook's free while the rigger pulls the adaptor's pins: a person in the cab brings it over the
+## adaptor on the dogger's calls, so it's waiting there for the next lift (as Riverlight's op
+## fetches the next section while the last one's bolted up).
+const PREP_STEPS := ["adaptor_pins"]
 ## What the top dogger radios for each crane lift, and the crane op's answer.
 const RADIO := {"boom_hook": ["Hook on the boom, take the weight", "Taking the weight"], "boom_off": ["Take the boom up", "Boom's coming up"], "adaptor_off": ["Adaptor's free, take it up", "Adaptor up"],
 	"hook_down": ["Hook down to the lugs", "Hook coming down"], "adaptor_on": ["Bring the adaptor back", "Adaptor coming in"],
@@ -140,6 +146,10 @@ func _ready() -> void:
 	signal_fx.setup(self)
 	signal_fx.read_fn = Callable(self, "cab_readout")
 	signal_fx.now_fn = Callable(self, "cab_pads")
+	signal_fx.how_fn = Callable(self, "cab_how")
+	ring = CabRing.new()
+	add_child(ring)
+	ring.setup(game)
 	pi = PipeInstall.new()
 	add_child(pi)
 	pi.setup(self)
@@ -336,6 +346,13 @@ func _go(s: String) -> void:
 			_hook_on(game.head, game.head.global_position + Vector3(0, 2.4, 0))
 		"boom_off":
 			_fly_off(_boom_rest + Vector3(0, 2.4, 0))
+		"adaptor_pins":
+			if cab != null and _load == null:
+				var ad := _col_top()   # (the adaptor's on the column's top)
+				var clear: float = maxf(game.spire_head_y(game.k), maxf(from_head, to_head)) + 5.0
+				_way = [Vector3(hook_pos.x, maxf(hook_pos.y, clear), hook_pos.z), Vector3(ad.x, maxf(hook_pos.y, clear), ad.z)]
+				game.sfx.hit("radio")
+				game.hud.toast("Radio · Top dogger: \"Bring the hook over the adaptor, ready for the next lift\"", 2.6)
 		"adaptor_off":
 			_adaptor = game.spire_adaptor()
 			_fly_to(_adaptor, _adaptor.global_position + Vector3(0, 1.4, 0), _adaptor_rest + Vector3(0, 1.4, 0))
@@ -1017,7 +1034,7 @@ func _crane(delta: float) -> bool:
 			step_xz = Vector2.ZERO
 		elif to.y < hook_pos.y - 0.05 and dxz.length() > 0.2:
 			dy = 0.0
-		if cab != null and step in CRANE_STEPS:
+		if cab != null and (step in CRANE_STEPS or step in PREP_STEPS):
 			# (the person in the cab flies it, wherever they send it: _cab_fly)
 			step_xz = Vector2.ZERO
 			dy = 0.0
@@ -1096,6 +1113,9 @@ func _draw(_delta: float) -> void:
 		_tag.position = ja + Vector3(0, 1.6 + 0.08 * sin(step_t * 3.0), 0)
 	_draw_who(j)
 	signal_fx.update(step_t)
+	# (the op's ring: while the crane's theirs to fly, or to park)
+	var ring_on: bool = cab != null and ((step in CRANE_STEPS and _radio_ok and not gauge.taking) or (step in PREP_STEPS and not _way.is_empty()) or (step == "check" and park.on()))
+	ring.draw(ring_on, hook_pos, _cab_base(), _cab_call)
 	# The dogman's mark: how far the column's foot is off the pipe length
 	_mark.visible = step == "lift" or (step == "fit_pipe" and pi.stage == "lower")
 	# (to the right of the line, clear of the dogman's helmet and the floor's labels)
@@ -1207,7 +1227,7 @@ func _cab_down(p) -> void:
 
 ## The cab's readout for the TV and the phone: load, radius, wind ("" with nobody in the cab).
 func cab_readout() -> String:
-	if cab == null or not active or not (step in CRANE_STEPS or step == "lift" or (step == "check" and park.on())):
+	if cab == null or not active or not (step in CRANE_STEPS or step in PREP_STEPS or step == "lift" or (step == "check" and park.on())):
 		return ""
 	var base: Vector3 = game.climb.crane.global_position if game.climb.crane != null else Vector3.ZERO
 	return gauge.read(game, _load != null, Vector2(hook_pos.x - base.x, hook_pos.z - base.z).length(), absf(_cab_mm))
@@ -1261,8 +1281,24 @@ func _cab_hands() -> Array:
 	if not lv.is_empty() and not (game.autotest and OS.get_cmdline_user_args().has("--nophones")):
 		return lv
 	var m: Vector2 = cab.move_input()
-	return [m.x if absf(m.x) > 0.3 else 0.0, -m.y if absf(m.y) > 0.3 else 0.0,
-		(1.0 if cab.alt_held() else 0.0) - (1.0 if cab.action_held() else 0.0), cab.slow_held()]
+	var vert: float = (1.0 if cab.alt_held() else 0.0) - (1.0 if cab.action_held() else 0.0)
+	if game.autotest and OS.get_cmdline_user_args().has("--nophones"):
+		# (a test run's stand-in pushes as the op sits: cab_ai)
+		return [m.x if absf(m.x) > 0.3 else 0.0, -m.y if absf(m.y) > 0.3 else 0.0, vert, cab.slow_held()]
+	# The ring under the hook, the same as Riverlight's cab (John, 7 Dec): push the stick toward a
+	# call's arrow, as it looks on the TV, and the crane goes that way
+	var k: String = ring.pick(m, hook_pos, _cab_base())
+	return [(1.0 if k == "SLEW RIGHT" else 0.0) - (1.0 if k == "SLEW LEFT" else 0.0),
+		(1.0 if k == "TROLLEY OUT" else 0.0) - (1.0 if k == "TROLLEY IN" else 0.0), vert, cab.slow_held()]
+
+func _cab_base() -> Vector3:
+	return game.climb.crane.global_position if game.climb.crane != null else Vector3.ZERO
+
+## For the op's phone: [the arrow, what to do] for a slew or trolley call, the way that call's
+## arrow lies on the ring as the TV shows it ([] for the rest: cab_signal's own).
+func cab_how(call: String) -> Array:
+	var g: String = ring.glyph(call, hook_pos, _cab_base())
+	return [g, "Stick this way"] if g != "" else []
 
 ## How fast a move goes for how far it's got to its mark (`e`, signed) and the way it's sent.
 func _ease(e: float, sent: float, tol: float) -> float:
@@ -1277,7 +1313,7 @@ const TOL_Y := 0.25
 ## they send it (John, 7 Dec: "crane should have freedom of movement"): the wrong way too, two
 ## moves at once if they like. Each move ends on the dogger's "all stop". True once it's there.
 func _cab_fly(to: Vector3, delta: float) -> bool:
-	if not _radio_ok:
+	if not _radio_ok and not step in PREP_STEPS:
 		return false
 	var c = game.climb
 	var base: Vector3 = c.crane.global_position if c.crane != null else Vector3.ZERO
@@ -1462,6 +1498,10 @@ func _cab_cues(p) -> void:
 			return
 		var btn := {"HOIST UP": "alt", "LOWER, EASY": "action"}
 		p.cue(String(btn.get(_cab_call, "stick")), "hold: " + _cab_call, -1.0, true)
+		return
+	if step in PREP_STEPS and _cab_call != "" and not _way.is_empty():
+		var qbtn := {"HOIST UP": "alt", "LOWER, EASY": "action"}
+		p.cue(String(qbtn.get(_cab_call, "stick")), "hold: " + _cab_call + " (hook to the adaptor)", -1.0, true)
 		return
 	if step == "check" and park.on() and _cab_call != "":
 		var pbtn := {"HOOK UP": "alt", "SLEW BRAKE OFF": "slow"}
