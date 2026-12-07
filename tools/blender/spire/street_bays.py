@@ -45,7 +45,7 @@ def _groups(bays):
 
 
 def rows(bays, asphalt, road=None):
-    out = []
+    out, doubles = [], []
     on = []
     for b in bays:                                                                      # a line that is not on road surface is a roof seam or a fence, not a bay line
         ux, uy = math.cos(b[3]) * b[2] / 4, math.sin(b[3]) * b[2] / 4
@@ -123,14 +123,40 @@ def rows(bays, asphalt, road=None):
         for step in (-1, 1):
             i = (seen[0] if step < 0 else seen[-1]) + step
             n = 0
-            while n < (2 if shut else MORE) and fits(i):
+            while n < (3 if shut else MORE) and fits(i):
                 idx.append(i)
                 i += step
                 n += 1
-        if shut > 0:                                                                    # the spine itself, once for the pair of rows
-            p0, p1 = line(min(idx))[1], line(max(idx))[1]
-            out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
+        if shut:
+            doubles.append({"v": v, "lines": [line(i) for i in idx]})
+            continue
         for i in idx:
             p0, p1 = line(i)
             out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
+    # The two sides of a double row share their lines: where a car hid a line on one side, the other side's line says
+    # it is there. Then the spine runs from the first line to the last.
+    used = set()
+    for a in range(len(doubles)):
+        if a in used:
+            continue
+        A = doubles[a]
+        sides = [A]
+        for b in range(a + 1, len(doubles)):
+            B = doubles[b]
+            if b not in used and any(np.hypot(*(la[1] - lb[1])) < 0.8 for la in A["lines"] for lb in B["lines"]):
+                used.add(b)
+                sides.append(B)
+                for S, T in ((A, B), (B, A)):
+                    vec = np.mean([l[0] - l[1] for l in T["lines"]], axis=0)       # spine to open end, on T's side
+                    for l in list(S["lines"]):
+                        if not any(np.hypot(*(l[1] - m[1])) < 0.8 for m in T["lines"]):
+                            T["lines"].append((l[1] + vec, l[1]))
+                break
+        ends = np.array([l[1] for S in sides for l in S["lines"]])
+        tt = ends @ A["v"]
+        p0, p1 = ends[tt.argmin()], ends[tt.argmax()]
+        out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
+        for S in sides:
+            for p0, p1 in S["lines"]:
+                out.append((float(p0[0]), float(p0[1]), float(p1[0]), float(p1[1])))
     return out
