@@ -870,9 +870,10 @@ func card(role: String, who = null) -> Dictionary:
 		# (in the crane cab: not the job their chibi's left to a bot)
 		return {"t": "card", "role": "cab", "icon": "crane", "name": "Crane op · Cab", "trade": Trades.trade_name("crane"),
 			"col": (Trades.COL["crane"] as Color).to_html(false), "goal": "Drive the tower crane on the doggers' radio calls.",
-			"steps": [["X", "hold: HOIST UP, on the dogger's call"], ["A", "hold: LOWER, on the call"],
+			# (a phone on the lever pads has its labels on the levers: no how-to lines to read twice)
+			"steps": [] if bool(who.get_meta("pads_crane", false)) else [["X", "hold: HOIST UP, on the dogger's call"], ["A", "hold: LOWER, on the call"],
 				["stick", "push: SLEW LEFT / RIGHT, TROLLEY OUT / IN, on the call"]],
-			"watch": "ALL STOP means let go, now. No call, no move.", "climb": "", "climbsteps": []}
+			"watch": "ALL STOP means let go, now. The crane goes where you send it, so watch the millimetres.", "climb": "", "climbsteps": []}
 	if kind != "":
 		# (a climb day: today's trade and seat, not the pour-day hat)
 		var tr := Trades.climb_trade(role, kind)
