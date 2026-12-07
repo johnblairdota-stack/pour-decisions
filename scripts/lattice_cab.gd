@@ -25,6 +25,7 @@ const CabPark := preload("res://scripts/cab_park.gd")
 const PARK_CABLE := 6.0      # m of rope out with the hook right up for the wind park
 const PARK_R := 8.0          # m out from the mast with the trolley in
 const PARK_HOIST := 4.0      # m/s: the empty hook on its way up
+const PARK_TROLLEY := 1.6    # m/s more on the empty trolley, on top of the crane's working pace
 const SECTION_T := 2.5       # t: a Liebherr 21 HC 290 tower section
 const INCH_H := 0.5          # m over the legs: from here down it's inched in on the slow button
 const CAB_IDLE := 20.0       # s a call can go unanswered before the crane's own driver takes it back
@@ -363,6 +364,8 @@ func park_step(delta: float) -> Array:
 	var inward: Vector2 = climb.call_dirs()["TROLLEY IN"]
 	if dir.dot(inward) > 0.0 and e_in < 3.0:
 		dir *= clampf(e_in / 3.0, 0.0, 1.0)
+	# (an empty trolley runs in at twice a loaded one's pace: the park's a quick job)
+	climb.trolley_xz += dir * PARK_TROLLEY * delta
 	return [dir, vert]
 
 ## The free jib comes round to the wind, the trolley where it was left.
