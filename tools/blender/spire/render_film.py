@@ -89,7 +89,7 @@ TOWERS = {
                    "far": 8000.0,
                    # (the golf course east of the site runs on into the next tile: with the street layer on one half
                    # only, it showed as a bright green wedge with a straight edge)
-                   "street_at": [(6150.0, 2250.0), (6150.0, 2900.0), (5450.0, 2900.0)]},
+                   "street_at": [(6150.0, 2250.0)]},     # (one tile more: four ran a 22-frame run out of memory)
 }
 TOWER = "spire"
 
