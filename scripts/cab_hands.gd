@@ -34,6 +34,10 @@ static func phone_msg(p, parts: PackedStringArray) -> bool:
 				p.set_meta("radio_easy", parts[3] == "1")
 				p.set_meta("radio_weight", parts[4].to_float())
 				p.set_meta("radio_t", _now())
+		"crane_done":
+			# (a switch thrown on the pads, "g crane_done cab SLEWBRAKEOFF": cab_park.gd reads it)
+			if parts.size() >= 4:
+				p.set_meta("crane_done", parts[3])
 	return true
 
 ## The phone's levers: [slew (+ right), trolley (+ out), hoist (+ up), MICRO held], or [] when
@@ -64,4 +68,11 @@ static func stop_stop(p) -> bool:
 	if p == null or not bool(p.get_meta("radio_stop", false)):
 		return false
 	p.set_meta("radio_stop", false)
+	return true
+
+## A switch the phone's pads threw ("g crane_done KIND WORD"): true once for each.
+static func done(p, word: String) -> bool:
+	if p == null or String(p.get_meta("crane_done", "")) != word:
+		return false
+	p.set_meta("crane_done", "")
 	return true

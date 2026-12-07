@@ -21,6 +21,10 @@ const CabSignal := preload("res://scripts/cab_signal.gd")
 
 const CabGauge := preload("res://scripts/cab_gauge.gd")
 const CabHands := preload("res://scripts/cab_hands.gd")
+const CabPark := preload("res://scripts/cab_park.gd")
+const PARK_CABLE := 6.0      # m of rope out with the hook right up for the wind park
+const PARK_R := 8.0          # m out from the mast with the trolley in
+const PARK_HOIST := 4.0      # m/s: the empty hook on its way up
 const SECTION_T := 2.5       # t: a Liebherr 21 HC 290 tower section
 const INCH_H := 0.5          # m over the legs: from here down it's inched in on the slow button
 const CAB_IDLE := 20.0       # s a call can go unanswered before the crane's own driver takes it back
@@ -38,6 +42,9 @@ var _mm := 0.0             # mm to go on the call that's out (for the readout)
 var _fast_t := 0.0         # s lowered onto the legs at full speed
 var _fly_call := ""        # the dogman's call on the fly over from the laydown
 var _fly_at := -1.0         # climb time fly() last ran
+var park := CabPark.new()   # the wind park once the last section's landed (cab_park.gd)
+var _park_call := ""
+var _park_low := 0.0        # m of rope out when the park began: the hook's never sent lower than that
 var _idle := 0.0
 var _test_done := false
 
@@ -57,6 +64,8 @@ func take_cab(p) -> void:
 		return
 	cab = p
 	_idle = 0.0
+	park.reset()
+	_park_call = ""
 	# (a lift that's already off the ground when they get in: its weight's taken)
 	_weighed = climb.load_state != "laydown" and not (climb.load_state == "lift" and climb._load_bottom() < game.work_y + 0.3)
 	gauge.drop()
@@ -86,6 +95,8 @@ func call_now() -> String:
 		return ""
 	if climb.stage == "guide":
 		return String(climb.call_now)
+	if parking():
+		return _park_call
 	# (the fly over: the call fly() has out, while it's still being asked)
 	return _fly_call if flying() and climb._t - _fly_at < 0.25 else ""
 
@@ -179,9 +190,9 @@ func _hands() -> Array:
 		# test run: a phone's person is `ai` too, and nothing may hold the crane for them)
 		var c := call_now()
 		key = c if climb.call_dirs().has(c) else ""
-		up = c == "HOIST" or gauge.wants_up()
+		up = c in ["HOIST", "HOOK UP"] or gauge.wants_up()
 		down = c == "LOWER"
-		slow = (climb.stage == "guide" and not climb._cmds.is_empty() and bool(climb._cmds[-1][3])) or inching()
+		slow = c == "SLEW BRAKE OFF" or (climb.stage == "guide" and not climb._cmds.is_empty() and bool(climb._cmds[-1][3])) or inching()
 		if c == "HOLD IT":
 			up = false
 	elif p.ai:
@@ -314,6 +325,51 @@ func fly(to: Vector2, err: float, lifting: bool, delta: float) -> Array:
 	_seen(along > 0.3, delta)
 	var lim := _cut(dir, vert)
 	return lim
+
+## Whether the crane's the op's to park for the wind: the last section's landed and the hook's
+## empty, while the riggers bolt it up (climb.gd asks before its own driver parks it).
+func parking() -> bool:
+	return cab != null and is_instance_valid(cab) and active and climb.load == null and climb.sections_left <= 1 and climb.stage in ["pin", "seat"] and not park.parked()
+
+## Parked, brake off: the jib's going round with the wind.
+func vaning() -> bool:
+	return cab != null and active and park.parked()
+
+## The wind park, the op's own (cab_park.gd): hook up, trolley in, slew brake off.
+## Returns [the way the trolley goes, hoist (+1) or lower (-1)].
+func park_step(delta: float) -> Array:
+	var f := _free()
+	var pads: bool = bool(cab.get_meta("pads_crane", false))
+	var e_up: float = climb.cable_len - PARK_CABLE
+	var e_in: float = radius() - PARK_R
+	if park.stage == 0:
+		_park_low = climb.cable_len
+		_idle = 0.0
+	_park_call = park.step(game, cab, e_up, e_in, bool(f[2]) and not pads, hook(), delta)
+	_mm = (maxf(e_up, 0.0) if _park_call == "HOOK UP" else (maxf(e_in, 0.0) if _park_call == "TROLLEY IN" else 0.0)) * 1000.0
+	if not park.on():
+		return [Vector2.ZERO, 0.0]
+	var dir: Vector2 = f[0]
+	var vert: float = f[1]
+	# (the day's end waits on the park while their hands are on it; a cab gone quiet's taken back)
+	_seen(dir != Vector2.ZERO or vert != 0.0 or bool(f[2]), delta)
+	if cab == null:
+		return [Vector2.ZERO, 0.0]
+	# (the empty hook runs up quickly, easing in as it gets there so it can be stopped on the mark)
+	if vert > 0.0:
+		vert *= clampf(e_up * 0.6, 0.15, 1.0) if e_up > 0.0 else 0.0
+	climb.cable_len = clampf(climb.cable_len - vert * PARK_HOIST * delta, 4.0, maxf(_park_low, 4.0))
+	vert = 0.0
+	var inward: Vector2 = climb.call_dirs()["TROLLEY IN"]
+	if dir.dot(inward) > 0.0 and e_in < 3.0:
+		dir *= clampf(e_in / 3.0, 0.0, 1.0)
+	return [dir, vert]
+
+## The free jib comes round to the wind, the trolley where it was left.
+func vane(delta: float) -> void:
+	var m := Vector2(climb.MAST.x, climb.MAST.z)
+	var rel: Vector2 = climb.trolley_xz - m
+	climb.trolley_xz = m + Vector2.from_angle(park.vane(rel.angle(), climb.wind_dir.angle(), delta)) * rel.length()
 
 func update(t: float) -> void:
 	# (dev: `--cab` puts the first person in the cab once the climb's on)
