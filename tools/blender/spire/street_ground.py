@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 34
+VERSION = 35
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -386,7 +386,9 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     cls[(sat < 34) & (lum >= 150)] = CONCRETE
     cls[(sat < 30) & (lum < 150)] = ASPHALT
     cls[(r > g) & (g > b) & (sat >= 26) & (sat < 80) & (lum > 95) & (lum < 190)] = DRY
-    cls[green] = GRASS
+    olive = (g > b * 1.22) & (r < g * 1.08) & (sat >= 14)   # turf in summer: as much red as green, but far less blue (asphalt and gravel are even)
+    cls[green | olive] = GRASS
+    del olive
     # Turf that has dried off reads brown, and a golf course or a park came out as tan blotches in the lawn (Riverlight
     # fly-in, 7 Dec). Dry-looking ground with lawn all round it is lawn; bright sand (a bunker) stays.
     turf = ndimage.uniform_filter((cls == GRASS).astype("f4"), int(12 * h / 1000))
