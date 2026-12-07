@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 28
+VERSION = 29
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -194,14 +194,12 @@ def _bays(lum, sat, px, ok=None):
     if ok is not None:
         m &= ok
     lab, cnt = ndimage.label(m, structure=np.ones((3, 3)))
-    cand = []
-    for i, sl in enumerate(ndimage.find_objects(lab)):
-        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
-        if max(h, w) < 1.8 * px or max(h, w) > 7.5 * px:
-            continue
-        yy, xx = np.nonzero(lab[sl] == i + 1)
+    cand, combs = [], []
+
+    def line(yy, xx, ox, oy, most):
+        """One thin straight piece -> (cx, cy, length, heading), or None."""
         if len(yy) < 2.0 * px:
-            continue
+            return None
         cx, cy = xx.mean(), yy.mean()
         dx, dy = xx - cx, yy - cy
         cov = np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]]) + np.eye(2) / 12.0
@@ -211,8 +209,54 @@ def _bays(lum, sat, px, ok=None):
         s = -dx * mj[1] + dy * mj[0]
         ln = (t.max() - t.min() + 1) / px
         wd = (np.percentile(s, 95) - np.percentile(s, 5) + 1) / px
-        if 2.0 <= ln <= 6.5 and wd <= 0.7 and len(yy) / (ln * px * wd * px) > 0.5:
-            cand.append((cx + sl[1].start, cy + sl[0].start, ln, math.atan2(mj[1], mj[0]) % math.pi))
+        if 2.0 <= ln <= most and wd <= 0.7 and len(yy) / (ln * px * wd * px) > 0.5:
+            return (cx + ox, cy + oy, ln, math.atan2(mj[1], mj[0]) % math.pi)
+        return None
+
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if max(h, w) < 1.8 * px:
+            continue
+        if max(h, w) > 7.5 * px:
+            if max(h, w) < 90 * px and min(h, w) > 4 * px:
+                combs.append((i + 1, sl))                   # lines joined up: a double row on its spine line, perhaps
+            continue
+        yy, xx = np.nonzero(lab[sl] == i + 1)
+        c = line(yy, xx, sl[1].start, sl[0].start, 6.5)
+        if c:
+            cand.append(c + (0.0,))
+    # A double row is one comb: every bay line crosses the spine line down the middle. Opening the comb with a short
+    # straight stroke at each angle in turn keeps only the strokes that run that way, so the teeth come apart from the
+    # spine. A tooth 7 to 11.5 m long is two bay lines end to end: each half is noted with its closed (spine) end.
+    L = int(round(1.5 * px))
+    for i, sl in combs:
+        piece = np.pad(lab[sl] == i, L)
+        found = []
+        for q in range(12):
+            ang = math.pi * q / 12
+            fp = np.zeros((L | 1, L | 1), bool)
+            for r in np.linspace(-(L // 2), L // 2, 2 * L):
+                fp[int(round(L // 2 + r * math.sin(ang))), int(round(L // 2 + r * math.cos(ang)))] = True
+            lb, n = ndimage.label(ndimage.binary_opening(piece, fp), structure=np.ones((3, 3)))
+            for j, s2 in enumerate(ndimage.find_objects(lb)):
+                yy, xx = np.nonzero(lb[s2] == j + 1)
+                c = line(yy, xx, s2[1].start + sl[1].start - L, s2[0].start + sl[0].start - L, 11.5)
+                if c:
+                    found.append(c)
+        found.sort(key=lambda c: -c[2])
+        kept = []
+        for c in found:                                     # the same tooth shows at two neighbouring angles: the longer wins
+            u = (math.cos(c[3]), math.sin(c[3]))
+            if not any(abs((c[3] - k[3] + math.pi / 2) % math.pi - math.pi / 2) < 0.3 and abs((c[0] - k[0]) * -u[1] + (c[1] - k[1]) * u[0]) < 0.8 * px
+                       and abs((c[0] - k[0]) * u[0] + (c[1] - k[1]) * u[1]) < (c[2] + k[2]) / 2 * px for k in kept):
+                kept.append(c)
+        for cx, cy, ln, hd in kept:
+            if ln <= 6.5:
+                cand.append((cx, cy, ln, hd, 0.0))          # one side only: a car hides the other
+            elif ln > 7.0:
+                ux, uy = math.cos(hd) * ln / 4 * px, math.sin(hd) * ln / 4 * px
+                cand.append((cx + ux, cy + uy, ln / 2, hd, -1.0))
+                cand.append((cx - ux, cy - uy, ln / 2, hd, 1.0))
     if not cand:
         return []
     C = np.array(cand)
@@ -297,7 +341,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
                     c = not c
             return c
         paint = [q for q in paint if not any(inside(r, q[0], q[1]) for r in redo)]
-    bays = [[round(bx0 + b[0] / px, 2), round(by1 - b[1] / px, 2), round(b[2], 2), round(-b[3], 3)] for b in bays]
+    bays = [[round(bx0 + b[0] / px, 2), round(by1 - b[1] / px, 2), round(b[2], 2), round(-b[3], 3), int(b[4])] for b in bays]
     if redo:
         bays = [b for b in bays if not any(inside(r, b[0], b[1]) for r in redo)]
     left = np.zeros((n, n), bool)
