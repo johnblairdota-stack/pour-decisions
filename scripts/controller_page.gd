@@ -2242,7 +2242,7 @@ function moveStick(e) {
 }
 zone.addEventListener('pointermove', (e) => { if (cz[e.pointerId]) { craneZone(e, 'move'); return; } if (e.pointerId === sid) moveStick(e); else if (tptr[e.pointerId]) twoMove(e); else haulMove(e); });
 function endStick(e) {
-  if (e && cz[e.pointerId]) { craneZone(e, 'up'); return; }
+  if (e && cz[e.pointerId]) { craneZone(e, e.type === 'pointercancel' ? 'cancel' : 'up'); return; }
   if (e) delete hptr[e.pointerId];
   if (e && tptr[e.pointerId]) { twoUp(e); return; }
   if (e && e.pointerId !== sid) return;
@@ -2285,26 +2285,33 @@ function craneAsk(was) {
   const on = !!CRANE[mkind] && !simpleA;
   document.body.classList.toggle('crane', on);
   document.body.classList.toggle('dogr', on && mkind === 'radio' && !cwheel());
-  if (!on) { cmode = ''; return; }
+  if (!on) {
+    if (cmode) { for (const k in cz) delete cz[k]; czp = cpp = cpt = cwDrag = null; clx = cly = clh = 0; ctalk = false; cchip = ''; cchips.querySelectorAll('div').forEach(d => d.classList.remove('on')); send('g crane 0 0 0 0'); }
+    cmode = ''; return;
+  }
   zone.querySelector('.lbl').textContent = '';
-  // (a new step starts the sim fresh; the swing and a lever still held carry over)
-  if (mkind !== cmode || vb() !== cstepVb || cdone) {
+  // (a new step starts the sim fresh; the swing and a lever still held carry over. A step the
+  // game sends again with the same words is the same step, unless it carries a new step id)
+  const sid = now && now.sid !== undefined ? now.sid : cSid;
+  if (mkind !== cmode || vb() !== cstepVb || sid !== cSid) {
+    cSid = sid; ctaps = []; stepAt = performance.now();
     cprog = 0; cdone = false; cload = 0; cgap = 120; cgapV = 0; cbang = 0; cover = 0; cpos = 0; cstopped = false; ceasing = false; cpeak = 0;
     cstopAt = performance.now(); cwPos = 1; cwTalk = 0;
     cstepVb = vb();
+    if (mkind === 'cab' && ccall().ax === 'stop') { buzz(BUZZ.alarm); snd('beep'); shake(6); }
   }
   cmode = mkind;
 }
 function cnotch(d, step) { return Math.max(-4, Math.min(4, Math.round(d / step))); }
 function cbuzzNotch(a, b) { if (a !== b) { buzz(6); snd('tick'); } }
-function cstep() { return mcenter()[2] * .15; }
+function cstep() { return mcenter()[2] * .22; }
 // the left box: lever, MICRO or TALK
 function craneZone(e, type) {
   if (type === 'down') {
     try { zone.setPointerCapture(e.pointerId); } catch (err) {}
     cz[e.pointerId] = {x0: e.clientX, y0: e.clientY};
     idleSince = performance.now();
-    if (mkind === 'cab') { czp = e.pointerId; czx0 = e.clientX; czy0 = e.clientY; }
+    if (mkind === 'cab' && czp === null) { czp = e.pointerId; czx0 = e.clientX; czy0 = e.clientY; }
     if (mkind === 'micro') { snd('clack'); buzz(BUZZ.press); }
     if (mkind === 'radio') { ctalk = true; snd('beep'); buzz(BUZZ.press); }
     return;
@@ -2319,12 +2326,12 @@ function craneZone(e, type) {
     return;
   }
   delete cz[e.pointerId];
-  if (e.pointerId === czp) { czp = null; crelease('l', Math.max(Math.abs(clx), Math.abs(cly))); clx = 0; cly = 0; }
-  if (mkind === 'radio' && !Object.keys(cz).length) { ctalk = false; cquietAt = performance.now(); snd('tick'); }
+  if (e.pointerId === czp) { czp = null; if (type !== 'cancel') crelease('l', Math.max(Math.abs(clx), Math.abs(cly))); clx = 0; cly = 0; }
+  if (!Object.keys(cz).length && ctalk) { ctalk = false; cquietAt = performance.now(); snd('tick'); }
 }
 // a lever let go: from notch 3 or 4 it snaps home and the load swings
 function crelease(which, n) {
-  if (n >= 3 && !cdone) { cswingA = Math.min(1, n / 4); cswingT = performance.now(); nope('TOO SUDDEN'); snd('creak'); }
+  if (n >= 3 && !cdone && ccall().ax !== 'stop') { cswingA = Math.min(1, n / 4); cswingT = performance.now(); nope('TOO SUDDEN'); snd('creak'); }
 }
 function cradioCall() {
   if (cchip) return {ax: 'h', s: cchip === 'hoist' ? 1 : -1, easy: false};
@@ -2340,12 +2347,12 @@ const CW = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 function cwheel() { return mkind === 'radio' && /weight/.test(vb()); }
 function cweight() { const m = /(\d+(?:\.\d+)?)\s*t\b/.exec(vb()) || /(\d+(?:\.\d+)?)\s*t\b/.exec(String((now && now.weight) || '') + ' t'); return m ? parseFloat(m[1]) : 2.5; }
 // the cab's readouts (the game's numbers in the real thing; defaults for a calm day, light load)
-let calarm = false;
+let calarm = false, cSid;
 function cwind() { return now && typeof now.wind === 'number' ? now.wind : 14; }
 function cwindMax() { return now && now.windMax ? now.windMax : 36; }
 function cwindHold() { return cwind() >= cwindMax(); }
 // load moment: % of what the crane may lift at this radius; trolleying out raises it
-function clm() { const c = ccall(), b = now && typeof now.lm === 'number' ? now.lm : .55, k = now && now.lmOut ? now.lmOut : 0; return b + (c.ax === 'y' ? k * c.s * cprog : 0); }
+function clm() { const c = ccall(), b = now && typeof now.lm === 'number' ? now.lm : .55, k = now && now.lmOut ? now.lmOut : 0; if (mkind === 'weight') return b * Math.min(1.3, cload); return b + (c.ax === 'y' ? k * c.s * cprog : 0); }
 const CNAME = {x1: 'SLEW RIGHT', 'x-1': 'SLEW LEFT', y1: 'TROLLEY OUT', 'y-1': 'TROLLEY IN', h1: 'HOIST UP', 'h-1': 'LOWER'};
 mpad.addEventListener('pointerdown', (e) => {
   if (!CRANE[mkind] || simpleA) return;
@@ -2379,11 +2386,11 @@ mpad.addEventListener('pointermove', (e) => {
   if (e.pointerId === cwDrag) { cwDrag = null; cwPos = Math.round(cwPos); }
   if (e.pointerId !== cpp) return;
   cpp = null;
-  if (mkind === 'weight' && !cdone && cswing < .12) {
-    if (cload >= .9 && cload <= 1.15) cfinish('WEIGHT ON!');
+  if (mkind === 'weight' && !cdone && cswing < .12 && e.type !== 'pointercancel') {
+    if (cload >= .9 && cload <= 1.15 && clm() < 1 && !cwindHold()) cfinish('WEIGHT ON!');
     else if (cload > .05 && cload < .9) nope('NOT TIGHT YET');
   }
-  if (mkind !== 'weight') crelease('h', Math.abs(clh));
+  if (mkind !== 'weight' && e.type !== 'pointercancel') crelease('h', Math.abs(clh));
   clh = 0;
 }));
 cchips.querySelectorAll('div').forEach(c => {
@@ -2392,12 +2399,14 @@ cchips.querySelectorAll('div').forEach(c => {
 });
 // "STOP, STOP": two quick taps on the pad
 function cstopCall() {
+  send('g radio STOP_STOP 0 0');
   flash('STOP, STOP', true); snd('beep'); buzz(BUZZ.alarm); cpt = null;
   const near = Math.abs(cpos - 1) < .07;
   if (near && !cdone) cfinish('ON THE MARK!');
 }
+function cright() { if (!flashGood && performance.now() - flashAt < 900) flashAt = -1e9; faultAt = -1e9; }
 function cfinish(w) {
-  cdone = true; lastVb = vb(); finish(mkind); doneWord = w; flashWord = w;
+  cdone = true; lastVb = vb(); send('g crane_done ' + mkind + ' ' + w.replace(/[^A-Z]/g, '')); finish(mkind); doneWord = w; flashWord = w;
   window.__cdone = (window.__cdone || 0) + 1;
 }
 // the sim, every frame (the game's side in the real thing: the page only sends the levers)
@@ -2409,6 +2418,10 @@ function craneTick() {
   const waiting = swing > .12;
   if (Object.keys(cz).length || cpp !== null || cpt !== null || cchip) idleSince = n;
   if (n - (window.__ctx || 0) > 150) { window.__ctx = n; send('g crane ' + clx + ' ' + cly + ' ' + clh + ' ' + (mkind === 'radio' ? (ctalk ? 1 : 0) : (Object.keys(cz).length ? 1 : 0))); }
+  if (mkind === 'radio' && n - (window.__crx || 0) > 150) {
+    window.__crx = n; const k = cradioCall();
+    send('g radio ' + (ctalk && k ? CNAME[k.ax + k.s].replace(' ', '_') : '-') + ' ' + (ctalk && k && k.easy ? 1 : 0) + ' ' + (cwheel() ? CW[Math.round(cwPos)] : 0));
+  }
   if (cdone) return;
   if (mkind === 'cab') {
     if (c.ax === 'stop') {
@@ -2431,23 +2444,29 @@ function craneTick() {
     const over = clm() >= 1 && (cly > 0 || clh > 0), wh = cwindHold() && (clx || cly || clh > 0);
     if (over) fault('OVERLOAD'); else if (wh) fault('WIND HOLD');
     if ((clm() >= 1 || cwindHold()) !== calarm) { calarm = !calarm; if (calarm) { buzz(BUZZ.alarm); snd('beep'); } }
-    if (!waiting && !over && !wh && along > 0 && !(c.easy && along > 2) && cprog < 1) cprog = Math.min(1, cprog + dt * along / 4 * .45);
+    const slow = clm() >= .9 && (cly > 0 || clh > 0), sp = slow ? Math.min(1, along) : along;
+    if (along > 0 && !over && !wh && !(c.easy && along > 2)) cright();
+    if (!waiting && !over && !wh && along > 0 && !(c.easy && along > 2) && cprog < 1) cprog = Math.min(1, cprog + dt * sp / 4 * .45);
     if (cprog >= 1) {
       // there: ease it home (a snap from notch 3-4 swings it, and the swing is the wait)
       if (!clx && !cly && !clh && !waiting) cfinish(c.ax === 'h' ? (c.s > 0 ? 'HOISTED!' : 'LOWERED!') : (c.ax === 'x' ? 'SLEWED!' : 'TROLLEYED!'));
     }
   } else if (mkind === 'weight') {
     if (clh < 0) nope('WRONG WAY');
-    if (!waiting) {
+    const lim = clh > 0 && (clm() >= 1 || cwindHold());
+    if (lim) fault(clm() >= 1 ? 'OVERLOAD' : 'WIND HOLD');
+    if ((clm() >= 1 || cwindHold()) !== calarm) { calarm = !calarm; if (calarm) { buzz(BUZZ.alarm); snd('beep'); } }
+    if (!waiting && !lim) {
       if (clh === 1) cload = Math.min(1.3, cload + dt * .32);
       if (clh >= 2 && cload < 1.25) { cload = 1.3; cswingA = 1; cswingT = n; nope('TOO HARD'); snd('clack'); shake(8); }
       if (clh === 1 && cload > 1.15) { cswingA = .8; cswingT = n; nope('TOO TIGHT'); }
     }
     // after a snatch the load's off the ground and swinging: wait it out, then it's slung
-    if (cload > 1.15 && !waiting && clh === 0) { cload = 1; cfinish('WEIGHT ON!'); }
+    if (cload > 1.15 && !waiting && clh === 0 && clm() < 1.3) { cload = 1; cfinish('WEIGHT ON!'); }
   } else if (mkind === 'micro') {
     const micro = Object.keys(cz).length > 0, rate = (micro ? 9 : 90) * Math.abs(clh);
     cgapV = clh < 0 ? -rate : (clh > 0 ? rate : 0);
+    if (clh > 0) nope('WRONG WAY');
     if (!micro && clh < 0) fault('HOLD MICRO');
     cgap = Math.min(160, cgap + cgapV * dt);
     if (cgap <= 0) {
@@ -2459,13 +2478,14 @@ function craneTick() {
     const sel = CW[Math.round(cwPos)];
     if (ctalk && cwDrag === null) {
       if (Math.abs(sel - cweight()) > .01) { nope('WRONG WEIGHT'); cwTalk = 0; }
-      else if ((cwTalk += dt) > .9) cfinish('WEIGHT CALLED!');
+      else { cright(); if ((cwTalk += dt) > .9) cfinish('WEIGHT CALLED!'); }
     } else cwTalk = 0;
   } else if (mkind === 'radio') {
     // the call the dogman's making: TALK held and the thumb on a call
     const k = cradioCall(), talk = ctalk && k;
-    if (k && !ctalk) fault('NOT TALKING');
+    if (k && !ctalk && cptAt > cquietAt) fault('NOT TALKING');
     const want = c;
+    if (talk && k.ax === want.ax && !(k.s * want.s < 0 && cpos < .93) && cpos <= 1.07) cright();
     if (talk) {
       const right = k.ax === want.ax, sp = (k.easy ? .16 : .42) * dt;
       if (!right) nope('WRONG CALL');
@@ -2482,14 +2502,15 @@ setInterval(craneTick, 16);
 function craneLabel() {
   const n = performance.now(), c = ccall();
   if (cswing > .12) return 'WAIT FOR THE SWING';
-  if (mkind === 'cab') return c.ax !== 'stop' && cprog >= 1 && !cdone ? 'EASE IT HOME' : '';
-  if (mkind === 'weight') return cload >= .9 && cload <= 1.15 && !cdone ? 'LET GO!' : '';
+  if (mkind === 'cab') { if (c.ax === 'stop') return !cdone ? 'LET GO!' : ''; if (cprog >= 1 && !cdone) return 'EASE IT HOME'; if ((clm() >= .9 && clm() < 1) && (cly > 0 || clh > 0)) return 'NEAR THE LIMIT: SLOW'; return ''; }
+  if (mkind === 'weight') return cload >= .9 && cload <= 1.15 && !cdone && clm() < 1 && !cwindHold() ? 'LET GO!' : '';
   if (mkind === 'micro') return '';
   if (mkind === 'radio') {
     if (cwheel()) return ctalk && cwDrag === null && !cdone ? '"TAKE THE WEIGHT"' : '';
     const k = cradioCall();
-    if (ctalk && k) return '"' + CNAME[k.ax + k.s] + (k.easy ? '… EASY' : '') + '"';
-    if (!cdone && Math.abs(cpos - 1) < .07) return 'CALL STOP, STOP';
+    if (ctalk && k) return k.easy ? '"…EASY"' : '';
+    if (!cdone && cpos > 1.07) return '✕ PAST IT: BRING IT BACK';
+    if (!cdone && Math.abs(cpos - 1) < .07) return 'TAP TAP: STOP, STOP';
     if (!ctalk && cpos > .05 && n - cquietAt > 500 && !cdone) return 'RADIO QUIET: CRANE STOPPED';
   }
   return '';
@@ -2500,8 +2521,9 @@ function cleverPad(x, cy, r, n, good, hint) {
   const st = r * .15;
   mg.fillStyle = '#0c0d11'; mg.strokeStyle = '#3a3d46'; mg.lineWidth = r * .02;
   mg.beginPath(); mg.roundRect(x - r * .06, cy - st * 4.4, r * .12, st * 8.8, r * .06); mg.fill(); mg.stroke();
-  for (let i = -4; i <= 4; i++) { mg.strokeStyle = i === 0 ? '#f4f2ec' : '#6d6a63'; mg.lineWidth = r * (i === 0 ? .025 : .015); mg.beginPath(); mg.moveTo(x - r * .13, cy + i * st); mg.lineTo(x - r * .08, cy + i * st); mg.moveTo(x + r * .08, cy + i * st); mg.lineTo(x + r * .13, cy + i * st); mg.stroke(); }
-  mg.font = '800 ' + Math.round(r * .095) + 'px "Barlow Condensed","Arial Narrow",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = '#c4c0b6';
+  const ez = ccall().easy && mkind === 'cab';
+  for (let i = -4; i <= 4; i++) { mg.strokeStyle = i === 0 ? '#f4f2ec' : (ez && Math.abs(i) > 2 ? '#2a2d36' : (ez ? '#ffd23f' : '#6d6a63')); mg.lineWidth = r * (i === 0 ? .025 : .015); mg.beginPath(); mg.moveTo(x - r * .13, cy + i * st); mg.lineTo(x - r * .08, cy + i * st); mg.moveTo(x + r * .08, cy + i * st); mg.lineTo(x + r * .13, cy + i * st); mg.stroke(); }
+  mg.font = '800 ' + Math.round(r * .12) + 'px "Barlow Condensed","Arial Narrow",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillStyle = '#c4c0b6';
   mg.fillText('LOWER', x, cy - st * 5.1); mg.fillText('HOIST', x, cy + st * 5.1);
   clhF += (n - clhF) * .35;
   const ky = cy + clhF * st;
@@ -2509,7 +2531,7 @@ function cleverPad(x, cy, r, n, good, hint) {
   mg.fillStyle = good === 1 ? '#ffd23f' : (good === -1 ? '#ff5a5f' : '#f4f2ec'); mg.strokeStyle = '#15171d'; mg.lineWidth = r * .025;
   mg.beginPath(); mg.arc(x, ky, r * .1, 0, Math.PI * 2); mg.fill(); mg.stroke();
   if (n) { mg.fillStyle = '#15171d'; mg.font = '800 ' + Math.round(r * .11) + 'px "Barlow Condensed",sans-serif'; mg.fillText(String(Math.abs(n)), x, ky + 1); }
-  if (hint && cpp === null) ghost(hint);
+  if (hint && cpp === null && cswing < .12) ghost(hint);
 }
 // side on: the jib, the trolley, the rope down to the hook and the load (swinging if snapped)
 function cside(x0, x1, cy, r, tk, hk, sw, load) {
@@ -2603,9 +2625,9 @@ function drawCrane(cx, cy, r) {
     mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .015; mg.beginPath(); mg.moveTo(bx - r * .2, by - r * .2); mg.lineTo(bx, by - r * .5); mg.lineTo(bx + r * .2, by - r * .2); mg.stroke();
     mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .01; mg.beginPath(); mg.moveTo(bx + r * .12, by - r * .05); mg.lineTo(bx + r * .16, by + r * .06); mg.stroke();
     mg.save(); mg.translate(bx + r * .16, by + r * .06); mg.rotate(-.12);
-    mg.fillStyle = '#ffd23f'; mg.strokeStyle = '#1b1a17'; mg.lineWidth = r * .012; mg.beginPath(); mg.roundRect(-r * .13, 0, r * .26, r * .17, r * .02); mg.fill(); mg.stroke();
-    mg.fillStyle = '#1b1a17'; mg.font = '800 ' + Math.round(r * .12) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
-    mg.fillText(cweight() + ' t', 0, r * .09); mg.restore();
+    mg.fillStyle = '#ffd23f'; mg.strokeStyle = '#1b1a17'; mg.lineWidth = r * .012; mg.beginPath(); mg.roundRect(-r * .2, 0, r * .4, r * .26, r * .03); mg.fill(); mg.stroke();
+    mg.fillStyle = '#1b1a17'; mg.font = '800 ' + Math.round(r * .19) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+    mg.fillText(cweight() + ' t', 0, r * .135); mg.restore();
     const wx = cx + r * .35, rh = r * .26;
     mg.save(); mg.beginPath(); mg.roundRect(wx - r * .26, cy - r * .62, r * .52, r * 1.24, r * .08); mg.fillStyle = '#0c0d11'; mg.fill(); mg.clip();
     for (let i = 0; i < CW.length; i++) {
@@ -2628,7 +2650,7 @@ function drawCrane(cx, cy, r) {
     mg.strokeStyle = '#2a2d36'; mg.lineWidth = r * .05; mg.beginPath(); mg.arc(cx, cy, r * .92, -Math.PI / 2, Math.PI * 1.5); mg.stroke();
     mg.strokeStyle = Math.abs(cpos - 1) < .07 ? '#ffd23f' : (cpos > 1.07 ? '#ff5a5f' : '#f4f2ec'); mg.beginPath(); mg.arc(cx, cy, r * .92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1.2, cpos)) / 1.2); mg.stroke();
     { const a = -Math.PI / 2 + Math.PI * 2 / 1.2; mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .03; mg.beginPath(); mg.moveTo(cx + Math.cos(a) * r * .84, cy + Math.sin(a) * r * .84); mg.lineTo(cx + Math.cos(a) * r * 1.0, cy + Math.sin(a) * r * 1.0); mg.stroke(); }
-    mg.font = '800 ' + Math.round(r * .1) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+    mg.font = '800 ' + Math.round(r * .125) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
     cs.forEach(([t, dx, dy]) => {
       const on = live && ((dx && k.ax === 'x' && k.s === dx) || (dy && k.ax === 'y' && k.s === -dy));
       const x = cx + dx * r * .68, y = cy + dy * r * .7;
@@ -2660,7 +2682,7 @@ function drawZoneCrane() {
     zg.fillStyle = '#0c0d11'; zg.strokeStyle = '#3a3d46'; zg.lineWidth = 2;
     zg.beginPath(); zg.roundRect(cx - R, cy - st * .45, R * 2, st * .9, st * .45); zg.fill(); zg.stroke();
     zg.beginPath(); zg.roundRect(cx - st * .45, cy - R, st * .9, R * 2, st * .45); zg.fill(); zg.stroke();
-    for (let i = -4; i <= 4; i++) if (i) { zg.fillStyle = '#6d6a63'; zg.fillRect(cx + i * st - 1, cy + st * .55, 2, st * .3); zg.fillRect(cx + st * .55, cy - i * st - 1, st * .3, 2); }
+    for (let i = -4; i <= 4; i++) if (i) { zg.fillStyle = c.easy && mkind === 'cab' ? (Math.abs(i) > 2 ? '#2a2d36' : '#ffd23f') : '#6d6a63'; zg.fillRect(cx + i * st - 1, cy + st * .55, 2, st * .3); zg.fillRect(cx + st * .55, cy - i * st - 1, st * .3, 2); }
     zg.font = '800 ' + Math.round(R * .16) + 'px "Barlow Condensed",sans-serif'; zg.fillStyle = '#c4c0b6';
     zg.fillText('TROLLEY OUT', cx, cy - R - R * .14); zg.fillText('TROLLEY IN', cx, cy + R + R * .14);
     zg.fillText('SLEW', cx - R * 1.3, cy - R * .3); zg.fillText('LEFT', cx - R * 1.3, cy - R * .12);
@@ -2674,7 +2696,7 @@ function drawZoneCrane() {
     const nn = Math.max(Math.abs(clx), Math.abs(cly));
     if (nn) { zg.fillStyle = '#15171d'; zg.font = '800 ' + Math.round(R * .24) + 'px "Barlow Condensed",sans-serif'; zg.fillText(String(nn), kx, ky + 1); }
     // (the hint: a gold arrow down the arm the call wants)
-    if (!dim && (c.ax === 'x' || c.ax === 'y') && !clx && !cly && cprog < 1 && !cdone) {
+    if (!dim && (c.ax === 'x' || c.ax === 'y') && !clx && !cly && cprog < 1 && !cdone && cswing < .12 && !(clm() >= 1 && c.ax === 'y' && c.s > 0)) {
       const dx = c.ax === 'x' ? c.s : 0, dy = c.ax === 'y' ? -c.s : 0, t = (n / 900) % 1;
       zg.strokeStyle = '#ffd23f'; zg.lineWidth = R * .1; zg.beginPath(); zg.moveTo(cx + dx * R * .35, cy + dy * R * .35); zg.lineTo(cx + dx * R * .85, cy + dy * R * .85); zg.stroke();
       const ax = cx + dx * R * .95, ay = cy + dy * R * .95, a = Math.atan2(dy, dx);
@@ -2696,6 +2718,12 @@ function drawZoneCrane() {
     zg.beginPath(); zg.arc(cx, by + (on ? 3 : 0), rr, 0, Math.PI * 2); zg.fill(); zg.stroke();
     if (!on) { zg.fillStyle = '#b17a00'; zg.beginPath(); zg.arc(cx, by + 6, rr, 0, Math.PI); zg.fill(); zg.fillStyle = '#3a2f0b'; zg.beginPath(); zg.arc(cx, by, rr - 2, 0, Math.PI * 2); zg.fill(); zg.strokeStyle = '#ffd23f'; zg.beginPath(); zg.arc(cx, by, rr, 0, Math.PI * 2); zg.stroke(); }
     zg.fillStyle = on ? '#1b1a17' : '#ffd23f'; zg.font = '800 ' + Math.round(rr * .42) + 'px "Barlow Condensed",sans-serif'; zg.fillText(t, cx, by + (on ? 3 : 0));
+    const wantHold = !on && !cdone && !(mkind === 'radio' && cwheel() && Math.abs(CW[Math.round(cwPos)] - cweight()) > .01) && !(mkind === 'radio' && Math.abs(cpos - 1) < .07);
+    if (wantHold) {
+      const t2 = (n / 1100) % 1, gr = rr * .42 * (1 - .15 * Math.sin(t2 * Math.PI));
+      zg.globalAlpha = .75; zg.fillStyle = 'rgba(255,255,255,.42)'; zg.strokeStyle = '#fff'; zg.lineWidth = 3; zg.setLineDash([6, 5]);
+      zg.beginPath(); zg.ellipse(cx, by + rr * .55, gr * .8, gr, 0, 0, Math.PI * 2); zg.fill(); zg.stroke(); zg.setLineDash([]); zg.globalAlpha = 1;
+    }
   }
   // (the op's readouts across the top of the box: wind and load, gold near the limit, red over it)
   if (mkind === 'cab' || mkind === 'weight' || mkind === 'micro') {
