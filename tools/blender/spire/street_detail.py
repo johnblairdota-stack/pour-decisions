@@ -666,12 +666,15 @@ def build(col=None, d=None, near=None):
     import street_frontage
     known = np.concatenate([street_council_lines.kerb_points(cn.get("parking-line-locations", [])), street_frontage.kerb_points(R)])
     objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known, street_frontage.footpaths())
-    nk = 0
-    for arr in kerbs:                                       # the kerb stone, built: 150 high along the real edge of the asphalt
-        for x, y, h in arr.tolist():
-            B["concrete"].box(x, y, G.z(x, y) - 0.03, 0.62, 0.16, 0.17, h)
-            nk += 1
-    out["kerb_pieces"] = nk
+    import street_kerbs                                     # kerb and channel as one smooth piece, ramped down at driveways
+    tiles_a = Verge(surf).tiles
+
+    def asphalt(x, y):
+        for bx0, by1, sc, a, _ in tiles_a:
+            if bx0 <= x < bx0 + 1000 and by1 - 1000 < y <= by1:
+                return bool(a[min(int((by1 - y) * sc), a.shape[0] - 1), min(int((x - bx0) * sc), a.shape[1] - 1)])
+        return None
+    out["kerbs"] = street_kerbs.build(B["concrete"], kerbs, G, asphalt)
     import street_paint
     laid = street_paint.lay(paint, doc["roads"], np.concatenate(kerbs) if kerbs else None)            # the photo's rough marks, laid again as a line marker lays them
     for pts, wd in laid["lines"]:

@@ -3182,24 +3182,86 @@
    ]
   },
   {
-   "seen": "driveway across the south footpath of Kent Street opposite the IGA car park (John's mark-up 7 Dec 10 AM; 12.5 cm aerial): concrete apron, no kerb stones",
+   "seen": "Kent Street south footpath opposite the IGA car park, west of the driveway: paved to the hedge, straight kerb (12.5 cm aerial; John 7 Dec 11 AM: the first try put the driveway here and it clipped the road)",
+   "kerb": [
+    [
+     3404.0,
+     2975.0
+    ],
+    [
+     3415.5,
+     2973.5
+    ]
+   ],
+   "poly": [
+    [
+     3404.0,
+     2975.0
+    ],
+    [
+     3415.5,
+     2973.5
+    ],
+    [
+     3414.9,
+     2969.6
+    ],
+    [
+     3405.6,
+     2970.4
+    ]
+   ]
+  },
+  {
+   "seen": "driveway into the car park on the south side of Kent Street: concrete crossover, no kerb stones (12.5 cm aerial, photo 268569831620667)",
    "kerb": [],
    "poly": [
     [
-     3404.3,
-     2974.6
+     3415.5,
+     2973.5
     ],
     [
-     3415.6,
-     2973.4
+     3422.2,
+     2972.7
     ],
     [
-     3414.5,
-     2969.5
+     3421.6,
+     2968.6
     ],
     [
-     3406.0,
-     2970.2
+     3415.0,
+     2969.4
+    ]
+   ]
+  },
+  {
+   "seen": "Kent Street south footpath east of the driveway, kerb in front of the first power pole",
+   "kerb": [
+    [
+     3422.2,
+     2972.7
+    ],
+    [
+     3434.0,
+     2971.5
+    ]
+   ],
+   "poly": [
+    [
+     3422.2,
+     2972.7
+    ],
+    [
+     3434.0,
+     2971.5
+    ],
+    [
+     3433.7,
+     2969.8
+    ],
+    [
+     3422.0,
+     2970.9
     ]
    ]
   }
