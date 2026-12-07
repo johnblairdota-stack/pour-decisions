@@ -86,7 +86,10 @@ TOWERS = {
                    "end": ((5424.42, 2162.65, 8.2), (5419.22, 2142.41, 6.7)), "over": (28.0, 60.0), "floors": (11, 3.0, 4),
                    "clear": {"origin": (5404.10, 2140.61), "turn": 14.4,
                              "rects": [(-45, -14, 95, 38), (-50, 10, 88, 22), (-26, -32, 46, 19)], "pad": 8.0},
-                   "far": 8000.0},
+                   "far": 8000.0,
+                   # (the golf course east of the site runs on into the next tile: with the street layer on one half
+                   # only, it showed as a bright green wedge with a straight edge)
+                   "street_at": [(6150.0, 2250.0)]},     # (one tile more: four ran a 22-frame run out of memory)
 }
 TOWER = "spire"
 
@@ -284,9 +287,19 @@ def clear_site():
         mx, mz = to_map(x, y)
         return any(r[0] - pad <= mx <= r[0] + r[2] + pad and r[1] - pad <= mz <= r[1] + r[3] + pad for r in c["rects"])
 
+    sd = sys.modules.get("street_detail")
+
+    def on_road(x, y):                      # the bare ground stops at the kerb of a street the street layer has laid
+        for R in (sd.ROADS if sd else ()):  # ("big white boxes on the ground that extend onto the roads": John, 8 Dec)
+            d, _h, _s, half = R.near(x, y)[:4]
+            if d < half + 1.2:
+                return True
+        return False
+
     cx, cy = to_model(0.0, 0.0)
     grounds = []
-    for ob in bpy.data.objects:
+    cells = set()                           # where a building came down, in 2 m cells: its rule-built balconies go too
+    for ob in sorted(bpy.data.objects, key=lambda o: o.name.startswith("street_auto")):
         if ob.type != "MESH" or ob.hide_render:            # (the street layer hides the coarse ground it replaces: a hidden object has no mesh to read)
             continue
         mw = ob.matrix_world
@@ -301,7 +314,14 @@ def clear_site():
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         tree = "tree" in ob.name
-        hit = [f for f in bm.faces if inside(*(mw @ f.calc_center_median()).xy, pad=c.get("pad", 0.0) * (2.5 if tree else 1.0))]
+        if ob.name.startswith("street_auto"):
+            def by_wall(f):
+                p = mw @ f.calc_center_median()
+                i, j = int(p.x // 2), int(p.y // 2)
+                return any((i + a_, j + b_) in cells for a_ in (-1, 0, 1) for b_ in (-1, 0, 1))
+            hit = [f for f in bm.faces if by_wall(f)]
+        else:
+            hit = [f for f in bm.faces if inside(*(mw @ f.calc_center_median()).xy, pad=c.get("pad", 0.0) * (2.5 if tree else 1.0))]
         gone = set(hit)
         if hit and ob.name.startswith(("bldg_", "city_detail_")):
             # (a building that stands on the site at all goes whole, piece by connected piece: no wall left half standing)
@@ -314,6 +334,13 @@ def clear_site():
                             gone.add(g)
                             todo.append(g)
         gone = list(gone)
+        if ob.name.startswith("bldg_"):
+            for f in gone:
+                for e in f.edges:           # (along each wall, not only at its corners)
+                    p, q = mw @ e.verts[0].co, mw @ e.verts[1].co
+                    n_ = int(math.hypot(q.x - p.x, q.y - p.y) / 1.5) + 1
+                    for k in range(n_ + 1):
+                        cells.add((int((p.x + (q.x - p.x) * k / n_) // 2), int((p.y + (q.y - p.y) * k / n_) // 2)))
         if gone:
             bmesh.ops.delete(bm, geom=gone, context="FACES")
             bm.to_mesh(ob.data)
@@ -355,6 +382,8 @@ def clear_site():
         for j in range(nz):
             for i in range(nx):
                 k = base + j * (nx + 1) + i
+                if on_road(*to_model(r[0] + (i + 0.5) * step, r[1] + (j + 0.5) * step)):
+                    continue
                 faces.append((k, k + nx + 1, k + nx + 2, k + 1))        # (the map frame is mirrored: wound to face up)
     me = bpy.data.meshes.new("film_site_ground")
     me.from_pydata(verts, [], faces)
@@ -437,6 +466,7 @@ def main():
                 pts.append(look[:2])
                 if pos[2] < STREET_UNDER:                   # high up, the streets under the camera are too small to
                     pts.append(pos[:2])                     # see and their tiles ran a 45-frame run out of memory
+            pts += [tuple(p) for p in TOWERS[TOWER].get("street_at", [])]
             mod = __import__(extra)
             c = TOWERS[TOWER].get("clear")
             if c and hasattr(mod, "NO_TREES"):              # the cleared site stays bare: no street trees grow on it

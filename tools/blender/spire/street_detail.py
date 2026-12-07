@@ -121,9 +121,32 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
 
 WATER = 0.4                                                 # m AHD: ground lower than this on all sides is open water
 WET_MIN = 800                                               # m2: smaller low patches are pools and dips, not the river
+ROADS = []                                                  # the Roads of every set built, for a film that must keep its bare site off them
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
 HATCH = []                                                  # hatched spots read from the photo: [[x0, y0, x1, y1, width] per stripe] per spot
 BAYS = []                                                   # parking bay lines read from the photo: [x, y, length, heading]
+
+
+_RINGS = None
+
+
+def _roofs(bx0, by1):
+    """The footprints of the model's buildings in a tile, at 1 m. A block built since the LiDAR flight is not in the
+    LiDAR's cover mask, so the photo of its roof was read as ground and lay there as a pale blur (Riverlight North,
+    John 8 Dec: "flooded")."""
+    global _RINGS
+    from PIL import Image, ImageDraw
+    if _RINGS is None:
+        bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
+        d = json.load(gzip.open(bp)) if os.path.exists(bp) else []
+        _RINGS = [b["tiers"][0]["ring"] for b in (d["buildings"] if isinstance(d, dict) else d)]
+        _RINGS = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r), r) for r in _RINGS]
+    im = Image.new("L", (1000, 1000), 0)
+    dr = ImageDraw.Draw(im)
+    for x0, y0, x1, y1, r in _RINGS:
+        if x1 > bx0 and x0 < bx0 + 1000.0 and y1 > by1 - 1000.0 and y0 < by1:
+            dr.polygon([(x - bx0, by1 - y) for x, y in r], fill=1)
+    return np.asarray(im).astype(bool)
 
 
 def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None, paved=None):
@@ -155,6 +178,13 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             cnt = np.bincount(lab.ravel(), minlength=n + 1)  # round about. The river itself is a gap too (water gives
             cnt[0] = 0                                      # no ground return) and must stay one, or the bank's
             small = (cnt < WET_MIN)[lab]                    # height fans out over the water.
+            cf = os.path.join(DIR, "cover_%s.bits.gz" % k)
+            if os.path.exists(cf) and n:                    # a big roof gives no ground return either, but the LiDAR saw
+                cv = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype("f4")   # something there,
+                cv = np.pad(cv, ((r0 - ra, rb - r0 - 999), (c0 - ca, cb - c0 - 999)), mode="edge")              # and it never does on water:
+                roofed = ndimage.mean(cv, lab, np.arange(n + 1)) > 0.5                                           # a covered gap is a building,
+                roofed[0] = False                                                                               # not a pond (Riverlight's
+                small |= roofed[lab]                                                                            # own block showed the river)
             ind = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True)
             Z = np.where(small, Z[tuple(ind)], Z)
             ok |= small
@@ -192,6 +222,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             tex = m.node_tree.nodes.new("ShaderNodeTexImage")
             cf = os.path.join(DIR, "cover_%s.bits.gz" % k)
             cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
+            if cover is not None:
+                cover = cover | _roofs(bx0, by1)
             kn = known[(known[:, 0] > bx0 - 20) & (known[:, 0] < bx0 + 1020) & (known[:, 1] > by1 - 1020) & (known[:, 1] < by1 + 20)] if known is not None else None
             pv = [q for q in (paved or []) if any(bx0 - 20 < x < bx0 + 1020 and by1 - 1020 < y < by1 + 20 for x, y in q[0])]
             prep = SG.prepare(f, k, roads, CACHE, cover, kn, pv)              # the photo read into clean surfaces and real paint
@@ -692,6 +724,7 @@ def build(col=None, d=None, near=None):
     doc = json.load(L.ropen(f))
     col = col or C.collection("street_detail")
     G, R = Ground(doc), Roads(doc["roads"])
+    ROADS.append(R)
     if near:                                                # only the tiles a camera is near get the heavy parts
         G.want = [b for b in doc["boxes"] if any(b[0] - near[1] < x < b[2] + near[1] and b[1] - near[1] < y < b[3] + near[1] for x, y in near[0])]
     B = {k: C.MeshBuf() for k in COL}
@@ -801,6 +834,69 @@ def build(col=None, d=None, near=None):
     return out
 
 
+def off_roads(bpy, G, roads, keys):
+    """Low pieces of a traced building that lie on a carriageway are taken out. The LiDAR trace reads a street tree's
+    crown, a bus or an awning as a low wing of the building next to it, and from the air that wing lay across the
+    road ("other buildings are spilling out onto the road": John, 8 Dec). A piece counts when its top is under 7.5 m
+    above the ground and any corner of it is inside the lanes; whole towers are left alone."""
+    import bmesh
+    from PIL import Image, ImageDraw
+    H, W = G.Z.shape
+    im = Image.new("L", (W * 2, H * 2), 0)
+    dr = ImageDraw.Draw(im)
+    for w in roads:
+        if w["cls"] in ("service", "footway", "path", "cycleway", "pedestrian", "steps", "track") or w.get("bridge"):
+            continue
+        dr.line([((x - G.x0) * 2, (G.y1 - y) * 2) for x, y in w["pts"]], fill=255, width=max(int((w["width"] - 1.5) * 2), 2))
+    lanes = np.asarray(im) > 0
+    cut = 0
+    for ob in bpy.data.objects:
+        name, _, tile = ob.name.partition("@")
+        if ob.type != "MESH" or ob.hide_render or not name.startswith("bldg_") or tile.split(".")[0] not in keys:
+            continue
+        me = ob.data
+        co = np.empty(len(me.vertices) * 3, "f4")
+        me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        mw = np.array(ob.matrix_world)
+        wc = co @ mw[:3, :3].T + mw[:3, 3]
+        j, i = ((wc[:, 0] - G.x0) * 2).astype(int), ((G.y1 - wc[:, 1]) * 2).astype(int)
+        ok = (j >= 0) & (j < W * 2) & (i >= 0) & (i < H * 2)
+        on = np.zeros(len(wc), bool)
+        on[ok] = lanes[i[ok], j[ok]]
+        if not on.any():
+            continue
+        gz = G.fill[np.clip(i // 2, 0, H - 1), np.clip(j // 2, 0, W - 1)]
+        if me.users > 1:
+            ob.data = me = me.copy()
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.verts.ensure_lookup_table()
+        seen, gone = set(), []
+        for v0 in np.nonzero(on)[0]:
+            if int(v0) in seen:
+                continue
+            todo, part = [bm.verts[int(v0)]], []
+            seen.add(int(v0))
+            while todo:
+                v = todo.pop()
+                part.append(v.index)
+                for e in v.link_edges:
+                    o = e.other_vert(v)
+                    if o.index not in seen:
+                        seen.add(o.index)
+                        todo.append(o)
+            part = np.array(part)
+            if float((wc[part, 2] - gz[part]).max()) < 7.5:
+                gone += [bm.verts[int(k)] for k in part]
+        if gone:
+            cut += len(gone)
+            bmesh.ops.delete(bm, geom=gone, context="VERTS")
+            bm.to_mesh(me)
+        bm.free()
+    return cut
+
+
 def after_load(argv, points=None):
     """On top of saved tiles: for every set of street tiles within reach of a camera, hide the coarse ground, road
     ribbons and paths of its tiles, cut out the buildings modelled by hand, then build the set."""
@@ -819,7 +915,11 @@ def after_load(argv, points=None):
         doc = json.load(L.ropen(os.path.join(d, "features.json.gz")))
         if cams and not any(b[0] - reach < x < b[2] + reach and b[1] - reach < y < b[3] + reach for b in doc["boxes"] for x, y in cams):
             continue
-        keys = set(doc["tiles"])
+        # (only the tiles that get a ground of their own lose the coarse one: with the whole set hidden, the tiles a
+        # camera is not near had no ground at all and the river sheet showed through, so from high up half the golf
+        # course east of Riverlight and the streets behind it looked flooded: John, 8 Dec)
+        keys = set(k for k, b in zip(doc["tiles"], doc["boxes"])
+                   if not cams or any(b[0] - reach < x < b[2] + reach and b[1] - reach < y < b[3] + reach for x, y in cams))
         for ob in bpy.data.objects:
             name, _, tile = ob.name.partition("@")
             if tile.split(".")[0] in keys and name.startswith(HIDE):
@@ -830,6 +930,7 @@ def after_load(argv, points=None):
         out["hero_faces_cleared"] += street_hero.clear(bpy, Ground(doc))
         import street_frontage
         out["hero_faces_cleared"] += street_frontage.clear(bpy, Ground(doc))
+        out["low_pieces_off_roads"] = out.get("low_pieces_off_roads", 0) + off_roads(bpy, Ground(doc), doc["roads"], keys)
         one = build(d=d, near=(cams, reach) if cams else None)
         one.pop("objects", None)
         out["sets"].append(one)
