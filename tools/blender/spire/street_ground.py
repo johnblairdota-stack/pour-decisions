@@ -659,5 +659,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     Image.fromarray(edges).save(tag + "_edges.png")
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
     doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "paint": paint, "bays": bays, "hatch": hatch, "share": share}
+    doc["found"] = {"driveways": [list(d_) for d_ in DRIVEWAYS]}   # for a look, and for counting
+    del DRIVEWAYS[:]
     json.dump(doc, open(meta, "w"))
     return doc
