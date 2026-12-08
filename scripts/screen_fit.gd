@@ -12,7 +12,7 @@ const HEAD_PX := 70.0     # px (at 1080 tall) a word keeps from a person's head
 const OK := 0
 const OFF := 1
 const HEAD := 2
-const LIFT := 1.3
+const LIFT := 2.2
 
 static func check(g, at: Vector3, half_w: float) -> int:
 	var cam = g.get("camera")
