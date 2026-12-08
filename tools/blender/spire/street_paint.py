@@ -205,9 +205,18 @@ def lay(paint, roads, kerbs=None, hidden=None):
         if i in taken:
             continue
         c, s, d, hr, width = F.to(x, y, h if ln >= 1.5 else None)
-        if abs(d) > width / 2 + 2.5:
-            stats["dropped"] += 1
-            continue
+        if abs(d) > width / 2 + 2.5:                        # outside the mapped width: paint only if the laid kerb is further out still
+            ok = False                                      # (a road mapped with 3 lanes that has 5: Lytton Road, 8 Dec)
+            if kd is not None and abs(d) < width / 2 + 13.0:
+                kdist, ki = kd.query((x, y))
+                if kdist < 16.0:
+                    kx, ky = np.asarray(kerbs)[ki, :2]
+                    c2, _, d2, _, _ = F.to(float(kx), float(ky), hr)
+                    ok = c2 == c and d2 * d > 0 and abs(d2) > abs(d) + 0.5
+            if not ok:
+                stats["dropped"] += 1
+                continue
+            stats["wide"] = stats.get("wide", 0) + 1
         df = (h - hr + math.pi / 2) % math.pi - math.pi / 2
         if abs(abs(df) - math.pi / 2) < 0.3 and ln >= 1.5:  # square across the road
             ln = min(ln, width + 1.0)

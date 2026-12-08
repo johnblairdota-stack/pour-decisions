@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 40
+VERSION = 41
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -45,7 +45,7 @@ def _split(px, py, out, rest, cell, depth=0):
             return
         out.append((cx, cy, length, width, math.atan2(major[1], major[0])))
         return
-    if length > 1.6 and depth < 5:                          # bent, forked or an L (a stop line meeting an edge line): halve it and try again
+    if length > 1.6 and depth < 11:                         # bent, forked or an L (a stop line meeting an edge line): halve it and try again
         lo = t < np.median(t)
         if 3 < lo.sum() < n - 3:
             _split(px[lo], py[lo], out, rest, cell, depth + 1)
@@ -58,7 +58,7 @@ def _split(px, py, out, rest, cell, depth=0):
 DRIVEWAYS = []                                              # (x, y, width) of each crossover found by _lay_kerbs, for a look
 
 
-def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0, known=None, spots=None):
+def _lay_kerbs(cls, roads, bx0, by1, sc, reach0=7.0, step=1.0, known=None, spots=None):
     """Lay the kerbs as a road builder does: a smooth line at a steady offset from the centre line.
 
     Along each road, every metre and on each side, the photo says how far out the asphalt ends. That ragged
@@ -93,6 +93,7 @@ def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0, known=None, spots=
         tl = np.hypot(tx, ty) + 1e-9
         tx, ty = tx / tl, ty / tl
         half = w["width"] / 2.0
+        reach = 12.0 if w["cls"] in ("trunk", "primary", "secondary") else reach0     # main roads are often mapped with fewer lanes than they have
         d = np.arange(half * 0.8, half + reach, 0.25)
         for side in (1.0, -1.0):
             nx, ny = -ty * side, tx * side
@@ -503,7 +504,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     k = int(round(1.4 * px)) | 1                            # paint is narrower than 1.4 m; cars and roofs are not
     hat = lum - ndimage.grey_opening(lum, size=(k, k))
     base = ndimage.uniform_filter(lum, int(6 * px))
-    m = (hat > 34) & (lum > base + 26) & (lum > 125) & (sat < 48) & lines(n, px, 1.0)
+    m = (hat > 34) & (lum > base + 26) & (lum > 125) & (sat < 48) & lines(n, px, 22.0)     # 11 m past the mapped width: lay() keeps only what lies inside the kerbs
     bays = _bays(lum, sat, px)                              # parking bay lines, read by local contrast (building shade hides them from the reading above)
     if cover is not None:                                   # a pale seam on a roof is no bay line (LiDAR knows the roofs)
         roof = ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7        # mostly covered for 9 m around: a roof, not a parked car
