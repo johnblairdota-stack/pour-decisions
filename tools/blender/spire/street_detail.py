@@ -121,6 +121,7 @@ def disc(buf, x, y, z, r, a, sides=8, t=0.02, rot=0.0):
 
 WATER = 0.4                                                 # m AHD: ground lower than this on all sides is open water
 WET_MIN = 800                                               # m2: smaller low patches are pools and dips, not the river
+SHADE = {}                                                  # (E, N) -> 1 m mask of deep shadow in the photo, from street_ground
 ROADS = []                                                  # the Roads of every set built, for a film that must keep its bare site off them
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
 HATCH = []                                                  # hatched spots read from the photo: [[x0, y0, x1, y1, width] per stripe] per spot
@@ -222,13 +223,13 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             tex = m.node_tree.nodes.new("ShaderNodeTexImage")
             cf = os.path.join(DIR, "cover_%s.bits.gz" % k)
             cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
-            if cover is not None:
-                cover = cover | _roofs(bx0, by1)
             kn = known[(known[:, 0] > bx0 - 20) & (known[:, 0] < bx0 + 1020) & (known[:, 1] > by1 - 1020) & (known[:, 1] < by1 + 20)] if known is not None else None
             pv = [q for q in (paved or []) if any(bx0 - 20 < x < bx0 + 1020 and by1 - 1020 < y < by1 + 20 for x, y in q[0])]
-            prep = SG.prepare(f, k, roads, CACHE, cover, kn, pv)              # the photo read into clean surfaces and real paint
+            prep = SG.prepare(f, k, roads, CACHE, cover, kn, pv, _roofs(bx0, by1))              # the photo read into clean surfaces and real paint
             if paint is not None:
                 paint += prep["paint"]
+            if prep.get("shade") and os.path.exists(prep["shade"]):
+                SHADE[tuple(int(v) for v in k.split("_"))] = np.load(prep["shade"])
             BAYS.extend(prep.get("bays", []))
             HATCH.extend(prep.get("hatch", []))
             if kerbs is not None and prep.get("kerbs"):
@@ -750,7 +751,18 @@ def build(col=None, d=None, near=None):
         return None
     out["kerbs"] = street_kerbs.build(B["concrete"], kerbs, G, asphalt)
     import street_paint
-    laid = street_paint.lay(paint, doc["roads"], np.concatenate(kerbs) if kerbs else None)            # the photo's rough marks, laid again as a line marker lays them
+    covers = {}
+
+    def under_crown(x, y):                                  # a tree crown or a roof over this spot of road (LiDAR, 1 m)
+        e, n = int((x + E0) // 1000), int((y + N0) // 1000)
+        if (e, n) not in covers:
+            cf = os.path.join(DIR, "cover_%d_%d.bits.gz" % (e, n))
+            covers[e, n] = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
+        cv = covers[e, n]
+        i, j = min(int((n + 1) * 1000 - N0 - y), 999), min(int(x - (e * 1000 - E0)), 999)
+        return (cv is not None and bool(cv[i, j])) or ((e, n) in SHADE and bool(SHADE[e, n][i, j]))
+
+    laid = street_paint.lay(paint, doc["roads"], np.concatenate(kerbs) if kerbs else None, under_crown)            # the photo's rough marks, laid again as a line marker lays them
     for pts, wd in laid["lines"]:
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
             B["paint"].beam((ax, ay, G.z(ax, ay) + 0.006), (bx, by, G.z(bx, by) + 0.006), wd, 0.004)
