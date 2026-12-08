@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 41
+VERSION = 42
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -286,7 +286,7 @@ def _hatch(lum, sat, px, near=None, cover=None):
                 wd = (np.percentile(s_, 95) - np.percentile(s_, 5) + 1) / px
                 a = math.atan2(mj[1], mj[0]) % math.pi
                 full = len(yy) / (ln * px * wd * px)        # solid paint fills its own box; a kerb's corner or a car's bonnet does not
-                if 0.8 <= ln <= 4.5 and 0.42 <= wd <= 1.15 and ln > 1.6 * wd and full > 0.6 and abs((a - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
+                if 0.8 <= ln <= 7.0 and 0.42 <= wd <= 1.15 and ln > 1.6 * wd and full > 0.6 and abs((a - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
                     found.append((cx + s2[1].start + sl[1].start - L, cy + s2[0].start + sl[0].start - L, ln, wd, a))
         if len(found) < 3:
             continue
