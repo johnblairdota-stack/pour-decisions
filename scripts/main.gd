@@ -5170,7 +5170,7 @@ func _grade() -> void:
 		safety.append("%d clamp without safety pin" % st["unpinned"])
 		spts += st["unpinned"] * 10.0
 	if climb_notes["unclipped"] > 0:
-		safety.append("%d tower bolt not torque-marked" % climb_notes["unclipped"])
+		safety.append("%d tower bolt left without its paint mark till the walk-round" % climb_notes["unclipped"])
 		spts += climb_notes["unclipped"] * 8.0
 	if climb_notes["wind"] > 0:
 		safety.append("no dog-everything call in the wind")
@@ -5207,6 +5207,17 @@ func _grade() -> void:
 	var medal: int = score.finish_slab(kit_key, k, score.active_people(), quality, pour_clock, _fault_slack)
 	var tg: Vector2 = score.targets(kit_key, k, score.active_people(), _fault_slack)
 	var note := "poured in %s  ·  silver: %d%% in %s  ·  gold: %d%% in %s" % [_mmss(pour_clock), int(score.SILVER_Q), _mmss(tg.x), int(score.GOLD_Q), _mmss(tg.y)]
+	if medal < 2:
+		# (why not the next one up: one run missed silver by 0.2 s and never said so. Round 5, 8 Dec)
+		var want_q: float = score.SILVER_Q if medal == 0 else score.GOLD_Q
+		var want_t: float = tg.x if medal == 0 else tg.y
+		var miss := []
+		if quality < want_q:
+			miss.append("quality %d%% short of %d%%" % [int(quality), int(want_q)])
+		if pour_clock > want_t:
+			miss.append("%.1f s over the time" % (pour_clock - want_t))
+		if not miss.is_empty():
+			note += "\n%s missed: %s" % [score.MEDALS[medal + 1], " and ".join(miss)]
 	if score.bot_tier != was_tier:
 		note += "\nThe bots are working at %s pace now" % score.MEDALS[score.bot_tier].to_lower()
 	if not tutorial:
@@ -8478,14 +8489,14 @@ func _tickets() -> Array:
 	if pour.at_risk > 0.01:
 		out.append({"icon": "V", "text": "Going off unvibrated", "frac": 1.0 - minf(1.0, pour.at_risk * 8.0), "color": UI.ROLE["poker"], "role": "poker", "urgent": true})
 	# Pump and trucks
-	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed:
+	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
 		out.append({"icon": "H", "text": "Hopper running dry", "frac": line.hopper / line.HOPPER_CAP, "color": UI.ROLE["pump"], "role": "pump", "urgent": true})
 	# (no ticket for a spike: the gauge close-up has it)
 	if line.tripped and not line.spike_on:
 		out.append({"icon": "P", "text": "Pump off · fix the line, then restart" if line.repair_pending() else "Pump off · restart at the panel", "frac": 0.5, "color": UI.ROLE["pump"], "role": "pump", "urgent": false})
 	if line.live and line.idle_t > line.SET_TIME * 0.4:
 		out.append({"icon": "P", "text": "Line standing still", "frac": 1.0 - line.idle_t / line.SET_TIME, "color": UI.ROLE["pump"], "role": "pump", "urgent": true})
-	var chk = line.needs_check()
+	var chk = line.needs_check() if _filled_ratio() < 1.0 else null   # (the slab's full: no load left to test. Round 5, 8 Dec)
 	if chk != null:
 		var what := "Too old: send it back" if chk.get("too_old", false) else "Check the docket against the order" if chk["state"] == "docket" else ("Slump test the truck" if not chk["checked"] else "Make the call: use, water or send back?")
 		out.append({"icon": "T", "text": what, "frac": 1.0 - float(chk["age"]) / line.MAX_AGE, "color": UI.ROLE["line"], "role": "line", "urgent": true})
@@ -8576,7 +8587,9 @@ func _update_hud() -> void:
 			var sub := ""
 			if _boom_operator() == null and not (line.tripped or line.repair_pending()):
 				# (and the pump waits for them. While the line's down, the fault's the news)
-				sub = "Pump's waiting: nobody on the boom remote"
+				# (the boom op's there but away from the remote, say after fixing a clamp: round 5, 8 Dec)
+				var bo = crew.crew.get("boom") if crew != null else null
+				sub = "Pump's waiting: nobody on the boom remote" if bo == null else "Pump's waiting for %s to get back on the boom remote" % _who(bo)
 			if _filled_ratio() >= 1.0:
 				var parts := []
 				if _left.x > 0.01:
@@ -8593,7 +8606,8 @@ func _update_hud() -> void:
 				var tk: Array = ops.ticket()
 				if not tk.is_empty():
 					parts.append("washout")
-				hud.set_task(("Finish · " + " and ".join(parts) + " to go") if not parts.is_empty() else "Finish", "" if tk.is_empty() else "%s · %s" % [tk[0], tk[1]], "" if tk.is_empty() else String(tk[2]))
+				# ("Left:" first: with "to go" at the end, cut off on a TV, the list read as done. Round 5, 8 Dec)
+				hud.set_task(("Finish · left: " + ", ".join(parts)) if not parts.is_empty() else "Finish", "" if tk.is_empty() else "%s · %s" % [tk[0], tk[1]], "" if tk.is_empty() else String(tk[2]))
 				hud.set_progress(1.0 - clampf(maxf(_left.x * 4.0, _left.y * 4.0), 0.0, 1.0))
 			elif not ops.primed:
 				var tk2: Array = ops.ticket()
@@ -8703,7 +8717,12 @@ func assembly_state() -> Dictionary:
 func _assembly_fault(tall: float) -> Dictionary:
 	var op = crew.crew.get("pump") if crew != null else null
 	var hand = crew.crew.get("line") if crew != null else null
-	var op_n: String = _who(op) if op != null else "PUMP OP"
+	# (whoever's actually on the joint, with their job: "TASH: pressure off" read as a typo of
+	# "TASK" (round 5, 8 Dec), and the boom op sometimes goes instead of the pump op)
+	var w = line.get("_worker")
+	if line.job_kind != "" and w != null and is_instance_valid(w) and w.get("role") != null:
+		op = w
+	var op_n: String = ("%s (%s)" % [_who(op), String(UI.ROLE_NAME.get(op.role, op.role)).to_upper()]) if op != null else "PUMP OP"
 	var bad: int = line.fix_i if line.fix_i >= 0 else line.fail_i
 	var at := 0.5
 	if bad >= 0 and bad < line.clamps.size():
@@ -8721,7 +8740,7 @@ func _assembly_fault(tall: float) -> Dictionary:
 		return {"title": "CLAMP %d WEEPING" % (line.fail_i + 1), "sub": "%s: climb up, fit a new clamp" % op_n, "where": "riser", "at": at}
 	if line.tripped:
 		return {"title": "PUMP OFF", "sub": "%s: %s" % [op_n, "fix the line, then restart" if line.repair_pending() else "restart at the panel"], "where": "pump"}
-	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed:
+	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
 		return {"title": "HOPPER RUNNING DRY", "sub": "%s: get the next truck in" % (_who(hand) if hand != null else "GATE HAND"), "where": "pump"}
 	return {}
 
@@ -8749,6 +8768,8 @@ func _next_up() -> String:
 			if _filled_ratio() >= 1.0:
 				return "slab report" if ops.washed else "wash out the line"
 			var info: Dictionary = line.hud_info()
+			if line.last_load_in() and line.bay_truck == null and line.staged == null:
+				return "last load's in: spread what's there"
 			if line.bay_truck == null and line.staged == null:
 				if int(info["queue"]) > 0:
 					return "truck waiting to be waved in"
@@ -8885,6 +8906,7 @@ var _pod_nodes: Array = []    # Spire: the podium's slabs, columns and face (cut
 var _cut_made := {}           # the cut-away copies themselves (for a quick look-up)
 var _cut_sent: Array = []     # the circles last sent to them, and how many there were
 var _cut_t := 0.0
+var cam_clear := CamClear.new()   # keeps the camera out of the boom, its tower and the crane mast
 var _boom_fade := BoomFade.new()   # the boom and its tower: cut only round a person's own chibi (boom_fade.gd)
 
 func _update_see_through(delta: float) -> void:
@@ -9681,6 +9703,11 @@ func _update_camera_views(delta: float) -> void:
 			dist = 1500.0
 			pitch = maxf(cam_pitch, 0.75)
 	cam_focus = cam_focus.lerp(focus, minf(1.0, delta * 2.5))
+	if not skyline and phase in ["pour", "climb", "mastclimb", "columns", "deck", "inspect"]:
+		# (never inside the boom, its tower or the crane's mast: in past them, or up over them. cam_clear.gd)
+		var fit: Vector2 = cam_clear.fit(self, delta, cam_focus, cam_yaw, pitch, dist)
+		dist *= fit.x
+		pitch = minf(1.35, pitch + fit.y)
 	var off := Vector3(sin(cam_yaw) * cos(pitch), sin(pitch), cos(cam_yaw) * cos(pitch)) * dist
 	var want := cam_focus + off
 	camera.position = camera.position.lerp(want, minf(1.0, delta * 3.0)) if _frames > 2 else want

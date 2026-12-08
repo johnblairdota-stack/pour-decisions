@@ -811,13 +811,20 @@ func set_steps(names: Array, cur: int, show: bool) -> void:
 func _tick_intro(delta: float) -> void:
 	if intro_panel == null:
 		return
+	# (the briefing comes first: a card queued behind it waits, it doesn't land on it. Round 5,
+	# 8 Dec: CLIMB DAY DONE covered every pour brief)
+	var briefing: bool = brief != null and brief.visible
 	if _intro_t > 0.0:
+		if briefing:
+			intro_panel.visible = false
+			return
+		intro_panel.visible = true
 		_intro_t -= delta
 		intro_panel.modulate.a = clampf(_intro_t * 2.0, 0.0, 1.0)
 		if _intro_t <= 0.0:
 			intro_panel.visible = false
 		return
-	if _intros.is_empty():
+	if _intros.is_empty() or briefing:
 		return
 	var it: Array = _intros.pop_front()
 	intro_head.text = it[0]

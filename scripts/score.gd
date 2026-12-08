@@ -167,6 +167,10 @@ func finish_slab(kit: String, k: int, people: int, quality: float, pour_t: float
 	elif quality >= SILVER_Q and pour_t <= t.x:
 		m = 1
 	medals.append(m)
+	if _rank_due:
+		# (the rank-up earned during the pour, now, with the slab report)
+		_rank_due = false
+		game.hud.rank_up(rank_name())
 	if people > 0 and not _forced:
 		bot_tier = clampi(bot_tier + signi(m - bot_tier), 0, 2)
 	return m
@@ -306,7 +310,14 @@ func trickle(who, amount: float, why: String, step := 10) -> void:
 		who.pts_frac -= n
 		award(who, n, why)
 
+var _rank_due := false
+
+## Mid-job a rank-up waits for the slab report: it landed on the pump's gauge (round 5, 8 Dec).
 func _rank_up() -> void:
+	if game.phase in ["pour", "climb", "mastclimb", "inspect", "columns", "deck"]:
+		_rank_due = true
+		return
+	_rank_due = false
 	game.hud.rank_up(rank_name())
 	game.sfx.hit("ding")
 	game.sfx.hit("clang")

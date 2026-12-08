@@ -386,6 +386,7 @@ var block_found := false
 var job_kind := ""           # "clamp", "burst" or "block"
 var job_steps: Array = []    # [op, joint]
 var fix_step := 0
+var turned_stale := 0       # loads sent off from the queue for their age (run_stats.gd's "stale" check)
 var fix_i := -1              # joint the current step is at, -1 if no job
 var fix_prog := 0.0
 var _over_t := 0.0
@@ -2473,6 +2474,16 @@ func coming() -> float:
 			v += t["load"]
 	return v
 
+## Every load for the slab is ordered and none is on the road or in the queue: no "next truck" is
+## coming, so the HUD mustn't count down to one (round 5, 8 Dec: the countdown kept going back up)
+func last_load_in() -> bool:
+	if ordered < needed_m3 * 1.12:
+		return false
+	for t in trucks:
+		if not (t["state"] in ["leave", "leave_wait", "road", "pour", "docket"]):
+			return false
+	return true
+
 ## Called by the game with what the slab still needs: order another truck if
 ## what's coming won't finish it (the plant batches it on the phone call).
 func top_up(remaining: float) -> void:
@@ -2808,6 +2819,7 @@ func too_old_queued() -> Variant:
 func turn_away(t: Dictionary, who = null) -> void:
 	if game.autotest:
 		print("[autotest]   turned away from the queue: age %.0f" % float(t["age"]))
+		turned_stale += 1
 	game.pop("Too old: sent back", (t["node"] as Node3D).position + Vector3(0, 6.6, 0), Color("ffc23d"))
 	game.sfx.hit("buzz")
 	if who != null:
