@@ -100,10 +100,10 @@ class Frame:
         return p[i][0] + ux * t - uy * off, p[i][1] + uy * t + ux * off
 
 
-def _period(c, ln):
+def _period(c, ln, lo=None, hi=14.0):
     """Spacing and phase of a row of dashes from their centres: the longest spacing that fits nearly as well as any."""
     best = []
-    for P in np.arange(max(1.2, ln + 0.6), 14.01, 0.1):
+    for P in np.arange(lo or max(1.2, ln + 0.6), hi + 0.01, 0.1):
         z = np.exp(2j * math.pi * c / P).mean()
         best.append((abs(z), P, np.angle(z) / (2 * math.pi) * P))
     top = max(b[0] for b in best)
@@ -184,7 +184,12 @@ def dash_rows(paint, F):
     return out, {S[k] for k in used}
 
 
-def lay(paint, roads, kerbs=None):
+MORE = 60.0                                                 # a dashed line is carried on under tree crowns this far past its last seen dash
+
+
+def lay(paint, roads, kerbs=None, hidden=None):
+    """hidden(x, y): True where the photo cannot show the road (a tree crown over it, LiDAR). A dashed line whose
+    seen dashes stop there carries on at its own spacing until the road is in the open again or meets a junction."""
     kd = None
     if kerbs is not None and len(kerbs):                    # a kerb's pale lip reads as a white line in the photo: it is not paint
         from scipy.spatial import cKDTree
@@ -200,9 +205,18 @@ def lay(paint, roads, kerbs=None):
         if i in taken:
             continue
         c, s, d, hr, width = F.to(x, y, h if ln >= 1.5 else None)
-        if abs(d) > width / 2 + 2.5:
-            stats["dropped"] += 1
-            continue
+        if abs(d) > width / 2 + 2.5:                        # outside the mapped width: paint only if the laid kerb is further out still
+            ok = False                                      # (a road mapped with 3 lanes that has 5: Lytton Road, 8 Dec)
+            if kd is not None and abs(d) < width / 2 + 13.0:
+                kdist, ki = kd.query((x, y))
+                if kdist < 16.0:
+                    kx, ky = np.asarray(kerbs)[ki, :2]
+                    c2, _, d2, _, _ = F.to(float(kx), float(ky), hr)
+                    ok = c2 == c and d2 * d > 0 and abs(d2) > abs(d) + 0.5
+            if not ok:
+                stats["dropped"] += 1
+                continue
+            stats["wide"] = stats.get("wide", 0) + 1
         df = (h - hr + math.pi / 2) % math.pi - math.pi / 2
         if abs(abs(df) - math.pi / 2) < 0.3 and ln >= 1.5:  # square across the road
             ln = min(ln, width + 1.0)
@@ -228,7 +242,7 @@ def lay(paint, roads, kerbs=None):
             if fit:
                 t = min(fit, key=lambda t: abs(t[1] - m[2]))
                 t[0].append(m)
-                t[1] = t[1] * 0.7 + m[2] * 0.3
+                t[1] = t[1] * 0.3 + m[2] * 0.7             # a line that drifts off the centre line (a taper) is followed, not split in two
                 t[2] = max(t[2], m[0] + m[1] / 2)
             else:
                 tracks.append([[m], m[2], m[0] + m[1] / 2])
@@ -260,6 +274,12 @@ def lay(paint, roads, kerbs=None):
                     score, P, ph = _period(S, dash)
                 else:
                     score = 0.0
+                if score < 0.75 and len(run) >= 2 and 2.5 <= dash <= 3.5:
+                    # A Queensland lane line is a 3 m dash every 12 m. Two or three dashes seen between tree shadows
+                    # cannot give a spacing by themselves, but they can be tried against that one.
+                    s12, P12, ph12 = _period(S, dash, 11.6, 12.4)
+                    if s12 >= 0.85:
+                        score, P, ph = max(s12, 0.75), P12, ph12
                 if score < (0.6 if long else 0.75):         # no steady spacing: lay what was seen, trued up
                     for s, ln in zip(S, Ln):
                         if ln >= 1.5 or (not long and len(run) >= 3):
@@ -279,5 +299,24 @@ def lay(paint, roads, kerbs=None):
                     put(c, s - dash / 2, s + dash / 2, off)
                     stats["dashes"] += 1
                     stats["filled"] += 0 if seen else 1
+                if hidden is None or len(run) < 3 or score < 0.75 or dash < 2.5:
+                    continue                                # (only a sure lane line: fence posts and steps beside a road read as short dashes too)
+                half = F.ch[c][1] / 2
+                others = [m[0] for m in marks if m[0] < a - 0.1 or m[0] > b + 0.1]      # the same line's other runs: never laid over
+                for step, q0, k_end in ((-1, first - 1, float(k[0])), (1, last + 1, float(k[-1]))):
+                    q, add = q0, []
+                    while abs(q - q0) * P < MORE and abs(k_end) < half - 0.5:
+                        s = ph + q * P
+                        if s < dash or s > F.cum[c][-1] - dash or any(abs(s - o) < P for o in others):
+                            break
+                        x, y = F.at(c, s, k_end)
+                        if F.crossing(x, y, c) or not hidden(x, y):
+                            break                           # in the open with no paint seen: the line really ends here
+                        add.append(s)
+                        q += step
+                    for s in add:
+                        put(c, s - dash / 2, s + dash / 2, lambda _s, v=k_end: v)
+                        stats["dashes"] += 1
+                        stats["under_trees"] = stats.get("under_trees", 0) + 1
     stats["solid_m"] = round(stats["solid_m"], 1)
     return {"lines": lines, "bars": bars, "stats": stats}

@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 39
+VERSION = 42
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -45,7 +45,7 @@ def _split(px, py, out, rest, cell, depth=0):
             return
         out.append((cx, cy, length, width, math.atan2(major[1], major[0])))
         return
-    if length > 1.6 and depth < 5:                          # bent, forked or an L (a stop line meeting an edge line): halve it and try again
+    if length > 1.6 and depth < 11:                         # bent, forked or an L (a stop line meeting an edge line): halve it and try again
         lo = t < np.median(t)
         if 3 < lo.sum() < n - 3:
             _split(px[lo], py[lo], out, rest, cell, depth + 1)
@@ -55,7 +55,10 @@ def _split(px, py, out, rest, cell, depth=0):
         rest.append((px, py))
 
 
-def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0, known=None):
+DRIVEWAYS = []                                              # (x, y, width) of each crossover found by _lay_kerbs, for a look
+
+
+def _lay_kerbs(cls, roads, bx0, by1, sc, reach0=7.0, step=1.0, known=None, spots=None):
     """Lay the kerbs as a road builder does: a smooth line at a steady offset from the centre line.
 
     Along each road, every metre and on each side, the photo says how far out the asphalt ends. That ragged
@@ -90,6 +93,7 @@ def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0, known=None):
         tl = np.hypot(tx, ty) + 1e-9
         tx, ty = tx / tl, ty / tl
         half = w["width"] / 2.0
+        reach = 12.0 if w["cls"] in ("trunk", "primary", "secondary") else reach0     # main roads are often mapped with fewer lanes than they have
         d = np.arange(half * 0.8, half + reach, 0.25)
         for side in (1.0, -1.0):
             nx, ny = -ty * side, tx * side
@@ -117,7 +121,51 @@ def _lay_kerbs(cls, roads, bx0, by1, sc, reach=7.0, step=1.0, known=None):
                 continue
             fill = np.interp(st, st[have], k[have])
             fill = ndimage.gaussian_filter1d(ndimage.median_filter(fill, 25, mode="nearest"), 4.0, mode="nearest")
+            # A hatched-out spot against the kerb is where a kerb build-out ends and the lane beyond it opens up
+            # (parking or a bus lane: John, 8 Dec). The smoothing above would carry the build-out's line straight
+            # on through it, so the kerb is worked out again on each side of the spot from that side's own edge.
+            cuts, over = set(), []
+            for sp in spots or ():
+                mx = np.array([[(q[0] + q[2]) / 2, (q[1] + q[3]) / 2] for q in sp])
+                ix = np.argmin(np.hypot(x[:, None] - mx[None, :, 0], y[:, None] - mx[None, :, 1]), axis=0)
+                lat = (mx[:, 0] - x[ix]) * nx[ix] + (mx[:, 1] - y[ix]) * ny[ix]
+                near = (np.hypot(mx[:, 0] - x[ix], mx[:, 1] - y[ix]) < half + reach) & (lat > 0) & (np.abs(lat - fill[ix]) < 3.5)
+                if near.sum() >= 2 and 4 < ix[near].min() and ix[near].max() < len(st) - 5:
+                    cuts |= {int(ix[near].min()), int(ix[near].max()) + 1}
+                    over.append((int(ix[near].min()), int(ix[near].max()) + 1))
+            if cuts:
+                cs = [0] + sorted(cuts) + [len(st)]
+                for a_, b_ in zip(cs[:-1], cs[1:]):
+                    hv = have[a_:b_]
+                    if b_ - a_ < 3 or hv.sum() < 2:
+                        continue
+                    seg = np.interp(st[a_:b_], st[a_:b_][hv], k[a_:b_][hv])
+                    seg = ndimage.median_filter(seg, min(25, 2 * ((b_ - a_) // 2) + 1), mode="nearest")
+                    fill[a_:b_] = ndimage.gaussian_filter1d(seg, 1.5, mode="nearest")
+                for a_, b_ in over:                         # beside the spot itself the white paint is not the road's edge:
+                    fill[a_:b_] = np.linspace(fill[a_ - 1], fill[b_], b_ - a_ + 2)[1:-1]     # the kerb runs from one side's line to the other's
             solid = ndimage.uniform_filter1d(have.astype("f4"), 9, mode="nearest") > 0.6   # a kerb, not a gap
+            # Driveways: just behind the kerb a street has a grass strip, and a driveway crosses it as 3 to 9 m of
+            # concrete or asphalt with grass on both sides. There the kerb drops to a layback (street_kerbs ramps
+            # the free ends down), so no kerb piece is laid across it (John, 7 Dec: kerbs "meet driveways").
+            band = fill[:, None] + np.array([0.5, 0.8, 1.1, 1.4])[None, :]
+            bx_, by_ = cell(x[:, None] + nx[:, None] * band, y[:, None] + ny[:, None] * band)
+            okb = (bx_ >= 0) & (bx_ < hh) & (by_ >= 0) & (by_ < hh)
+            cb = np.where(okb, cls[np.clip(by_.astype(int), 0, hh - 1), np.clip(bx_.astype(int), 0, hh - 1)], OTHER)
+            hard = ((cb == CONCRETE) | (cb == ASPHALT)).mean(axis=1) >= 0.75
+            soft = (cb == GRASS).mean(axis=1) >= 0.75
+            i = 0
+            while i < len(st):
+                if not hard[i]:
+                    i += 1
+                    continue
+                j = i
+                while j < len(st) and hard[j]:
+                    j += 1
+                if 3 <= j - i <= 9 and soft[max(i - 3, 0):i].sum() >= 2 and soft[j:j + 3].sum() >= 2 and solid[i:j].all():
+                    solid[i:j] = False
+                    DRIVEWAYS.append((float(x[(i + j) // 2] + nx[(i + j) // 2] * fill[(i + j) // 2]), float(y[(i + j) // 2] + ny[(i + j) // 2] * fill[(i + j) // 2]), float(j - i)))
+                i = j
             kx, ky = x + nx * fill, y + ny * fill
             ox, oy = kx + nx * 1.2, ky + ny * 1.2
             px0, py0 = cell(x, y)
@@ -238,7 +286,7 @@ def _hatch(lum, sat, px, near=None, cover=None):
                 wd = (np.percentile(s_, 95) - np.percentile(s_, 5) + 1) / px
                 a = math.atan2(mj[1], mj[0]) % math.pi
                 full = len(yy) / (ln * px * wd * px)        # solid paint fills its own box; a kerb's corner or a car's bonnet does not
-                if 0.8 <= ln <= 4.5 and 0.42 <= wd <= 1.15 and ln > 1.6 * wd and full > 0.6 and abs((a - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
+                if 0.8 <= ln <= 7.0 and 0.42 <= wd <= 1.15 and ln > 1.6 * wd and full > 0.6 and abs((a - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
                     found.append((cx + s2[1].start + sl[1].start - L, cy + s2[0].start + sl[0].start - L, ln, wd, a))
         if len(found) < 3:
             continue
@@ -418,7 +466,7 @@ def _bays(lum, sat, px, ok=None):
     return [list(C[b]) for b in sorted(keep)]
 
 
-def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
+def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=None):
     """known: [[x, y]] points along the council's surveyed yellow kerb lines, which fix the road's edge where the photo cannot.
     paved: [(polygon, kerb polyline)] footpaths traced by hand from the aerial (street_frontage.json 'footpaths'):
     inside the polygon is footpath whatever the photo reading said, and its kerb is the traced line, rounded corner and all."""
@@ -456,7 +504,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     k = int(round(1.4 * px)) | 1                            # paint is narrower than 1.4 m; cars and roofs are not
     hat = lum - ndimage.grey_opening(lum, size=(k, k))
     base = ndimage.uniform_filter(lum, int(6 * px))
-    m = (hat > 34) & (lum > base + 26) & (lum > 125) & (sat < 48) & lines(n, px, 1.0)
+    m = (hat > 34) & (lum > base + 26) & (lum > 125) & (sat < 48) & lines(n, px, 22.0)     # 11 m past the mapped width: lay() keeps only what lies inside the kerbs
     bays = _bays(lum, sat, px)                              # parking bay lines, read by local contrast (building shade hides them from the reading above)
     if cover is not None:                                   # a pale seam on a roof is no bay line (LiDAR knows the roofs)
         roof = ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7        # mostly covered for 9 m around: a roof, not a parked car
@@ -532,9 +580,14 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     cls[(cls == ASPHALT) & (turf > 0.6)] = GRASS             # and dull turf is not asphalt (a 6 m road through a park keeps under half lawn round it)
     del turf
     shade = lum < 62                                        # shadow: take the class of the nearest lit ground
+    np.save(tag + "_shade.npy", shade.reshape(1000, h // 1000, 1000, h // 1000).mean(axis=(1, 3)) > 0.5)   # at 1 m, for street_paint
     if cover is not None:                                   # and so is ground under a roof or a tree crown (LiDAR)
         big = np.kron(cover, np.ones((h // cover.shape[0],) * 2, bool))
         shade |= ndimage.binary_dilation(big, iterations=3)
+    if roofs is not None:                                   # the model's own footprints (a block newer than the LiDAR). They are
+        rf = np.kron(roofs, np.ones((h // roofs.shape[0],) * 2, bool))        # traced loosely, so they only count clear of the lanes:
+        shade |= ndimage.binary_dilation(rf, iterations=3) & ~lines(h, px / 2, 2.0)   # as cover they hid the Bendigo hatched spot
+        del rf
     # A roof built since the LiDAR flight is not in the cover mask, and its picture lay on the ground as a pale blur
     # (the "flooded" patch beside Riverlight, John 8 Dec). Away from the roads a solid white patch 4 m across or more
     # is a roof or a truck, not ground: it takes the ground round it.
@@ -563,7 +616,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
         del votes, wide
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
     seen = cls.copy()
-    kerbs, laid = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0, known=known)
+    kerbs, laid = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0, known=known, spots=hatch)
     # under the street trees the photo shows no ground, and the nearest lit ground is the road: but past the kerb
     # a Brisbane street has a nature strip, so shaded "asphalt" beside a road (not on it, not a side street) is grass
     road = (cls == ASPHALT) & ((seen != ASPHALT) | laid | lines(h, px / 2, 1.5))     # 'laid': inside the kerb line, whatever OSM says the width is
@@ -606,6 +659,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None):
     edges[..., 1] = np.clip(ndimage.gaussian_filter((cls == GRASS).astype("f4"), 1.0) * 255, 0, 255)
     Image.fromarray(edges).save(tag + "_edges.png")
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
-    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "paint": paint, "bays": bays, "hatch": hatch, "share": share}
+    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "paint": paint, "bays": bays, "hatch": hatch, "share": share}
+    doc["found"] = {"driveways": [list(d_) for d_ in DRIVEWAYS]}   # for a look, and for counting
+    del DRIVEWAYS[:]
     json.dump(doc, open(meta, "w"))
     return doc
