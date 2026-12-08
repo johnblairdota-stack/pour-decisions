@@ -242,7 +242,7 @@ def lay(paint, roads, kerbs=None, hidden=None):
             if fit:
                 t = min(fit, key=lambda t: abs(t[1] - m[2]))
                 t[0].append(m)
-                t[1] = t[1] * 0.7 + m[2] * 0.3
+                t[1] = t[1] * 0.3 + m[2] * 0.7             # a line that drifts off the centre line (a taper) is followed, not split in two
                 t[2] = max(t[2], m[0] + m[1] / 2)
             else:
                 tracks.append([[m], m[2], m[0] + m[1] / 2])
