@@ -137,7 +137,7 @@ def report(out):
         if stuck:
             worst.append((90, "%s: stuck in %s at level %d" % (run, stuck[0], stuck[1])))
         if not rows:
-            worst.append((80, "%s: no level finished" % run))
+            worst.append((80, "%s: no level finished (a stuck first screen means the import didn't run)" % run))
         for lvl in sorted(rows):
             r = rows[lvl]
             pour = r.get("phases", {}).get("pour", {})
@@ -193,6 +193,8 @@ def main():
     if not a.godot:
         sys.exit("--godot is needed (or --report DIR)")
     os.makedirs(a.out, exist_ok=True)
+    # import first, so a fresh pull's new classes and assets load (else every run hangs on the first screen)
+    subprocess.call([a.godot, "--headless", "--path", ".", "--import"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     runs = []
     for s in a.set.split(","):
         args, limit = SETS[s]
