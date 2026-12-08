@@ -10,6 +10,9 @@ param([string]$Godot, [string]$Out, [string]$List, [int]$Parallel = 2, [switch]$
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
+# Import first: after a git pull, new classes and assets aren't known until Godot has imported them,
+# and every run would sit on the first screen (round 5, 6 Dec: 11 wasted videos)
+& $Godot --headless --path $repo --import 2>&1 | Out-File (Join-Path $Out "import.log")
 $runs = Get-Content $List | Where-Object { $_.Trim() -ne "" -and -not $_.StartsWith("#") }
 $live = @()
 foreach ($line in $runs) {
