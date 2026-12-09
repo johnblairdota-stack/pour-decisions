@@ -3276,7 +3276,7 @@ func handle_player(p, delta: float, near: String) -> bool:
 			# (on the tower the riser's knocked from the ladder, the bottom
 			# pipe from its bottom rung: nothing to press at its foot)
 			Motion.ask(p, Motion.STRIKE)
-			p.cue("action", "tap" + Motion.how(p, Motion.STRIKE))
+			p.cue("action", "tap the pipe, listen" + Motion.how(p, Motion.STRIKE))
 			p.gold(not p.bot and (j == block_s or j == block_s + 1))
 			if Motion.hit(p) > 0.0:
 				_worker = p
@@ -4468,7 +4468,7 @@ func _bay(p, delta: float) -> void:
 				p.bounce()
 		elif can_wave_in():
 			# (an arm waved over and over, not a button: Motion WAVE on the phone's pad or the stick)
-			Motion.ask(p, Motion.WAVE)
+			Motion.ask(p, Motion.WAVE, -1)   # (beckon: come on in)
 			p.cue("action", "wave truck in" + Motion.how(p, Motion.WAVE), _wave_k if _wave_k > 0.0 else -1.0, bay_truck == null or bay_truck["load"] < load_m3 * 0.6)
 			# Gold: now's the time, so the next one's on before the hopper runs low
 			p.gold(not p.bot and (bay_truck == null or bay_truck["load"] < load_m3 * 0.6))

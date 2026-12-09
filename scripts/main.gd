@@ -7006,7 +7006,7 @@ func _handle_player(p, delta: float) -> void:
 			var idx := int(near.substr(3))
 			# (the outrigger's hydraulic lever held over: Motion PULL on the phone's pad or the stick)
 			Motion.ask(p, Motion.PULL)
-			p.cue("action", "outrigger" + Motion.how(p, Motion.PULL), outriggers[idx], true)
+			p.cue("action", "outrigger out and down" + Motion.how(p, Motion.PULL), outriggers[idx], true)
 			var og := Motion.work(p, Motion.PULL, delta, 1.0)
 			if og > 0.0:
 				outriggers[idx] = minf(1.0, outriggers[idx] + og)
