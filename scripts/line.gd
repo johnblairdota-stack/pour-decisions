@@ -2087,6 +2087,54 @@ func _street_busy(at: Vector3, r: float) -> bool:
 			return true
 	return false
 
+## Whether truck `me`, at `at` turned `yaw`, would touch another truck (plan view, a box from the
+## back bumper to the cab's front, with a little room round it).
+const TRUCK_BACK := 5.2
+const TRUCK_FRONT := 3.0
+const TRUCK_HALF_W := 1.25
+func truck_hits(me: Dictionary, at: Vector3, yaw: float) -> bool:
+	var mine := _truck_corners(at, yaw)
+	for o in trucks:
+		if o == me or o.get("node") == null or not is_instance_valid(o["node"]):
+			continue
+		if not (o["state"] in ["approach", "back", "bay", "check", "water", "ready", "pour", "docket", "leave_wait", "leave"]):
+			continue
+		var on: Node3D = o["node"]
+		if on.position.distance_to(at) > 14.0:
+			continue
+		if _boxes_meet(mine, _truck_corners(on.position, on.rotation.y)):
+			return true
+	return false
+
+func _truck_corners(at: Vector3, yaw: float) -> Array:
+	var fwd := Vector2(cos(yaw), -sin(yaw))     # (local +x, turned by yaw about y)
+	var side := Vector2(-fwd.y, fwd.x)
+	var c := Vector2(at.x, at.z)
+	return [c + fwd * TRUCK_FRONT + side * TRUCK_HALF_W, c + fwd * TRUCK_FRONT - side * TRUCK_HALF_W,
+		c - fwd * TRUCK_BACK - side * TRUCK_HALF_W, c - fwd * TRUCK_BACK + side * TRUCK_HALF_W]
+
+## Two convex quads overlap (separating axis test).
+static func _boxes_meet(a: Array, b: Array) -> bool:
+	for poly in [a, b]:
+		for i in 4:
+			var e: Vector2 = (poly[(i + 1) % 4] as Vector2) - (poly[i] as Vector2)
+			var n := Vector2(-e.y, e.x)
+			var amin := INF
+			var amax := -INF
+			var bmin := INF
+			var bmax := -INF
+			for q in a:
+				var d := n.dot(q)
+				amin = minf(amin, d)
+				amax = maxf(amax, d)
+			for q in b:
+				var d2 := n.dot(q)
+				bmin = minf(bmin, d2)
+				bmax = maxf(bmax, d2)
+			if amax < bmin or bmax < amin:
+				return false
+	return true
+
 func _yard_busy(except = null, leaving := false) -> bool:
 	for t in trucks:
 		if t != except and t["state"] in ["approach", "back", "leave"]:
@@ -2227,8 +2275,17 @@ func _update_trucks(delta: float) -> void:
 				var dur := maxf(1.0, dist / 15.0)
 				var u := clampf(t["t"] / dur, 0.0, 1.0)
 				var ax := lerpf(t["from_x"], to_x, smoothstep(0.0, 1.0, u))
-				node.position = Vector3(ax, 0, _lane_z(ax))
-				node.rotation.y = _lane_yaw(ax)
+				# (never into the truck backed onto the other side of the hopper: wait for it to clear.
+				# Round 6, 10 Dec: one drove its cab into the other's drum)
+				if truck_hits(t, Vector3(ax, 0, _lane_z(ax)), _lane_yaw(ax)):
+					t["t"] -= delta
+					u = clampf(t["t"] / dur, 0.0, 1.0)
+					t["held_t"] = float(t.get("held_t", 0.0)) + delta
+					if game.autotest and float(t["held_t"]) > 10.0 and float(t["held_t"]) - delta <= 10.0:
+						print("[autotest]   truck pulling up held 10 s: another truck's in its way")
+				else:
+					node.position = Vector3(ax, 0, _lane_z(ax))
+					node.rotation.y = _lane_yaw(ax)
 				if u >= 1.0 and (not KERB or _kerb_bay_clear(t)):
 					_set_truck(t, "back")
 			"back":
@@ -2774,10 +2831,19 @@ func _send_radio(p, t: Dictionary, said: String) -> void:
 	var col := Color("7cd992") if said == RADIO["up"] else (Color("ffc23d") if said in [RADIO["left"], RADIO["down"]] else Color("6cc6ff"))
 	var crew = game.crew.crew if game.crew else {}
 	var shown := false
+	var popped: Array = []
 	for role in ["pump", "boom"]:
 		var q = crew.get(role)
 		if q != null and is_instance_valid(q) and q != p:
+			# (once over two ops standing together: the boom truck's ops stand side by side. Round 6)
+			var near := false
+			for at in popped:
+				if (at as Vector3).distance_to(q.global_position) < 8.0:
+					near = true
+			if near:
+				continue
 			game.pop("RADIO: " + said, q.global_position + Vector3(0, 2.6, 0), col)
+			popped.append(q.global_position)
 			shown = true
 	if not shown:
 		game.pop("RADIO: " + said, PUMP_POS + Vector3(0, 3.6, 0), col)
@@ -4077,6 +4143,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			# Still under pressure: the clamp can't come off yet. Hold A on the belt
 			# remote to run the pump in reverse till the gauge reads 0
 			if pressure <= SAFE_BAR:
+				# (the gauge reads what the bark says: it said 0 bar with 6 still showing. Round 6)
+				pressure = 0.0
 				p.bark("0 bar. Safe to open.", 1.4)
 				game.sfx.hit("clank")
 				_advance()

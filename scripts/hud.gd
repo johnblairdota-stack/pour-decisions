@@ -1463,7 +1463,8 @@ func set_toolbox(hold: float, left: float, secs: float) -> void:
 	# (secs < 0: it waits for the hold, however long that takes)
 	_tb_left.text = "HOLD A WHEN YOU'RE READY" if secs < 0.0 else "STARTS ITSELF IN %ds" % int(ceil(secs))
 
-func show_topout(text: String) -> void:
+func show_topout(text: String, heading := "TOPPED OUT!") -> void:
+	(banner.get_child(0) as Label).text = heading    # (the boom truck pours a footing: round 6)
 	if not banner.visible:
 		_pop(banner, 0.5, 0.45)
 	banner.visible = true
