@@ -789,6 +789,8 @@ class Follower(threading.Thread):
                 if held:
                     ph.release(held)
                     held = ""
+                vk = "A " + str(nw.get("verb", ""))
+                r["verbs"][vk] = r["verbs"].get(vk, 0) + 1   # (a move asked is a prompt too)
                 r.setdefault("moves", {})
                 r["moves"][mv] = r["moves"].get(mv, 0) + 1
                 if mv == "shovel":
