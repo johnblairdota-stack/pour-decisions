@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 42
+VERSION = 46
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -232,6 +232,153 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
     return np.concatenate([kerbs, new]) if len(kerbs) else new
 
 
+def _combs(paint, bays, skip=()):
+    """Bay lines the contrast reader missed but the paint reader found (spot 4's tree-side row, 9 Dec critics): three or
+    more paint pieces of a bay line's length lying side by side at a bay's width, ends level, make a row of bay lines."""
+    from scipy.spatial import cKDTree
+    cand = [i for i, q in enumerate(paint) if 3.6 <= q[2] <= 6.4 and q[3] <= 0.42 and i not in skip]     # hatch stripes and walkway bars are fatter
+    if len(cand) < 3:
+        return []
+    P = np.array([[paint[i][0], paint[i][1]] for i in cand])
+    H = np.array([paint[i][4] for i in cand])
+    kd = cKDTree(P)
+    nb = {k: [] for k in range(len(cand))}
+    for a, b in kd.query_pairs(3.4):
+        if abs((H[a] - H[b] + math.pi / 2) % math.pi - math.pi / 2) > 0.12:
+            continue
+        ux, uy = math.cos(H[a]), math.sin(H[a])
+        dx, dy = P[b] - P[a]
+        along, side = abs(dx * ux + dy * uy), abs(-dx * uy + dy * ux)
+        if along < 0.9 and 2.2 <= side <= 3.3:
+            nb[a].append(b)
+            nb[b].append(a)
+    seen, out = set(), []
+    for k in range(len(cand)):                          # rows: pieces joined through their neighbours, 3 and up
+        if k in seen or not nb[k]:
+            continue
+        grp, st = [], [k]
+        seen.add(k)
+        while st:
+            u = st.pop()
+            grp.append(u)
+            for v in nb[u]:
+                if v not in seen:
+                    seen.add(v)
+                    st.append(v)
+        if len(grp) >= 3:
+            out += grp
+    bt = cKDTree(np.array([[b[0], b[1]] for b in bays])) if bays else None
+    new = []
+    for k in out:
+        x, y, ln, wd, h = paint[cand[k]]
+        if bt is None or bt.query((x, y))[0] > 1.0:
+            new.append([round(x, 2), round(y, 2), round(min(ln, 5.6), 2), round(h, 3), 0])
+    return new
+
+
+def _kerbish(paint, a, bx0, by1, px, off=0.5):
+    """A kerb lip, a garden edge or a footpath border reads as a white line, but paint has road on both sides of it.
+    True for a piece with grass on one side only, or a surface 45 levels brighter or darker on one side (round 2
+    critics: kerbs and garden edges traced as lines at 25 and 27). Sampled 0.5 m out, at three points along it."""
+    if not paint:
+        return np.zeros(0, bool)
+    n = a.shape[0]
+    P = np.array([q[:5] for q in paint], "f8")
+    res = []
+    for side in (-1, 1):
+        cols = []
+        for f in (-0.35, 0.0, 0.35):
+            x = P[:, 0] + np.cos(P[:, 4]) * P[:, 2] * f - np.sin(P[:, 4]) * (P[:, 3] / 2 + off) * side
+            y = P[:, 1] + np.sin(P[:, 4]) * P[:, 2] * f + np.cos(P[:, 4]) * (P[:, 3] / 2 + off) * side
+            j = np.clip(((x - bx0) * px).astype(int), 0, n - 1)
+            i = np.clip(((by1 - y) * px).astype(int), 0, n - 1)
+            cols.append(a[i, j].astype("f4"))
+        res.append(np.median(np.stack(cols), axis=0))
+
+    def grass(c):
+        return ((c[:, 1] > c[:, 0] * 1.03) & (c[:, 1] > c[:, 2] * 1.10)) | ((c[:, 1] > c[:, 2] * 1.22) & (c[:, 0] < c[:, 1] * 1.08) & (c.max(1) - c.min(1) >= 14))
+    L_, R_ = res
+    return (grass(L_) ^ grass(R_)) | (np.abs(L_.mean(1) - R_.mean(1)) > 45)
+
+
+def _cells(m, px, wall=None):
+    """Closed hatch sections (John, 9 Dec: "a closed hatch section leading into a turning lane", "many more closed
+    hatch sections not marked"): a painted outline with stripes across it cuts the road inside into cells, each one
+    walled by paint on every side. Three or more such cells side by side, parted by fat stripes, are one island. Bay
+    lines do not close their bays at the aisle, turn lines are broken, and a thin-lined box holds far less paint.
+    m: the paint mask at the photo's size; wall: grass, which closes a cell as paint does where the stripes run out
+    to the verge (those islands need three fat stripes, since grass alone makes cells too).
+    -> [(outline [[x, y]...], stripes [(cx, cy, length, width, angle)...])] in pixels."""
+    from scipy import ndimage
+    from scipy.spatial import ConvexHull
+    f = 2
+    h = (m.shape[0] // f) * f
+    P = m[:h, :h].reshape(h // f, f, h // f, f).any(axis=(1, 3))
+    s = px / f                                              # pixels a metre here
+    P = ndimage.binary_closing(P, np.ones((3, 3), bool))
+    grow = int(round(0.9 * s))                              # cells either side of one stripe (up to 1.8 m wide) join
+    G_ = (wall[:h, :h].reshape(h // f, f, h // f, f).mean(axis=(1, 3)) > 0.5) if wall is not None else None
+    out, boxes = [], []
+    for W, need, fat in ((P, 2, 0.5),) + (((P | (wall[:h, :h].reshape(h // f, f, h // f, f).mean(axis=(1, 3)) > 0.5)), 3, 0.5),) * (wall is not None):
+        holes = ndimage.binary_fill_holes(W) & ~W
+        lab, cnt = ndimage.label(holes)
+        if not cnt:
+            continue
+        area = np.bincount(lab.ravel(), minlength=cnt + 1) / (s * s)
+        okc = (area >= 0.8) & (area <= 40.0)                 # a lane shut in by its lines, a stop line and a queue of cars is bigger,
+        okc[0] = False
+        for ci, cs in enumerate(ndimage.find_objects(lab)):  # and longer
+            if okc[ci + 1] and max(cs[0].stop - cs[0].start, cs[1].stop - cs[1].start) > 14 * s:
+                okc[ci + 1] = False
+        cells = okc[lab]
+        big, nb = ndimage.label(ndimage.binary_dilation(cells, iterations=grow))
+        for i, sl in enumerate(ndimage.find_objects(big)):
+            part = big[sl] == i + 1
+            ids_ = np.unique(lab[sl][part & cells[sl]])
+            if len(ids_) < 3:
+                continue
+            fat_ = 0.28 if np.median(area[ids_]) < 5.0 else fat     # a narrow median's chevrons are thin bars a metre apart; a bay is far bigger
+            hull_m = ndimage.binary_erosion(ndimage.binary_fill_holes(part), iterations=max(grow - 2, 1))      # back to the painted edge
+            paint = P[sl] & hull_m
+            tot = float(hull_m.sum())
+            if tot < 6 * s * s or tot > 900 * s * s or not 0.17 <= paint.sum() / tot <= 0.6:
+                continue
+            if G_ is not None and G_[sl][hull_m].mean() > 0.15:   # a hatched island is road inside: a planted median or a lawn corner is not
+                continue
+            inner = ndimage.binary_erosion(hull_m, iterations=int(round((0.25 if fat_ < fat else 0.5) * s)))       # the stripes: paint clear of the outline,
+            y0_, x0_ = sl[0].start * f, sl[1].start * f                                  # measured at the photo's own size
+            full = m[y0_:y0_ + inner.shape[0] * f, x0_:x0_ + inner.shape[1] * f] & np.kron(inner, np.ones((f, f), bool))[:m.shape[0] - y0_, :m.shape[1] - x0_]
+            sl_, sn = ndimage.label(full, structure=np.ones((3, 3)))
+            stripes = []
+            for j, s2 in enumerate(ndimage.find_objects(sl_)):
+                yy, xx = np.nonzero(sl_[s2] == j + 1)
+                if len(yy) < (0.12 if fat_ < fat else 0.4) * px * px:
+                    continue
+                cx, cy = xx.mean(), yy.mean()
+                dx, dy = xx - cx, yy - cy
+                vec = np.linalg.eigh(np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]]) + np.eye(2) / 12.0)[1][:, 1]
+                t_, s_ = dx * vec[0] + dy * vec[1], -dx * vec[1] + dy * vec[0]
+                ln, wd = (t_.max() - t_.min() + 1) / px + (0.5 if fat_ < fat else 1.0), (np.percentile(s_, 95) - np.percentile(s_, 5) + 1) / px   # + the half metre shaved off each end
+                if fat_ <= wd <= 1.6 and ln >= 1.2 * wd and len(yy) > 0.35 * (ln - 1.0) * wd * px * px:      # a lane line is thinner, a white car wider, and paint fills its own box
+                    stripes.append((cx + s2[1].start + x0_ + 0.5, cy + s2[0].start + y0_ + 0.5, ln, wd, math.atan2(vec[1], vec[0]) % math.pi))
+            if len(stripes) < need:
+                continue
+            yy, xx = np.nonzero(hull_m)
+            pts = np.stack([xx, yy], axis=1).astype("f8")
+            try:
+                hv = pts[ConvexHull(pts).vertices]
+            except Exception:
+                continue
+            if tot < 0.6 * 0.5 * abs(np.dot(hv[:, 0], np.roll(hv[:, 1], 1)) - np.dot(hv[:, 1], np.roll(hv[:, 0], 1))):     # an island is a wedge or a lens, not an L or a ring
+                continue
+            c = ((pts[:, 0].mean() + sl[1].start) * f, (pts[:, 1].mean() + sl[0].start) * f)
+            if any(b[0] < c[0] < b[2] and b[1] < c[1] < b[3] for b in boxes):          # the plain reading already has it
+                continue
+            out.append(([[float((x + sl[1].start + 0.5) * f), float((y + sl[0].start + 0.5) * f)] for x, y in hv], stripes))
+        boxes = [(min(p[0] for p in o), min(p[1] for p in o), max(p[0] for p in o), max(p[1] for p in o)) for o, _ in out]
+    return out
+
+
 def _hatch(lum, sat, px, near=None, cover=None):
     """Hatched-out spots (the painted no-go wedge beside a crossing or at the end of a parking row): three or more
     fat white stripes side by side at an even gap. A blob of paint is opened with a short line at twelve angles, so
@@ -286,7 +433,7 @@ def _hatch(lum, sat, px, near=None, cover=None):
                 wd = (np.percentile(s_, 95) - np.percentile(s_, 5) + 1) / px
                 a = math.atan2(mj[1], mj[0]) % math.pi
                 full = len(yy) / (ln * px * wd * px)        # solid paint fills its own box; a kerb's corner or a car's bonnet does not
-                if 0.8 <= ln <= 7.0 and 0.42 <= wd <= 1.15 and ln > 1.6 * wd and full > 0.6 and abs((a - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
+                if 0.8 <= ln <= 12.0 and 0.42 <= wd <= 1.15 and ln > 1.6 * wd and full > 0.6 and abs((a - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.5:
                     found.append((cx + s2[1].start + sl[1].start - L, cy + s2[0].start + sl[0].start - L, ln, wd, a))
         if len(found) < 3:
             continue
@@ -295,63 +442,85 @@ def _hatch(lum, sat, px, near=None, cover=None):
         for c in found:                                     # the same stripe comes out of several angles: keep its fullest reading
             if not any(math.hypot(c[0] - k_[0], c[1] - k_[1]) < 0.4 * px for k_ in kept):
                 kept.append(c)
-        A = np.array(kept)
-        used = np.zeros(len(A), bool)
-        for q in range(12):
-            sel = np.nonzero((np.abs((A[:, 4] - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.27) & ~used)[0]
-            if len(sel) < 3:
+        # One blob of busy paint can hold several islands and walkways (a whole car park: John, 9 Dec). Stripes are
+        # grouped first by which way they lie and then by nearness, so each island is worked out on its own: another
+        # island's stripes, or the bay lines beside it, do not fall between its own when they are put in order.
+        K = np.array(kept)
+        from scipy.spatial import cKDTree
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        taken, groups = set(), []
+        for q0 in range(12):
+            idx = np.nonzero(np.abs((K[:, 4] - math.pi * q0 / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.27)[0]
+            if len(idx) < 3:
                 continue
-            S = A[sel]
-            a0 = math.atan2(np.sin(2 * S[:, 4]).mean(), np.cos(2 * S[:, 4]).mean()) / 2
-            u, nrm = np.array([math.cos(a0), math.sin(a0)]), np.array([-math.sin(a0), math.cos(a0)])
-            o = np.argsort(S[:, :2] @ nrm)
-            S, sel = S[o], sel[o]
-            sn, su = S[:, :2] @ nrm / px, S[:, :2] @ u / px
-            runs, run = [], [0]
-            for j in range(1, len(S)):
-                g = sn[j] - sn[j - 1]
-                if (0.6 <= g <= 2.2 and 1.25 * max(S[j, 3], S[j - 1, 3]) < g < 3.2 * min(S[j, 3], S[j - 1, 3]) and abs(S[j, 3] - S[j - 1, 3]) < 0.3
-                        and abs(su[j] - su[j - 1]) < 0.45 * min(S[j, 2], S[j - 1, 2]) and max(S[j, 2], S[j - 1, 2]) < 1.6 * min(S[j, 2], S[j - 1, 2]) and (len(run) < 2 or abs(g - (sn[run[-1]] - sn[run[-2]])) < 0.35)):
-                    run.append(j)
-                else:
-                    if len(run) >= 3:
-                        runs.append(run)
-                    run = [j]
-            if len(run) >= 3:
-                runs.append(run)
-            for run in runs:
-                gap = float(np.mean(np.diff(sn[run])))
-                grew = True
-                while grew:                                 # the rest of the island: like stripes one or two gaps on from the run
-                    grew = False
-                    for j in range(len(S)):
-                        if j in run or used[sel[j]]:
-                            continue
-                        e = min(run, key=lambda r_: abs(sn[r_] - sn[j]))
-                        d = abs(sn[j] - sn[e])
-                        if min(abs(d - gap), abs(d - 2 * gap)) < 0.3 and abs(su[j] - su[e]) < 0.6 * S[e, 2] * max(1.0, d / gap) and S[j, 2] < 1.8 * S[e, 2]:
-                            run.append(j)
-                            grew = True
-                run.sort(key=lambda r_: sn[r_])
-                R = S[run]
-                if R[:, 3].mean() < 0.5 or R[:, 2].mean() < 1.3:        # thin lines side by side are parking bays, chips of a kerb are short
-                    continue
-                if len(R) == 3 and (R[:, 3].max() - R[:, 3].min() > 0.25 or R[:, 2].max() > 1.4 * R[:, 2].min()):      # only three: they must be alike (a median's kerbs are not)
-                    continue
-                c = R[:, :2].mean(axis=0)
-                if roof is not None and roof[min(int(c[1] / px), roof.shape[0] - 1), min(int(c[0] / px), roof.shape[1] - 1)]:
-                    continue
-                half = int((sn[run[-1]] - sn[run[0]]) * px / 2 + R[:, 3].max() * px)        # brightness across the stripes, down the middle
-                prof = []
-                for d in range(-half, half + 1):
-                    v = [lum[int(round(c[1] + nrm[1] * d + u[1] * e)), int(round(c[0] + nrm[0] * d + u[0] * e))] for e in (-3, -1, 1, 3)
-                         if 0 <= int(round(c[1] + nrm[1] * d + u[1] * e)) < lum.shape[0] and 0 <= int(round(c[0] + nrm[0] * d + u[0] * e)) < lum.shape[1]]
-                    if v:
-                        prof.append(sum(v) / len(v))
-                if len(prof) < 8 or np.percentile(prof, 85) < 165 or np.percentile(prof, 85) - np.percentile(prof, 15) < 50:
-                    continue
-                used[sel[run]] = True
-                out.append([[float(v) for v in r_] for r_ in R])
+            pr = cKDTree(K[idx, :2]).query_pairs(3.0 * px, output_type="ndarray")
+            if not len(pr):
+                continue
+            ncl, cl = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(idx), len(idx))), directed=False)
+            groups += [idx[cl == ci] for ci in range(ncl) if (cl == ci).sum() >= 3]
+        for comp in groups:
+          comp = np.array([i for i in comp if i not in taken])
+          if len(comp) < 3:
+            continue
+          A = K[comp]
+          used = np.zeros(len(A), bool)
+          for q in range(12):
+              sel = np.nonzero((np.abs((A[:, 4] - math.pi * q / 12 + math.pi / 2) % math.pi - math.pi / 2) < 0.27) & ~used)[0]
+              if len(sel) < 3:
+                  continue
+              S = A[sel]
+              a0 = math.atan2(np.sin(2 * S[:, 4]).mean(), np.cos(2 * S[:, 4]).mean()) / 2
+              u, nrm = np.array([math.cos(a0), math.sin(a0)]), np.array([-math.sin(a0), math.cos(a0)])
+              o = np.argsort(S[:, :2] @ nrm)
+              S, sel = S[o], sel[o]
+              sn, su = S[:, :2] @ nrm / px, S[:, :2] @ u / px
+              runs, run = [], [0]
+              for j in range(1, len(S)):
+                  g = sn[j] - sn[j - 1]
+                  if (0.6 <= g <= 2.2 and 1.25 * max(S[j, 3], S[j - 1, 3]) < g < 3.2 * min(S[j, 3], S[j - 1, 3]) and abs(S[j, 3] - S[j - 1, 3]) < 0.3
+                          and abs(su[j] - su[j - 1]) < max(0.45 * min(S[j, 2], S[j - 1, 2]), 1.6 * g) and max(S[j, 2], S[j - 1, 2]) < 1.6 * min(S[j, 2], S[j - 1, 2]) and (len(run) < 2 or abs(g - (sn[run[-1]] - sn[run[-2]])) < 0.35)):
+                      run.append(j)
+                  else:
+                      if len(run) >= 3:
+                          runs.append(run)
+                      run = [j]
+              if len(run) >= 3:
+                  runs.append(run)
+              for run in runs:
+                  gap = float(np.mean(np.diff(sn[run])))
+                  grew = True
+                  while grew:                                 # the rest of the island: like stripes one or two gaps on from the run
+                      grew = False
+                      for j in range(len(S)):
+                          if j in run or used[sel[j]]:
+                              continue
+                          e = min(run, key=lambda r_: abs(sn[r_] - sn[j]))
+                          d = abs(sn[j] - sn[e])
+                          if min(abs(d - gap), abs(d - 2 * gap)) < 0.3 and abs(su[j] - su[e]) < max(0.6 * S[e, 2], 1.6 * gap) * max(1.0, d / gap) and S[j, 2] < 1.8 * S[e, 2]:
+                              run.append(j)
+                              grew = True
+                  run.sort(key=lambda r_: sn[r_])
+                  R = S[run]
+                  if R[:, 3].mean() < 0.5 or R[:, 2].mean() < 1.3:        # thin lines side by side are parking bays, chips of a kerb are short
+                      continue
+                  if len(R) == 3 and (R[:, 3].max() - R[:, 3].min() > 0.25 or R[:, 2].max() > 1.4 * R[:, 2].min()):      # only three: they must be alike (a median's kerbs are not)
+                      continue
+                  c = R[:, :2].mean(axis=0)
+                  if roof is not None and roof[min(int(c[1] / px), roof.shape[0] - 1), min(int(c[0] / px), roof.shape[1] - 1)]:
+                      continue
+                  half = int((sn[run[-1]] - sn[run[0]]) * px / 2 + R[:, 3].max() * px)        # brightness across the stripes, down the middle
+                  prof = []
+                  for d in range(-half, half + 1):
+                      v = [lum[int(round(c[1] + nrm[1] * d + u[1] * e)), int(round(c[0] + nrm[0] * d + u[0] * e))] for e in (-3, -1, 1, 3)
+                           if 0 <= int(round(c[1] + nrm[1] * d + u[1] * e)) < lum.shape[0] and 0 <= int(round(c[0] + nrm[0] * d + u[0] * e)) < lum.shape[1]]
+                      if v:
+                          prof.append(sum(v) / len(v))
+                  if len(prof) < 8 or np.percentile(prof, 85) < 165 or np.percentile(prof, 85) - np.percentile(prof, 15) < 50:
+                      continue
+                  used[sel[run]] = True
+                  out.append([[float(v) for v in r_] for r_ in R])
+          taken.update(comp[used].tolist())
     return out
 
 
@@ -466,7 +635,7 @@ def _bays(lum, sat, px, ok=None):
     return [list(C[b]) for b in sorted(keep)]
 
 
-def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=None):
+def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=None, rails=None):
     """known: [[x, y]] points along the council's surveyed yellow kerb lines, which fix the road's edge where the photo cannot.
     paved: [(polygon, kerb polyline)] footpaths traced by hand from the aerial (street_frontage.json 'footpaths'):
     inside the polygon is footpath whatever the photo reading said, and its kerb is the traced line, rounded corner and all."""
@@ -500,27 +669,169 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     a = np.asarray(im, "f4")
     lum = a.mean(axis=2)
     sat = a.max(axis=2) - a.min(axis=2)
-    del a
+    # Yellow paint (a car park's walkways and hatched boxes, John 9 Dec) counts as paint too: red and green high, blue low
+    yellow = (a[..., 0] - a[..., 2] > 45) & (np.abs(a[..., 0] - a[..., 1]) < 40) & (lum > 120)
+    grassy = ndimage.uniform_filter((((a[..., 1] > a[..., 0] * 1.03) & (a[..., 1] > a[..., 2] * 1.10)) | ((a[..., 1] > a[..., 2] * 1.22) & (a[..., 0] < a[..., 1] * 1.08) & (sat >= 14))).astype("f4"), int(px)) > 0.5
+    yel4s = yellow.reshape(n // 4, 4, n // 4, 4).any(axis=(1, 3))      # strong yellow only: pale yellow alone also takes in warm gravel and concrete
+    yel4 = (yellow | ((a[..., 0] - a[..., 2] > 26) & (np.abs(a[..., 0] - a[..., 1]) < 25) & (lum > 120))).reshape(n // 4, 4, n // 4, 4).any(axis=(1, 3))     # worn yellow paint is pale: about (204, 200, 170)
+    # Coloured road surface: a red threshold or raised platform, a green bikeway (John 9 Dec: "bikeway", "coloured
+    # surface for driveway", "a large elevated speed bump with a coloured finish, not a hatched section"). A surface,
+    # not paint: found on the roads only (a red roof is not one), 10 m2 and up.
+    c4 = a.reshape(n // 4, 4, n // 4, 4, 3).mean(axis=(1, 3))
+    l4 = c4.mean(axis=2)
+    onroad = lines(n // 4, px / 4, 6.0)                     # main roads are mapped narrower than they are
+    wide4 = lines(n // 4, px / 4, 24.0)
+    grey4 = ndimage.uniform_filter(((c4.max(axis=2) - c4.min(axis=2)) < 30).astype("f4"), int(8 * px / 4))     # share of plain grey ground within 4 m
+    if cover is not None:
+        onroad &= ~np.kron(cover, np.ones((n // 4 // cover.shape[0],) * 2, bool))
+        wide4 &= ~np.kron(ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7, np.ones((n // 4 // cover.shape[0],) * 2, bool))    # a green roof is no bikeway (mostly covered for 9 m round: a roof, not a crown over the path)
+    if roofs is not None:
+        wide4 &= ~np.kron(ndimage.binary_dilation(roofs, iterations=2), np.ones((n // 4 // roofs.shape[0],) * 2, bool))
+    tint = {"red": (c4[..., 0] > 1.1 * c4[..., 1]) & (c4[..., 0] > 1.2 * c4[..., 2]) & (c4[..., 0] - c4[..., 2] > 20) & (l4 > 45),         # measured off the photo: a red platform is about (99, 80, 74),
+            "green": (c4[..., 1] > 1.07 * c4[..., 0]) & (c4[..., 2] > 0.85 * c4[..., 1]) & (c4[..., 2] < 1.08 * c4[..., 1]) & (c4[..., 1] - c4[..., 0] > 9) & (l4 > 45)}   # a bikeway (106, 120, 121) or (85, 114, 105)
+    coloured, redm, red0 = [], None, None
+    for kind_, tm in tint.items():
+        tm = ndimage.binary_opening(ndimage.binary_closing(tm & (onroad if kind_ == "red" else wide4), np.ones((5, 5), bool)), np.ones((3, 3), bool))   # a bikeway can run on its own path beside the road     # white bars and symbols on it do not cut it up
+        lb_, _ = ndimage.label(tm)
+        for i_, sl_ in enumerate(ndimage.find_objects(lb_)):
+            yy_, xx_ = np.nonzero(lb_[sl_] == i_ + 1)
+            if len(yy_) < 10 * (px / 4) ** 2 or grey4[sl_][lb_[sl_] == i_ + 1].mean() < 0.3:     # bare earth beside a road has no grey road round it
+                lb_[sl_][lb_[sl_] == i_ + 1] = 0
+                continue
+            try:
+                from scipy.spatial import ConvexHull
+                pts_ = np.stack([xx_ + sl_[1].start + 0.5, yy_ + sl_[0].start + 0.5], axis=1) * 4.0
+                coloured.append({"kind": kind_, "area": round(len(yy_) / (px / 4) ** 2, 1), "poly": [[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in pts_[ConvexHull(pts_).vertices]]})
+            except Exception:
+                pass
+        if kind_ == "red":
+            red0 = lb_ > 0
+            redm = ndimage.binary_dilation(red0, iterations=int(3 * px / 4))
+    del a, c4, l4, tint, onroad, grey4, wide4
+    sat = np.where(yellow, 0.0, sat)
     k = int(round(1.4 * px)) | 1                            # paint is narrower than 1.4 m; cars and roofs are not
     hat = lum - ndimage.grey_opening(lum, size=(k, k))
     base = ndimage.uniform_filter(lum, int(6 * px))
-    m = (hat > 34) & (lum > base + 26) & (lum > 125) & (sat < 48) & lines(n, px, 22.0)     # 11 m past the mapped width: lay() keeps only what lies inside the kerbs
+    # Sealed ground anywhere, not only along the mapped roads: a car park is painted too (John 9 Dec: whole car parks
+    # had no lines). Grey, and not under a roof or a crown the LiDAR knows.
+    yard = ndimage.uniform_filter((sat < 40).astype("f4"), int(3 * px)) > 0.6
+    if cover is not None:
+        yard &= ~np.kron(ndimage.binary_dilation(cover, iterations=3), np.ones((n // cover.shape[0],) * 2, bool))
+    if roofs is not None:                                   # nor on a roof the model knows and the LiDAR does not (solar panels and roof gear read as lines)
+        yard &= ~np.kron(ndimage.binary_dilation(roofs, iterations=2), np.ones((n // roofs.shape[0],) * 2, bool))
+    if rails:                                               # nor along the railway: sleepers are not paint (round 2 critics, spots 9, 13, 30)
+        rl_ = Image.new("L", (n // 4, n // 4), 0)
+        for w in rails:
+            ImageDraw.Draw(rl_).line([((x - bx0) * px / 4, (by1 - y) * px / 4) for x, y in w["pts"]], fill=255, width=int(10 * px / 4))
+        yard &= ~np.kron(np.asarray(rl_) > 0, np.ones((4, 4), bool))
+        del rl_
+    band4 = lines(n // 4, px / 4, 22.0)
+    # On a pale slab white paint stands out less (John 9 Dec: "almost white grey concrete slab with white lines on it"):
+    # the bar comes down as the ground gets brighter.
+    bar = np.clip(34.0 - 0.25 * (base - 120.0), 13.0, 34.0)
+    m = (hat > bar) & (lum > base + 0.75 * bar) & (lum > 125) & (sat < 48) & (lines(n, px, 22.0) | yard)     # 11 m past the mapped width: lay() keeps only what lies inside the kerbs
+    # A white or silver car is a solid pale box 1.6 m wide or more; its edges and windscreen read as paint on almost
+    # every sheet of round 2. Paint is never that wide.
+    hc = n // 2
+    pale = ((lum > base + 30) & (sat < 55)).reshape(hc, 2, hc, 2).mean(axis=(1, 3)) > 0.5
+    pale = ndimage.binary_opening(pale, np.ones((int(1.6 * px / 2),) * 2, bool))
+    lb_, _ = ndimage.label(pale)
+    for i_, sl_ in enumerate(ndimage.find_objects(lb_)):
+        a_ = float((lb_[sl_] == i_ + 1).sum()) / (px / 2) ** 2
+        if not (3.0 <= a_ <= 18.0 and max(sl_[0].stop - sl_[0].start, sl_[1].stop - sl_[1].start) <= 7.0 * px / 2):
+            lb_[sl_][lb_[sl_] == i_ + 1] = 0
+    m &= ~np.kron(ndimage.binary_dilation(lb_ > 0, iterations=int(0.6 * px / 2)), np.ones((2, 2), bool))
+    del pale, lb_
     bays = _bays(lum, sat, px)                              # parking bay lines, read by local contrast (building shade hides them from the reading above)
     if cover is not None:                                   # a pale seam on a roof is no bay line (LiDAR knows the roofs)
         roof = ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7        # mostly covered for 9 m around: a roof, not a parked car
         bays = [b for b in bays if not roof[min(int(b[1] / px), cover.shape[0] - 1), min(int(b[0] / px), cover.shape[1] - 1)]]
-    hatch = _hatch(lum, sat, px, lines(n, px, 8.0), cover)   # hatched-out spots: fat stripes side by side (lay() would square them to the road)
-    del hat, base, lum, sat
+    hatch = _hatch(lum, sat, px, lines(n, px, 8.0) | yard, cover)   # hatched-out spots: fat stripes side by side (lay() would square them to the road)
+    nfine = len(hatch)
+    rf5 = ndimage.uniform_filter(cover.astype("f4"), 5) > 0.4 if cover is not None else None
+    # Closed hatch sections, by the cells their stripes cut the road into. Where the stripe readings found the same
+    # island, the fuller set of stripes stays and the island takes the cells' outline.
+    isles = {}
+    for ol, st in _cells(m, px, grassy):
+        bx_ = (min(p_[0] for p_ in ol), min(p_[1] for p_ in ol), max(p_[0] for p_ in ol), max(p_[1] for p_ in ol))
+        if rf5 is not None and rf5[min(int((bx_[1] + bx_[3]) / 2 / px), rf5.shape[0] - 1), min(int((bx_[0] + bx_[2]) / 2 / px), rf5.shape[1] - 1)]:
+            continue
+        same = [gi for gi, sp in enumerate(hatch) if bx_[0] < sum(q[0] for q in sp) / len(sp) < bx_[2] and bx_[1] < sum(q[1] for q in sp) / len(sp) < bx_[3]]
+        best = max(same, key=lambda gi: len(hatch[gi])) if same else None
+        if best is not None and len(hatch[best]) >= len(st):
+            st = hatch[best]
+        for gi in sorted(same, reverse=True):
+            del hatch[gi]
+            isles = {(k_ - 1 if k_ > gi else k_): v_ for k_, v_ in isles.items() if k_ != gi}
+            nfine -= gi < nfine
+        isles[len(hatch)] = ol
+        hatch.append(list(st))
+    del hat, base, lum, sat, bar, yard, yellow, grassy
     lab, cnt = ndimage.label(m, structure=np.ones((3, 3)))
-    rects, rest = [], []
+    rects, rest, arrows = [], [], []
     for i, sl in enumerate(ndimage.find_objects(lab)):
         yy, xx = np.nonzero(lab[sl] == i + 1)
         if len(yy) < 5:
             continue
+        if 0.35 * px * px <= len(yy) <= 4.5 * px * px:      # an arrow: a shaft with a head wider than it at one end, or a bent turn arrow
+            dx, dy = xx - xx.mean(), yy - yy.mean()
+            vec = np.linalg.eigh(np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]]) + np.eye(2) / 12.0)[1]
+            t_, s_ = dx * vec[0, 1] + dy * vec[1, 1], -dx * vec[1, 1] + dy * vec[0, 1]
+            ln_, wd_ = (t_.max() - t_.min() + 1) / px, (s_.max() - s_.min() + 1) / px
+            if 1.8 <= ln_ <= 9.0 and 0.45 <= wd_ <= 2.4:
+                tb = np.clip(((t_ - t_.min()) / (t_.max() - t_.min() + 1e-6) * 6).astype(int), 0, 5)      # width in six slices along it
+                wsl = np.array([(s_[tb == q].max() - s_[tb == q].min() + 1) / px if (tb == q).any() else 0.0 for q in range(6)])
+                shaft, head_ = np.median(wsl), max(wsl[:2].max(), wsl[4:].max())
+                fill_ = len(yy) / (ln_ * wd_ * px * px)
+                straight = shaft <= 0.55 and head_ >= max(0.6, 1.5 * shaft) and head_ - shaft >= 0.25 and wd_ <= 1.3 and abs(wsl[:2].max() - wsl[4:].max()) > 0.25
+                if straight:                                # the head is a triangle: it narrows to a point at the end. A lane line
+                    tb2 = np.clip(((t_ - t_.min()) / (t_.max() - t_.min() + 1e-6) * 12).astype(int), 0, 11)    # meeting a stop line
+                    w12 = np.array([(s_[tb2 == q].max() - s_[tb2 == q].min() + 1) / px if (tb2 == q).any() else 0.0 for q in range(12)])   # or a kerb
+                    hd = w12 if wsl[4:].max() > wsl[:2].max() else w12[::-1]     # return ends in a bar as wide as it gets (9 Dec critics)
+                    straight = hd[11] < 0.75 * hd[8:11].max() and hd[11] < 0.75 * head_
+                turn = 0.9 <= wd_ and 2.2 <= ln_ <= 6.5 and 0.18 <= fill_ <= 0.5 and len(yy) >= 0.7 * px * px and shaft <= 0.9
+                if straight or turn:
+                    way = 1.0 if wsl[4:].max() > wsl[:2].max() else -1.0       # the head end
+                    arrows.append([round(bx0 + (xx.mean() + sl[1].start + 0.5) / px, 2), round(by1 - (yy.mean() + sl[0].start + 0.5) / px, 2), round(ln_, 2), round(wd_, 2),
+                                   round(math.atan2(-vec[1, 1] * way, vec[0, 1] * way), 3), "straight" if straight else "turn"])
         _split(xx + sl[1].start + 0.5, yy + sl[0].start + 0.5, rects, rest, 1.0 / px)
     paint = []
+    isyel = []
     for cx, cy, ln, wd, h in rects:                         # pixel frame (y down) to local metres (y up)
         paint.append([round(bx0 + cx / px, 2), round(by1 - cy / px, 2), round(ln, 2), round(min(max(wd, 0.1), 0.6), 2), round(-h, 3)])
+        isyel.append(bool(yel4[min(int(cy / 4), n // 4 - 1), min(int(cx / 4), n // 4 - 1)]))
+    kb_ = _kerbish(paint, np.asarray(im), bx0, by1, px)    # kerbs and garden edges go; a yellow line beside the kerb stays
+    keep_ = [not k_ or y_ for k_, y_ in zip(kb_, isyel)]
+    paint = [q for q, k_ in zip(paint, keep_) if k_]
+    isyel = [v for v, k_ in zip(isyel, keep_) if k_]
+    del kb_, keep_
+    # A speed bump in a car park is a row of short yellow blocks straight across the aisle (John 9 Dec: "speed bumps
+    # as seen"): four or more short yellow marks in one line, 2.5 to 9 m end to end. It is a bump, not lines.
+    bumps = []
+    yi = [i for i, q in enumerate(paint) if isyel[i] and 0.3 <= q[2] <= 1.6 and yel4s[min(max(int((by1 - q[1]) * px / 4), 0), n // 4 - 1), min(max(int((q[0] - bx0) * px / 4), 0), n // 4 - 1)]]
+    if len(yi) >= 4:
+        from scipy.spatial import cKDTree
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        Yp = np.array([paint[i][:2] for i in yi])
+        pr = cKDTree(Yp).query_pairs(1.7, output_type="ndarray")
+        if len(pr):
+            ncl, cl = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(yi), len(yi))), directed=False)
+            gone = set()
+            for ci in range(ncl):
+                mem = np.nonzero(cl == ci)[0]
+                if len(mem) < 4:
+                    continue
+                d_ = Yp[mem] - Yp[mem].mean(axis=0)
+                w_, v_ = np.linalg.eigh(d_.T @ d_ / len(mem))
+                t_ = d_ @ v_[:, 1]
+                if math.sqrt(max(w_[0], 0.0)) < 0.35 and 2.5 <= t_.max() - t_.min() <= 9.0:
+                    c_ = Yp[mem].mean(axis=0)
+                    bumps.append([round(float(c_[0] + v_[0, 1] * t_.min()), 2), round(float(c_[1] + v_[1, 1] * t_.min()), 2), round(float(c_[0] + v_[0, 1] * t_.max()), 2), round(float(c_[1] + v_[1, 1] * t_.max()), 2),
+                                  round(float(min(max(np.median([paint[yi[k_]][2] for k_ in mem]), 0.3), 1.2)), 2)])
+                    gone |= {yi[k_] for k_ in mem}
+            isyel = [v for i, v in enumerate(isyel) if i not in gone]
+            paint = [q for i, q in enumerate(paint) if i not in gone]
     redo = [p[0] for p in (paved or []) if len(p) > 2 and p[2] == "repaint"]      # marks noted by hand replace the photo's reading here
     if redo:
         def inside(r, x, y):
@@ -529,17 +840,123 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                 if (ay > y) != (by_ > y) and x < ax + (bx_ - ax) * (y - ay) / (by_ - ay):
                     c = not c
             return c
+        isyel = [v for q, v in zip(paint, isyel) if not any(inside(r, q[0], q[1]) for r in redo)]
         paint = [q for q in paint if not any(inside(r, q[0], q[1]) for r in redo)]
     bays = [[round(bx0 + b[0] / px, 2), round(by1 - b[1] / px, 2), round(b[2], 2), round(-b[3], 3), int(b[4])] for b in bays]
+    # Away from the roads a short scrap of "paint" with no bay line beside it is gravel, stored goods or a kerb chip
+    # (round 2 critics: stray marks on 25 of 30 sheets). Out there a mark stays if it is 2.5 m long or part of a row.
+    if paint:
+        from scipy.spatial import cKDTree
+        bt_ = cKDTree(np.array([[b[0], b[1]] for b in bays])) if bays else None
+        keep_ = [bool(band4[min(max(int((by1 - q[1]) * px / 4), 0), n // 4 - 1), min(max(int((q[0] - bx0) * px / 4), 0), n // 4 - 1)]) or q[2] >= 2.5
+                 or (bt_ is not None and bt_.query(q[:2])[0] < 3.0) for q in paint]
+        isyel = [v for v, k_ in zip(isyel, keep_) if k_]
+        paint = [q for q, k_ in zip(paint, keep_) if k_]
     boxes = []                                              # a hatched spot is laid stripe by stripe: its rough marks go
-    for sp in hatch:
+    wipe_i = Image.new("L", (n, n), 0)                      # an island with a known outline: only what lies inside it
+    for si, sp in enumerate(hatch):
+        if si in isles:
+            cq = (sum(p_[0] for p_ in isles[si]) / len(isles[si]), sum(p_[1] for p_ in isles[si]) / len(isles[si]))
+            ImageDraw.Draw(wipe_i).polygon([(x + (x - cq[0]) / (math.hypot(x - cq[0], y - cq[1]) + 1e-9) * 0.4 * px, y + (y - cq[1]) / (math.hypot(x - cq[0], y - cq[1]) + 1e-9) * 0.4 * px) for x, y in isles[si]], fill=255)
+            continue
         xs, ys, r = [bx0 + q[0] / px for q in sp], [by1 - q[1] / px for q in sp], max(q[2] for q in sp) / 2 + 0.3
         boxes.append((min(xs) - r, min(ys) - r, max(xs) + r, max(ys) + r))
-    paint = [q for q in paint if not any(b[0] < q[0] < b[2] and b[1] < q[1] < b[3] for b in boxes)]
+    wipe_i = np.asarray(wipe_i) > 0
+    isyel = [v for q, v in zip(paint, isyel) if not any(b[0] < q[0] < b[2] and b[1] < q[1] < b[3] for b in boxes) and not wipe_i[min(max(int((by1 - q[1]) * px), 0), n - 1), min(max(int((q[0] - bx0) * px), 0), n - 1)]]
+    paint = [q for q in paint if not any(b[0] < q[0] < b[2] and b[1] < q[1] < b[3] for b in boxes) and not wipe_i[min(max(int((by1 - q[1]) * px), 0), n - 1), min(max(int((q[0] - bx0) * px), 0), n - 1)]]
     hatch = [[[round(bx0 + q[0] / px - math.cos(q[4]) * q[2] / 2, 2), round(by1 - q[1] / px + math.sin(q[4]) * q[2] / 2, 2),
-               round(bx0 + q[0] / px + math.cos(q[4]) * q[2] / 2, 2), round(by1 - q[1] / px - math.sin(q[4]) * q[2] / 2, 2), round(min(q[3], 0.6), 2)] for q in sp] for sp in hatch]
+               round(bx0 + q[0] / px + math.cos(q[4]) * q[2] / 2, 2), round(by1 - q[1] / px - math.sin(q[4]) * q[2] / 2, 2), round(min(q[3], 0.6 if si < nfine else 1.6), 2)] for q in sp] for si, sp in enumerate(hatch)]
     if redo:
-        hatch = [sp for sp in hatch if not any(inside(r, sp[0][0], sp[0][1]) for r in redo)]
+        keep_ = [si for si, sp in enumerate(hatch) if not any(inside(r, sp[0][0], sp[0][1]) for r in redo)]
+        isles = {ni: isles[si] for ni, si in enumerate(keep_) if si in isles}
+        hatch = [hatch[si] for si in keep_]
+    # An arrow lies in a lane and points along it. A white car, a bay line with a blob at its end, a kerb's corner
+    # and a stripe inside a hatched island do not (John 9 Dec: "3 cars marked as an arrow", "not an arrow, it's inside
+    # a closed hatch section", "green arrows that are parking space lines").
+    if arrows:
+        sg = np.array([[*w["pts"][i], *w["pts"][i + 1], w["width"], w["cls"] == "service", w["cls"] in ("trunk", "primary", "secondary", "tertiary", "unclassified", "trunk_link", "secondary_link")] for w in roads for i in range(len(w["pts"]) - 1)], "f8")   # an aisle is mapped as one thin line, with arrows either side of it
+        hbx = [(min(min(q[0], q[2]) for q in sp) - 1.5, min(min(q[1], q[3]) for q in sp) - 1.5, max(max(q[0], q[2]) for q in sp) + 1.5, max(max(q[1], q[3]) for q in sp) + 1.5) for sp in hatch]
+        from scipy.spatial import cKDTree
+        bt_ = cKDTree(np.array([[b_[0], b_[1]] for b_ in bays])) if bays else None
+        keep = []
+        for ar in arrows:
+            x, y = ar[0], ar[1]
+            if any(b_[0] < x < b_[2] and b_[1] < y < b_[3] for b_ in hbx) or not len(sg):
+                continue
+            dx, dy = sg[:, 2] - sg[:, 0], sg[:, 3] - sg[:, 1]
+            tt = np.clip(((x - sg[:, 0]) * dx + (y - sg[:, 1]) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
+            dd = np.hypot(x - sg[:, 0] - tt * dx, y - sg[:, 1] - tt * dy)
+            j = int(dd.argmin())
+            off = abs((ar[4] - math.atan2(dy[j], dx[j]) + math.pi / 2) % math.pi - math.pi / 2)
+            if dd[j] <= (max(sg[j, 4] / 2 + 0.3, 2.4) if sg[j, 5] else sg[j, 4] / 2 + (3.5 if sg[j, 6] else 0.3)) and off < (0.45 if ar[5] == "straight" else 0.6):
+                keep.append(ar)
+            elif dd[j] > sg[j, 4] / 2 + 6.0 and ar[5] == "straight" and 3.0 <= ar[2] <= 6.5:
+                # An aisle of a car park the map does not draw (John 9 Dec, car parks 2 and 6: "arrows missing"). There
+                # the arrow must stand alone in its aisle: no bay line lies beside it, as one would beside a bay line.
+                if bt_ is None or not any(abs((bays[k_][3] - ar[4] + math.pi / 2) % math.pi - math.pi / 2) < 0.3 for k_ in bt_.query_ball_point((x, y), 3.0)):
+                    keep.append(ar)
+        arrows = keep
+        if arrows:                                          # not a kerb or a garden edge, and not a bike symbol on a green bikeway
+            kb_ = _kerbish([[q[0], q[1], q[2], 0.3, q[4]] for q in arrows], np.asarray(im), bx0, by1, px, off=0.6)
+
+            def on_green(x, y):
+                for cs in coloured:
+                    if cs["kind"] != "green":
+                        continue
+                    r_, c_ = cs["poly"], False
+                    for (ax, ay), (bx_, by_) in zip(r_, r_[1:] + r_[:1]):
+                        if (ay > y) != (by_ > y) and x < ax + (bx_ - ax) * (y - ay) / (by_ - ay):
+                            c_ = not c_
+                    if c_:
+                        return True
+                return False
+
+            rcov_ = (ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7) if cover is not None else None
+
+            def on_roof(x, y):                              # solar panels and roof gear read as arrows (spot 27)
+                c_, r_ = (x - bx0), (by1 - y)
+                for msk in (rcov_, roofs):
+                    if msk is not None:
+                        f_ = msk.shape[0] / 1000.0
+                        i_, j_ = int(r_ * f_), int(c_ * f_)
+                        if 0 <= i_ < msk.shape[0] and 0 <= j_ < msk.shape[1] and msk[max(i_ - 1, 0):i_ + 2, max(j_ - 1, 0):j_ + 2].mean() > 0.5:
+                            return True
+                return False
+            arrows = [q for q, k_ in zip(arrows, kb_) if not k_ and not on_green(q[0], q[1]) and not on_roof(q[0], q[1])]
+    # A zebra crossing or a ladder walkway is bars lying square to the row they make; hatching is slanted stripes
+    # inside a painted outline (John, 9 Dec: "zebra crossing that is marked as hatching", "a closed hatch section").
+    kinds, outlines = [], []
+    for si, sp in enumerate(hatch):
+        P_ = np.array([[(q[0] + q[2]) / 2, (q[1] + q[3]) / 2] for q in sp])
+        d_ = P_ - P_.mean(axis=0)
+        row = np.linalg.eigh(d_.T @ d_ + np.eye(2) * 1e-6)[1][:, 1]
+        st = np.array([[q[2] - q[0], q[3] - q[1]] for q in sp]); st /= np.linalg.norm(st, axis=1)[:, None] + 1e-9
+        square = float(np.median(np.abs(st @ row)))          # 0 = square to the row, 1 = along it
+        lens = np.array([math.hypot(q[2] - q[0], q[3] - q[1]) for q in sp])
+        zebra = len(sp) >= 4 and square < 0.4 and np.percentile(lens, 80) < 1.6 * max(np.percentile(lens, 20), 0.5)     # a crossing has four bars or more
+        rc_ = (min(max(int((by1 - P_[:, 1].mean()) * px / 4), 0), n // 4 - 1), min(max(int((P_[:, 0].mean() - bx0) * px / 4), 0), n // 4 - 1))
+        on_red = redm is not None and redm[rc_] and not red0[rc_]      # beside the red, not on it: a zebra painted on a red platform is still a zebra
+        kinds.append("ramp" if on_red and (zebra or si not in isles) else "zebra" if zebra else "hatch")     # the white bars on the ramps of a raised, coloured platform
+        zebra = zebra or kinds[-1] == "ramp"
+        yel_ = float(np.mean([yel4[min(max(int((by1 - y_) * px / 4), 0), n // 4 - 1), min(max(int((x_ - bx0) * px / 4), 0), n // 4 - 1)] for x_, y_ in P_]))
+        if kinds[-1] == "zebra" and yel_ >= 0.6 and np.median(lens) <= 1.6:      # short yellow bars in a row across an aisle: a speed bump, not a crossing
+            kinds[-1] = "bump"
+            t__ = d_ @ row
+            c__ = P_.mean(axis=0)
+            bumps.append([round(float(c__[0] + row[0] * t__.min()), 2), round(float(c__[1] + row[1] * t__.min()), 2), round(float(c__[0] + row[0] * t__.max()), 2), round(float(c__[1] + row[1] * t__.max()), 2), round(float(min(np.median(lens), 1.2)), 2)])
+        if zebra:
+            outlines.append([])
+        elif si in isles:                                   # the painted edge as the cells showed it
+            outlines.append([[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in isles[si]])
+        else:                                               # the painted edge: round the stripes' ends
+            from scipy.spatial import ConvexHull
+            E_ = np.array([[q[0], q[1]] for q in sp] + [[q[2], q[3]] for q in sp])
+            try:
+                hull = E_[ConvexHull(E_).vertices]
+                c_ = hull.mean(axis=0)
+                outlines.append([[round(float(x + (x - c_[0]) / (math.hypot(x - c_[0], y - c_[1]) + 1e-9) * 0.25), 2), round(float(y + (y - c_[1]) / (math.hypot(x - c_[0], y - c_[1]) + 1e-9) * 0.25), 2)] for x, y in hull])
+            except Exception:
+                outlines.append([])
     if redo:
         bays = [b for b in bays if not any(inside(r, b[0], b[1]) for r in redo)]
     left = np.zeros((n, n), bool)
@@ -548,6 +965,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
             left[qy.astype(int), qx.astype(int)] = True
     fat = ndimage.binary_dilation(ndimage.binary_erosion(left, iterations=3), iterations=5)
     left &= ~fat                                            # paint is never a solid patch: that is a car roof or a slab
+    left &= ~wipe_i
+    del wipe_i
     for b in boxes:
         left[max(int((by1 - b[3]) * px), 0):int((by1 - b[1]) * px) + 1, max(int((b[0] - bx0) * px), 0):int((b[2] - bx0) * px) + 1] = False
     if redo:
@@ -615,6 +1034,25 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         cls = np.where(out_back, np.where(wide == GRASS, GRASS, OTHER), cls)
         del votes, wide
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
+    # Dense white paint reads as pale concrete: the spine of a double parking row and every hatched island came out
+    # as a pale smear with the paint lost on it (render check of car park 1, 9 Dec). Under bay lines and hatching the
+    # ground is what lies round them.
+    und = Image.new("L", (h, h), 0)
+    du = ImageDraw.Draw(und)
+    s2 = px / 2
+    for b_ in bays:
+        ux_, uy_ = math.cos(b_[3]) * b_[2] / 2, math.sin(b_[3]) * b_[2] / 2
+        du.line([((b_[0] - ux_ - bx0) * s2, (by1 - b_[1] + uy_) * s2), ((b_[0] + ux_ - bx0) * s2, (by1 - b_[1] - uy_) * s2)], fill=255, width=int(3.0 * s2))
+    for sp in hatch:
+        for q in sp:
+            du.line([((q[0] - bx0) * s2, (by1 - q[1]) * s2), ((q[2] - bx0) * s2, (by1 - q[3]) * s2)], fill=255, width=int(3.0 * s2))
+    for ol in outlines:
+        if ol:
+            du.polygon([((x - bx0) * s2, (by1 - y) * s2) for x, y in ol], fill=255)
+    und = np.asarray(und) > 0
+    dark = ndimage.uniform_filter(((cls == ASPHALT) | (cls == OTHER)).astype("f4"), int(15 * s2)) > 0.5
+    cls[und & dark & ((cls == CONCRETE) | (cls == OTHER))] = ASPHALT
+    del und, dark, du
     seen = cls.copy()
     kerbs, laid = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0, known=known, spots=hatch)
     # under the street trees the photo shows no ground, and the nearest lit ground is the road: but past the kerb
@@ -658,8 +1096,19 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     edges[..., 0] = np.clip(ndimage.gaussian_filter((cls == ASPHALT).astype("f4"), 1.0) * 255, 0, 255)
     edges[..., 1] = np.clip(ndimage.gaussian_filter((cls == GRASS).astype("f4"), 1.0) * 255, 0, 255)
     Image.fromarray(edges).save(tag + "_edges.png")
+    sealed = (cls == ASPHALT) | (cls == CONCRETE) | (cls == OTHER)      # where a car can be: for the parking rows (a car park well off the road is OTHER)
+    if cover is not None:
+        sealed &= ~np.kron(ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7, np.ones((h // cover.shape[0],) * 2, bool))
+    if rails:                                               # railway ballast is grey too, and rows of "bays" were laid on the sleepers (spot 9)
+        rl_ = Image.new("L", (h, h), 0)
+        for w in rails:
+            ImageDraw.Draw(rl_).line([((x - bx0) * px / 2, (by1 - y) * px / 2) for x, y in w["pts"]], fill=255, width=int(12 * px / 2))
+        sealed &= ~(np.asarray(rl_) > 0)
+    np.save(tag + "_sealed.npy", sealed.reshape(1000, h // 1000, 1000, h // 1000).mean(axis=(1, 3)) > 0.5)
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
-    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "paint": paint, "bays": bays, "hatch": hatch, "share": share}
+    doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "sealed": tag + "_sealed.npy", "paint": paint, "bays": bays, "hatch": hatch, "hatch_kind": kinds, "hatch_outline": outlines, "arrows": arrows, "bumps": bumps, "coloured": coloured,
+           "yellow": [i for i, v in enumerate(isyel) if v], "share": share}
+    doc["bays"] = doc["bays"] + _combs(doc["paint"], doc["bays"], set(doc["yellow"]))     # rows the contrast reader missed
     doc["found"] = {"driveways": [list(d_) for d_ in DRIVEWAYS]}   # for a look, and for counting
     del DRIVEWAYS[:]
     json.dump(doc, open(meta, "w"))

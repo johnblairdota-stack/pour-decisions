@@ -21,6 +21,7 @@
 ## once per pipe. Nothing pays for presses, waiting or a re-lift.
 extends Node3D
 
+const CabHands := preload("res://scripts/cab_hands.gd")
 const F := preload("res://scripts/factory.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
 const LineScript := preload("res://scripts/line.gd")
@@ -357,7 +358,13 @@ func lower(p, delta: float) -> void:
 		p.cue("action", "wait: the rigger calls HANDS CLEAR first", -1.0)
 		return
 	p.cue("action", "hold: radio DOWN SLOW · gap %d mm" % maxi(0, int(round(gp * 1000.0))), clampf(1.0 - gp / (CLEAR + KICK), 0.0, 1.0), gp <= EASE)
-	if p.action_held():
+	# (the phone's radio pad: TALK held on LOWER, let go in the last few mm. The mm to go is to the
+	# middle of the let-go window. Plain A still works)
+	var pad := CabHands.on_pad(p)
+	if pad:
+		CabHands.ask_radio(p, "DOWN SLOW", (gp - EASE * 0.5) * 1000.0)
+	var stopped := pad and CabHands.stop_stop(p)
+	if (p.action_held() or (pad and CabHands.says(p, "LOWER"))) and not stopped:
 		if mc.hoist != "lowering":
 			mc.hoist = "lowering"
 			if _said != "down%d" % mc.lift_i:

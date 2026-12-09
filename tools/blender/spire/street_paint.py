@@ -200,6 +200,7 @@ def lay(paint, roads, kerbs=None, hidden=None):
     if not len(F.s):
         return {"lines": [], "bars": [], "stats": stats}
     rows, taken = dash_rows(paint, F)
+    raw = []
     stats["row_dashes"] = len(rows)
     for i, (x, y, ln, wd, h) in enumerate(paint):
         if i in taken:
@@ -218,6 +219,14 @@ def lay(paint, roads, kerbs=None, hidden=None):
                 continue
             stats["wide"] = stats.get("wide", 0) + 1
         df = (h - hr + math.pi / 2) % math.pi - math.pi / 2
+        if ln >= 0.6 and F.crossing(x, y, c):              # inside a junction box: laid as read. Squared to a road it
+            if kd is None or kd.query((x, y))[0] >= 0.6:    # comes out as loose dashes where no line can be (9 Dec critics)
+                ux, uy = math.cos(h) * ln / 2, math.sin(h) * ln / 2
+                raw.append([[[round(x - ux, 3), round(y - uy, 3)], [round(x + ux, 3), round(y + uy, 3)]], 0.3 if wd >= 0.4 and ln < 4 else LINE])
+                stats["junction"] = stats.get("junction", 0) + 1
+            else:
+                stats["dropped"] += 1
+            continue
         if abs(abs(df) - math.pi / 2) < 0.3 and ln >= 1.5:  # square across the road
             ln = min(ln, width + 1.0)
             # the 12.5 cm photo blurs a line about 0.2 m wider than it is: a crossing line is 0.2, a stop line 0.3 to 0.6
@@ -227,7 +236,7 @@ def lay(paint, roads, kerbs=None, hidden=None):
         else:
             stats["dropped"] += 1
     stats["bars"] = len(bars)
-    lines = list(rows)
+    lines = list(rows) + raw
 
     def put(c, a, b, off):
         """One painted piece from a to b along chain c; off(s) is its offset. A point every metre, so it bends with the road."""
@@ -293,10 +302,15 @@ def lay(paint, roads, kerbs=None, hidden=None):
                 last = math.floor((S.max() - ph) / P + 0.3)
                 for q in range(first, last + 1):
                     s = ph + q * P
-                    seen = np.abs(S - s).min() <= P * 0.4
+                    j = int(np.abs(S - s).argmin())
+                    seen = abs(S[j] - s) <= P * 0.4
                     if not seen and F.crossing(*F.at(c, s, off(s)), c):
                         continue
-                    put(c, s - dash / 2, s + dash / 2, off)
+                    if seen:                                # a seen dash is laid where it was seen: a spacing a little off
+                        s = float(S[j])                     # put the laid dash in the gap beside the real one
+                        put(c, s - dash / 2, s + dash / 2, lambda _s, v=float(D[j]) * 0.5 + off(s) * 0.5: v)
+                    else:
+                        put(c, s - dash / 2, s + dash / 2, off)
                     stats["dashes"] += 1
                     stats["filled"] += 0 if seen else 1
                 if hidden is None or len(run) < 3 or score < 0.75 or dash < 2.5:

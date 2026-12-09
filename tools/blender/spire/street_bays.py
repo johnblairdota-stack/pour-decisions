@@ -7,6 +7,8 @@ one bay at a time, for as long as the next line would still lie on the car park'
     rows(bays, asphalt) -> [(x0, y0, x1, y1)] every line of every row, seen and worked out
       bays: [[x, y, length, heading, shut]] lines read from the photo (shut: +1/-1 = that end is on a double row's spine line); asphalt(x, y) -> True on road surface;
       road(x, y) -> metres to the nearest road or parking aisle centre line
+      lanes: [(x0, y0, x1, y1)] where cars drive: road, aisle and driveway centre lines, and the run of an arrow. A
+      worked-out line never lies across one (John, 9 Dec: rows were carried over the way into the car park)
 """
 import math
 
@@ -44,8 +46,20 @@ def _groups(bays):
     return out
 
 
-def rows(bays, asphalt, road=None):
+def rows(bays, asphalt, road=None, lanes=None, hidden=None):
     out, doubles, singles = [], [], []
+    L = np.asarray(lanes, "f8").reshape(-1, 4) if lanes is not None and len(lanes) else None
+
+    def driven(p0, p1):
+        """True if the line p0-p1 crosses a lane."""
+        if L is None:
+            return False
+        a, b = p0 + (p1 - p0) * 0.1, p1 + (p0 - p1) * 0.1
+        d1 = (L[:, 2] - L[:, 0]) * (a[1] - L[:, 1]) - (L[:, 3] - L[:, 1]) * (a[0] - L[:, 0])
+        d2 = (L[:, 2] - L[:, 0]) * (b[1] - L[:, 1]) - (L[:, 3] - L[:, 1]) * (b[0] - L[:, 0])
+        d3 = (b[0] - a[0]) * (L[:, 1] - a[1]) - (b[1] - a[1]) * (L[:, 0] - a[0])
+        d4 = (b[0] - a[0]) * (L[:, 3] - a[1]) - (b[1] - a[1]) * (L[:, 2] - a[0])
+        return bool(((d1 * d2 < 0) & (d3 * d4 < 0)).any())
     on = []
     for b in bays:                                                                      # a line that is not on road surface is a roof seam or a fence, not a bay line
         ux, uy = math.cos(b[3]) * b[2] / 4, math.sin(b[3]) * b[2] / 4
@@ -116,15 +130,19 @@ def rows(bays, asphalt, road=None):
 
         def fits(i):
             p0, p1 = line(i)
-            return all(asphalt(*(p0 + (p1 - p0) * f)) for f in (0.05, 0.3, 0.6, 0.85))
+            return all(asphalt(*(p0 + (p1 - p0) * f)) for f in (0.05, 0.3, 0.6, 0.85)) and not driven(p0, p1)
+
+        def under(i):                                                               # a row is carried on only where the photo cannot
+            p0, p1 = line(i)                                                            # show its line (shade, a crown, a parked car):
+            return sum(bool(hidden(*(p0 + (p1 - p0) * f))) for f in (0.15, 0.4, 0.65, 0.9)) >= 2   # in the open with no line seen, the row ended (9 Dec critics)
 
         seen = sorted(set(int(q) for q in k))
-        idx = list(range(seen[0], seen[-1] + 1))                                        # the gaps between seen lines are lines too
+        idx = [i for i in range(seen[0], seen[-1] + 1) if i in seen or not driven(*line(i))]     # the gaps between seen lines are lines too
         more = {-1: [], 1: []}
         for step in (-1, 1):
             i = (seen[0] if step < 0 else seen[-1]) + step
             n = 0
-            while n < (3 if shut else MORE) and fits(i):
+            while n < (3 if shut else MORE) and fits(i) and (hidden is None or under(i)):
                 more[step].append(i)
                 i += step
                 n += 1

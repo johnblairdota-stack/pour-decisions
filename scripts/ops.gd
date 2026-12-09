@@ -52,6 +52,12 @@ extends Node3D
 const F := preload("res://scripts/factory.gd")
 const UI := preload("res://scripts/ui.gd")
 
+## Panel and hose steps that are a move, not a button: [Motion kind, way]. Tipping a bag or a bucket
+## in and pushing the sponge in are a push; the oil and diesel spray plays side to side; the water
+## tap and the release valve turn open (anticlockwise); the hose is pinched shut and coiled hand over hand.
+const PANEL_MOVES := {"slurry_in": [Motion.PUSH, 1], "ball_in": [Motion.PUSH, 1], "buckets": [Motion.PUSH, 1],
+	"bag": [Motion.PUSH, 1], "spray": [Motion.WAVE, 1], "water_in": [Motion.TWIST, -1]}
+const HOSE_MOVES := {"pinch": [Motion.PINCH, 1], "sponge": [Motion.PUSH, 1], "coil": [Motion.HAUL, 1]}
 const HOLD_T := 1.4          # s to hold A for a panel or valve job
 const SLURRY := 0.35         # m³ of slurry to get through the hose
 const PUSH := 0.3            # m³ of concrete left in the line at the end
@@ -579,14 +585,21 @@ func panel(p, delta: float) -> bool:
 		# (the boom's on the truck first, then the legs come in)
 		p.cue("action", "wait: the boom's folding", game._park_f, false)
 		return true
+	# (the hands-on ones are a move on the phone's pad or the right stick; the panel's own buttons,
+	# start, reverse, legs, stay a press. motion.gd)
+	var mk: Array = PANEL_MOVES.get(stage, [])
+	if not mk.is_empty():
+		Motion.ask(p, mk[0], mk[1])
+		verb += Motion.how(p, mk[0])
 	p.cue("action", verb, hold, true)
 	p.gold(not p.bot)
-	if p.action_held():
-		hold = minf(1.0, hold + delta / HOLD_T)
+	var got: float = Motion.work(p, mk[0], delta, HOLD_T) if not mk.is_empty() else (delta / HOLD_T if p.action_held() else 0.0)
+	if got > 0.0:
+		hold = minf(1.0, hold + got)
 		p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-1.2 + 0.2 * sin(step_t * 12.0), 0, 0.2))
 		if hold >= 1.0:
 			_done_by(p, 10)
-	else:
+	elif mk.is_empty() or not Motion.busy(p):
 		hold = maxf(0.0, hold - delta)
 	return true
 
@@ -625,9 +638,14 @@ func radio(p) -> bool:
 			_not_yet_at = Time.get_ticks_msec() * 0.001
 			p.bark("Not yet…", 0.8)
 		return false
+	# (lifting the hose is a flick up on the phone's pad or the right stick; the radio calls stay a press)
+	var lift_mv: bool = stage == "lift" and not p.bot
+	if lift_mv:
+		Motion.ask(p, Motion.STAB)
+		verb += Motion.how(p, Motion.STAB)
 	p.cue("action", verb, -1.0, true)
 	p.gold(not p.bot and since <= ON_THE_DOT)
-	if p.action_pressed():
+	if p.action_pressed() or (lift_mv and Motion.stab(p)):
 		p.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)
 		game.sfx.say("The dragon's breathing!" if stage == "air" else "Concrete's on!")
 		if stage == "lift":
@@ -645,16 +663,26 @@ func radio(p) -> bool:
 ## someone being covered) just does it. True on the frame it's done.
 func _hose_hold(p) -> bool:
 	var delta := get_process_delta_time()
-	p.cue("action", HOSE_HOLDS[stage], hold, true)
+	var mk: Array = HOSE_MOVES[stage]
+	Motion.ask(p, mk[0], mk[1])
+	p.cue("action", HOSE_HOLDS[stage] + Motion.how(p, mk[0]), hold, true)
 	p.gold(not p.bot)
-	if p.action_held() or p.bot_hands():
-		hold = minf(1.0, hold + delta / HOLD_T)
+	var got: float
+	if p.bot_hands():
+		got = delta / HOLD_T
+	elif mk[0] == Motion.PINCH:
+		# (two thumbs or L2 + R2 closed all the way shut it, like a clamp; or hold A)
+		got = 1.0 if Motion.pinch(p) >= 0.95 else (delta / HOLD_T if p.action_held() else 0.0)
+	else:
+		got = Motion.work(p, mk[0], delta, HOLD_T)
+	if got > 0.0:
+		hold = minf(1.0, hold + got)
 		p.pose_arms(Vector3(-1.5, 0, 0.6), Vector3(-1.3 + 0.2 * sin(step_t * 10.0), 0, -0.6))
 		if hold >= 1.0:
 			p.bark({"pinch": "Hose pinched!", "sponge": "Sponge is in!", "coil": "Hose coiled."}[stage], 1.2)
 			_done_by(p, 8)
 			return true
-	else:
+	elif not Motion.busy(p):
 		hold = maxf(0.0, hold - delta)
 	return false
 
@@ -685,10 +713,14 @@ func boom_step(p, delta: float) -> bool:
 		return false
 	if not stage in ["aframe", "fold"]:
 		return false
-	p.cue("action", "boom up in an A" if stage == "aframe" else "fold the boom up", hold, true)
+	# (the remote's boom lever held: pushed up to raise it, pulled back to fold. Motion PUSH / PULL)
+	var bk: String = Motion.PUSH if stage == "aframe" else Motion.PULL
+	Motion.ask(p, bk)
+	p.cue("action", ("boom up in an A" if stage == "aframe" else "fold the boom up") + Motion.how(p, bk), hold, true)
 	p.gold(not p.bot)
-	if p.action_held():
-		hold = minf(1.0, hold + delta / FOLD_HOLD_T)
+	var bg := Motion.work(p, bk, delta, FOLD_HOLD_T)
+	if bg > 0.0:
+		hold = minf(1.0, hold + bg)
 		# (done once the boom's actually there)
 		var there: bool = game._park_f <= 0.03 if stage == "aframe" else game._park_f >= 0.97
 		if hold >= 1.0 and there:
@@ -820,15 +852,17 @@ func showing_sign() -> bool:
 func valve(p, delta: float) -> bool:
 	if stage != "valve":
 		return false
-	p.cue("action", "blow the water back to the tank", hold, true)
+	Motion.ask(p, Motion.TWIST, -1)
+	p.cue("action", "blow the water back to the tank" + Motion.how(p, Motion.TWIST), hold, true)
 	p.gold(not p.bot)
 	p.face(game.line.PUMP_POS)
-	if p.action_held():
-		hold = minf(1.0, hold + delta / HOLD_T)
+	var got := Motion.work(p, Motion.TWIST, delta, HOLD_T)
+	if got > 0.0:
+		hold = minf(1.0, hold + got)
 		p.pose_arms(Vector3(-1.0, 0, -0.3), Vector3(-1.0 + 0.4 * hold, 0, 0.3))
 		if hold >= 1.0:
 			_done_by(p, 15)
-	else:
+	elif not Motion.busy(p):
 		hold = maxf(0.0, hold - delta)
 	return true
 
