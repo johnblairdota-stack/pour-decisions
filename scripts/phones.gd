@@ -445,6 +445,8 @@ func _on_message(c: Dictionary, msg: String) -> void:
 		"g":
 			# The phone's move pad (motion.gd): "g strike 1|0" or "g twist <radians>"
 			var p = c["player"]
+			if parts.size() >= 4 and parts[1] == "pads" and parts[2] == "crane":
+				c["pads"] = parts[3] == "1"   # (kept on the connection too: a new chibi for a new day gets it)
 			if CabHands.phone_msg(p, parts):
 				# (the crane's levers and the dogman's radio: cab_hands.gd. A lever off its
 				# home is a hand on the job, the same as the stick)
@@ -622,6 +624,8 @@ func _send_state(c: Dictionary) -> void:
 	var p = c["player"]
 	if p == null or not is_instance_valid(p):
 		return
+	if c.has("pads"):
+		p.set_meta("pads_crane", bool(c["pads"]))
 	var scr := screen()
 	var sel = game.selector if is_instance_valid(game.selector) else null
 	var st := {"t": "state", "s": scr, "p": p.index, "pc": p.tag_color.to_html(false), "name": p.char_name}
@@ -694,6 +698,17 @@ func _send_state(c: Dictionary) -> void:
 		now["live"] = 1
 		now["i"] = -1
 		now["verb"] = "radio the crane onto the legs"
+	# Any other radio call the game wants on the phone's radio pad (Spire's doggers: cab_hands.gd)
+	var ra: Dictionary = CabHands.radio_asked(p) if scr == "play" else {}
+	if not ra.is_empty() and bool(p.get_meta("pads_crane", false)) and now.get("move", "") != "radio":
+		now["move"] = "radio"
+		now["live"] = 1
+		now["i"] = -1
+		now["verb"] = String(ra["verb"])
+		if is_finite(float(ra["dist"])):
+			now["dist"] = int(round(float(ra["dist"])))
+		if float(ra["weight"]) > 0.0:
+			now["weight"] = snappedf(float(ra["weight"]), 0.1)
 	if not cday.is_empty():
 		now["climb"] = true
 		now["i"] = int(cday["i"])

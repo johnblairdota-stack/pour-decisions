@@ -1384,7 +1384,9 @@ function finish(kind) {
   doneAt = performance.now(); snd('done'); buzz(BUZZ.done);
   const fv = lastVb;
   const VWORD = kind === 'pump' && /rod/.test(fv) ? 'RODDED!' : (kind === 'push' ? (/lift/.test(fv) ? 'LIFTED!' : /seal/.test(fv) ? 'SEATED!' : /chair/.test(fv) ? 'CHAIR IN!' : /feet/.test(fv) ? (/ in$/.test(fv) ? 'FEET IN!' : 'FEET OUT!') : /fit|stand/.test(fv) ? 'FITTED!' : '') : kind === 'clip' ? (mdir < 0 ? (/hook|sling/.test(fv) ? 'HOOK OFF!' : 'CLIP OFF!') : /sling|hook/.test(fv) ? 'SLUNG!' : '') : kind === 'wave' ? (/hose/.test(fv) ? 'HOSED DOWN!' : 'SPOTTED!') : '');
-  doneWord = VWORD ? VWORD : kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
+  // (the pump and hose jobs: their own finish words, not the climb's)
+  const JOBW = kind === 'push' && /tip|bucket|bag/.test(fv) ? 'TIPPED IN!' : kind === 'push' && /sponge|ball/.test(fv) ? 'BALL IN!' : kind === 'twist' && /tap|valve|water/.test(fv) ? 'OPEN!' : kind === 'haul' && /coil/.test(fv) ? 'COILED!' : kind === 'pinch' && /hose/.test(fv) ? 'PINCHED!' : kind === 'stab' && /hose/.test(fv) ? 'HOSE UP!' : '';
+  doneWord = JOBW ? JOBW : VWORD ? VWORD : kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
   flash(doneWord, true); flashLong = true; shake(6);
   // (water ends in spray, a truck in a puff of exhaust)
   const [cx, cy, r] = mcenter(), tone = kind === 'wave' ? (/hose/.test(fv) ? '#a0d2ff' : '#8a8f98') : (WET[kind] || (kind === 'push' && /lift|chair/.test(fv)) || (kind === 'pump' && /rod/.test(fv)) ? '#9a9da6' : '');
@@ -2348,7 +2350,7 @@ function cradioCall() {
   return {ax: 'y', s: dy < 0 ? 1 : -1, easy};
 }
 // the weight wheel: 0.5 t to 6 t; the right one is on the load's tag (from the step: "... 2.5 t")
-const CW = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
+const CW = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 function cwheel() { return mkind === 'radio' && /weight/.test(vb()); }
 function cweight() { const m = /(\\d+(?:\\.\\d+)?)\\s*t\\b/.exec(vb()) || /(\\d+(?:\\.\\d+)?)\\s*t\\b/.exec(String((now && now.weight) || '') + ' t'); return m ? parseFloat(m[1]) : 2.5; }
 // the cab's readouts (the game's numbers in the real thing; defaults for a calm day, light load)
@@ -2697,7 +2699,7 @@ function drawCrane(cx, cy, r) {
     mg.strokeStyle = '#2a2d36'; mg.lineWidth = r * .015; mg.setLineDash([r * .04, r * .04]); mg.beginPath(); mg.arc(cx, cy, r * .52, 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
     // (how far the load's come to the mark, round the rim)
     mg.strokeStyle = '#2a2d36'; mg.lineWidth = r * .05; mg.beginPath(); mg.arc(cx, cy, r * .92, -Math.PI / 2, Math.PI * 1.5); mg.stroke();
-    const freeR = !ccall().ax && !cldist();
+    const freeR = !cldist() && (!ccall().ax || clive());   // (no mark to go to: no rim, no mm)
     if (!freeR) { mg.strokeStyle = Math.abs(cpos - 1) < .07 ? '#ffd23f' : (cpos > 1.07 ? '#ff5a5f' : '#f4f2ec'); mg.beginPath(); mg.arc(cx, cy, r * .92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1.2, cpos)) / 1.2); mg.stroke(); }
     if (!freeR) { const a = -Math.PI / 2 + Math.PI * 2 / 1.2; mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .03; mg.beginPath(); mg.moveTo(cx + Math.cos(a) * r * .84, cy + Math.sin(a) * r * .84); mg.lineTo(cx + Math.cos(a) * r * 1.0, cy + Math.sin(a) * r * 1.0); mg.stroke(); }
     mg.font = '800 ' + Math.round(r * .125) + 'px "Barlow Condensed",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
@@ -2769,7 +2771,7 @@ function drawZoneCrane() {
     zg.beginPath(); zg.arc(cx, by + (on ? 3 : 0), rr, 0, Math.PI * 2); zg.fill(); zg.stroke();
     if (!on) { zg.fillStyle = '#b17a00'; zg.beginPath(); zg.arc(cx, by + 6, rr, 0, Math.PI); zg.fill(); zg.fillStyle = '#3a2f0b'; zg.beginPath(); zg.arc(cx, by, rr - 2, 0, Math.PI * 2); zg.fill(); zg.strokeStyle = '#ffd23f'; zg.beginPath(); zg.arc(cx, by, rr, 0, Math.PI * 2); zg.stroke(); }
     zg.fillStyle = on ? '#1b1a17' : '#ffd23f'; zg.font = '800 ' + Math.round(rr * .42) + 'px "Barlow Condensed",sans-serif'; zg.fillText(t, cx, by + (on ? 3 : 0));
-    const wantHold = !on && !cdone && !(mkind === 'radio' && cwheel() && Math.abs(CW[Math.round(cwPos)] - cweight()) > .01) && !(mkind === 'radio' && Math.abs(cpos - 1) < .07);
+    const wantHold = !on && !cdone && !(mkind === 'radio' && ccall().ax === 'stop') && !(mkind === 'radio' && cwheel() && Math.abs(CW[Math.round(cwPos)] - cweight()) > .01) && !(mkind === 'radio' && Math.abs(cpos - 1) < .07);
     if (wantHold) {
       const t2 = (n / 1100) % 1, gr = rr * .42 * (1 - .15 * Math.sin(t2 * Math.PI));
       zg.globalAlpha = .75; zg.fillStyle = 'rgba(255,255,255,.42)'; zg.strokeStyle = '#fff'; zg.lineWidth = 3; zg.setLineDash([6, 5]);

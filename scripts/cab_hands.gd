@@ -29,6 +29,7 @@ static func phone_msg(p, parts: PackedStringArray) -> bool:
 			if parts.size() >= 5:
 				if parts[2] == "STOP_STOP":
 					p.set_meta("radio_stop", true)
+					p.set_meta("radio_stop_t", _now())
 					return true
 				p.set_meta("radio_call", parts[2].replace("_", " "))
 				p.set_meta("radio_easy", parts[3] == "1")
@@ -67,8 +68,41 @@ static func radio(p) -> Array:
 static func stop_stop(p) -> bool:
 	if p == null or not bool(p.get_meta("radio_stop", false)):
 		return false
+	if _now() - float(p.get_meta("radio_stop_t", -9.0)) > 1.0:
+		p.set_meta("radio_stop", false)   # (an old "STOP, STOP" nobody read: it doesn't carry over)
+		return false
 	p.set_meta("radio_stop", false)
 	return true
+
+## A radio call the game wants made on the phone's radio pad (TALK + point, or the HOIST UP / LOWER
+## chips): `verb` is the call as the ticket shows it (the pad reads its way from it), `dist_mm` the mm
+## to go (positive short of the mark; INF for none), `weight` the tonnes on the tag for "take the
+## weight". Call it every frame the call's wanted, like Motion.ask; phones.gd puts it on the phone.
+static func ask_radio(p, verb: String, dist_mm := INF, weight := 0.0) -> void:
+	if p == null or p.bot:
+		return
+	p.set_meta("radio_ask", {"verb": verb, "dist": dist_mm, "weight": weight, "f": Engine.get_process_frames()})
+
+## The radio call asked of `p` this frame ({} for none).
+static func radio_asked(p) -> Dictionary:
+	if p == null or not p.has_meta("radio_ask"):
+		return {}
+	var a: Dictionary = p.get_meta("radio_ask")
+	return a if Engine.get_process_frames() - int(a["f"]) <= 2 else {}
+
+## A phone that has the radio pad (it said "g pads crane 1"), and isn't on plain A.
+static func on_pad(p) -> bool:
+	return p != null and not p.bot and bool(p.get_meta("pads_crane", false))
+
+## Is the phone's radio saying `call` ("HOIST UP", "LOWER", "SLEW LEFT", "TROLLEY IN", ...) right now?
+static func says(p, call: String) -> bool:
+	var r := radio(p)
+	return not r.is_empty() and String(r[0]) == call
+
+## TALK held on the radio pad, with the weight wheel on `t` tonnes ("take the weight").
+static func says_weight(p, t: float) -> bool:
+	var lv := levers(p)
+	return not lv.is_empty() and bool(lv[3]) and not radio(p).is_empty() and absf(float(p.get_meta("radio_weight", 0.0)) - t) < 0.26
 
 ## A switch the phone's pads threw ("g crane_done KIND WORD"): true once for each.
 static func done(p, word: String) -> bool:

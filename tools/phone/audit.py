@@ -72,6 +72,14 @@ SCENARIOS = {
         "args": ["--site=spire", "--startlevel=31"], "phones": 6, "follow": 900, "until": "climb_done",
         "about": "Spire column climb day, 6 phones: rigger and dogger step lists, the cab seat, crane op controls",
         "tests": ["join", "lobby_lock", "climb"]},
+    "boomtruck": {
+        "args": ["--boomtruck"], "phones": 3, "follow": 420, "until": None,
+        "about": "Boom truck tutorial (Bowen Hills), 3 phones: outriggers, boom up, the end hose's pinch, sponge and coil, the pump op's tip-ins and valve, all as moves on the phone's pad",
+        "tests": ["join", "lobby_lock", "play_basics", "follow"]},
+    "spire_dog_radio": {
+        "args": ["--site=spire", "--startlevel=31"], "phones": 1, "follow": 900, "until": "climb_done", "pick": "line", "pads": True,
+        "about": "Spire climb day, 1 phone on the bottom dogger with the radio pad (it says g pads crane 1): STOP STOP, TALK + HOIST UP / LOWER to creep, DOWN SLOW onto the pipe",
+        "tests": ["join", "lobby_lock", "climb"]},
     "spire_install": {
         "args": ["--site=spire", "--startlevel=1"], "phones": 6, "follow": 900, "until": "climb_done",
         "about": "Spire install day, 6 phones: install seat cards and step lists",
@@ -253,6 +261,9 @@ def t_lobby_picks(g, rep, phones, n):
 
 
 def t_lobby_lock(g, rep, phones, n):
+    if SCENARIOS.get(rep.name, {}).get("pads"):
+        for ph in phones:
+            ph.send("g pads crane 1")
     want = SCENARIOS.get(rep.name, {}).get("pick")
     if want and phones:
         phones[0].pick(want)
@@ -576,7 +587,8 @@ class Follower(threading.Thread):
         self.seen = {}      # phase -> {cards, verbs, steps, presses, ...}
         self.err = ""
         self.dogcal = []    # the dogman's dial, once: [call, stick angle, lit, legs moved dot]
-        self.try_cab = False  # (one phone tries the cab seat when it opens)
+        self.try_cab = False
+        self._stuck_pos, self._stuck_t, self._side = None, 0.0, 1   # (walking round a wall)  # (one phone tries the cab seat when it opens)
         self.cabswap = None
 
     def _legs_mid(self):
@@ -641,6 +653,9 @@ class Follower(threading.Thread):
                 d = ph.dbg(1.0) or d
                 last_d = time.time()
             phase = d.get("phase", "?")
+            if os.environ.get("AUDIT_TRACE") and now - getattr(self, "_tr", 0) > 3:
+                self._tr = now
+                print("TRACE", phase, {k: d.get(k) for k in ("pos", "zone", "stick", "go", "busy", "goal", "via")}, ph.last.get("now", {}).get("verb"), ph.last.get("now", {}).get("move"), flush=True)
             r = self._rec(phase)
             r["secs"] += 0.1
             r["roles"].add(d.get("role", ""))
@@ -685,7 +700,13 @@ class Follower(threading.Thread):
                 cues = []
                 d = dict(d, go=d.get("go") or "the ring on the TV")
             # On a ladder with the phone saying which way: the stick, till they're there
-            if d.get("zone") == "ladder" and d.get("stick") and d.get("go"):
+            # (the phone says let go of the stick: a person does, and stands where they are)
+            if any("let go of the stick" in c["verb"] for c in cues):
+                ph.stick(0, 0)
+                walking = False
+                time.sleep(0.1)
+                continue
+            if d.get("zone") == "ladder" and d.get("stick") and (d.get("go") or d.get("goal")):
                 cues = []
             # The rigger lining up the holes: the TV's bubble says which way to push the stick
             cl = d.get("climb") or {}
@@ -702,6 +723,31 @@ class Follower(threading.Thread):
             # the section in, circling a nut down, the paint pen, and holding the torque wrench to
             # let go on gold
             mv = nw.get("move")
+            # The radio pad (a phone that said "g pads crane 1"): STOP STOP on the mark, TALK held on
+            # HOIST UP or LOWER while there's mm to go, silence (let go) on the mark
+            if mv == "radio":
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                vb = str(nw.get("verb", "")).upper()
+                dist = nw.get("dist")
+                r["moves"]["radio"] = r["moves"].get("radio", 0) + 1
+                r.setdefault("radio", set()).add(vb)
+                if vb == "ALL STOP":
+                    if dist is not None and dist <= 15:
+                        ph.send("g radio STOP_STOP 0 0")
+                        r["moves"]["stopstop"] = r["moves"].get("stopstop", 0) + 1
+                        time.sleep(0.6)
+                    time.sleep(0.05)
+                    continue
+                call = "HOIST_UP" if ("UP" in vb.split() or "TAKE IT UP" in vb or "BOOM UP" in vb) else ("LOWER" if ("DOWN" in vb.split() or "LOWER" in vb) else ("TROLLEY_IN" if vb.endswith(" IN") else "-"))
+                want_talk = dist is None or dist > (0 if vb == "DOWN SLOW" else 12)
+                wt = nw.get("weight", 0) if "WEIGHT" in vb else 0
+                ph.send("g crane 0 0 0 %d" % (1 if want_talk else 0))
+                ph.send("g radio %s 1 %s" % (call if (want_talk and not wt) else "-", wt if want_talk else 0))
+                time.sleep(0.12)
+                continue
             # Hand over hand on a rope: left, right, left...
             if mv == "haul":
                 if held:
@@ -734,6 +780,20 @@ class Follower(threading.Thread):
                 elif mv == "shove":
                     ph.move("shove", 1)
                     time.sleep(0.4)
+                else:
+                    ph.move("on", 1)
+                    time.sleep(0.12)
+                continue
+            # A shovelful (dig, throw) and a wave (side to side, kept going: the page pings "g on")
+            if mv in ("shovel", "wave"):
+                if held:
+                    ph.release(held)
+                    held = ""
+                r.setdefault("moves", {})
+                r["moves"][mv] = r["moves"].get(mv, 0) + 1
+                if mv == "shovel":
+                    ph.move("shovel", 1)
+                    time.sleep(0.6)
                 else:
                     ph.move("on", 1)
                     time.sleep(0.12)
@@ -904,7 +964,19 @@ class Follower(threading.Thread):
                     ph.stick(0.8, 0.0)
                     walking = True
                     r["verbs"]["stick " + nw["verb"]] = r["verbs"].get("stick " + nw["verb"], 0) + 1
-                elif d.get("go") and st:
+                elif (d.get("go") or (d.get("zone") == "ladder" and d.get("goal"))) and st:
+                    # (on a ladder the TV's rung marker says up or down even when the phone's quiet.
+                    # The TV's arrow points straight at the spot; a person walks round a wall in
+                    # the way. Stood still for 2 s pushing: step off sideways for a moment)
+                    pos = d.get("pos") or [0, 0, 0]
+                    if self._stuck_pos is None or abs(pos[0] - self._stuck_pos[0]) + abs(pos[2] - self._stuck_pos[2]) > 0.1:
+                        self._stuck_pos, self._stuck_t = pos, now
+                    if now - self._stuck_t > 2.0:
+                        self._side = -self._side
+                        ph.stick(-st[1] * self._side, st[0] * self._side)
+                        time.sleep(0.9)
+                        self._stuck_t = time.time()
+                        last_d = 0.0
                     ph.stick(st[0], st[1])
                     walking = True
                     r["walks"] += 1
@@ -1005,6 +1077,11 @@ def t_climb(g, rep, phones, secs):
                 mvs[k] = mvs.get(k, 0) + v
     if mvs:
         rep.note("move pad moves played: " + ", ".join("%s %d" % kv for kv in sorted(mvs.items())))
+    if SCENARIOS.get(rep.name, {}).get("pads"):
+        rep.check(mvs.get("radio", 0) > 0, "climb.radio_pad", "the dogger's calls came up on the phone's radio pad", mvs)
+        rep.check(mvs.get("stopstop", 0) > 0, "climb.radio_stop", "STOP STOP on the pad stopped the column", mvs)
+        calls = sorted(set().union(*[set(f.seen.get(p, {}).get("radio", set())) for f in fs for p in climb_phases]))
+        rep.note("radio calls asked: " + ", ".join(calls))
     tried = sum(f.seen.get(p, {}).get("clips", 0) for f in fs for p in climb_phases)
     if tried:
         on = sum(f.seen.get(p, {}).get("clips_on", 0) for f in fs for p in climb_phases)

@@ -7004,9 +7004,12 @@ func _handle_player(p, delta: float) -> void:
 					print("[hoist] t=%.1f %s %s rides %s (phase %s)" % [phase_t, p.role, "bot" if p.bot else "P%d" % p.index, near, phase])
 		"rig0", "rig1", "rig2", "rig3":
 			var idx := int(near.substr(3))
-			p.cue("action", "outrigger", outriggers[idx], true)
-			if p.action_held():
-				outriggers[idx] = minf(1.0, outriggers[idx] + delta / 1.0)
+			# (the outrigger's hydraulic lever held over: Motion PULL on the phone's pad or the stick)
+			Motion.ask(p, Motion.PULL)
+			p.cue("action", "outrigger" + Motion.how(p, Motion.PULL), outriggers[idx], true)
+			var og := Motion.work(p, Motion.PULL, delta, 1.0)
+			if og > 0.0:
+				outriggers[idx] = minf(1.0, outriggers[idx] + og)
 				p.pose_arms(Vector3(-0.8, 0, -0.2), Vector3(-0.8 + 0.3 * sin(phase_t * 18.0), 0, 0.2))
 				if outriggers[idx] >= 1.0:
 					sfx.hit("thunk")
