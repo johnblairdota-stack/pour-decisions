@@ -1045,7 +1045,7 @@ function holdOn() {
   if (!mdown || !HOLDS[mkind]) return false;
   if (mkind === 'lift') { const k = liftK(), pg = liftPg(); return k >= pg - .25 && k <= pg + .3; }
   const r = mpad.getBoundingClientRect().height / 2;
-  if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
+  if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom|measure|outrigger|boom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
   if (mkind === 'push') return my0 - myNow > r * 0.25;
   if (mkind === 'sweep') return performance.now() - mmoved < 300;
   if (mkind === 'wave') return mdir < 0 ? performance.now() - mmovedY < 350 : performance.now() - mmovedX < 300;
@@ -1155,7 +1155,7 @@ function clipMove(e) {
     csnap = true; snapAt = performance.now();
     send('g clip 2');
     // (a sling has four legs: each one hooked on is a beat, the last one's the finish)
-    if (/sling|hook/.test(vb())) { slingLegs = Math.min(4, slingLegs + 1); flash('LEG ' + slingLegs + ' OF 4', true); beat(); snd('clink'); buzz(BUZZ.gold); shake(4); }
+    if (/sling/.test(vb())) { slingLegs = Math.min(4, slingLegs + 1); flash('LEG ' + slingLegs + ' OF 4', true); beat(); snd('clink'); buzz(BUZZ.gold); shake(4); }
     else finish('clip');
     const [cx, cy] = mcenter();
     for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2; parts.push({x: cx, y: cy, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140 - 50, life: 0, max: .45, size: 5, rot: 0}); }
@@ -1192,7 +1192,7 @@ mpad.addEventListener('pointermove', (e) => {
       if (digY - e.clientY > r * .35) {
         dug = false; my0 = e.clientY; send('g shovel 1'); beat(); shake(3); snd('whoosh'); buzz(BUZZ.press); tossAt = performance.now();
       }
-    } else if (my0 - e.clientY > r * .35) { nope('DIG IN FIRST'); my0 = e.clientY; }
+    } else if (my0 - e.clientY > r * .35) { if (performance.now() - tossAt > 600) nope('DIG IN FIRST'); my0 = e.clientY; }   // (not the follow-through of a toss)
     myNow = e.clientY; mxNow = e.clientX;
     return;
   }
@@ -1222,7 +1222,7 @@ mpad.addEventListener('pointermove', (e) => {
     return;
   }
   if (mkind === 'pump' || mkind === 'stab') { const r = mcenter()[2];
-    if (mkind === 'stab' && !stabbed && (my0 - e.clientY > r * .3 || cx0 - e.clientX > r * .3)) { stabbed = true; send('g stab 1'); snd('clack'); finish('stab'); }
+    if (mkind === 'stab' && !stabbed && (my0 - e.clientY > r * .3 || (!/hose/.test(vb()) && cx0 - e.clientX > r * .3))) { stabbed = true; send('g stab 1'); snd('clack'); finish('stab'); }
     if (mkind === 'pump') {
       // (a stroke is the handle up then back down, each leg a third of the pad or more)
       if (!pumpUp && pumpY - e.clientY > r * .3) { pumpUp = true; pumpY = e.clientY; }
@@ -1255,7 +1255,8 @@ const mup = (e) => {
     else if (mkind === 'shove' && quick && Math.abs(dy) < r * .1) nope('FLICK UP');
     else if ((mkind === 'pull' || mkind === 'push' || mkind === 'lift' || mkind === 'sweep' || mkind === 'steady' || mkind === 'pump' || mkind === 'lever') && quick && Math.abs(dy) < r * .1) nope(mkind === 'steady' ? 'PRESS AND HOLD' : (mkind === 'pump' ? 'UP AND DOWN' : mkind === 'lever' ? 'ROCK IT' : 'DRAG IT'));
     else if ((mkind === 'shovel' || mkind === 'wave') && quick && Math.abs(dy) < r * .1 && Math.abs(e.clientX - cx0) < r * .1) nope(mkind === 'shovel' ? 'DRAG DOWN' : 'SWIPE IT');
-    else if (mkind === 'stab' && !stabbed && (dy > r * .3 || e.clientX - cx0 > r * .3)) nope('ALONG THE BAR');
+    else if (mkind === 'stab' && !stabbed && /hose/.test(vb()) && dy > r * .3) nope('WRONG WAY');
+    else if (mkind === 'stab' && !stabbed && !/hose/.test(vb()) && (dy > r * .3 || e.clientX - cx0 > r * .3)) nope('ALONG THE BAR');
   }
   if (mkind === 'swing' && now && now.prog > 0) { swingAt = performance.now(); swingFrom = now.prog; swingGood = !!now.gold; }
   if (mkind === 'shove') shoved = false;
@@ -1383,9 +1384,9 @@ function finish(kind) {
   kind = kind || mkind;
   doneAt = performance.now(); snd('done'); buzz(BUZZ.done);
   const fv = lastVb;
-  const VWORD = kind === 'pump' && /rod/.test(fv) ? 'RODDED!' : (kind === 'push' ? (/lift/.test(fv) ? 'LIFTED!' : /seal/.test(fv) ? 'SEATED!' : /chair/.test(fv) ? 'CHAIR IN!' : /feet/.test(fv) ? (/ in$/.test(fv) ? 'FEET IN!' : 'FEET OUT!') : /fit|stand/.test(fv) ? 'FITTED!' : '') : kind === 'clip' ? (mdir < 0 ? (/hook|sling/.test(fv) ? 'HOOK OFF!' : 'CLIP OFF!') : /sling|hook/.test(fv) ? 'SLUNG!' : '') : kind === 'wave' ? (/hose/.test(fv) ? 'HOSED DOWN!' : 'SPOTTED!') : '');
+  const VWORD = kind === 'pump' && /rod/.test(fv) ? 'RODDED!' : (kind === 'push' ? (/lift/.test(fv) ? 'LIFTED!' : /seal/.test(fv) ? 'SEATED!' : /chair/.test(fv) ? 'CHAIR IN!' : /feet/.test(fv) ? (/ in$/.test(fv) ? 'FEET IN!' : 'FEET OUT!') : /fit|stand/.test(fv) ? 'FITTED!' : '') : kind === 'clip' ? (mdir < 0 ? (/hook|sling/.test(fv) ? 'HOOK OFF!' : 'CLIP OFF!') : /send it up/.test(fv) ? 'HOOKED ON!' : /sling|hook/.test(fv) ? 'SLUNG!' : '') : kind === 'wave' ? (/hose/.test(fv) ? 'HOSED DOWN!' : 'SPOTTED!') : '');
   // (the pump and hose jobs: their own finish words, not the climb's)
-  const JOBW = kind === 'push' && /tip|bucket|bag/.test(fv) ? 'TIPPED IN!' : kind === 'push' && /sponge|ball/.test(fv) ? 'BALL IN!' : kind === 'twist' && /tap|valve|water/.test(fv) ? 'OPEN!' : kind === 'haul' && /coil/.test(fv) ? 'COILED!' : kind === 'pinch' && /hose/.test(fv) ? 'PINCHED!' : kind === 'stab' && /hose/.test(fv) ? 'HOSE UP!' : '';
+  const JOBW = kind === 'push' && /tip|bucket|bag/.test(fv) ? 'TIPPED IN!' : kind === 'push' && /sponge|ball/.test(fv) ? 'BALL IN!' : kind === 'twist' && /tap|valve|water/.test(fv) ? 'OPEN!' : kind === 'haul' && /coil/.test(fv) ? 'COILED!' : kind === 'pinch' && /hose/.test(fv) ? 'PINCHED!' : kind === 'stab' && /hose/.test(fv) ? 'HOSE UP!' : kind === 'wave' && /spray/.test(fv) ? 'OILED UP!' : kind === 'wave' && /truck in/.test(fv) ? 'WAVED IN!' : kind === 'pull' && /outrigger/.test(fv) ? 'LEG DOWN!' : /boom/.test(fv) && (kind === 'push' || kind === 'pull') ? (kind === 'push' ? 'BOOM UP!' : 'FOLDED!') : kind === 'shovel' && /scoop/.test(fv) ? 'SCOOPED!' : kind === 'pull' && /measure/.test(fv) ? 'MEASURED!' : '';
   doneWord = JOBW ? JOBW : VWORD ? VWORD : kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
   flash(doneWord, true); flashLong = true; shake(6);
   // (water ends in spray, a truck in a puff of exhaust)
@@ -1559,6 +1560,290 @@ function clampTurn(cx, cy, r, t) {
   const ax = cx + ar * Math.cos(a0), ay = cy + ar * Math.sin(a0), tX = Math.sin(a0), tY = -Math.cos(a0), nX = -tY, nY = tX;
   mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.moveTo(ax + tX * r * .1, ay + tY * r * .1); mg.lineTo(ax + nX * r * .07, ay + nY * r * .07); mg.lineTo(ax - nX * r * .07, ay - nY * r * .07); mg.closePath(); mg.fill();
 }
+// The pump, hose, truck bay, slump and boom truck jobs: each gets its own picture of the real
+// thing, picked from the step's own words. False when the step isn't one of these.
+let jobTilt = 0, coilShow = 0;
+function jobPg() { return now && typeof now.prog === 'number' && now.prog > 0 ? Math.min(1, now.prog) : 0; }
+function hopper(x, y, s, fill) {
+  // a pump's hopper side on: the box tapering down, its grate across the top
+  mg.fillStyle = '#5d606b'; mg.beginPath(); mg.moveTo(x - s * .42, y); mg.lineTo(x + s * .42, y); mg.lineTo(x + s * .26, y + s * .36); mg.lineTo(x - s * .26, y + s * .36); mg.closePath(); mg.fill();
+  if (fill > 0) { mg.save(); mg.beginPath(); mg.moveTo(x - s * .42, y); mg.lineTo(x + s * .42, y); mg.lineTo(x + s * .26, y + s * .36); mg.lineTo(x - s * .26, y + s * .36); mg.closePath(); mg.clip();
+    mg.fillStyle = fill > 1 ? '#a0d2ff' : '#9a9da6'; const k = Math.min(1, fill > 1 ? fill - 1 : fill); mg.fillRect(x - s * .5, y + s * .36 * (1 - k * .8), s, s * .4); mg.restore(); }
+  mg.strokeStyle = '#c4c0b6'; mg.lineWidth = s * .025; mg.beginPath();
+  for (let i = -3; i <= 3; i++) { mg.moveTo(x + i * s * .12, y - s * .01); mg.lineTo(x + i * s * .12, y + s * .03); }
+  mg.moveTo(x - s * .44, y); mg.lineTo(x + s * .44, y); mg.stroke();
+}
+function gloves(lx, cx, cy, r) {
+  // HAUL's two hands on a rope or hose: the next to pull is lit and bigger, and its half of the pad lights
+  const next = hlast === -1 ? 1 : -1;
+  mg.save(); mg.beginPath(); mg.arc(cx, cy, r * .9, 0, Math.PI * 2); mg.clip();
+  mg.fillStyle = 'rgba(255,210,63,.1)'; mg.fillRect(next < 0 ? cx - r : cx, cy - r, r, r * 2); mg.restore();
+  for (const side of [-1, 1]) {
+    const hp = Object.values(hptr).find(q => q.side === side && q.cur);
+    const gy = hp && !hp.done ? cy - r * .05 + Math.min(r * .5, hp.cur - hp.y) : (side === next ? cy - r * .1 : cy + r * .3);
+    const big = side === next ? 1.3 : 1, gx = lx + side * r * .07;
+    mg.fillStyle = side === next ? '#ffd23f' : '#c4c0b6';
+    mg.beginPath(); mg.ellipse(gx, gy, r * .075 * big, r * .1 * big, 0, 0, Math.PI * 2); mg.fill();
+    if (side === next) { mg.strokeStyle = '#fff'; mg.lineWidth = r * .022; mg.stroke(); }
+  }
+  marrow(cx + next * r * .55, cy - r * .3, cx + next * r * .55, cy + r * .45);
+  if (!Object.keys(hptr).length) ghost([cx + next * r * .38, cy - r * .25, cx + next * r * .38, cy + r * .35]);
+}
+function lever(x, y, r, ang, on) {
+  // a hydraulic valve-bank lever: its block, and the handle on its pivot
+  mg.fillStyle = '#3a3d47'; mg.fillRect(x - r * .1, y - r * .05, r * .2, r * .14);
+  mg.save(); mg.translate(x, y); mg.rotate(ang);
+  mg.strokeStyle = on ? '#ffd23f' : '#c4c0b6'; mg.lineWidth = r * .045; mg.lineCap = 'round';
+  mg.beginPath(); mg.moveTo(0, 0); mg.lineTo(0, -r * .3); mg.stroke();
+  mg.fillStyle = '#e5383b'; mg.beginPath(); mg.arc(0, -r * .33, r * .06, 0, Math.PI * 2); mg.fill();
+  mg.restore();
+}
+function drawJob(cx, cy, r, w, h) {
+  const v = vb(), pr = mpad.getBoundingClientRect(), tn = performance.now(), pg = jobPg();
+  const fy = mdown ? Math.max(-r * .55, Math.min(r * .55, myNow - my0)) : 0;
+  if (mkind === 'push' && /tip|bucket|bag/.test(v)) {
+    // tipping it into the hopper: a cement bag of slurry, two buckets of soapy water, the waste
+    // bag. Push up and hold: it tips over the grate and empties; the hopper fills
+    const on = holdOn(), two = /two buckets/.test(v), half = two ? (pg < .5 ? pg * 2 : (pg - .5) * 2) : pg;
+    pushShow += (pg - pushShow) * .18;
+    const live = mdown ? Math.max(0, Math.min(1, -fy / (r * .5))) : 0;
+    jobTilt += (Math.max(live * .6, Math.min(1, half * 1.6)) - jobTilt) * .2;
+    const hx = cx + r * .2, hy = cy + r * .22, bucket = /bucket/.test(v), water = bucket;
+    hopper(hx, hy, r * 1.1, (water ? 1 : 0) + pushShow);
+    // (two buckets: a pip each)
+    if (two) pips(2, pg >= .5 ? (pg >= .97 ? 2 : 1) : 0, cx - r * .45, cy - r * .7, r);
+    const px = hx - r * .32, py = hy - r * .02;
+    mg.save(); mg.translate(px, py); mg.rotate(jobTilt * 2.1);
+    if (bucket) {
+      mg.fillStyle = on ? '#ffd23f' : '#e4e0d4'; mg.beginPath(); mg.moveTo(-r * .3, -r * .34); mg.lineTo(-r * .02, -r * .34); mg.lineTo(-r * .05, 0); mg.lineTo(-r * .27, 0); mg.closePath(); mg.fill();
+      mg.strokeStyle = '#15171d'; mg.lineWidth = r * .02; mg.stroke();
+      mg.strokeStyle = '#9a978f'; mg.beginPath(); mg.arc(-r * .16, -r * .34, r * .15, Math.PI, 0); mg.stroke();
+      if (jobTilt < .4) { mg.fillStyle = '#a0d2ff'; mg.fillRect(-r * .28, -r * .32, r * .24, r * .04); }
+    } else {
+      const ink = /waste/.test(v) ? '#2b2e36' : '#b8b2a4';
+      mg.fillStyle = on ? '#ffd23f' : ink; mg.fillRect(-r * .3, -r * .38, r * .28, r * .38);
+      mg.strokeStyle = /waste/.test(v) ? '#c4c0b6' : '#15171d'; mg.lineWidth = r * .02; mg.strokeRect(-r * .3, -r * .38, r * .28, r * .38);
+      mg.beginPath(); mg.moveTo(-r * .3, -r * .3); mg.lineTo(-r * .02, -r * .3); mg.stroke();
+      if (!/waste/.test(v)) { mg.fillStyle = '#7d8088'; mg.fillRect(-r * .26, -r * .2, r * .2, r * .07); }
+    }
+    mg.restore();
+    // (what's in it pours out once it's past half way over)
+    if (on && jobTilt > .45) {
+      const sx = px + r * .2, sy = py - r * .02, c = water ? 'rgba(160,210,255,.9)' : (/waste/.test(v) ? '#5d606b' : '#9a9da6');
+      mg.strokeStyle = c; mg.lineWidth = r * .07; mg.lineCap = 'round';
+      mg.beginPath(); mg.moveTo(sx, sy); mg.quadraticCurveTo(sx + r * .12, sy + r * .05, sx + r * .14, hy + r * .1); mg.stroke();
+      if (water) { mg.fillStyle = '#f4f2ec'; for (let i = 0; i < 5; i++) { const ph = (tn / 500 + i / 5) % 1; mg.globalAlpha = 1 - ph; mg.beginPath(); mg.arc(sx + r * (.1 + Math.sin(i * 3) * .1), hy + r * .05 - ph * r * .15, r * .025, 0, Math.PI * 2); mg.fill(); } mg.globalAlpha = 1; }
+    }
+    if (pg < .97) { marrow(cx + r * .68, cy + r * .45, cx + r * .68, cy - r * .45); if (!mdown) ghost([cx - r * .35, cy + r * .4, cx - r * .35, cy - r * .2]); }
+    return true;
+  }
+  if (mkind === 'push' && /sponge|ball/.test(v)) {
+    // the sponge ball pushed up into the pipe's open mouth: it squashes going in and disappears up it
+    const on = holdOn(), end = /end hose/.test(v);
+    pushShow += (pg - pushShow) * .2;
+    const mx = cx, my = cy - r * .12, pw = r * (end ? .2 : .24);
+    // the pipe (or the rubber end hose) hanging down, its open mouth
+    mg.fillStyle = end ? '#2b2e36' : '#9a978f'; mg.fillRect(mx - pw, cy - r * .9, pw * 2, my - (cy - r * .9));
+    mg.strokeStyle = end ? '#5d606b' : '#c4c0b6'; mg.lineWidth = r * .03; mg.strokeRect(mx - pw, cy - r * .9, pw * 2, my - (cy - r * .9));
+    mg.fillStyle = '#15171d'; mg.beginPath(); mg.ellipse(mx, my, pw * .9, r * .05, 0, 0, Math.PI * 2); mg.fill();
+    mg.strokeStyle = 'rgba(255,210,63,.8)'; mg.setLineDash([r * .05, r * .04]); mg.beginPath(); mg.ellipse(mx, my, pw * 1.1, r * .07, 0, 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]);
+    // the ball: up from your hand, squeezing to fit the bore
+    const k = Math.max(pushShow, mdown ? Math.max(0, Math.min(.35, -fy / (r * 1.4))) : 0);
+    const by = cy + r * .45 - k * (cy + r * .45 - my) * 1.15, sq = by < my + r * .2 ? Math.max(.55, (by - my + r * .1) / (r * .3) * .45 + .55) : 1;
+    if (by > my - r * .25) {
+      mg.save(); mg.beginPath(); mg.rect(cx - r, my, r * 2, r * 2); mg.clip();
+      mg.fillStyle = on ? '#ffd23f' : '#e8c86a'; mg.beginPath(); mg.ellipse(mx, by, r * .22 * sq, r * .22 / Math.max(.6, sq), 0, 0, Math.PI * 2); mg.fill();
+      mg.fillStyle = 'rgba(138,109,59,.6)'; for (let i = 0; i < 7; i++) { mg.beginPath(); mg.arc(mx + Math.cos(i * 2.4) * r * .12 * sq, by + Math.sin(i * 2.4) * r * .12, r * .02, 0, Math.PI * 2); mg.fill(); }
+      mg.restore();
+    }
+    if (pg < .97) { marrow(cx + r * .6, cy + r * .5, cx + r * .6, cy - r * .3); if (!mdown) ghost([cx, cy + r * .5, cx, cy + r * .05]); }
+    return true;
+  }
+  if (mkind === 'wave' && /spray/.test(v)) {
+    // the hopper's steel from above, misted with oil and diesel so the concrete won't stick:
+    // the wand plays side to side and the steel turns glossy where it lands
+    const on = holdOn(), sx = mdown ? Math.max(-r * .5, Math.min(r * .5, mxNow - pr.left - w / 2)) : Math.sin(tn / 500) * r * .3;
+    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.moveTo(cx - r * .5, cy - r * .35); mg.lineTo(cx + r * .5, cy - r * .35); mg.lineTo(cx + r * .25, cy + r * .15); mg.lineTo(cx - r * .25, cy + r * .15); mg.closePath(); mg.fill();
+    mg.fillStyle = 'rgba(214,168,74,.5)'; for (let i = 0; i < 5; i++) { const gx = cx - r * .36 + i * r * .18; mg.globalAlpha = Math.max(0, Math.min(1, pg * 1.3 - i * .12)); mg.fillRect(gx, cy - r * .31, r * .14, r * .4); } mg.globalAlpha = 1;
+    mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .02; mg.beginPath(); for (let i = -4; i <= 4; i++) { mg.moveTo(cx + i * r * .11, cy - r * .35); mg.lineTo(cx + i * r * .06, cy + r * .15); } mg.stroke();
+    // the wand in your hand at the bottom and its fan of mist
+    const nx = cx + sx * .3, ny = cy + r * .48, hx = cx + sx * .9, hy = cy - r * .12;
+    mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .04; mg.lineCap = 'round'; mg.beginPath(); mg.moveTo(nx, ny + r * .2); mg.lineTo(nx, ny); mg.stroke();
+    mg.fillStyle = '#e5383b'; mg.fillRect(nx - r * .035, ny + r * .12, r * .07, r * .1);
+    if (on) { mg.fillStyle = 'rgba(234,200,120,.75)'; for (let i = 0; i < 14; i++) { const t = ((tn / 300) + i / 14) % 1, s = (i % 7 - 3) / 3; mg.beginPath(); mg.arc(nx + (hx - nx) * t + s * t * r * .2, ny + (hy - ny) * t, r * (.012 + t * .02), 0, Math.PI * 2); mg.fill(); } }
+    marrow(cx - r * .5, cy + r * .72, cx + r * .5, cy + r * .72, true);
+    if (!mdown) ghost([cx - r * .3, cy + r * .3, cx + r * .3, cy + r * .3], true);
+    return true;
+  }
+  if (mkind === 'wave' && /truck in/.test(v)) {
+    // calling the next truck in off the street: your arm waves over your head, side to side, and
+    // the agitator rolls in toward the bay while you keep it going
+    const on = holdOn(), roadY = cy + r * .42;
+    mg.fillStyle = '#3a3d47'; mg.fillRect(cx - r, roadY, r * 2, r * .08);
+    mg.strokeStyle = 'rgba(255,210,63,.85)'; mg.lineWidth = r * .03; mg.setLineDash([r * .06, r * .05]); mg.beginPath(); mg.moveTo(cx + r * .2, roadY - r * .4); mg.lineTo(cx + r * .2, roadY); mg.stroke(); mg.setLineDash([]);
+    const k = Math.min(1, pg), tx = cx - r * .95 + k * r * .9;
+    // (side on, heading right: the drum, its fins turning, then the cab)
+    mg.fillStyle = '#2b2e36'; for (const wx of [-.3, -.12, .2]) { mg.beginPath(); mg.arc(tx + r * wx, roadY - r * .05, r * .06, 0, Math.PI * 2); mg.fill(); }
+    mg.fillStyle = '#5d606b'; mg.fillRect(tx - r * .4, roadY - r * .14, r * .7, r * .06);
+    mg.fillStyle = '#e4e0d4'; mg.beginPath(); mg.ellipse(tx - r * .14, roadY - r * .26, r * .25, r * .14, -.25, 0, Math.PI * 2); mg.fill();
+    mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .02; for (let i = 0; i < 3; i++) { const q = (tn / 400 + i / 3) % 1; mg.beginPath(); mg.moveTo(tx - r * .34 + q * r * .4, roadY - r * .38 + q * r * .08); mg.lineTo(tx - r * .3 + q * r * .4, roadY - r * .14); mg.stroke(); }
+    mg.fillStyle = '#f4f2ec'; mg.fillRect(tx + r * .14, roadY - r * .34, r * .18, r * .22);
+    mg.fillStyle = '#3a3d47'; mg.fillRect(tx + r * .22, roadY - r * .3, r * .08, r * .08);
+    // your arm, up over your head, waving with your thumb
+    const ax = cx + r * .45, ay = cy - r * .05, hx = mdown ? Math.max(-r * .3, Math.min(r * .3, mxNow - cx0)) : Math.sin(tn / 260) * r * .25;
+    mg.strokeStyle = on ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .07; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(ax, ay + r * .25); mg.lineTo(ax + hx * .5, ay - r * .2); mg.stroke();
+    mg.fillStyle = mg.strokeStyle; mg.beginPath(); mg.arc(ax + hx * .6, ay - r * .3, r * .08, 0, Math.PI * 2); mg.fill();
+    mg.strokeStyle = 'rgba(244,242,236,.5)'; mg.lineWidth = r * .02; mg.beginPath(); mg.arc(ax, ay + r * .25, r * .6, -Math.PI * .5 - .5, -Math.PI * .5 + .5); mg.stroke();
+    marrow(cx + r * .1, cy - r * .68, cx + r * .8, cy - r * .68, true);
+    if (!mdown) ghost([cx + r * .2, cy - r * .5, cx + r * .7, cy - r * .5], true, 700);
+    return true;
+  }
+  if (mkind === 'twist' && /water|valve|tap/.test(v)) {
+    // a valve's handwheel on its pipe, turning open (anticlockwise) with your thumb; water runs
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .8, cy + r * .42, r * 1.6, r * .16);
+    mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .12, cy + r * .1, r * .24, r * .4);
+    if (pg > 0) { mg.fillStyle = 'rgba(160,210,255,.9)'; for (let i = 0; i < 6; i++) { const ph = (tn / 400 + i / 6) % 1; mg.beginPath(); mg.arc(cx + r * .8 + ph * r * .08, cy + r * .5 + ph * r * .3, r * (.02 + pg * .03), 0, Math.PI * 2); mg.fill(); } }
+    mg.save(); mg.translate(cx, cy); mg.rotate(nutAng);
+    mg.strokeStyle = '#e5383b'; mg.lineWidth = r * .07; mg.beginPath(); mg.arc(0, 0, r * .34, 0, Math.PI * 2); mg.stroke();
+    mg.lineWidth = r * .04; mg.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; mg.moveTo(0, 0); mg.lineTo(Math.cos(a) * r * .33, Math.sin(a) * r * .33); } mg.stroke();
+    mg.fillStyle = '#f4f2ec'; mg.beginPath(); mg.arc(r * .34, 0, r * .05, 0, Math.PI * 2); mg.fill();
+    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(0, 0, r * .08, 0, Math.PI * 2); mg.fill();
+    mg.restore();
+    mg.strokeStyle = 'rgba(255,210,63,.9)'; mg.fillStyle = mg.strokeStyle; mg.lineWidth = r * .08; mg.lineCap = 'round';
+    const a0 = -Math.PI * .85, a1 = Math.PI * .45, ar = r * .6, oy = cy;
+    mg.beginPath(); mg.arc(cx, oy, ar, a0, a1, false); mg.stroke();
+    const ae = mdir > 0 ? a1 : a0, tx = cx + Math.cos(ae) * ar, ty = oy + Math.sin(ae) * ar, dA = ae + mdir * Math.PI / 2;
+    mg.beginPath(); mg.moveTo(tx + Math.cos(dA) * r * .16, ty + Math.sin(dA) * r * .16);
+    mg.lineTo(tx + Math.cos(dA + 2.3) * r * .13, ty + Math.sin(dA + 2.3) * r * .13); mg.lineTo(tx + Math.cos(dA - 2.3) * r * .13, ty + Math.sin(dA - 2.3) * r * .13); mg.closePath(); mg.fill();
+    if (!mdown) { const t = (tn / 1400) % 1, a = (mdir > 0 ? a0 : a1) + mdir * t * (a1 - a0) * (mdir > 0 ? 1 : -1); ghost([cx + Math.cos(a) * ar, oy + Math.sin(a) * ar, cx + Math.cos(a) * ar, oy + Math.sin(a) * ar], true); }
+    return true;
+  }
+  if (mkind === 'pinch' && /hose/.test(v)) {
+    // the rubber end hose end-on, the concrete in it: two thumbs squeeze it flat so nothing drips
+    const on = Object.keys(tptr).length >= 2, k = Math.min(1, pinchK), hy = cy + r * .1;
+    const rx = r * .34 * (1 - k * .82), ry = r * .34 * (1 + k * .25);
+    mg.fillStyle = '#2b2e36'; mg.beginPath(); mg.ellipse(cx, hy, rx + r * .07, ry + r * .02, 0, 0, Math.PI * 2); mg.fill();
+    mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.ellipse(cx, hy, Math.max(r * .005, rx - r * .02), ry - r * .06, 0, 0, Math.PI * 2); mg.fill();
+    mg.strokeStyle = on ? '#ffd23f' : '#5d606b'; mg.lineWidth = r * .03; mg.beginPath(); mg.ellipse(cx, hy, rx + r * .07, ry + r * .02, 0, 0, Math.PI * 2); mg.stroke();
+    // (a drip while it's still open)
+    if (k < .9) { const ph = (tn / 600) % 1; mg.fillStyle = '#9a9da6'; mg.globalAlpha = 1 - ph; mg.beginPath(); mg.arc(cx, hy + ry + r * .06 + ph * r * .25, r * .03, 0, Math.PI * 2); mg.fill(); mg.globalAlpha = 1; }
+    // the thumbs on each side, where they've got to
+    for (const s of [-1, 1]) { mg.fillStyle = on ? '#ffd23f' : '#c4c0b6'; mg.beginPath(); mg.ellipse(cx + s * (rx + r * .17), hy, r * .08, r * .11, 0, 0, Math.PI * 2); mg.fill(); }
+    const ly = cy - r * .62;
+    if (k < 1) { marrow(cx - r * .8, ly, cx - r * .45, ly); marrow(cx + r * .8, ly, cx + r * .45, ly); }
+    if (!on && k < 1) { ghost([cx - r * .7, cy - r * .25, cx - r * .27, cy - r * .25]); ghost([cx + r * .7, cy - r * .25, cx + r * .27, cy - r * .25]); }
+    return true;
+  }
+  if (mkind === 'haul' && /coil/.test(v)) {
+    // the end hose drawn in hand over hand and laid in loops on the deck
+    document.body.classList.toggle('haul2', !simpleA && hlast !== -1);
+    let pullNow = 0; for (const hp of Object.values(hptr)) if (!hp.done && hp.cur) pullNow = Math.max(pullNow, Math.min(r * .5, hp.cur - hp.y));
+    coilShow += (pg - coilShow) * .1;
+    const lx = cx - r * .1, deckY = cy + r * .62;
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .8, deckY, r * 1.6, r * .05);
+    // the hose: down from the boom's tip, through your hands, round to the coil
+    mg.lineCap = 'round';
+    for (const [c, lw] of [['#9a978f', .12], ['#2b2e36', .08]]) { mg.strokeStyle = c; mg.lineWidth = r * lw;
+      mg.beginPath(); mg.moveTo(lx, cy - r * .9); mg.lineTo(lx, cy + r * .35); mg.quadraticCurveTo(lx, deckY - r * .05, lx + r * .3, deckY - r * .06); mg.stroke(); }
+    mg.strokeStyle = '#5d606b'; mg.lineWidth = r * .02;
+    for (let i = 0; i < 5; i++) { const y = cy - r * .9 + ((i * r * .28 + rope * r * .25 + pullNow) % (r * 1.25)); mg.beginPath(); mg.moveTo(lx - r * .045, y); mg.lineTo(lx + r * .045, y); mg.stroke(); }
+    const loops = Math.round(coilShow * 5);
+    for (let i = 0; i < Math.max(1, loops); i++) for (const [c, lw] of [['#9a978f', .085], ['#2b2e36', .05]]) { mg.strokeStyle = c; mg.lineWidth = r * lw; mg.beginPath(); mg.ellipse(cx + r * .45, deckY - r * .06 - i * r * .05, r * .22, r * .07, 0, 0, Math.PI * 2); mg.stroke(); }
+    gloves(lx, cx, cy, r);
+    return true;
+  }
+  if (mkind === 'stab' && /hose/.test(v)) {
+    // the end hose lying on the deck, kicking as the air comes: flick it up and hold it as the concrete comes
+    const deckY = cy + r * .45, up = stabbed ? 1 : (mdown ? Math.max(0, Math.min(.6, -fy / (r * .6))) : 0), kick = stabbed ? 0 : Math.sin(tn / 70) * r * .02;
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .8, deckY, r * 1.6, r * .05);
+    const bx = cx - r * .55, by = deckY - r * .05, ex = bx + r * .7 * Math.cos(up * 1.2), ey = by - r * .7 * Math.sin(up * 1.2) + kick;
+    mg.lineCap = 'round';
+    for (const [c, lw] of [[stabbed ? '#7cd992' : '#9a978f', .15], ['#2b2e36', .11]]) { mg.strokeStyle = c; mg.lineWidth = r * lw;
+      mg.beginPath(); mg.moveTo(cx - r * .9, by); mg.lineTo(bx, by); mg.quadraticCurveTo(bx + (ex - bx) * .5, by, ex, ey); mg.stroke(); }
+    mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(ex, ey, r * .05, 0, Math.PI * 2); mg.fill();
+    if (stabbed) { mg.fillStyle = '#9a9da6'; for (let i = 0; i < 5; i++) { const ph = (tn / 350 + i / 5) % 1; mg.beginPath(); mg.arc(ex + r * .08 + ph * r * .25, ey + ph * ph * r * .6, r * .045, 0, Math.PI * 2); mg.fill(); } }
+    else { marrow(cx + r * .5, cy + r * .4, cx + r * .5, cy - r * .35); if (!mdown) ghost([cx + r * .15, cy + r * .3, cx + r * .15, cy - r * .2]); }
+    return true;
+  }
+  if (mkind === 'pull' && /measure/.test(v)) {
+    // the slump: the cone upside down beside the slumped concrete, the rod across its top, and the
+    // tape run down from the rod to the concrete's top. Drag down to run it; let go and it stays put
+    const bY = cy + r * .55, tY = cy - r * .35, sl = r * .3;
+    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .7, bY, r * 1.4, r * .06);
+    mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .035;
+    const kx = cx + r * .38; mg.beginPath(); mg.moveTo(kx - r * .1, bY); mg.lineTo(kx - r * .2, tY); mg.lineTo(kx + r * .2, tY); mg.lineTo(kx + r * .1, bY); mg.stroke();
+    mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.moveTo(cx - r * .55, bY); mg.quadraticCurveTo(cx - r * .38, tY + sl, cx - r * .18, tY + sl); mg.quadraticCurveTo(cx - r * .02, tY + sl, cx + r * .1, bY); mg.closePath(); mg.fill();
+    mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .04; mg.lineCap = 'round'; mg.beginPath(); mg.moveTo(kx + r * .3, tY - r * .02); mg.lineTo(cx - r * .4, tY - r * .02); mg.stroke();
+    const run = mdown ? Math.max(0, Math.min(sl, fy * .7)) : 0, at = run >= sl - r * .03, tx = cx - r * .18;
+    mg.fillStyle = at ? '#ffd23f' : '#ffd23f99'; mg.fillRect(tx - r * .035, tY, r * .07, run);
+    mg.fillStyle = '#15171d'; for (let y = tY + r * .05; y < tY + run; y += r * .05) mg.fillRect(tx - r * .035, y, r * .03, r * .008);
+    mg.fillStyle = '#c4c0b6'; mg.fillRect(tx - r * .07, tY - r * .1, r * .14, r * .08);
+    if (at) { mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .02; mg.beginPath(); mg.arc(tx, tY + sl, r * .08, 0, Math.PI * 2); mg.stroke(); }
+    if (!at) { marrow(cx + r * .68, cy - r * .45, cx + r * .68, cy + r * .4); if (!mdown) ghost([cx - r * .05, cy - r * .3, cx - r * .05, cy + r * .15]); }
+    return true;
+  }
+  if ((mkind === 'pull' && /outrigger/.test(v))) {
+    // the boom truck from behind: hold the valve lever over and the outrigger runs out, then
+    // its jack comes down onto the timber pad
+    const on = holdOn(), k = Math.max(pg, 0), out = Math.min(1, k / .6), down = Math.max(0, (k - .6) / .4);
+    const gY = cy + r * .5, bx = cx + r * .05;
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .9, gY, r * 1.8, r * .05);
+    mg.fillStyle = '#c9a96b'; mg.fillRect(bx + r * .5, gY - r * .05, r * .2, r * .05);
+    mg.fillStyle = '#f4f2ec'; mg.fillRect(bx - r * .28, gY - r * .62, r * .56, r * .42);
+    mg.fillStyle = '#2b2e36'; mg.fillRect(bx - r * .26, gY - r * .2, r * .12, r * .2); mg.fillRect(bx + r * .14, gY - r * .2, r * .12, r * .2);
+    const ex = bx + r * .26 + out * r * .34, ly = gY - r * .3;
+    mg.fillStyle = '#ffc72c'; mg.fillRect(bx + r * .2, ly - r * .04, ex - bx - r * .2, r * .08);
+    mg.fillStyle = '#9a978f'; mg.fillRect(ex - r * .05, ly, r * .1, r * .05 + down * (gY - ly - r * .1));
+    mg.fillStyle = '#5d606b'; mg.fillRect(ex - r * .08, ly + r * .05 + down * (gY - ly - r * .1), r * .16, r * .04);
+    const pull = mdown ? Math.max(-.2, Math.min(1, fy / (r * .4))) : 0;
+    lever(cx - r * .58, cy + r * .3, r, -.3 + pull * .9, on);
+    if (k < .97) { marrow(cx - r * .38, cy - r * .3, cx - r * .38, cy + r * .4); if (!mdown) ghost([cx - r * .58, cy - r * .2, cx - r * .58, cy + r * .25]); }
+    return true;
+  }
+  if ((mkind === 'pull' || mkind === 'push') && /boom/.test(v)) {
+    // the boom truck side on: hold the lever over and the boom folds up into an A off its rest,
+    // or folds back down onto it
+    const on = holdOn(), aUp = mkind === 'push', k = aUp ? pg : 1 - pg;
+    const gY = cy + r * .45, tx = cx - r * .1;
+    mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .9, gY, r * 1.8, r * .05);
+    mg.fillStyle = '#2b2e36'; for (const wx of [-.45, -.25, .3]) { mg.beginPath(); mg.arc(tx + r * wx, gY - r * .06, r * .07, 0, Math.PI * 2); mg.fill(); }
+    mg.fillStyle = '#f4f2ec'; mg.fillRect(tx - r * .6, gY - r * .2, r * .95, r * .1); mg.fillRect(tx + r * .2, gY - r * .38, r * .2, r * .2);
+    // (two sections on the turret: the first lifts, the second hangs back off its tip in an A)
+    const px = tx - r * .45, py = gY - r * .24, L = r * .55, a1 = -k * Math.PI / 3, b2 = Math.PI * (1 - k) + k * Math.PI / 3;
+    const jx = px + Math.cos(a1) * L, jy = py + Math.sin(a1) * L;
+    mg.strokeStyle = on ? '#ffd23f' : '#ffc72c'; mg.lineWidth = r * .07; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(px, py); mg.lineTo(jx, jy); mg.lineTo(jx + Math.cos(b2) * L * .85, jy + Math.sin(b2) * L * .85); mg.stroke();
+    mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(px, py, r * .05, 0, Math.PI * 2); mg.fill();
+    mg.fillStyle = '#c4c0b6'; mg.fillRect(tx + r * .05, gY - r * .26, r * .1, r * .06);
+    const lv = mdown ? Math.max(-1, Math.min(1, -fy / (r * .4))) : 0;
+    lever(cx + r * .62, cy + r * .1, r, -lv * .7, on);
+    if (pg < .97) { if (aUp) marrow(cx + r * .35, cy + r * .3, cx + r * .35, cy - r * .35); else marrow(cx + r * .35, cy - r * .35, cx + r * .35, cy + r * .3);
+      if (!mdown) ghost(aUp ? [cx + r * .45, cy + r * .25, cx + r * .45, cy - r * .2] : [cx + r * .45, cy - r * .2, cx + r * .45, cy + r * .25]); }
+    return true;
+  }
+  if (mkind === 'shovel' && /scoop/.test(v)) {
+    // a failed slump goes back in the barrow: dig the scoop in (down), lift it over and tip it in (up)
+    const bY = cy + r * .5, sfy = mdown ? Math.max(-r * .5, Math.min(r * .5, myNow - pr.top - h / 2)) : 0;
+    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .7, bY, r * .8, r * .06);
+    mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.moveTo(cx - r * .62, bY); mg.quadraticCurveTo(cx - r * .3, cy + r * .1, cx + r * .02, bY); mg.closePath(); mg.fill();
+    // the barrow on the right, filling with each scoop
+    const wx = cx + r * .42, wy = cy + r * .15;
+    mg.fillStyle = '#2f6fd0'; mg.beginPath(); mg.moveTo(wx - r * .26, wy); mg.lineTo(wx + r * .26, wy); mg.lineTo(wx + r * .16, wy + r * .22); mg.lineTo(wx - r * .16, wy + r * .22); mg.closePath(); mg.fill();
+    mg.fillStyle = '#2b2e36'; mg.beginPath(); mg.arc(wx + r * .2, wy + r * .3, r * .07, 0, Math.PI * 2); mg.fill();
+    mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .03; mg.beginPath(); mg.moveTo(wx - r * .2, wy + r * .2); mg.lineTo(wx - r * .3, bY); mg.stroke();
+    const sx = cx - r * .3, sy = cy + r * .2 + sfy * .6;
+    mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.moveTo(sx - r * .14, sy); mg.lineTo(sx + r * .1, sy); mg.quadraticCurveTo(sx + r * .12, sy + r * .12, sx - r * .02, sy + r * .12); mg.closePath(); mg.fill();
+    mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .045; mg.lineCap = 'round'; mg.beginPath(); mg.moveTo(sx - r * .14, sy); mg.lineTo(sx - r * .32, sy - r * .1); mg.stroke();
+    if (dug) { mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.arc(sx - r * .02, sy + r * .02, r * .07, 0, Math.PI * 2); mg.fill(); }
+    const ft = (tn - tossAt) / 420;
+    if (ft >= 0 && ft < 1) { const qx = sx + (wx - sx) * ft, qy = (sy + (wy - sy) * ft) - Math.sin(ft * Math.PI) * r * .3; mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.arc(qx, qy, r * .07, 0, Math.PI * 2); mg.fill(); }
+    if (!dug) marrow(cx + r * .68, cy - r * .5, cx + r * .68, cy + r * .1); else marrow(cx + r * .68, cy + r * .1, cx + r * .68, cy - r * .5);
+    if (!mdown) ghost([cx - r * .1, cy - r * .3, cx - r * .1, cy + r * .35], true);
+    return true;
+  }
+  return false;
+}
 function drawMove() {
   requestAnimationFrame(drawMove);
   if (!document.body.classList.contains('mv')) return;
@@ -1596,6 +1881,7 @@ function drawMove() {
   if (sk < 130) { const a = shakeAmp * (1 - sk / 130); mpad.style.transform = 'translate(' + ((Math.random() - .5) * 2 * a).toFixed(1) + 'px,' + ((Math.random() - .5) * 2 * a).toFixed(1) + 'px)'; shook = true; }
   else if (shook) { mpad.style.transform = ''; shook = false; }
   if (CRANE[mkind]) drawCrane(cx, cy, r);
+  else if (drawJob(cx, cy, r, w, h)) { /* (a pump, hose, truck bay, slump or boom truck job: drawJob) */ }
   else if (mkind === 'strike') {
     // a pin end and the hammer over it; the ring closes on the pin, NOW! once it's there
     const k = Math.min(1, (performance.now() - lastHit) / RING_MS), ready = k >= 1;
@@ -1619,6 +1905,15 @@ function drawMove() {
     } else if (/wedge home/.test(sv)) {
       const [wx, wt] = clampSide(cx, cy + r * .1, r * .85, pg);
       tx = wx; ty = wt; tr = r * .12; hs = .7; flip = false;   // (the hammer comes down on the wedge's head from above)
+    } else if (/^tap/.test(sv)) {
+      // a blocked line: tap along the pipe and listen; a full pipe thuds where the hollow one rings
+      mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .85, cy + r * .02, r * 1.7, r * .26);
+      mg.fillStyle = '#c4c0b6'; mg.fillRect(cx - r * .85, cy + r * .02, r * 1.7, r * .05);
+      mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .48, cy - r * .02, r * .12, r * .34);
+      const since = performance.now() - lastHit;
+      if (since < 600) { mg.strokeStyle = 'rgba(244,242,236,' + (1 - since / 600).toFixed(2) + ')'; mg.lineWidth = r * .025;
+        for (let i = 1; i <= 3; i++) { mg.beginPath(); mg.arc(cx, cy + r * .15, r * (.18 + i * .1 + since / 3000), -Math.PI * .85, -Math.PI * .15); mg.stroke(); } }
+      tx = cx; ty = cy + r * .02; tr = r * .12; hs = .7;
     } else {
       mg.fillStyle = '#5d606b'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .26, 0, Math.PI * 2); mg.fill();
       mg.fillStyle = '#9a978f'; mg.beginPath(); mg.arc(cx, cy + r * .1, r * .14, 0, Math.PI * 2); mg.fill();
@@ -1724,8 +2019,9 @@ function drawMove() {
       // the hook: a heavy forged shank from the sling, the bowl through the lug's eye
       mg.beginPath(); mg.moveTo(tip - r * .3, cy - r * .5); mg.lineTo(tip - r * .3, cy - r * .05); mg.arc(tip - r * .15, cy - r * .05, r * .15, Math.PI, 0, true); mg.stroke();
       // the chain sling leg going up to the crane: three links
-      mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .025;
-      for (let k = 0; k < 3; k++) { mg.beginPath(); mg.ellipse(tip - r * .3, cy - r * .58 - k * r * .1, k % 2 ? r * .025 : r * .04, r * .06, 0, 0, Math.PI * 2); mg.stroke(); }
+      if (/send it up/.test(vb())) { mg.strokeStyle = '#c9a96b'; mg.lineWidth = r * .045; mg.beginPath(); mg.moveTo(tip - r * .3, cy - r * .5); mg.lineTo(tip - r * .3, cy - r * .95); mg.stroke(); }   // (the gin wheel's rope)
+      else { mg.strokeStyle = '#9a978f'; mg.lineWidth = r * .025;
+      for (let k = 0; k < 3; k++) { mg.beginPath(); mg.ellipse(tip - r * .3, cy - r * .58 - k * r * .1, k % 2 ? r * .025 : r * .04, r * .06, 0, 0, Math.PI * 2); mg.stroke(); } }
       // the latch: open (up) until flicked shut across the hook's mouth
       mg.strokeStyle = shut ? '#7cd992' : '#f4f2ec'; mg.lineWidth = r * .035;
       mg.beginPath(); mg.moveTo(tip - r * .3, cy - r * .2); mg.lineTo(shut ? tip : tip - r * .22, shut ? cy - r * .05 : cy - r * .45); mg.stroke();
