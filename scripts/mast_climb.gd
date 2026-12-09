@@ -634,7 +634,11 @@ func _dog(p, delta: float) -> void:
 	match hoist:
 		"up":
 			p.cue("action", "radio: ALL STOP", clampf(lifted / maxf(target, 0.01), 0.0, 1.0), absf(err) < 0.5)
-			if p.action_pressed():
+			# (on the phone's radio pad: two quick taps, "STOP, STOP". Plain A still works)
+			var pad := CabHands.on_pad(p)
+			if pad:
+				CabHands.ask_radio(p, "ALL STOP", maxf(0.0, -err) * 1000.0)
+			if p.action_pressed() or (pad and CabHands.stop_stop(p)):
 				hoist = "stopping"
 				_stop_in = OP_DELAY
 				game.sfx.hit("tink")
@@ -643,7 +647,12 @@ func _dog(p, delta: float) -> void:
 			if absf(err) > STOP_TOL:
 				var up := err < 0.0
 				p.cue("action", "hold: radio %s" % _mm(err), -1.0, true)
-				if p.action_held():
+				# (the phone: TALK held on HOIST UP or LOWER; letting go, or STOP STOP, stops it)
+				var pad := CabHands.on_pad(p)
+				if pad:
+					CabHands.ask_radio(p, "UP SLOW" if up else "DOWN SLOW", absf(err) * 1000.0)
+				var stopped := pad and CabHands.stop_stop(p)
+				if (p.action_held() or (pad and CabHands.says(p, "HOIST UP" if up else "LOWER"))) and not stopped:
 					hoist = "creep_up" if up else "creep_down"
 					if _dog_said != hoist + str(lift_i):
 						_dog_said = hoist + str(lift_i)
@@ -727,7 +736,7 @@ func handle_player(p, delta: float) -> bool:
 		if not _at(p, j):
 			return false
 		p.cue("action", j["verb"], -1.0, true)
-		if p.action_pressed():
+		if p.action_pressed() or _pad_call(p):
 			_call_lift(p)
 		return true
 	if j.is_empty() or (int(j.get("n", 0)) <= 0 and not (step in ["park", "check"])):
@@ -797,6 +806,22 @@ func handle_player(p, delta: float) -> bool:
 	return true
 
 ## The top dogger's call on the radio, and the crane op's answer: the lift goes.
+## The top dogger's call on the phone's radio pad (TALK + the call; the weight wheel for "take the
+## weight"). False off the pad: plain A does it.
+const PAD_CALL := {"boom_hook": ["Hook on the boom, take the weight", ""], "boom_off": ["Take the boom up", "HOIST UP"],
+	"adaptor_off": ["Adaptor's free, take it up", "HOIST UP"], "hook_down": ["Hook down to the lugs", "LOWER"],
+	"adaptor_on": ["Bring the adaptor back in", "TROLLEY IN"], "boom_on": ["Bring the boom back in", "TROLLEY IN"]}
+func _pad_call(p) -> bool:
+	if not CabHands.on_pad(p) or not PAD_CALL.has(step):
+		return false
+	var c: Array = PAD_CALL[step]
+	if c[1] == "":
+		var t := snappedf(CabGauge.boom_t(game.schwing_kit()), 0.5)   # (the wheel goes in half tonnes)
+		CabHands.ask_radio(p, c[0], INF, t)
+		return CabHands.says_weight(p, t)
+	CabHands.ask_radio(p, c[0])
+	return CabHands.says(p, c[1])
+
 func _call_lift(p) -> void:
 	_radio_ok = true
 	_jobs_done[step] = p

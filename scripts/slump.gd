@@ -336,9 +336,12 @@ func work(p, t: Dictionary, delta: float) -> bool:
 					game.pop("Shear slump: test it again", root.global_position + Vector3(0, 1.4, 0), Color("ff4d4d"))
 		"sheared":
 			st["u"] = float(st["u"]) + delta
-			p.cue("action", "press: scoop it back, start again", -1.0, true)
+			# (back into the barrow with the scoop: Motion SHOVEL, or a press)
+			if not auto:
+				Motion.ask(p, Motion.SHOVEL)
+			p.cue("action", "scoop it back, start again" + ("" if auto else Motion.how(p, Motion.SHOVEL)), -1.0, true)
 			p.big()
-			if st["u"] > 1.2 and pressed:
+			if st["u"] > 1.2 and (pressed or (not auto and Motion.scoops(p) > 0)):
 				st["step"] = "fill"
 				st["draw"] = "fill"
 				st["layer"] = 0
@@ -354,19 +357,27 @@ func work(p, t: Dictionary, delta: float) -> bool:
 			# touches the slumped top, and the reading's taken off it
 			var target: float = _true(t) / 1000.0
 			p.pose_arms(Vector3(-1.0, 0, -0.2), Vector3(-0.7, 0, 0.3))
+			# (the tape drawn down from the rod to the slumped top: Motion PULL, drag down and hold;
+			# let go and it stops where it is. A press still runs it down on its own)
+			var pull: bool = not auto and not held and Motion.held(p, Motion.PULL)
+			if not auto:
+				Motion.ask(p, Motion.PULL)
 			if not st.get("running", false):
 				if not st.get("armed", true):
 					if not held:
 						st["armed"] = true
-				p.cue("action", "measure it", -1.0, true)
+				p.cue("action", "measure it" + ("" if auto else Motion.how(p, Motion.PULL)), -1.0, true)
 				p.big()
 				p.gold(not p.bot)
-				if st.get("armed", true) and pressed:
+				if st.get("armed", true) and (pressed or pull):
 					st["running"] = true
+					st["by_move"] = pull and not pressed
 			elif not st.get("touch", false):
 				p.cue("action", "measuring…", clampf(float(st["tape"]) / maxf(0.01, target), 0.0, 1.0), true)
 				p.big()
 				var slow := clampf((target - float(st["tape"])) / 0.025, 0.3, 1.0)
+				if bool(st.get("by_move", false)) and not pull:
+					slow = 0.0   # (thumb off the pad: the tape stops)
 				st["tape"] = minf(target, float(st["tape"]) + TAPE_RATE * slow * delta)
 				if st["tape"] >= target - 0.0005:
 					st["touch"] = true

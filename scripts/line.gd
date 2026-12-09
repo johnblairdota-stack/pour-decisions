@@ -228,6 +228,8 @@ var _traffic_looked := false
 # changeovers at the bay) and gives the concrete a longer open time.
 static var HOPPER_CAP := 5.0             # m³ (game scale; Spire's one-bay kerb set-up runs a bigger hopper: use_site)
 const TRUCK_LOAD := 8.0                  # m³, a typical agitator load
+var _wave_k := 0.0     # how far a waved-in call has got (Motion WAVE): 1 and the truck comes
+var _hook_k := 0.0     # how far the kit's hooked onto the rope (Motion CLIP): 1 and it goes up
 var load_m3 := TRUCK_LOAD                # this pour's loads (bigger on a big slab: main._start_pour)
 const DISCHARGE := 1.8                   # m³/s out of the chute
 const PUMP_Q := 1.15                     # m³/s at the hose on high
@@ -3273,9 +3275,10 @@ func handle_player(p, delta: float, near: String) -> bool:
 		if j >= 0 and blocked and not block_found and kit != "tower":
 			# (on the tower the riser's knocked from the ladder, the bottom
 			# pipe from its bottom rung: nothing to press at its foot)
-			p.cue("action", "tap")
+			Motion.ask(p, Motion.STRIKE)
+			p.cue("action", "tap" + Motion.how(p, Motion.STRIKE))
 			p.gold(not p.bot and (j == block_s or j == block_s + 1))
-			if p.action_pressed():
+			if Motion.hit(p) > 0.0:
 				_worker = p
 				_tap(clamps[j]["pos"].y, j)
 				p.bounce()
@@ -3340,8 +3343,12 @@ func handle_player(p, delta: float, near: String) -> bool:
 			if kit != "tower":
 				return false
 			if p.held != null and not p.grabbing() and p.held_kind in ["clamp", "pipe", "pins"] and hook["kind"] == "" and hook["state"] == "down":
-				p.cue("action", "send it up", -1.0, true)
-				if p.action_pressed():
+				# (hooked onto the rope: Motion CLIP, slide the hook through and snap it shut; or a press)
+				Motion.ask(p, Motion.CLIP)
+				p.cue("action", "hook it on, send it up" + Motion.how(p, Motion.CLIP), -1.0, true)
+				_hook_k += Motion.work(p, Motion.CLIP, get_process_delta_time(), 0.6) if not p.bot_hands() else 0.0
+				if p.action_pressed() or _hook_k >= 1.0:
+					_hook_k = 0.0
 					send_up(p)
 				return true
 			return false
@@ -4460,11 +4467,16 @@ func _bay(p, delta: float) -> void:
 				p.pose_arms(Vector3(-2.8, 0, -0.3), Vector3(-2.8, 0, 0.3))
 				p.bounce()
 		elif can_wave_in():
-			p.cue("action", "wave truck in", -1.0, bay_truck == null or bay_truck["load"] < load_m3 * 0.6)
+			# (an arm waved over and over, not a button: Motion WAVE on the phone's pad or the stick)
+			Motion.ask(p, Motion.WAVE)
+			p.cue("action", "wave truck in" + Motion.how(p, Motion.WAVE), _wave_k if _wave_k > 0.0 else -1.0, bay_truck == null or bay_truck["load"] < load_m3 * 0.6)
 			# Gold: now's the time, so the next one's on before the hopper runs low
 			p.gold(not p.bot and (bay_truck == null or bay_truck["load"] < load_m3 * 0.6))
 			p.big()
-			if p.action_pressed():
+			if not p.bot_hands() and Motion.held(p, Motion.WAVE) and not p.action_held():
+				_wave_k = minf(1.0, _wave_k + get_process_delta_time() / 0.9)
+			if p.action_pressed() or _wave_k >= 1.0:
+				_wave_k = 0.0
 				wave_in(p)
 				p.pose_arms(Vector3(-2.8, 0, -0.3), Vector3(-2.8, 0, 0.3))
 				p.bounce()
