@@ -46,7 +46,7 @@ def _groups(bays):
     return out
 
 
-def rows(bays, asphalt, road=None, lanes=None):
+def rows(bays, asphalt, road=None, lanes=None, hidden=None):
     out, doubles, singles = [], [], []
     L = np.asarray(lanes, "f8").reshape(-1, 4) if lanes is not None and len(lanes) else None
 
@@ -132,13 +132,17 @@ def rows(bays, asphalt, road=None, lanes=None):
             p0, p1 = line(i)
             return all(asphalt(*(p0 + (p1 - p0) * f)) for f in (0.05, 0.3, 0.6, 0.85)) and not driven(p0, p1)
 
+        def under(i):                                                               # a row is carried on only where the photo cannot
+            p0, p1 = line(i)                                                            # show its line (shade, a crown, a parked car):
+            return sum(bool(hidden(*(p0 + (p1 - p0) * f))) for f in (0.15, 0.4, 0.65, 0.9)) >= 2   # in the open with no line seen, the row ended (9 Dec critics)
+
         seen = sorted(set(int(q) for q in k))
         idx = [i for i in range(seen[0], seen[-1] + 1) if i in seen or not driven(*line(i))]     # the gaps between seen lines are lines too
         more = {-1: [], 1: []}
         for step in (-1, 1):
             i = (seen[0] if step < 0 else seen[-1]) + step
             n = 0
-            while n < (3 if shut else MORE) and fits(i):
+            while n < (3 if shut else MORE) and fits(i) and (hidden is None or under(i)):
                 more[step].append(i)
                 i += step
                 n += 1
