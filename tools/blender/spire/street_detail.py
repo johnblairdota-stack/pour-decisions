@@ -126,6 +126,10 @@ ROADS = []                                                  # the Roads of every
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
 HATCH = []                                                  # hatched spots read from the photo: [[x0, y0, x1, y1, width] per stripe] per spot
 BAYS = []                                                   # parking bay lines read from the photo: [x, y, length, heading]
+OUTLINES = []                                               # the painted edge of each closed hatch section: [[x, y], ...]
+ARROWS = []                                                 # lane arrows read from the photo: [x, y, length, width, heading, kind]
+BUMPS = []                                                  # yellow speed bumps across a car park aisle: [x0, y0, x1, y1, width]
+SEALED = {}                                                 # (E, N) -> 1 m mask of ground a car can stand on (car parks well off the road too)
 
 
 _RINGS = None
@@ -232,6 +236,11 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
                 SHADE[tuple(int(v) for v in k.split("_"))] = np.load(prep["shade"])
             BAYS.extend(prep.get("bays", []))
             HATCH.extend(prep.get("hatch", []))
+            OUTLINES.extend(o for o in prep.get("hatch_outline", []) if o)
+            ARROWS.extend(prep.get("arrows", []))
+            BUMPS.extend(prep.get("bumps", []))
+            if prep.get("sealed") and os.path.exists(prep["sealed"]):
+                SEALED[tuple(int(v) for v in k.split("_"))] = np.load(prep["sealed"])
             if kerbs is not None and prep.get("kerbs"):
                 kerbs.append(np.load(prep["kerbs"]))
             if surf is not None:                            # where the asphalt is, for anything that must sit on the road
@@ -740,6 +749,9 @@ def build(col=None, d=None, near=None):
     known = np.concatenate([street_council_lines.kerb_points(cn.get("parking-line-locations", [])), street_frontage.kerb_points(R)])
     del BAYS[:]
     del HATCH[:]
+    del OUTLINES[:]
+    del ARROWS[:]
+    del BUMPS[:]
     objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known, street_frontage.footpaths())
     import street_kerbs                                     # kerb and channel as one smooth piece, ramped down at driveways
     tiles_a = Verge(surf).tiles
@@ -773,7 +785,19 @@ def build(col=None, d=None, near=None):
             ax, ay = x + ux * (i - n / 2), y + uy * (i - n / 2)
             B["paint"].beam((ax, ay, G.z(ax, ay) + 0.006), (ax + ux, ay + uy, G.z(ax + ux, ay + uy) + 0.006), wd, 0.004)
     import street_bays                                      # parking rows worked out from the lines the photo shows
-    bl = street_bays.rows(BAYS, asphalt, lambda x, y: R.near(x, y)[0])
+    def parked(x, y):                                       # where a car can stand: sealed ground (a car park well off the road is not
+        e, n = int((x + E0) // 1000), int((y + N0) // 1000)  # classed asphalt), clear of the hatching and the walkways
+        if (e, n) not in SEALED:
+            return bool(asphalt(x, y))
+        if not SEALED[e, n][min(int((n + 1) * 1000 - N0 - y), 999), min(int(x - (e * 1000 - E0)), 999)]:
+            return False
+        return not any(b[0] < x < b[2] and b[1] < y < b[3] for b in hbox)
+
+    hbox = [(min(min(q[0], q[2]) for q in sp) - 1.0, min(min(q[1], q[3]) for q in sp) - 1.0, max(max(q[0], q[2]) for q in sp) + 1.0, max(max(q[1], q[3]) for q in sp) + 1.0) for sp in HATCH]
+    # Where cars drive no bay line is worked out (John, 9 Dec): road, aisle and driveway centre lines, and 7 m either way of an arrow
+    lanes = [[*w["pts"][i], *w["pts"][i + 1]] for w in doc["roads"] for i in range(len(w["pts"]) - 1)]
+    lanes += [[x - math.cos(h) * (ln / 2 + 7), y - math.sin(h) * (ln / 2 + 7), x + math.cos(h) * (ln / 2 + 7), y + math.sin(h) * (ln / 2 + 7)] for x, y, ln, wd, h, kind in ARROWS]
+    bl = street_bays.rows(BAYS, parked, lambda x, y: R.near(x, y)[0], lanes)
     for x0, y0, x1, y1 in bl:
         n = max(1, int(math.dist((x0, y0), (x1, y1))))
         for i in range(n):
@@ -790,7 +814,16 @@ def build(col=None, d=None, near=None):
             for i in range(n):
                 a, b = (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n)
                 B["paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), wd, 0.004)
+    for ol in OUTLINES:                                     # a closed hatch section's painted edge
+        for (ax, ay), (bx, by) in zip(ol, ol[1:] + ol[:1]):
+            n = max(1, int(math.dist((ax, ay), (bx, by))))
+            for i in range(n):
+                a, b = (ax + (bx - ax) * i / n, ay + (by - ay) * i / n), (ax + (bx - ax) * (i + 1) / n, ay + (by - ay) * (i + 1) / n)
+                B["paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), 0.12, 0.004)
+    for x0, y0, x1, y1, wd in BUMPS:                        # a speed bump stands up off the aisle
+        B["yellow_line"].beam((x0, y0, G.z(x0, y0) + 0.03), (x1, y1, G.z(x1, y1) + 0.03), max(wd, 0.35), 0.06)
     out["hatched_spots"] = hs
+    out["hatch_outlines"], out["speed_bumps"], out["arrows_seen"] = len(OUTLINES), len(BUMPS), len(ARROWS)
     out["paint"] = laid["stats"]
     out["council_lines"] = street_council_lines.build(B, cn.get("parking-line-locations", []), np.concatenate(kerbs) if kerbs else None, laid, R, G, surf, doc["roads"])
     out["paint_marks"] = len(paint)
