@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 46
+VERSION = 47
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -230,6 +230,9 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
         drop[ok] = near[cy[ok], cx[ok]]
         kerbs = kerbs[~drop]
     return np.concatenate([kerbs, new]) if len(kerbs) else new
+
+
+DEBUG_ARROWS = [] if os.environ.get("STREET_ARROW_DEBUG") else None    # every paint blob an arrow could be, for the answer-key tester
 
 
 def _combs(paint, bays, skip=()):
@@ -773,6 +776,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         yy, xx = np.nonzero(lab[sl] == i + 1)
         if len(yy) < 5:
             continue
+        if DEBUG_ARROWS is not None and 0.2 * px * px <= len(yy) <= 8 * px * px:
+            DEBUG_ARROWS.append([round(bx0 + (xx.mean() + sl[1].start + 0.5) / px, 2), round(by1 - (yy.mean() + sl[0].start + 0.5) / px, 2), round(len(yy) / px / px, 2)])
         if 0.35 * px * px <= len(yy) <= 4.5 * px * px:      # an arrow: a shaft with a head wider than it at one end, or a bent turn arrow
             dx, dy = xx - xx.mean(), yy - yy.mean()
             vec = np.linalg.eigh(np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]]) + np.eye(2) / 12.0)[1]
@@ -790,10 +795,23 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                     hd = w12 if wsl[4:].max() > wsl[:2].max() else w12[::-1]     # return ends in a bar as wide as it gets (9 Dec critics)
                     straight = hd[11] < 0.75 * hd[8:11].max() and hd[11] < 0.75 * head_
                 turn = 0.9 <= wd_ and 2.2 <= ln_ <= 6.5 and 0.18 <= fill_ <= 0.5 and len(yy) >= 0.7 * px * px and shaft <= 0.9
-                if straight or turn:
+                if DEBUG_ARROWS is not None:
+                    DEBUG_ARROWS[-1] += [round(ln_, 2), round(wd_, 2), round(float(shaft), 2), round(float(head_), 2), round(float(fill_), 2), bool(straight), bool(turn)]
+                # Sizes measured against the 30-spot answer key (10 Dec): a road's straight arrow is about 6 m by 0.8 m and a
+                # turn arrow 3.4-5.4 m by 1.2-1.5 m. Everything the shape tests passed outside those sizes was false
+                # (an L where a lane line meets a stop line, crossing dashes, a kerb corner), bar the short car park arrows.
+                if straight and not (5.4 <= ln_ <= 6.6 and 0.7 <= wd_ <= 0.9):
+                    straight = False
+                    turn = False
+                    if ln_ <= 3.2:
+                        straight = None             # short: an aisle arrow, tested between bay rows below
+                if turn and not (3.3 <= ln_ <= 5.6 and 1.18 <= wd_ <= 1.5):
+                    turn = False
+                small = straight is None or not straight and not turn and 1.8 <= ln_ <= 2.8 and 0.6 <= wd_ <= 1.0 and head_ >= 1.1 * shaft and 0.5 <= fill_ <= 0.72
+                if straight or turn or small:               # small: a car park's short aisle arrow, its head blurred at 12.5 cm;
                     way = 1.0 if wsl[4:].max() > wsl[:2].max() else -1.0       # the head end
                     arrows.append([round(bx0 + (xx.mean() + sl[1].start + 0.5) / px, 2), round(by1 - (yy.mean() + sl[0].start + 0.5) / px, 2), round(ln_, 2), round(wd_, 2),
-                                   round(math.atan2(-vec[1, 1] * way, vec[0, 1] * way), 3), "straight" if straight else "turn"])
+                                   round(math.atan2(-vec[1, 1] * way, vec[0, 1] * way), 3), "straight" if straight else "turn" if turn else "aisle"])
         _split(xx + sl[1].start + 0.5, yy + sl[0].start + 0.5, rects, rest, 1.0 / px)
     paint = []
     isyel = []
@@ -873,6 +891,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     # An arrow lies in a lane and points along it. A white car, a bay line with a blob at its end, a kerb's corner
     # and a stripe inside a hatched island do not (John 9 Dec: "3 cars marked as an arrow", "not an arrow, it's inside
     # a closed hatch section", "green arrows that are parking space lines").
+    if DEBUG_ARROWS is not None:
+        DEBUG_ARROWS.append(["pre"] + [list(a_) for a_ in arrows])
     if arrows:
         sg = np.array([[*w["pts"][i], *w["pts"][i + 1], w["width"], w["cls"] == "service", w["cls"] in ("trunk", "primary", "secondary", "tertiary", "unclassified", "trunk_link", "secondary_link")] for w in roads for i in range(len(w["pts"]) - 1)], "f8")   # an aisle is mapped as one thin line, with arrows either side of it
         hbx = [(min(min(q[0], q[2]) for q in sp) - 1.5, min(min(q[1], q[3]) for q in sp) - 1.5, max(max(q[0], q[2]) for q in sp) + 1.5, max(max(q[1], q[3]) for q in sp) + 1.5) for sp in hatch]
@@ -882,6 +902,20 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         for ar in arrows:
             x, y = ar[0], ar[1]
             if any(b_[0] < x < b_[2] and b_[1] < y < b_[3] for b_ in hbx) or not len(sg):
+                continue
+            if ar[5] == "aisle":                            # a short aisle arrow: a row of bay lines square to it on one side, bay paint on the other
+                if bt_ is None:
+                    continue
+                ux_, uy_ = math.cos(ar[4]), math.sin(ar[4])
+                sides_ = {}
+                for k_ in bt_.query_ball_point((x, y), 12.0):
+                    b_ = bays[k_]
+                    sq_ = abs(abs((b_[3] - ar[4] + math.pi / 2) % math.pi - math.pi / 2) - math.pi / 2) < 0.35
+                    so_ = -(b_[0] - x) * uy_ + (b_[1] - y) * ux_
+                    if 2.0 < abs(so_) < 12.0:
+                        sides_[so_ > 0, sq_] = sides_.get((so_ > 0, sq_), 0) + 1
+                if any(sides_.get((s_, True), 0) >= 3 and sides_.get((not s_, True), 0) + sides_.get((not s_, False), 0) >= 1 for s_ in (True, False)):
+                    keep.append(ar)
                 continue
             dx, dy = sg[:, 2] - sg[:, 0], sg[:, 3] - sg[:, 1]
             tt = np.clip(((x - sg[:, 0]) * dx + (y - sg[:, 1]) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
@@ -896,8 +930,12 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                 if bt_ is None or not any(abs((bays[k_][3] - ar[4] + math.pi / 2) % math.pi - math.pi / 2) < 0.3 for k_ in bt_.query_ball_point((x, y), 3.0)):
                     keep.append(ar)
         arrows = keep
+        if DEBUG_ARROWS is not None:
+            DEBUG_ARROWS.append(["lane"] + [list(a_) for a_ in arrows])
         if arrows:                                          # not a kerb or a garden edge, and not a bike symbol on a green bikeway
             kb_ = _kerbish([[q[0], q[1], q[2], 0.3, q[4]] for q in arrows], np.asarray(im), bx0, by1, px, off=0.6)
+            kw_ = _kerbish([[q[0], q[1], q[2], 0.3, q[4]] for q in arrows], np.asarray(im), bx0, by1, px, off=1.1)     # clear of a wide head
+            kb_ = [a_ and b_ for a_, b_ in zip(kb_, kw_)]
 
             def on_green(x, y):
                 for cs in coloured:
@@ -1108,6 +1146,10 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
     doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "sealed": tag + "_sealed.npy", "paint": paint, "bays": bays, "hatch": hatch, "hatch_kind": kinds, "hatch_outline": outlines, "arrows": arrows, "bumps": bumps, "coloured": coloured,
            "yellow": [i for i, v in enumerate(isyel) if v], "share": share}
+    if DEBUG_ARROWS is not None:
+        doc["arrow_debug"] = list(DEBUG_ARROWS)
+        doc["arrows_raw_n"] = len(DEBUG_ARROWS)
+        del DEBUG_ARROWS[:]
     doc["bays"] = doc["bays"] + _combs(doc["paint"], doc["bays"], set(doc["yellow"]))     # rows the contrast reader missed
     doc["found"] = {"driveways": [list(d_) for d_ in DRIVEWAYS]}   # for a look, and for counting
     del DRIVEWAYS[:]
