@@ -598,6 +598,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     # Yellow paint (a car park's walkways and hatched boxes, John 9 Dec) counts as paint too: red and green high, blue low
     yellow = (a[..., 0] - a[..., 2] > 45) & (np.abs(a[..., 0] - a[..., 1]) < 40) & (lum > 120)
     grassy = ndimage.uniform_filter((((a[..., 1] > a[..., 0] * 1.03) & (a[..., 1] > a[..., 2] * 1.10)) | ((a[..., 1] > a[..., 2] * 1.22) & (a[..., 0] < a[..., 1] * 1.08) & (sat >= 14))).astype("f4"), int(px)) > 0.5
+    yel4s = yellow.reshape(n // 4, 4, n // 4, 4).any(axis=(1, 3))      # strong yellow only: pale yellow alone also takes in warm gravel and concrete
     yel4 = (yellow | ((a[..., 0] - a[..., 2] > 26) & (np.abs(a[..., 0] - a[..., 1]) < 25) & (lum > 120))).reshape(n // 4, 4, n // 4, 4).any(axis=(1, 3))     # worn yellow paint is pale: about (204, 200, 170)
     # Coloured road surface: a red threshold or raised platform, a green bikeway (John 9 Dec: "bikeway", "coloured
     # surface for driveway", "a large elevated speed bump with a coloured finish, not a hatched section"). A surface,
@@ -698,7 +699,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     # A speed bump in a car park is a row of short yellow blocks straight across the aisle (John 9 Dec: "speed bumps
     # as seen"): four or more short yellow marks in one line, 2.5 to 9 m end to end. It is a bump, not lines.
     bumps = []
-    yi = [i for i, q in enumerate(paint) if isyel[i] and 0.3 <= q[2] <= 1.6]
+    yi = [i for i, q in enumerate(paint) if isyel[i] and 0.3 <= q[2] <= 1.6 and yel4s[min(max(int((by1 - q[1]) * px / 4), 0), n // 4 - 1), min(max(int((q[0] - bx0) * px / 4), 0), n // 4 - 1)]]
     if len(yi) >= 4:
         from scipy.spatial import cKDTree
         from scipy.sparse import coo_matrix
@@ -881,6 +882,25 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         cls = np.where(out_back, np.where(wide == GRASS, GRASS, OTHER), cls)
         del votes, wide
     cls[lines(h, px / 2, 0.0, 0.8)] = ASPHALT               # the carriageway itself: clear of cars and shadows
+    # Dense white paint reads as pale concrete: the spine of a double parking row and every hatched island came out
+    # as a pale smear with the paint lost on it (render check of car park 1, 9 Dec). Under bay lines and hatching the
+    # ground is what lies round them.
+    und = Image.new("L", (h, h), 0)
+    du = ImageDraw.Draw(und)
+    s2 = px / 2
+    for b_ in bays:
+        ux_, uy_ = math.cos(b_[3]) * b_[2] / 2, math.sin(b_[3]) * b_[2] / 2
+        du.line([((b_[0] - ux_ - bx0) * s2, (by1 - b_[1] + uy_) * s2), ((b_[0] + ux_ - bx0) * s2, (by1 - b_[1] - uy_) * s2)], fill=255, width=int(3.0 * s2))
+    for sp in hatch:
+        for q in sp:
+            du.line([((q[0] - bx0) * s2, (by1 - q[1]) * s2), ((q[2] - bx0) * s2, (by1 - q[3]) * s2)], fill=255, width=int(3.0 * s2))
+    for ol in outlines:
+        if ol:
+            du.polygon([((x - bx0) * s2, (by1 - y) * s2) for x, y in ol], fill=255)
+    und = np.asarray(und) > 0
+    dark = ndimage.uniform_filter(((cls == ASPHALT) | (cls == OTHER)).astype("f4"), int(15 * s2)) > 0.5
+    cls[und & dark & ((cls == CONCRETE) | (cls == OTHER))] = ASPHALT
+    del und, dark, du
     seen = cls.copy()
     kerbs, laid = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0, known=known, spots=hatch)
     # under the street trees the photo shows no ground, and the nearest lit ground is the road: but past the kerb

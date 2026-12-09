@@ -806,8 +806,10 @@ def build(col=None, d=None, near=None):
     out["bay_lines"] = {"seen": len(BAYS), "laid": len(bl)}
     hs = 0
     for sp in HATCH:                                        # hatched spots and zebra bars, stripe by stripe at their own angle
-        if asphalt(sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp))) is False:
-            continue
+        hx, hy = sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp))
+        he, hn = int((hx + E0) // 1000), int((hy + N0) // 1000)
+        if (bool(SEALED[he, hn][min(int((hn + 1) * 1000 - N0 - hy), 999), min(int(hx - (he * 1000 - E0)), 999)]) if (he, hn) in SEALED else asphalt(hx, hy)) is False:
+            continue                                        # on sealed ground of any colour (a car park is often not classed asphalt)
         hs += 1
         for x0, y0, x1, y1, wd in sp:
             n = max(1, int(math.dist((x0, y0), (x1, y1))))
