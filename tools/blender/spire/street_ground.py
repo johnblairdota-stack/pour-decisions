@@ -239,7 +239,7 @@ def _combs(paint, bays, skip=()):
     """Bay lines the contrast reader missed but the paint reader found (spot 4's tree-side row, 9 Dec critics): three or
     more paint pieces of a bay line's length lying side by side at a bay's width, ends level, make a row of bay lines."""
     from scipy.spatial import cKDTree
-    cand = [i for i, q in enumerate(paint) if 3.6 <= q[2] <= 6.4 and q[3] <= 0.42 and i not in skip]     # hatch stripes and walkway bars are fatter
+    cand = [i for i, q in enumerate(paint) if 1.8 <= q[2] <= 6.4 and q[3] <= 0.45 and i not in skip]     # hatch stripes and walkway bars are fatter
     if len(cand) < 3:
         return []
     P = np.array([[paint[i][0], paint[i][1]] for i in cand])
@@ -252,7 +252,7 @@ def _combs(paint, bays, skip=()):
         ux, uy = math.cos(H[a]), math.sin(H[a])
         dx, dy = P[b] - P[a]
         along, side = abs(dx * ux + dy * uy), abs(-dx * uy + dy * ux)
-        if along < 0.9 and 2.2 <= side <= 3.3:
+        if along < 1.6 and 2.2 <= side <= 2.95:            # a bay is 2.4-2.7 m wide; lanes side by side are 3 m and more apart
             nb[a].append(b)
             nb[b].append(a)
     seen, out = set(), []
@@ -268,7 +268,7 @@ def _combs(paint, bays, skip=()):
                 if v not in seen:
                     seen.add(v)
                     st.append(v)
-        if len(grp) >= 3:
+        if len(grp) >= 4 or (len(grp) >= 3 and all(paint[cand[u]][2] >= 3.6 for u in grp)):    # a short piece needs a longer row
             out += grp
     bt = cKDTree(np.array([[b[0], b[1]] for b in bays])) if bays else None
     new = []
