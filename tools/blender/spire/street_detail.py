@@ -797,7 +797,7 @@ def build(col=None, d=None, near=None):
     # Where cars drive no bay line is worked out (John, 9 Dec): road, aisle and driveway centre lines, and 7 m either way of an arrow
     lanes = [[*w["pts"][i], *w["pts"][i + 1]] for w in doc["roads"] for i in range(len(w["pts"]) - 1)]
     lanes += [[x - math.cos(h) * (ln / 2 + 7), y - math.sin(h) * (ln / 2 + 7), x + math.cos(h) * (ln / 2 + 7), y + math.sin(h) * (ln / 2 + 7)] for x, y, ln, wd, h, kind in ARROWS]
-    bl = street_bays.rows(BAYS, parked, lambda x, y: R.near(x, y)[0], lanes)
+    bl = street_bays.rows(BAYS, parked, lambda x, y: R.near(x, y)[0], lanes, under_crown)   # carried on only where hidden
     for x0, y0, x1, y1 in bl:
         n = max(1, int(math.dist((x0, y0), (x1, y1))))
         for i in range(n):

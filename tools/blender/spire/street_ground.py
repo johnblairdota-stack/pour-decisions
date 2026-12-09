@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 45
+VERSION = 46
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -230,6 +230,50 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
         drop[ok] = near[cy[ok], cx[ok]]
         kerbs = kerbs[~drop]
     return np.concatenate([kerbs, new]) if len(kerbs) else new
+
+
+def _combs(paint, bays, skip=()):
+    """Bay lines the contrast reader missed but the paint reader found (spot 4's tree-side row, 9 Dec critics): three or
+    more paint pieces of a bay line's length lying side by side at a bay's width, ends level, make a row of bay lines."""
+    from scipy.spatial import cKDTree
+    cand = [i for i, q in enumerate(paint) if 3.6 <= q[2] <= 6.4 and q[3] <= 0.42 and i not in skip]     # hatch stripes and walkway bars are fatter
+    if len(cand) < 3:
+        return []
+    P = np.array([[paint[i][0], paint[i][1]] for i in cand])
+    H = np.array([paint[i][4] for i in cand])
+    kd = cKDTree(P)
+    nb = {k: [] for k in range(len(cand))}
+    for a, b in kd.query_pairs(3.4):
+        if abs((H[a] - H[b] + math.pi / 2) % math.pi - math.pi / 2) > 0.12:
+            continue
+        ux, uy = math.cos(H[a]), math.sin(H[a])
+        dx, dy = P[b] - P[a]
+        along, side = abs(dx * ux + dy * uy), abs(-dx * uy + dy * ux)
+        if along < 0.9 and 2.2 <= side <= 3.3:
+            nb[a].append(b)
+            nb[b].append(a)
+    seen, out = set(), []
+    for k in range(len(cand)):                          # rows: pieces joined through their neighbours, 3 and up
+        if k in seen or not nb[k]:
+            continue
+        grp, st = [], [k]
+        seen.add(k)
+        while st:
+            u = st.pop()
+            grp.append(u)
+            for v in nb[u]:
+                if v not in seen:
+                    seen.add(v)
+                    st.append(v)
+        if len(grp) >= 3:
+            out += grp
+    bt = cKDTree(np.array([[b[0], b[1]] for b in bays])) if bays else None
+    new = []
+    for k in out:
+        x, y, ln, wd, h = paint[cand[k]]
+        if bt is None or bt.query((x, y))[0] > 1.0:
+            new.append([round(x, 2), round(y, 2), round(min(ln, 5.6), 2), round(h, 3), 0])
+    return new
 
 
 def _kerbish(paint, a, bx0, by1, px, off=0.5):
@@ -740,6 +784,11 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                 shaft, head_ = np.median(wsl), max(wsl[:2].max(), wsl[4:].max())
                 fill_ = len(yy) / (ln_ * wd_ * px * px)
                 straight = shaft <= 0.55 and head_ >= max(0.6, 1.5 * shaft) and head_ - shaft >= 0.25 and wd_ <= 1.3 and abs(wsl[:2].max() - wsl[4:].max()) > 0.25
+                if straight:                                # the head is a triangle: it narrows to a point at the end. A lane line
+                    tb2 = np.clip(((t_ - t_.min()) / (t_.max() - t_.min() + 1e-6) * 12).astype(int), 0, 11)    # meeting a stop line
+                    w12 = np.array([(s_[tb2 == q].max() - s_[tb2 == q].min() + 1) / px if (tb2 == q).any() else 0.0 for q in range(12)])   # or a kerb
+                    hd = w12 if wsl[4:].max() > wsl[:2].max() else w12[::-1]     # return ends in a bar as wide as it gets (9 Dec critics)
+                    straight = hd[11] < 0.75 * hd[8:11].max() and hd[11] < 0.75 * head_
                 turn = 0.9 <= wd_ and 2.2 <= ln_ <= 6.5 and 0.18 <= fill_ <= 0.5 and len(yy) >= 0.7 * px * px and shaft <= 0.9
                 if straight or turn:
                     way = 1.0 if wsl[4:].max() > wsl[:2].max() else -1.0       # the head end
@@ -1059,6 +1108,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
     doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "sealed": tag + "_sealed.npy", "paint": paint, "bays": bays, "hatch": hatch, "hatch_kind": kinds, "hatch_outline": outlines, "arrows": arrows, "bumps": bumps, "coloured": coloured,
            "yellow": [i for i, v in enumerate(isyel) if v], "share": share}
+    doc["bays"] = doc["bays"] + _combs(doc["paint"], doc["bays"], set(doc["yellow"]))     # rows the contrast reader missed
     doc["found"] = {"driveways": [list(d_) for d_ in DRIVEWAYS]}   # for a look, and for counting
     del DRIVEWAYS[:]
     json.dump(doc, open(meta, "w"))
