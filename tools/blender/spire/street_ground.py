@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 43
+VERSION = 45
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -232,6 +232,31 @@ def _paved(cls, kerbs, paved, bx0, by1, sc):
     return np.concatenate([kerbs, new]) if len(kerbs) else new
 
 
+def _kerbish(paint, a, bx0, by1, px, off=0.5):
+    """A kerb lip, a garden edge or a footpath border reads as a white line, but paint has road on both sides of it.
+    True for a piece with grass on one side only, or a surface 45 levels brighter or darker on one side (round 2
+    critics: kerbs and garden edges traced as lines at 25 and 27). Sampled 0.5 m out, at three points along it."""
+    if not paint:
+        return np.zeros(0, bool)
+    n = a.shape[0]
+    P = np.array([q[:5] for q in paint], "f8")
+    res = []
+    for side in (-1, 1):
+        cols = []
+        for f in (-0.35, 0.0, 0.35):
+            x = P[:, 0] + np.cos(P[:, 4]) * P[:, 2] * f - np.sin(P[:, 4]) * (P[:, 3] / 2 + off) * side
+            y = P[:, 1] + np.sin(P[:, 4]) * P[:, 2] * f + np.cos(P[:, 4]) * (P[:, 3] / 2 + off) * side
+            j = np.clip(((x - bx0) * px).astype(int), 0, n - 1)
+            i = np.clip(((by1 - y) * px).astype(int), 0, n - 1)
+            cols.append(a[i, j].astype("f4"))
+        res.append(np.median(np.stack(cols), axis=0))
+
+    def grass(c):
+        return ((c[:, 1] > c[:, 0] * 1.03) & (c[:, 1] > c[:, 2] * 1.10)) | ((c[:, 1] > c[:, 2] * 1.22) & (c[:, 0] < c[:, 1] * 1.08) & (c.max(1) - c.min(1) >= 14))
+    L_, R_ = res
+    return (grass(L_) ^ grass(R_)) | (np.abs(L_.mean(1) - R_.mean(1)) > 45)
+
+
 def _cells(m, px, wall=None):
     """Closed hatch sections (John, 9 Dec: "a closed hatch section leading into a turning lane", "many more closed
     hatch sections not marked"): a painted outline with stripes across it cuts the road inside into cells, each one
@@ -248,6 +273,7 @@ def _cells(m, px, wall=None):
     s = px / f                                              # pixels a metre here
     P = ndimage.binary_closing(P, np.ones((3, 3), bool))
     grow = int(round(0.9 * s))                              # cells either side of one stripe (up to 1.8 m wide) join
+    G_ = (wall[:h, :h].reshape(h // f, f, h // f, f).mean(axis=(1, 3)) > 0.5) if wall is not None else None
     out, boxes = [], []
     for W, need, fat in ((P, 2, 0.5),) + (((P | (wall[:h, :h].reshape(h // f, f, h // f, f).mean(axis=(1, 3)) > 0.5)), 3, 0.5),) * (wall is not None):
         holes = ndimage.binary_fill_holes(W) & ~W
@@ -264,28 +290,32 @@ def _cells(m, px, wall=None):
         big, nb = ndimage.label(ndimage.binary_dilation(cells, iterations=grow))
         for i, sl in enumerate(ndimage.find_objects(big)):
             part = big[sl] == i + 1
-            if len(np.unique(lab[sl][part & cells[sl]])) < 3:
+            ids_ = np.unique(lab[sl][part & cells[sl]])
+            if len(ids_) < 3:
                 continue
+            fat_ = 0.28 if np.median(area[ids_]) < 5.0 else fat     # a narrow median's chevrons are thin bars a metre apart; a bay is far bigger
             hull_m = ndimage.binary_erosion(ndimage.binary_fill_holes(part), iterations=max(grow - 2, 1))      # back to the painted edge
             paint = P[sl] & hull_m
             tot = float(hull_m.sum())
             if tot < 6 * s * s or tot > 900 * s * s or not 0.17 <= paint.sum() / tot <= 0.6:
                 continue
-            inner = ndimage.binary_erosion(hull_m, iterations=int(round(0.5 * s)))       # the stripes: paint clear of the outline,
+            if G_ is not None and G_[sl][hull_m].mean() > 0.15:   # a hatched island is road inside: a planted median or a lawn corner is not
+                continue
+            inner = ndimage.binary_erosion(hull_m, iterations=int(round((0.25 if fat_ < fat else 0.5) * s)))       # the stripes: paint clear of the outline,
             y0_, x0_ = sl[0].start * f, sl[1].start * f                                  # measured at the photo's own size
             full = m[y0_:y0_ + inner.shape[0] * f, x0_:x0_ + inner.shape[1] * f] & np.kron(inner, np.ones((f, f), bool))[:m.shape[0] - y0_, :m.shape[1] - x0_]
             sl_, sn = ndimage.label(full, structure=np.ones((3, 3)))
             stripes = []
             for j, s2 in enumerate(ndimage.find_objects(sl_)):
                 yy, xx = np.nonzero(sl_[s2] == j + 1)
-                if len(yy) < 0.4 * px * px:
+                if len(yy) < (0.12 if fat_ < fat else 0.4) * px * px:
                     continue
                 cx, cy = xx.mean(), yy.mean()
                 dx, dy = xx - cx, yy - cy
                 vec = np.linalg.eigh(np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]]) + np.eye(2) / 12.0)[1][:, 1]
                 t_, s_ = dx * vec[0] + dy * vec[1], -dx * vec[1] + dy * vec[0]
-                ln, wd = (t_.max() - t_.min() + 1) / px + 1.0, (np.percentile(s_, 95) - np.percentile(s_, 5) + 1) / px   # + the half metre shaved off each end
-                if fat <= wd <= 1.6 and ln >= 1.2 * wd and len(yy) > 0.35 * (ln - 1.0) * wd * px * px:      # a lane line is thinner, a white car wider, and paint fills its own box
+                ln, wd = (t_.max() - t_.min() + 1) / px + (0.5 if fat_ < fat else 1.0), (np.percentile(s_, 95) - np.percentile(s_, 5) + 1) / px   # + the half metre shaved off each end
+                if fat_ <= wd <= 1.6 and ln >= 1.2 * wd and len(yy) > 0.35 * (ln - 1.0) * wd * px * px:      # a lane line is thinner, a white car wider, and paint fills its own box
                     stripes.append((cx + s2[1].start + x0_ + 0.5, cy + s2[0].start + y0_ + 0.5, ln, wd, math.atan2(vec[1], vec[0]) % math.pi))
             if len(stripes) < need:
                 continue
@@ -606,14 +636,18 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     c4 = a.reshape(n // 4, 4, n // 4, 4, 3).mean(axis=(1, 3))
     l4 = c4.mean(axis=2)
     onroad = lines(n // 4, px / 4, 6.0)                     # main roads are mapped narrower than they are
+    wide4 = lines(n // 4, px / 4, 24.0)
     grey4 = ndimage.uniform_filter(((c4.max(axis=2) - c4.min(axis=2)) < 30).astype("f4"), int(8 * px / 4))     # share of plain grey ground within 4 m
     if cover is not None:
         onroad &= ~np.kron(cover, np.ones((n // 4 // cover.shape[0],) * 2, bool))
+        wide4 &= ~np.kron(ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7, np.ones((n // 4 // cover.shape[0],) * 2, bool))    # a green roof is no bikeway (mostly covered for 9 m round: a roof, not a crown over the path)
+    if roofs is not None:
+        wide4 &= ~np.kron(ndimage.binary_dilation(roofs, iterations=2), np.ones((n // 4 // roofs.shape[0],) * 2, bool))
     tint = {"red": (c4[..., 0] > 1.1 * c4[..., 1]) & (c4[..., 0] > 1.2 * c4[..., 2]) & (c4[..., 0] - c4[..., 2] > 20) & (l4 > 45),         # measured off the photo: a red platform is about (99, 80, 74),
             "green": (c4[..., 1] > 1.07 * c4[..., 0]) & (c4[..., 2] > 0.85 * c4[..., 1]) & (c4[..., 2] < 1.08 * c4[..., 1]) & (c4[..., 1] - c4[..., 0] > 9) & (l4 > 45)}   # a bikeway (106, 120, 121) or (85, 114, 105)
     coloured, redm, red0 = [], None, None
     for kind_, tm in tint.items():
-        tm = ndimage.binary_opening(ndimage.binary_closing(tm & onroad, np.ones((5, 5), bool)), np.ones((3, 3), bool))     # white bars and symbols on it do not cut it up
+        tm = ndimage.binary_opening(ndimage.binary_closing(tm & (onroad if kind_ == "red" else wide4), np.ones((5, 5), bool)), np.ones((3, 3), bool))   # a bikeway can run on its own path beside the road     # white bars and symbols on it do not cut it up
         lb_, _ = ndimage.label(tm)
         for i_, sl_ in enumerate(ndimage.find_objects(lb_)):
             yy_, xx_ = np.nonzero(lb_[sl_] == i_ + 1)
@@ -629,7 +663,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         if kind_ == "red":
             red0 = lb_ > 0
             redm = ndimage.binary_dilation(red0, iterations=int(3 * px / 4))
-    del a, c4, l4, tint, onroad, grey4
+    del a, c4, l4, tint, onroad, grey4, wide4
     sat = np.where(yellow, 0.0, sat)
     k = int(round(1.4 * px)) | 1                            # paint is narrower than 1.4 m; cars and roofs are not
     hat = lum - ndimage.grey_opening(lum, size=(k, k))
@@ -717,6 +751,11 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     for cx, cy, ln, wd, h in rects:                         # pixel frame (y down) to local metres (y up)
         paint.append([round(bx0 + cx / px, 2), round(by1 - cy / px, 2), round(ln, 2), round(min(max(wd, 0.1), 0.6), 2), round(-h, 3)])
         isyel.append(bool(yel4[min(int(cy / 4), n // 4 - 1), min(int(cx / 4), n // 4 - 1)]))
+    kb_ = _kerbish(paint, np.asarray(im), bx0, by1, px)    # kerbs and garden edges go; a yellow line beside the kerb stays
+    keep_ = [not k_ or y_ for k_, y_ in zip(kb_, isyel)]
+    paint = [q for q, k_ in zip(paint, keep_) if k_]
+    isyel = [v for v, k_ in zip(isyel, keep_) if k_]
+    del kb_, keep_
     # A speed bump in a car park is a row of short yellow blocks straight across the aisle (John 9 Dec: "speed bumps
     # as seen"): four or more short yellow marks in one line, 2.5 to 9 m end to end. It is a bump, not lines.
     bumps = []
@@ -788,6 +827,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     if arrows:
         sg = np.array([[*w["pts"][i], *w["pts"][i + 1], w["width"], w["cls"] == "service", w["cls"] in ("trunk", "primary", "secondary", "tertiary", "unclassified", "trunk_link", "secondary_link")] for w in roads for i in range(len(w["pts"]) - 1)], "f8")   # an aisle is mapped as one thin line, with arrows either side of it
         hbx = [(min(min(q[0], q[2]) for q in sp) - 1.5, min(min(q[1], q[3]) for q in sp) - 1.5, max(max(q[0], q[2]) for q in sp) + 1.5, max(max(q[1], q[3]) for q in sp) + 1.5) for sp in hatch]
+        from scipy.spatial import cKDTree
+        bt_ = cKDTree(np.array([[b_[0], b_[1]] for b_ in bays])) if bays else None
         keep = []
         for ar in arrows:
             x, y = ar[0], ar[1]
@@ -800,7 +841,39 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
             off = abs((ar[4] - math.atan2(dy[j], dx[j]) + math.pi / 2) % math.pi - math.pi / 2)
             if dd[j] <= (max(sg[j, 4] / 2 + 0.3, 2.4) if sg[j, 5] else sg[j, 4] / 2 + (3.5 if sg[j, 6] else 0.3)) and off < (0.45 if ar[5] == "straight" else 0.6):
                 keep.append(ar)
+            elif dd[j] > sg[j, 4] / 2 + 6.0 and ar[5] == "straight" and 3.0 <= ar[2] <= 6.5:
+                # An aisle of a car park the map does not draw (John 9 Dec, car parks 2 and 6: "arrows missing"). There
+                # the arrow must stand alone in its aisle: no bay line lies beside it, as one would beside a bay line.
+                if bt_ is None or not any(abs((bays[k_][3] - ar[4] + math.pi / 2) % math.pi - math.pi / 2) < 0.3 for k_ in bt_.query_ball_point((x, y), 3.0)):
+                    keep.append(ar)
         arrows = keep
+        if arrows:                                          # not a kerb or a garden edge, and not a bike symbol on a green bikeway
+            kb_ = _kerbish([[q[0], q[1], q[2], 0.3, q[4]] for q in arrows], np.asarray(im), bx0, by1, px, off=0.6)
+
+            def on_green(x, y):
+                for cs in coloured:
+                    if cs["kind"] != "green":
+                        continue
+                    r_, c_ = cs["poly"], False
+                    for (ax, ay), (bx_, by_) in zip(r_, r_[1:] + r_[:1]):
+                        if (ay > y) != (by_ > y) and x < ax + (bx_ - ax) * (y - ay) / (by_ - ay):
+                            c_ = not c_
+                    if c_:
+                        return True
+                return False
+
+            rcov_ = (ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7) if cover is not None else None
+
+            def on_roof(x, y):                              # solar panels and roof gear read as arrows (spot 27)
+                c_, r_ = (x - bx0), (by1 - y)
+                for msk in (rcov_, roofs):
+                    if msk is not None:
+                        f_ = msk.shape[0] / 1000.0
+                        i_, j_ = int(r_ * f_), int(c_ * f_)
+                        if 0 <= i_ < msk.shape[0] and 0 <= j_ < msk.shape[1] and msk[max(i_ - 1, 0):i_ + 2, max(j_ - 1, 0):j_ + 2].mean() > 0.5:
+                            return True
+                return False
+            arrows = [q for q, k_ in zip(arrows, kb_) if not k_ and not on_green(q[0], q[1]) and not on_roof(q[0], q[1])]
     # A zebra crossing or a ladder walkway is bars lying square to the row they make; hatching is slanted stripes
     # inside a painted outline (John, 9 Dec: "zebra crossing that is marked as hatching", "a closed hatch section").
     kinds, outlines = [], []
