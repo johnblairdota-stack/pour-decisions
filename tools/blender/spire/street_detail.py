@@ -154,7 +154,7 @@ def _roofs(bx0, by1):
     return np.asarray(im).astype(bool)
 
 
-def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None, paved=None):
+def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None, paved=None, rails=None):
     """One mesh a tile: a vertex at every 1 m cell centre (one row and column past the tile, so tiles meet)."""
     objs = []
     H, W = G.Z.shape
@@ -229,7 +229,7 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             cover = np.unpackbits(np.frombuffer(gzip.open(cf).read(), "u1")).reshape(1000, 1000).astype(bool) if os.path.exists(cf) else None
             kn = known[(known[:, 0] > bx0 - 20) & (known[:, 0] < bx0 + 1020) & (known[:, 1] > by1 - 1020) & (known[:, 1] < by1 + 20)] if known is not None else None
             pv = [q for q in (paved or []) if any(bx0 - 20 < x < bx0 + 1020 and by1 - 1020 < y < by1 + 20 for x, y in q[0])]
-            prep = SG.prepare(f, k, roads, CACHE, cover, kn, pv, _roofs(bx0, by1))              # the photo read into clean surfaces and real paint
+            prep = SG.prepare(f, k, roads, CACHE, cover, kn, pv, _roofs(bx0, by1), rails)              # the photo read into clean surfaces and real paint
             if paint is not None:
                 paint += prep["paint"]
             if prep.get("shade") and os.path.exists(prep["shade"]):
@@ -752,7 +752,7 @@ def build(col=None, d=None, near=None):
     del OUTLINES[:]
     del ARROWS[:]
     del BUMPS[:]
-    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known, street_frontage.footpaths())
+    objs = ground_meshes(G, col, bpy, doc["roads"], paint, kerbs, surf, known, street_frontage.footpaths(), doc.get("rail"))
     import street_kerbs                                     # kerb and channel as one smooth piece, ramped down at driveways
     tiles_a = Verge(surf).tiles
 

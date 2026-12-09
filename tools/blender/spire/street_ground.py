@@ -561,7 +561,7 @@ def _bays(lum, sat, px, ok=None):
     return [list(C[b]) for b in sorted(keep)]
 
 
-def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=None):
+def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=None, rails=None):
     """known: [[x, y]] points along the council's surveyed yellow kerb lines, which fix the road's edge where the photo cannot.
     paved: [(polygon, kerb polyline)] footpaths traced by hand from the aerial (street_frontage.json 'footpaths'):
     inside the polygon is footpath whatever the photo reading said, and its kerb is the traced line, rounded corner and all."""
@@ -639,10 +639,31 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     yard = ndimage.uniform_filter((sat < 40).astype("f4"), int(3 * px)) > 0.6
     if cover is not None:
         yard &= ~np.kron(ndimage.binary_dilation(cover, iterations=3), np.ones((n // cover.shape[0],) * 2, bool))
+    if roofs is not None:                                   # nor on a roof the model knows and the LiDAR does not (solar panels and roof gear read as lines)
+        yard &= ~np.kron(ndimage.binary_dilation(roofs, iterations=2), np.ones((n // roofs.shape[0],) * 2, bool))
+    if rails:                                               # nor along the railway: sleepers are not paint (round 2 critics, spots 9, 13, 30)
+        rl_ = Image.new("L", (n // 4, n // 4), 0)
+        for w in rails:
+            ImageDraw.Draw(rl_).line([((x - bx0) * px / 4, (by1 - y) * px / 4) for x, y in w["pts"]], fill=255, width=int(10 * px / 4))
+        yard &= ~np.kron(np.asarray(rl_) > 0, np.ones((4, 4), bool))
+        del rl_
+    band4 = lines(n // 4, px / 4, 22.0)
     # On a pale slab white paint stands out less (John 9 Dec: "almost white grey concrete slab with white lines on it"):
     # the bar comes down as the ground gets brighter.
     bar = np.clip(34.0 - 0.25 * (base - 120.0), 13.0, 34.0)
     m = (hat > bar) & (lum > base + 0.75 * bar) & (lum > 125) & (sat < 48) & (lines(n, px, 22.0) | yard)     # 11 m past the mapped width: lay() keeps only what lies inside the kerbs
+    # A white or silver car is a solid pale box 1.6 m wide or more; its edges and windscreen read as paint on almost
+    # every sheet of round 2. Paint is never that wide.
+    hc = n // 2
+    pale = ((lum > base + 30) & (sat < 55)).reshape(hc, 2, hc, 2).mean(axis=(1, 3)) > 0.5
+    pale = ndimage.binary_opening(pale, np.ones((int(1.6 * px / 2),) * 2, bool))
+    lb_, _ = ndimage.label(pale)
+    for i_, sl_ in enumerate(ndimage.find_objects(lb_)):
+        a_ = float((lb_[sl_] == i_ + 1).sum()) / (px / 2) ** 2
+        if not (3.0 <= a_ <= 18.0 and max(sl_[0].stop - sl_[0].start, sl_[1].stop - sl_[1].start) <= 7.0 * px / 2):
+            lb_[sl_][lb_[sl_] == i_ + 1] = 0
+    m &= ~np.kron(ndimage.binary_dilation(lb_ > 0, iterations=int(0.6 * px / 2)), np.ones((2, 2), bool))
+    del pale, lb_
     bays = _bays(lum, sat, px)                              # parking bay lines, read by local contrast (building shade hides them from the reading above)
     if cover is not None:                                   # a pale seam on a roof is no bay line (LiDAR knows the roofs)
         roof = ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7        # mostly covered for 9 m around: a roof, not a parked car
@@ -734,6 +755,15 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         isyel = [v for q, v in zip(paint, isyel) if not any(inside(r, q[0], q[1]) for r in redo)]
         paint = [q for q in paint if not any(inside(r, q[0], q[1]) for r in redo)]
     bays = [[round(bx0 + b[0] / px, 2), round(by1 - b[1] / px, 2), round(b[2], 2), round(-b[3], 3), int(b[4])] for b in bays]
+    # Away from the roads a short scrap of "paint" with no bay line beside it is gravel, stored goods or a kerb chip
+    # (round 2 critics: stray marks on 25 of 30 sheets). Out there a mark stays if it is 2.5 m long or part of a row.
+    if paint:
+        from scipy.spatial import cKDTree
+        bt_ = cKDTree(np.array([[b[0], b[1]] for b in bays])) if bays else None
+        keep_ = [bool(band4[min(max(int((by1 - q[1]) * px / 4), 0), n // 4 - 1), min(max(int((q[0] - bx0) * px / 4), 0), n // 4 - 1)]) or q[2] >= 2.5
+                 or (bt_ is not None and bt_.query(q[:2])[0] < 3.0) for q in paint]
+        isyel = [v for v, k_ in zip(isyel, keep_) if k_]
+        paint = [q for q, k_ in zip(paint, keep_) if k_]
     boxes = []                                              # a hatched spot is laid stripe by stripe: its rough marks go
     wipe_i = Image.new("L", (n, n), 0)                      # an island with a known outline: only what lies inside it
     for si, sp in enumerate(hatch):
@@ -947,6 +977,11 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     sealed = (cls == ASPHALT) | (cls == CONCRETE) | (cls == OTHER)      # where a car can be: for the parking rows (a car park well off the road is OTHER)
     if cover is not None:
         sealed &= ~np.kron(ndimage.uniform_filter(cover.astype("f4"), 9) > 0.7, np.ones((h // cover.shape[0],) * 2, bool))
+    if rails:                                               # railway ballast is grey too, and rows of "bays" were laid on the sleepers (spot 9)
+        rl_ = Image.new("L", (h, h), 0)
+        for w in rails:
+            ImageDraw.Draw(rl_).line([((x - bx0) * px / 2, (by1 - y) * px / 2) for x, y in w["pts"]], fill=255, width=int(12 * px / 2))
+        sealed &= ~(np.asarray(rl_) > 0)
     np.save(tag + "_sealed.npy", sealed.reshape(1000, h // 1000, 1000, h // 1000).mean(axis=(1, 3)) > 0.5)
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
     doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "sealed": tag + "_sealed.npy", "paint": paint, "bays": bays, "hatch": hatch, "hatch_kind": kinds, "hatch_outline": outlines, "arrows": arrows, "bumps": bumps, "coloured": coloured,
