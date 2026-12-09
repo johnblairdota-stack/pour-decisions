@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 47
+VERSION = 48
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -800,14 +800,17 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                 # Sizes measured against the 30-spot answer key (10 Dec): a road's straight arrow is about 6 m by 0.8 m and a
                 # turn arrow 3.4-5.4 m by 1.2-1.5 m. Everything the shape tests passed outside those sizes was false
                 # (an L where a lane line meets a stop line, crossing dashes, a kerb corner), bar the short car park arrows.
-                if straight and not (5.4 <= ln_ <= 6.6 and 0.7 <= wd_ <= 0.9):
+                if not straight and not turn and 5.4 <= ln_ <= 6.6 and 0.6 <= wd_ <= 0.9 and shaft <= 0.55 and head_ >= 1.3 * shaft and 0.45 <= fill_ <= 0.7:
+                    straight = True                 # a full-size arrow whose head the photo blurs (car park 1)
+                if straight and not (5.4 <= ln_ <= 6.6 and 0.6 <= wd_ <= 0.9):
                     straight = False
                     turn = False
                     if ln_ <= 3.2:
                         straight = None             # short: an aisle arrow, tested between bay rows below
                 if turn and not (3.3 <= ln_ <= 5.6 and 1.18 <= wd_ <= 1.5):
                     turn = False
-                small = straight is None or not straight and not turn and 1.8 <= ln_ <= 2.8 and 0.6 <= wd_ <= 1.0 and head_ >= 1.1 * shaft and 0.5 <= fill_ <= 0.72
+                small = straight is None or not straight and not turn and head_ >= 1.1 * shaft and 0.5 <= fill_ <= 0.72 and (
+                    1.8 <= ln_ <= 2.8 and 0.6 <= wd_ <= 1.0 or 3.6 <= ln_ <= 4.4 and 0.65 <= wd_ <= 0.85)      # car park arrows come 2.3 m and 4 m long
                 if straight or turn or small:               # small: a car park's short aisle arrow, its head blurred at 12.5 cm;
                     way = 1.0 if wsl[4:].max() > wsl[:2].max() else -1.0       # the head end
                     arrows.append([round(bx0 + (xx.mean() + sl[1].start + 0.5) / px, 2), round(by1 - (yy.mean() + sl[0].start + 0.5) / px, 2), round(ln_, 2), round(wd_, 2),
