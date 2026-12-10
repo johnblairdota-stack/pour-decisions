@@ -464,7 +464,7 @@ func _boom(p, delta: float) -> void:
 	elif line.hopper > 1.0:
 		forget("hopper")
 	# A weeping clamp: stop pumping so the line hand can swap it
-	if line.fail_i >= 0 and line.wear > 0.25 and not g.let_burst:
+	if line.swap_due() and not g.let_burst:
 		ok = false
 		why = "clamp"
 	# Don't pile it up: off the trigger while the hose moves on from a full spot,
@@ -631,7 +631,7 @@ func _hose(p, delta: float) -> void:
 	if g.climb.wind_gust >= g.BOOM_WIND or line.line_down() or line.blocked or line.tripped:
 		ok = false
 		why = "line"
-	if line.fail_i >= 0 and line.wear > 0.25 and not g.let_burst:
+	if line.swap_due() and not g.let_burst:
 		ok = false
 		why = "clamp"
 	# Don't pile it up while the boom's still swinging over to its next spot
@@ -775,7 +775,8 @@ func repair_goer() -> String:
 func _repair(p, delta: float) -> bool:
 	var g = game
 	var line = g.line
-	if g.phase != "pour" or not (line.fail_i >= 0 or line.fix_i >= 0 or (line.blocked and not line.block_found)):
+	# (a weeping clamp waits for the changeover: John, 10 Dec)
+	if g.phase != "pour" or not ((line.fail_i >= 0 and line.swap_due()) or line.fix_i >= 0 or (line.blocked and not line.block_found)):
 		return false
 	if g.let_burst and line.fail_i >= 0 and not line.burst:
 		return false

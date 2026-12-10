@@ -234,7 +234,12 @@ var load_m3 := TRUCK_LOAD                # this pour's loads (bigger on a big sl
 const DISCHARGE := 1.8                   # m³/s out of the chute
 const PUMP_Q := 1.15                     # m³/s at the hose on high
 const LOW := 0.55                        # output on low, as a share of high
-const WEAR_TIME := 18.0                  # s of pumping on high before a weeping clamp lets go
+const WEAR_TIME := 18.0                  # s of pumping on high before a spitting clamp lets go
+## A weeping clamp is watched, and its seal changed at the next truck changeover; only once it
+## starts spitting does the pump have to stop there and then (John, 10 Dec: "weep waits, burst
+## stops", as on site).
+const WEEP_TIME := 90.0                  # s of pumping on high for a weep to work up to a spit
+const SPIT_WEAR := 0.6
 const SET_TIME := 40.0                   # s concrete can stand still in the line before it blocks
 const CLIMB_SPEED := 4.5                 # m/s on the ladder
 const MAX_AGE := 90.0                    # minutes from batching: the usual guideline
@@ -1457,6 +1462,20 @@ func _missed_spike() -> void:
 			elif not blocked:
 				_block(false, true)
 
+## Whether the weeping clamp's swap is due now: it's spitting, or burst, or the pump's stopped
+## anyway, or it's a changeover (no truck discharging).
+func swap_due() -> bool:
+	if fail_i < 0:
+		return false
+	return burst or job_kind != "" or wear >= SPIT_WEAR or not pumping or tripped or changeover()
+
+## Between trucks: none discharging into the hopper.
+func changeover() -> bool:
+	for t in trucks:
+		if t["state"] == "pour":
+			return false
+	return true
+
 ## True while a repair is still owed: the pump can't be restarted into it.
 func repair_pending() -> bool:
 	return blocked or burst or fail_i >= 0 or job_kind != ""
@@ -1581,7 +1600,13 @@ func run(delta: float, want: bool) -> float:
 						whip.emit()
 		if fail_i >= 0 and not burst:
 			# (a clamp left without its safety pin works loose faster)
-			wear += delta / WEAR_TIME * (1.0 if speed_high else 0.45) * (1.0 if clamps[fail_i]["pinned"] else 1.6)
+			var was := wear
+			var span := WEEP_TIME if wear < SPIT_WEAR else WEAR_TIME
+			wear += delta / span * (1.0 if speed_high else 0.45) * (1.0 if clamps[fail_i]["pinned"] else 1.6)
+			if was < SPIT_WEAR and wear >= SPIT_WEAR:
+				# (it's spitting now: kill the pump, the swap can't wait for the changeover)
+				game.hud.toast("C%d spitting! Kill the pump" % (fail_i + 1), 2.0)
+				_herald("clamp")
 			if wear >= 1.0:
 				_burst()
 	else:
@@ -1661,8 +1686,7 @@ func _fault_top() -> int:
 func start_failure(heralded := false) -> void:
 	if clamps.is_empty() or fail_i >= 0 or burst or blocked or job_kind != "":
 		return
-	if not heralded:
-		_herald("clamp")
+	# (a weep doesn't stop the pump: it's watched till the changeover. Only a spit does, below)
 	# A clamp left without its safety pin goes first
 	var pick := -1
 	for i in clamps.size():
@@ -1682,6 +1706,7 @@ func start_failure(heralded := false) -> void:
 	WedgeClamp.set_worn(clamps[pick], true)
 	wear = 0.0
 	stats["jobs"] += 1
+	game.hud.toast("C%d weeping: watch it, change the seal at the changeover" % (pick + 1), 2.2)
 
 func _burst() -> void:
 	if game.autotest:
@@ -4122,9 +4147,17 @@ func _hit_point(c: Dictionary, what: String) -> Vector3:
 func _joint_work(p, j: int, delta: float) -> bool:
 	# A weeping clamp can be swapped before it goes
 	if j == fail_i and job_kind == "" and not burst:
-		p.cue("action", "swap clamp", -1.0, true)
+		if not swap_due():
+			# (weeping: watch it, the seal's changed at the changeover)
+			p.say("weeping: swap it at the changeover")
+			return true
+		p.cue("action", "pump off, swap clamp", -1.0, true)
 		p.gold(not p.bot)
 		if p.action_pressed():
+			# (the crew stop the pump for the swap: it's restarted once the joint's made)
+			if pumping:
+				pumping = false
+				tripped = true
 			_start_job("clamp", j)
 			_worker = p
 			p.bounce()

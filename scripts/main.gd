@@ -5706,7 +5706,15 @@ func _process(delta: float) -> void:
 
 	match phase:
 		"columns":
-			if phase_t > 0.3 and ((spire and k == 0 and mast != null and _start_level <= 1) or (tutorial and k == TUT_FIRST)) and not _erected and not OS.get_cmdline_user_args().has("--noerect"):
+			# (the tutorial starts on the job you picked: erection day is a few seconds' intro, not
+			# 2.5 min as the dogger. John, 10 Dec)
+			if tutorial and k == TUT_FIRST and not _erected and phase_t > 0.3:
+				_erected = true
+				_tut_column(TUT_COL, false, true)    # (as _on_erect_done leaves it)
+				head.position = Vector3(LAT_X, TUT_COL + 0.62, 0)
+				line.rebuild_riser()
+				hud.toast("Erection day was yesterday: the boom went up on the crane. Today, the pour.", 4.0)
+			if phase_t > 0.3 and spire and k == 0 and mast != null and _start_level <= 1 and not _erected and not OS.get_cmdline_user_args().has("--noerect"):
 				# (the first day: the boom's not up yet. The X base, the column and the boom go up on
 				# the crane, then the mobilisation test)
 				_erected = true
@@ -7784,7 +7792,7 @@ func _hose_work(p, delta: float) -> void:
 	var was := hose_call
 	hose_call = p.action_held()
 	# A clamp weeping or a pipe blocked: the button itself tells you to stop
-	if line.fail_i >= 0 or line.blocked or line.line_down():
+	if line.swap_due() or line.blocked or line.line_down():
 		# (they said "Mine!" on the repair: off the hose and up to it)
 		if not hose_call and trade_swap != null and trade_swap.claimed_by("repair") == p:
 			p.cue("leave", "Mine! leave the hose, go fix the line", -1.0, true)
@@ -8490,7 +8498,7 @@ func _tickets() -> Array:
 		var what := "Swap pipe section" if line.job_kind == "block" else "Swap clamp C%d" % (line.job_steps[0][1] + 1)
 		out.append({"icon": "C", "text": "%s · %s" % [what, line.STEP_INFO.get(line._step_name(), "")], "frac": 1.0 - float(line.fix_step) / maxf(1.0, line.job_steps.size()), "color": UI.ROLE["pump"], "role": "pump", "urgent": line._step_name() in ["kit", "pipe"]})
 	elif line.fail_i >= 0:
-		out.append({"icon": "C", "text": "C%d weeping · %d m up" % [line.fail_i + 1, int(line.clamps[line.fail_i]["pos"].y)], "frac": 1.0 - line.wear, "color": UI.ROLE["pump"], "role": "pump", "urgent": line.wear > 0.5})
+		out.append({"icon": "C", "text": "C%d %s · %d m up" % [line.fail_i + 1, "spitting: swap it now" if line.wear >= line.SPIT_WEAR else ("weeping: swap it now" if line.swap_due() else "weeping: swap at the changeover"), int(line.clamps[line.fail_i]["pos"].y)], "frac": 1.0 - line.wear, "color": UI.ROLE["pump"], "role": "pump", "urgent": line.swap_due()})
 	if line.blocked and not line.block_found:
 		out.append({"icon": "?", "text": "Blocked: tap the riser", "frac": 0.2, "color": Color("ff5a5f"), "urgent": true})
 	# The boom's progress: the bay being poured filling up. (How fresh the
@@ -8757,7 +8765,10 @@ func _assembly_fault(tall: float) -> Dictionary:
 	if line.blocked and not line.block_found:
 		return {"title": "LINE BLOCKED", "sub": "%s: tap the riser to find it" % op_n, "where": "riser", "at": 0.45, "mine": mine}
 	if line.fail_i >= 0:
-		return {"title": "CLAMP %d WEEPING" % (line.fail_i + 1), "sub": "%s: climb up, fit a new clamp" % op_n, "where": "riser", "at": at, "mine": mine}
+		# (a weep is watched till the changeover; a spit stops the pump. John, 10 Dec)
+		var spit: bool = line.wear >= line.SPIT_WEAR
+		var how := "pump off, climb up, fit a new clamp" if line.swap_due() else "watch it: swap it at the changeover"
+		return {"title": "CLAMP %d %s" % [line.fail_i + 1, "SPITTING" if spit else "WEEPING"], "sub": "%s: %s" % [op_n, how], "where": "riser", "at": at, "mine": mine}
 	if line.tripped:
 		return {"title": "PUMP OFF", "sub": "%s: %s" % [op_n, "fix the line, then restart" if line.repair_pending() else "restart at the panel"], "where": "pump", "mine": mine}
 	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
