@@ -5132,7 +5132,7 @@ func _update_photo() -> void:
 		return
 	var tex := ImageTexture.create_from_image(img)
 	_photos[_photo_k] = tex
-	hud.set_slab_photo(tex, "Level %d · %s" % [_photo_k + 1, Story.title(_photo_k)])
+	hud.set_slab_photo(tex, "Bowen Hills · the footing" if bowen else "Level %d · %s" % [_photo_k + 1, Story.title(_photo_k)])
 	# (test runs leave the crew's own photos alone, as they do its medals)
 	if not autotest:
 		var path := Settings.photo_path(_photo_k, photo_tower())
@@ -5170,7 +5170,7 @@ func _grade() -> void:
 		safety.append("%d clamp without safety pin" % st["unpinned"])
 		spts += st["unpinned"] * 10.0
 	if climb_notes["unclipped"] > 0:
-		safety.append("%d tower bolt not torque-marked" % climb_notes["unclipped"])
+		safety.append("%d tower bolt left without its paint mark till the walk-round" % climb_notes["unclipped"])
 		spts += climb_notes["unclipped"] * 8.0
 	if climb_notes["wind"] > 0:
 		safety.append("no dog-everything call in the wind")
@@ -5207,6 +5207,17 @@ func _grade() -> void:
 	var medal: int = score.finish_slab(kit_key, k, score.active_people(), quality, pour_clock, _fault_slack)
 	var tg: Vector2 = score.targets(kit_key, k, score.active_people(), _fault_slack)
 	var note := "poured in %s  ·  silver: %d%% in %s  ·  gold: %d%% in %s" % [_mmss(pour_clock), int(score.SILVER_Q), _mmss(tg.x), int(score.GOLD_Q), _mmss(tg.y)]
+	if medal < 2:
+		# (why not the next one up: one run missed silver by 0.2 s and never said so. Round 5, 8 Dec)
+		var want_q: float = score.SILVER_Q if medal == 0 else score.GOLD_Q
+		var want_t: float = tg.x if medal == 0 else tg.y
+		var miss := []
+		if quality < want_q:
+			miss.append("quality %d%% short of %d%%" % [int(quality), int(want_q)])
+		if pour_clock > want_t:
+			miss.append("%.1f s over the time" % (pour_clock - want_t))
+		if not miss.is_empty():
+			note += "\n%s missed: %s" % [score.MEDALS[medal + 1], " and ".join(miss)]
 	if score.bot_tier != was_tier:
 		note += "\nThe bots are working at %s pace now" % score.MEDALS[score.bot_tier].to_lower()
 	if not tutorial:
@@ -5257,7 +5268,9 @@ func _slab_report(quality: float, verdict: String, medal: int, note: String, los
 			star_pts = pts
 			star = role
 	var nxt := ""
-	if k + 1 >= floors():
+	if bowen:
+		nxt = "Pack up: legs in, off to the next job"    # (a footing, not a tower: round 6)
+	elif k + 1 >= floors():
 		nxt = "Top out"
 	elif tutorial:
 		nxt = "The roof slab"
@@ -5424,7 +5437,7 @@ func _top_out() -> void:
 		tally[m] += 1
 	var medal_line := "Medals: %d gold · %d silver · %d bronze\n" % [tally[2], tally[1], tally[0]]
 	if bowen:
-		hud.show_topout(Bowen.done_text(self, medal_line))
+		hud.show_topout(Bowen.done_text(self, medal_line), "FOOTING POURED!")
 		return
 	if tutorial:
 		flag.position = Vector3(0, level_y(floors()), 0)
@@ -5433,7 +5446,7 @@ func _top_out() -> void:
 			"Shafts like this are cast in lifts a couple of metres high with jump forms (or slipformed day and night).\n" +
 			"On top, the tank floor and the roof are pumped onto forms, and the boom climbs to keep up.\n\n" +
 			"Your crew: $%s · %s\n%s%s" % [hud._thousands(score.total), score.rank_name(), medal_line, _people_line()] +
-			Settings.branded("Press R to start again, and pick Riverlight for the real job"))
+			Settings.branded("Start again from the pause menu, and pick Riverlight for the real job"))
 		return
 	var kit_line := Settings.branded("SCP kit: Putzmeister MX42 placing boom on a free-standing lattice tower, 10 sections to a 41.4 m free-stand, with SCP's self-climbing frame")
 	if kit == "truck":
@@ -5444,7 +5457,7 @@ func _top_out() -> void:
 		kit_line + "\n" +
 		Settings.branded("Main contractor: Watpac Construction\n\n") +
 		"Your crew: $%s · %s\n%s%s" % [hud._thousands(score.total), score.rank_name(), medal_line, _people_line()] +
-		"Press R to pour it again · Tab to zoom further out")
+		"Pour it again from the pause menu · Tab to zoom further out")
 	if _ink_node != null:
 		# (the signed square's bare concrete, left clear of the membrane)
 		_ink_node.add_child(F.box(Vector3(INK_SIZE.x + 0.3, 0.012, INK_SIZE.y + 0.3), F.color_mat(Color("a8a49b")), Vector3(0, -0.008, 0), false))
@@ -5676,6 +5689,9 @@ func _process(delta: float) -> void:
 	var street_view: bool = band_box != null and band_box.visible
 	for p in players:
 		p.show_bot_cues = _cam_roles.has(p.role) or cam_test_roles().has(p.role)
+		# (a person's slump call has its buttons on the close-up: not twice. Round 6)
+		if not p.bot and _slump_of(p) != null:
+			p.hide_world_cues = true
 		if street_view and _height_group(p) == "street":
 			# (the street crew's buttons sized for the band's own camera,
 			# which is far closer to them than the deck view's)
@@ -6754,6 +6770,15 @@ func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
 	l.text = text
 	l.modulate = col
 	l.position = at + Vector3(0, 0.6, 0)
+	# (not on top of a pop that's still up: the same words again just restart it, others stack above
+	# it. Round 6, 10 Dec: five pops piled over the pump truck couldn't be read)
+	for c in _pops:
+		if c != l and c.visible and (c as Label3D).position.distance_to(l.position) < 1.2:
+			if (c as Label3D).text == text:
+				l.visible = false
+				c.set_meta("t", 0.0)
+				return
+			l.position.y = maxf(l.position.y, (c as Label3D).position.y + 0.9)
 	l.visible = true
 	l.scale = Vector3.ONE * 0.3
 	l.set_meta("t", 0.0)
@@ -8481,14 +8506,14 @@ func _tickets() -> Array:
 	if pour.at_risk > 0.01:
 		out.append({"icon": "V", "text": "Going off unvibrated", "frac": 1.0 - minf(1.0, pour.at_risk * 8.0), "color": UI.ROLE["poker"], "role": "poker", "urgent": true})
 	# Pump and trucks
-	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed:
+	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
 		out.append({"icon": "H", "text": "Hopper running dry", "frac": line.hopper / line.HOPPER_CAP, "color": UI.ROLE["pump"], "role": "pump", "urgent": true})
 	# (no ticket for a spike: the gauge close-up has it)
 	if line.tripped and not line.spike_on:
 		out.append({"icon": "P", "text": "Pump off · fix the line, then restart" if line.repair_pending() else "Pump off · restart at the panel", "frac": 0.5, "color": UI.ROLE["pump"], "role": "pump", "urgent": false})
 	if line.live and line.idle_t > line.SET_TIME * 0.4:
 		out.append({"icon": "P", "text": "Line standing still", "frac": 1.0 - line.idle_t / line.SET_TIME, "color": UI.ROLE["pump"], "role": "pump", "urgent": true})
-	var chk = line.needs_check()
+	var chk = line.needs_check() if _filled_ratio() < 1.0 else null   # (the slab's full: no load left to test. Round 5, 8 Dec)
 	if chk != null:
 		var what := "Too old: send it back" if chk.get("too_old", false) else "Check the docket against the order" if chk["state"] == "docket" else ("Slump test the truck" if not chk["checked"] else "Make the call: use, water or send back?")
 		out.append({"icon": "T", "text": what, "frac": 1.0 - float(chk["age"]) / line.MAX_AGE, "color": UI.ROLE["line"], "role": "line", "urgent": true})
@@ -8579,7 +8604,9 @@ func _update_hud() -> void:
 			var sub := ""
 			if _boom_operator() == null and not (line.tripped or line.repair_pending()):
 				# (and the pump waits for them. While the line's down, the fault's the news)
-				sub = "Pump's waiting: nobody on the boom remote"
+				# (the boom op's there but away from the remote, say after fixing a clamp: round 5, 8 Dec)
+				var bo = crew.crew.get("boom") if crew != null else null
+				sub = "Pump's waiting: nobody on the boom remote" if bo == null else "Pump's waiting for %s to get back on the boom remote" % _who(bo)
 			if _filled_ratio() >= 1.0:
 				var parts := []
 				if _left.x > 0.01:
@@ -8596,7 +8623,8 @@ func _update_hud() -> void:
 				var tk: Array = ops.ticket()
 				if not tk.is_empty():
 					parts.append("washout")
-				hud.set_task(("Finish · " + " and ".join(parts) + " to go") if not parts.is_empty() else "Finish", "" if tk.is_empty() else "%s · %s" % [tk[0], tk[1]], "" if tk.is_empty() else String(tk[2]))
+				# ("Left:" first: with "to go" at the end, cut off on a TV, the list read as done. Round 5, 8 Dec)
+				hud.set_task(("Finish · left: " + ", ".join(parts)) if not parts.is_empty() else "Finish", "" if tk.is_empty() else "%s · %s" % [tk[0], tk[1]], "" if tk.is_empty() else String(tk[2]))
 				hud.set_progress(1.0 - clampf(maxf(_left.x * 4.0, _left.y * 4.0), 0.0, 1.0))
 			elif not ops.primed:
 				var tk2: Array = ops.ticket()
@@ -8706,26 +8734,36 @@ func assembly_state() -> Dictionary:
 func _assembly_fault(tall: float) -> Dictionary:
 	var op = crew.crew.get("pump") if crew != null else null
 	var hand = crew.crew.get("line") if crew != null else null
-	var op_n: String = _who(op) if op != null else "PUMP OP"
+	# (whoever's actually on the joint, with their job: "TASH: pressure off" read as a typo of
+	# "TASK" (round 5, 8 Dec), and the boom op sometimes goes instead of the pump op)
+	var w = line.get("_worker")
+	if line.job_kind != "" and w != null and is_instance_valid(w) and w.get("role") != null:
+		op = w
+	var op_n: String = ("%s (%s)" % [_who(op), String(UI.ROLE_NAME.get(op.role, op.role)).to_upper()]) if op != null else "PUMP OP"
+	# (a person's own job gets the big red box; a bot's is a smaller grey strip: round 6, 10 Dec,
+	# critics couldn't tell "SWAP CLAMP 9 · JULES (BOOM OP)" from their own job)
+	var mine: bool = op != null and not op.bot
 	var bad: int = line.fix_i if line.fix_i >= 0 else line.fail_i
 	var at := 0.5
 	if bad >= 0 and bad < line.clamps.size():
 		at = clampf(float(line.clamps[bad]["pos"].y) / tall, 0.0, 1.0)
 	if line.spike_on:
-		return {"title": "PRESSURE SPIKE", "sub": "%s: kill the pump" % op_n, "where": "pump", "btn": "A"}
+		return {"title": "PRESSURE SPIKE", "sub": "%s: kill the pump" % op_n, "where": "pump", "btn": "A", "mine": mine}
 	if line.burst:
-		return {"title": "CLAMP %d BURST" % (bad + 1), "sub": "%s: line down, fit a new clamp" % op_n, "where": "riser", "at": at}
+		return {"title": "CLAMP %d BURST" % (bad + 1), "sub": "%s: line down, fit a new clamp" % op_n, "where": "riser", "at": at, "mine": mine}
 	if line.job_kind != "":
 		var what := "SWAP PIPE SECTION" if line.job_kind == "block" else "SWAP CLAMP %d" % (bad + 1)
-		return {"title": what, "sub": "%s: %s" % [op_n, line.STEP_INFO.get(line._step_name(), "on the job")], "where": "riser", "at": at}
+		return {"title": what, "sub": "%s: %s" % [op_n, line.STEP_INFO.get(line._step_name(), "on the job")], "where": "riser", "at": at, "mine": mine}
 	if line.blocked and not line.block_found:
-		return {"title": "LINE BLOCKED", "sub": "%s: tap the riser to find it" % op_n, "where": "riser", "at": 0.45}
+		return {"title": "LINE BLOCKED", "sub": "%s: tap the riser to find it" % op_n, "where": "riser", "at": 0.45, "mine": mine}
 	if line.fail_i >= 0:
-		return {"title": "CLAMP %d WEEPING" % (line.fail_i + 1), "sub": "%s: climb up, fit a new clamp" % op_n, "where": "riser", "at": at}
+		return {"title": "CLAMP %d WEEPING" % (line.fail_i + 1), "sub": "%s: climb up, fit a new clamp" % op_n, "where": "riser", "at": at, "mine": mine}
 	if line.tripped:
-		return {"title": "PUMP OFF", "sub": "%s: %s" % [op_n, "fix the line, then restart" if line.repair_pending() else "restart at the panel"], "where": "pump"}
-	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed:
-		return {"title": "HOPPER RUNNING DRY", "sub": "%s: get the next truck in" % (_who(hand) if hand != null else "GATE HAND"), "where": "pump"}
+		return {"title": "PUMP OFF", "sub": "%s: %s" % [op_n, "fix the line, then restart" if line.repair_pending() else "restart at the panel"], "where": "pump", "mine": mine}
+	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
+		# (not two orders at once: the gate hand mid slump test finishes the call first. Round 6)
+		var then := "finish the slump call, then wave it in" if hand != null and _slump_of(hand) != null else "get the next truck in"
+		return {"title": "HOPPER RUNNING DRY", "sub": "%s: %s" % [_who(hand) if hand != null else "GATE HAND", then], "where": "pump", "mine": hand != null and not hand.bot}
 	return {}
 
 ## What happens next, and when, for the boom's inner arm: so a wait always
@@ -8752,6 +8790,8 @@ func _next_up() -> String:
 			if _filled_ratio() >= 1.0:
 				return "slab report" if ops.washed else "wash out the line"
 			var info: Dictionary = line.hud_info()
+			if line.last_load_in() and line.bay_truck == null and line.staged == null:
+				return "last load's in: spread what's there"
 			if line.bay_truck == null and line.staged == null:
 				if int(info["queue"]) > 0:
 					return "truck waiting to be waved in"
@@ -8888,6 +8928,7 @@ var _pod_nodes: Array = []    # Spire: the podium's slabs, columns and face (cut
 var _cut_made := {}           # the cut-away copies themselves (for a quick look-up)
 var _cut_sent: Array = []     # the circles last sent to them, and how many there were
 var _cut_t := 0.0
+var cam_clear := CamClear.new()   # keeps the camera out of the boom, its tower and the crane mast
 var _boom_fade := BoomFade.new()   # the boom and its tower: cut only round a person's own chibi (boom_fade.gd)
 
 func _update_see_through(delta: float) -> void:
@@ -9684,9 +9725,14 @@ func _update_camera_views(delta: float) -> void:
 			dist = 1500.0
 			pitch = maxf(cam_pitch, 0.75)
 	cam_focus = cam_focus.lerp(focus, minf(1.0, delta * 2.5))
+	if not skyline and phase in ["pour", "climb", "mastclimb", "columns", "deck", "inspect"]:
+		# (never inside the boom, its tower or the crane's mast: in past them, or up over them. cam_clear.gd)
+		var fit: Vector2 = cam_clear.fit(self, delta, cam_focus, cam_yaw, pitch, dist)
+		dist *= fit.x
+		pitch = minf(1.35, pitch + fit.y)
 	var off := Vector3(sin(cam_yaw) * cos(pitch), sin(pitch), cos(cam_yaw) * cos(pitch)) * dist
 	var want := cam_focus + off
-	camera.position = camera.position.lerp(want, minf(1.0, delta * 3.0)) if _frames > 2 else want
+	camera.position = camera.position.lerp(want, minf(1.0, delta * (8.0 if cam_clear.blocked_by != "" else 3.0))) if _frames > 2 else want
 	if not _shot_cam.is_empty():
 		cam_focus = _shot_cam[0]
 		camera.position = cam_focus + off.normalized() * float(_shot_cam[1])
@@ -9783,6 +9829,11 @@ func _update_camera_views(delta: float) -> void:
 	var pump_spot := _pop_spot(line.PUMP_POS + Vector3(0, 1.5, 0), true) if line != null else {}
 	if not pump_spot.is_empty() and pump_spot["seen"]:
 		taken.append(Rect2(pump_spot["pt"] - Vector2(110, 90), Vector2(220, 170)))
+	# (and never over the people themselves: the slump close-up sat on P1. Round 6)
+	for hp in humans():
+		var head: Vector3 = (hp as Node3D).global_position + Vector3(0, 1.0, 0)
+		if not camera.is_position_behind(head):
+			taken.append(Rect2(camera.unproject_position(head) - Vector2(80, 130), Vector2(160, 220)))
 	var corner_x := vs.x - 16.0
 	for i in insets.size():
 		var inset: Dictionary = insets[i]

@@ -12,6 +12,17 @@
 ##   wall     pushing the stick into something for 4 s without moving (walking into a wall)
 ##   ignored  a button waiting 20 s with nothing pressed and nobody moving (a job nobody does)
 ##   pop      a person jumping more than 6 m in one frame (popping from place to place)
+##   repair   a line repair stuck on the same step for 30 s (round 5: the C7 clamp sat on
+##            "pressure off" for 80 s)
+##   camera   the camera inside (or right against) the boom, its tower or the crane mast for 1.5 s
+##            (round 5: the shot all grey from inside the boom or the mast, cam_clear.gd)
+##   queue    more than 3 trucks waiting for 30 s
+##   stale    a load turned away from the queue for being too old
+##   trucks   two mixer trucks touching in plan (round 6: one drove its cab into the other's drum)
+##   screen   the game's window changed size mid-run (round 6: the HUD ran past the edges of one
+##            recording)
+##   orders   a person named on the fault box while their own slump call is open (round 6: told
+##            to wave the next truck in mid test)
 extends Node
 
 const PHASES := ["pour", "climb", "mastclimb"]
@@ -30,7 +41,14 @@ var checks := {}         # check -> count this phase
 var _clock := 0.0        # s since the run began, every phase
 var _wall := {}          # role -> s pushing without moving
 var _waiting := {}       # role -> s with a button and no hands
-const CHECKS := ["wall", "ignored", "pop"]
+const CHECKS := ["wall", "ignored", "pop", "repair", "camera", "queue", "stale", "trucks", "screen", "orders"]
+var _vp := Vector2.ZERO
+var _touch := {}         # truck pair -> already flagged
+var _orders_t := 0.0
+var _step_key := ""
+var _step_t := 0.0
+var _queue_t := 0.0
+var _stale_seen := 0
 
 func setup(g) -> void:
 	game = g
@@ -72,6 +90,57 @@ func _process(delta: float) -> void:
 		if not p.had_cues and p.cues.is_empty() and not moving and not hands:
 			_idle[role] = float(_idle.get(role, 0.0)) + delta
 		_check(role, p, at, was, delta, moving, hands)
+	_check_site(delta)
+
+
+func _check_site(delta: float) -> void:
+	var line = game.get("line")
+	if line == null or _phase != "pour":
+		return
+	var key := ""
+	if line.job_kind != "":
+		key = "%s %d %s" % [line.job_kind, line.fix_i, line._step_name()]
+	_step_t = _step_t + delta if key != "" and key == _step_key else 0.0
+	_step_key = key
+	if _step_t > 30.0 and _step_t - delta <= 30.0:
+		var w = line.get("_worker")
+		var who: String = str(w.role) if w != null and is_instance_valid(w) else "nobody"
+		var where := _at(w.global_position) if w != null and is_instance_valid(w) else "-"
+		_flag("repair", who, "C%d %s stuck on '%s' for 30 s, %s at %s zone %s holding '%s', %d bar, hook %s %s" % [line.fix_i + 1, line.job_kind, line._step_name(), who, where, str(w.zone) if w != null and is_instance_valid(w) else "-", str(w.held_kind) if w != null and is_instance_valid(w) else "", int(line.pressure), str(line.hook["kind"]), str(line.hook["state"])])
+	var cc = game.get("cam_clear")
+	if cc != null and cc.blocked_t > 1.5 and cc.blocked_t - delta <= 1.5:
+		_flag("camera", "-", "the camera inside the boom, its tower, the frame or the crane mast (part '%s')" % cc.blocked_by)
+	var q: int = line._queue_count()
+	_queue_t = _queue_t + delta if q > 3 else 0.0
+	if _queue_t > 30.0 and _queue_t - delta <= 30.0:
+		_flag("queue", "line", "%d trucks waiting for 30 s" % q)
+	var vp: Vector2 = game.get_viewport().get_visible_rect().size
+	if _vp != Vector2.ZERO and vp != _vp:
+		_flag("screen", "-", "window went from %dx%d to %dx%d" % [int(_vp.x), int(_vp.y), int(vp.x), int(vp.y)])
+	_vp = vp
+	for i in line.trucks.size():
+		var a: Dictionary = line.trucks[i]
+		if a.get("node") == null or not is_instance_valid(a["node"]) or not (a["state"] in ["approach", "back", "leave"]):
+			continue
+		var an: Node3D = a["node"]
+		if line.truck_hits(a, an.position, an.rotation.y):
+			var tkey := "%d %s" % [i, a["state"]]
+			if not _touch.has(tkey):
+				_touch[tkey] = true
+				var near := ""
+				for b in line.trucks:
+					if b != a and b.get("node") != null and is_instance_valid(b["node"]) and (b["node"] as Node3D).position.distance_to(an.position) < 14.0:
+						near += "%s at %s yaw %.2f; " % [b["state"], _at((b["node"] as Node3D).position), (b["node"] as Node3D).rotation.y]
+				_flag("trucks", "line", "a truck %s (yaw %.2f) touching another at %s: %s" % [a["state"], an.rotation.y, _at(an.position), near])
+	var hand = game.crew.crew.get("line")
+	var dbl: bool = hand != null and not hand.bot and game._slump_of(hand) != null and str(game._assembly_fault(30.0).get("sub", "")).ends_with("get the next truck in")
+	_orders_t = _orders_t + delta if dbl else 0.0
+	if _orders_t > 1.0 and _orders_t - delta <= 1.0:
+		_flag("orders", "line", "told to get the next truck in during their own slump call")
+	var turned: int = int(line.get("turned_stale")) if line.get("turned_stale") != null else 0
+	if turned > _stale_seen:
+		_stale_seen = turned
+		_flag("stale", "line", "a load turned away from the queue for its age")
 
 
 func _check(role: String, p, at: Vector3, was: Vector3, delta: float, moving: bool, hands: bool) -> void:
@@ -117,6 +186,11 @@ func _reset() -> void:
 	blocks_bad = 0
 	covers = 0
 	checks.clear()
+	_step_key = ""
+	_step_t = 0.0
+	_queue_t = 0.0
+	_touch.clear()
+	_orders_t = 0.0
 	_wall.clear()
 	_waiting.clear()
 
@@ -127,5 +201,9 @@ func _print() -> void:
 	var cparts: Array = []
 	for c in CHECKS:
 		cparts.append("%s %d" % [c, int(checks.get(c, 0))])
+	var cc = game.get("cam_clear")
+	if cc != null:
+		print("[stats-cam] level %d %s: camera came in or went up for %d%% of it" % [game.k + 1, _phase, int(round(100.0 * cc.moved_t / maxf(1.0, _t)))])
+		cc.moved_t = 0.0
 	print("[stats] level %d %s %ds | idle%% %s | slips %d | blocks starved %d bad %d | covers %d | checks %s" % [
 		game.k + 1, _phase, int(_t), " ".join(parts), slips, blocks_starved, blocks_bad, covers, " ".join(cparts)])

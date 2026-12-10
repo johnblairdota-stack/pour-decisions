@@ -840,6 +840,12 @@ func _fix(p) -> void:
 	if line.job_kind == "":
 		p.ai_action = _tap()
 		return
+	if p.held == null and part_needed() != "" and line.hook["kind"] == part_needed() and line.hook["state"] == "up":
+		# The part's come up on the haul rope: take it off the hook (a press, not a hold). Holding A
+		# for "pressure off" never pressed it, and the joint sat stuck for 80 s till the leading hand
+		# finished it (round 5, 8 Dec: C7 on L4 with a person on the boom)
+		p.ai_action = _tap()
+		return
 	match line._step_name():
 		"depress", "open", "close", "lower":
 			p.ai_action = true

@@ -518,10 +518,15 @@ func update(delta: float) -> void:
 			placed.append(spot)
 			var to: Vector3 = spot + Vector3(0, 1.1 + 0.08 * sin(game.phase_t * 3.0 + STEPS.find(step)), 0)
 			to.y += maxf(0.0, pour.height_at(spot))
+			# (not cut off at the screen's edge, not on someone's name tag: screen_fit.gd)
+			var fit := ScreenFit.check(game, (l.get_parent() as Node3D).global_transform * to, 1.0)
+			if fit == ScreenFit.HEAD:
+				to.y += ScreenFit.LIFT
 			if not l.visible or l.position.distance_to(to) > 6.0:
 				l.position = to
 			else:
 				l.position = l.position.lerp(to, minf(1.0, delta * 3.0))
+			show = fit != ScreenFit.OFF
 		l.visible = show
 	# Tools left in hand at the end of the pour go down
 	if not pouring:
