@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 52
+VERSION = 53
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -519,7 +519,7 @@ def _hatch(lum, sat, px, near=None, cover=None):
                            if 0 <= int(round(c[1] + nrm[1] * d + u[1] * e)) < lum.shape[0] and 0 <= int(round(c[0] + nrm[0] * d + u[0] * e)) < lum.shape[1]]
                       if v:
                           prof.append(sum(v) / len(v))
-                  if len(prof) < 8 or np.percentile(prof, 85) < 165 or np.percentile(prof, 85) - np.percentile(prof, 15) < 50:
+                  if len(prof) < 8 or np.percentile(prof, 85) < 165 or np.percentile(prof, 85) - np.percentile(prof, 15) < (28 if np.percentile(prof, 15) >= 160 else 50):     # on a pale slab white stripes stand only ~35 above it (spots 5, 12)
                       continue
                   used[sel[run]] = True
                   out.append([[float(v) for v in r_] for r_ in R])
@@ -946,7 +946,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                     w12 = np.array([(s_[tb2 == q].max() - s_[tb2 == q].min() + 1) / px if (tb2 == q).any() else 0.0 for q in range(12)])   # or a kerb
                     hd = w12 if wsl[4:].max() > wsl[:2].max() else w12[::-1]     # return ends in a bar as wide as it gets (9 Dec critics)
                     straight = hd[11] < 0.75 * hd[8:11].max() and hd[11] < 0.75 * head_
-                turn = 0.9 <= wd_ and 2.2 <= ln_ <= 6.5 and 0.18 <= fill_ <= 0.5 and len(yy) >= 0.7 * px * px and shaft <= 0.9
+                turn = 0.9 <= wd_ and 2.2 <= ln_ <= 6.5 and 0.18 <= fill_ <= 0.53 and len(yy) >= 0.7 * px * px and shaft <= 1.0     # a straight-and-turn arrow's slices are wide
                 if DEBUG_ARROWS is not None:
                     DEBUG_ARROWS[-1] += [round(ln_, 2), round(wd_, 2), round(float(shaft), 2), round(float(head_), 2), round(float(fill_), 2), bool(straight), bool(turn)]
                 # Sizes measured against the 30-spot answer key (10 Dec): a road's straight arrow is about 6 m by 0.8 m and a
@@ -959,10 +959,12 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                     turn = False
                     if ln_ <= 3.2:
                         straight = None             # short: an aisle arrow, tested between bay rows below
-                if turn and not (3.3 <= ln_ <= 5.6 and 1.18 <= wd_ <= 1.5):
+                if turn and not (3.3 <= ln_ <= 5.6 and 1.18 <= wd_ <= 1.5 or 5.4 <= ln_ <= 6.2 and 1.5 < wd_ <= 1.8 and fill_ <= 0.45):    # the second: straight and turn in one
+                    if 2.2 <= ln_ <= 3.0 and 1.15 <= wd_ <= 2.0 and len(yy) >= 1.2 * px * px:
+                        straight = None             # a car park's short turn arrow, tested like the aisle arrows
                     turn = False
-                small = straight is None or not straight and not turn and head_ >= 1.1 * shaft and 0.5 <= fill_ <= 0.72 and (
-                    1.8 <= ln_ <= 2.8 and 0.6 <= wd_ <= 1.0 or 3.6 <= ln_ <= 4.4 and 0.65 <= wd_ <= 0.85)      # car park arrows come 2.3 m and 4 m long
+                small = straight is None or not straight and not turn and head_ >= 0.95 * shaft and 0.4 <= fill_ <= 0.72 and (
+                    1.8 <= ln_ <= 2.8 and 0.55 <= wd_ <= 1.0 or 3.6 <= ln_ <= 4.4 and 0.65 <= wd_ <= 0.85)      # car park arrows come 2.3 m and 4 m long; at 12.5 cm the head of a 2 m one is a blur and a two-headed one is thin
                 if straight or turn or small:               # small: a car park's short aisle arrow, its head blurred at 12.5 cm;
                     way = 1.0 if wsl[4:].max() > wsl[:2].max() else -1.0       # the head end
                     arrows.append([round(bx0 + (xx.mean() + sl[1].start + 0.5) / px, 2), round(by1 - (yy.mean() + sl[0].start + 0.5) / px, 2), round(ln_, 2), round(wd_, 2),
@@ -1058,6 +1060,10 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
             x, y = ar[0], ar[1]
             if any(b_[0] < x < b_[2] and b_[1] < y < b_[3] for b_ in hbx) or not len(sg):
                 continue
+            dx, dy = sg[:, 2] - sg[:, 0], sg[:, 3] - sg[:, 1]
+            tt = np.clip(((x - sg[:, 0]) * dx + (y - sg[:, 1]) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
+            dd_ = np.hypot(x - sg[:, 0] - tt * dx, y - sg[:, 1] - tt * dy)
+            offs_ = np.abs((ar[4] - np.arctan2(dy, dx) + math.pi / 2) % math.pi - math.pi / 2)
             if ar[5] == "aisle":                            # a short aisle arrow: a row of bay lines square to it on one side, bay paint on the other
                 if bt_ is None:
                     continue
@@ -1071,13 +1077,12 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                         sides_[so_ > 0, sq_] = sides_.get((so_ > 0, sq_), 0) + 1
                 if any(sides_.get((s_, True), 0) >= 3 and sides_.get((not s_, True), 0) + sides_.get((not s_, False), 0) >= 1 for s_ in (True, False)):
                     keep.append(ar)
+                elif np.any((sg[:, 5] > 0) & (dd_ <= sg[:, 4] / 2 + 0.6) & (offs_ < 0.3)):
+                    keep.append(ar)                 # or on a mapped aisle or service road and along it (a pale car park whose bay lines are not read: spots 10, 11, 25)
                 continue
-            dx, dy = sg[:, 2] - sg[:, 0], sg[:, 3] - sg[:, 1]
-            tt = np.clip(((x - sg[:, 0]) * dx + (y - sg[:, 1]) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
-            dd = np.hypot(x - sg[:, 0] - tt * dx, y - sg[:, 1] - tt * dy)
-            j = int(dd.argmin())
-            off = abs((ar[4] - math.atan2(dy[j], dx[j]) + math.pi / 2) % math.pi - math.pi / 2)
-            if dd[j] <= (max(sg[j, 4] / 2 + 0.3, 2.4) if sg[j, 5] else sg[j, 4] / 2 + (3.5 if sg[j, 6] else 0.3)) and off < (0.45 if ar[5] == "straight" else 0.6):
+            dd, j = dd_, int(dd_.argmin())
+            reach = np.where(sg[:, 5] > 0, np.maximum(sg[:, 4] / 2 + 0.3, 2.4), sg[:, 4] / 2 + np.where(sg[:, 6] > 0, 3.5, 0.3))
+            if np.any((dd <= reach) & (offs_ < (0.45 if ar[5] == "straight" else 0.6))):     # in some lane and along it: at a corner the nearest line may cross it (spot 1)
                 keep.append(ar)
             elif dd[j] > sg[j, 4] / 2 + 6.0 and ar[5] == "straight" and 3.0 <= ar[2] <= 6.5:
                 # An aisle of a car park the map does not draw (John 9 Dec, car parks 2 and 6: "arrows missing"). There

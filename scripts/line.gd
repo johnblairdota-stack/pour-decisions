@@ -3392,7 +3392,7 @@ func handle_player(p, delta: float, near: String) -> bool:
 			# pipe from its bottom rung: nothing to press at its foot)
 			Motion.ask(p, Motion.STRIKE)
 			p.cue("action", "tap the pipe, listen" + Motion.how(p, Motion.STRIKE))
-			p.gold(not p.bot and (j == block_s or j == block_s + 1))
+			# (no gold on the blocked joint: the player finds it by ear, joint by joint)
 			if Motion.hit(p) > 0.0:
 				_worker = p
 				_tap(clamps[j]["pos"].y, j)
@@ -4012,6 +4012,7 @@ func _tap(y: float, j := -1) -> void:
 			game.sfx.hit("ring")
 			tap_label.text = "ring"
 			tap_label.modulate = Color("7cd992")
+			_heard("ring")
 		return
 	var s := _tap_section(y)
 	var dull: bool = blocked and block_s >= 0 and s <= block_s
@@ -4022,10 +4023,12 @@ func _tap(y: float, j := -1) -> void:
 		game.sfx.hit("thunk")
 		tap_label.text = "dull…"
 		tap_label.modulate = Color("eef0e8")
+		_heard("dull")
 	else:
 		game.sfx.hit("ring")
 		tap_label.text = "RINGS!"
 		tap_label.modulate = Color("7cd992")
+		_heard("ring")
 	if not blocked or block_found:
 		return
 	# Dull below and ringing right above it: that's the plug
@@ -4040,7 +4043,13 @@ func _tap(y: float, j := -1) -> void:
 		var mid: float = (float(sections[hi_dull]["a"].y) + float(sections[hi_dull]["b"].y)) * 0.5
 		_tap_found(riser_at(mid) + Vector3(-0.4, 0, 0.7))
 
+## What the knock sounded like, for the knocker's phone pad: ring, dull or found (phones.gd "heard")
+func _heard(what: String) -> void:
+	if _worker != null and is_instance_valid(_worker):
+		_worker.set_meta("heard", "%s:%d" % [what, Time.get_ticks_msec()])
+
 func _tap_found(at: Vector3) -> void:
+	_heard("found")
 	game.sfx.hit("thud")
 	tap_label.position = at
 	tap_label.text = "THUD: PLUG'S HERE"
