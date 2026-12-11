@@ -652,7 +652,9 @@ func _show(t) -> void:
 		_tape.scale = Vector3(1, maxf(0.002, depth), 1)
 		_tape.position = Vector3(TEST_X, 0.03 + CONE_H + 0.009 - depth * 0.5, 0.0)
 		_reading.text = "%d mm" % int(round(depth * 1000.0))
-		_reading.position = Vector3(TEST_X + 0.02, 0.03 + CONE_H + 0.1, 0.05)
+		# (up and right in the close-up, clear of the button badge stacked in its bottom-left
+		# corner: round 7, "105 mm" read "5 mm" with A over it)
+		_reading.position = Vector3(TEST_X + 0.4, 0.03 + CONE_H + 0.34, 0.05)
 		if step == "done" and not says_call(t):
 			# A truck hand who knows the job reads the tape against the spec
 			# themselves: the number and the band, no verdict

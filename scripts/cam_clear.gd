@@ -13,7 +13,9 @@ class_name CamClear
 
 const EVERY := 0.5       # s between re-reading the parts (the tower grows, the boom slews)
 const PAD := 0.25        # m round each part's box
-const NEAR := 1.5        # m: a camera this close to a part is as bad as inside it
+## Round 7 (11 Dec): at 1.5 m the camera still parked right against the SCP cab, the lattice and
+## the frame rails, which then filled half the shot. 3 m keeps them back out of the lens.
+static var NEAR := float(OS.get_environment("CAM_NEAR")) if OS.get_environment("CAM_NEAR") != "" else 3.0   # m: a camera this close to a part is as bad as inside it
 const MIN_D := 8.0       # m: rather not closer to the crew than this
 const LAST_D := 3.5      # m: closest it will come when nothing else clears the part
 const LIFT := 0.12       # rad of pitch added a step when coming in isn't enough

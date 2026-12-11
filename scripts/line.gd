@@ -1354,6 +1354,10 @@ func end_pour() -> void:
 	for t in trucks:
 		if t["state"] in ["queue", "arrive", "called"]:
 			_set_truck(t, "road")
+		elif t["state"] in ["bay", "check", "docket"]:
+			# (a truck still at the bay with its test open: the pour's over, so it heads off too.
+			# Round 7: its "use it / add water / send it back" call hung over the next build)
+			_set_truck(t, "leave_wait")
 
 ## True while the line can't pump: burst, or opened up for a repair.
 ## The line's down while a joint's burst or any repair is under way: nobody
