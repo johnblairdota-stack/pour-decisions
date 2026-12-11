@@ -225,6 +225,8 @@ static func draw_column(h) -> void:
 	var top: float = h.TOP - 8.0
 	var held := sorted.slice(maxi(0, sorted.size() - 3), sorted.size())   # the column spans the top floors
 	var bottom: float = h._tower_y(float(sorted[maxi(0, sorted.size() - 4)]))
+	if bottom - top < 30.0:
+		return   # (the set-up day: the column's still lying on the roof, above the deck being drawn)
 	var schwing := gear == "schwing"
 	var hw := 11.0 if schwing else 8.0
 	h._box(Rect2(cx - hw, top, hw * 2.0, bottom - top), Color("eef0ee") if schwing else BONE, 2.0, INK, 3.0)
@@ -233,6 +235,8 @@ static func draw_column(h) -> void:
 		for fx in [-4.0, 4.0]:
 			h._c.draw_line(Vector2(cx + fx, top + 3.0), Vector2(cx + fx, bottom - 3.0), Color("9aa3b2"), 2.0)
 	for f in held:
+		if float(f) > 1.0:
+			continue
 		var y: float = h._tower_y(float(f))
 		if schwing:
 			# The floor frame round the opening, wedged at both sides
