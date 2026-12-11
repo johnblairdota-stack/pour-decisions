@@ -387,13 +387,6 @@ func _station(key: String) -> Vector3:
 func _boom(p, delta: float) -> void:
 	var g = game
 	var wy: float = g.work_y
-	# A clamp nearer the deck than the pump: the boom op's the pumpy who goes (repair_goer)
-	if repair_goer() == "boom":
-		if p.busy != "" and p.zone == "deck":
-			p.ai_leave = _tap()   # (off the remote first)
-			return
-		if _repair(p, delta):
-			return
 	if g.climb.active:
 		# Dogman: stand where the load and the crane driver can both be seen
 		if go(p, "deck", _deck("dogman"), 0.5):
@@ -576,6 +569,16 @@ func _hose(p, delta: float) -> void:
 		if p.busy == "" and g.phase != "pour":
 			go(p, "deck", _deck("poker") + Vector3(-2.0, 0, -2.0), 0.6)
 		return
+	# A clamp or a pipe to swap: the line hand puts the hose down and climbs to it (John, 11 Dec)
+	if repair_goer() == "hose" and not (g.trade_swap != null and g.trade_swap.claimed_by("repair") != null and g.trade_swap.claimed_by("repair") != p):
+		if p.busy == "hose":
+			g.drop_hose()
+			_bark_once(p, "go%d" % g.line.stats.get("jobs", 0), "I'll get that clamp.")
+			return
+		if p.tool == "shovel" and g.get("shovel") != null:
+			g.shovel.bot_stop(p)
+		if _repair(p, delta):
+			return
 	if p.zone != "deck":
 		go(p, "deck", g.hose_anchor(), 0.6)
 		return
@@ -732,14 +735,11 @@ func _line(p, delta: float) -> void:
 	else:
 		walk(p, _gnd("bay") + line.rot(line.BAY_WAIT), 0.6)
 
-## The pump operator up the riser: grab the part, climb to the joint and fix
-## it (the spike they killed has already taken the pressure off). True while
-## there's a repair.
-## Which bot goes to a clamp that's weeping or gone: "pump" as ever, or "boom" when both are bots,
-## nobody's called Mine!, and the joint's nearer the deck than the pump (the boom's stopped anyway
-## while the line's down). Decided once a job; back to the pump op if the boom op's taking too long.
-const GOER_MARGIN := 3.0     # m nearer the boom op has to be
-const GOER_LIMIT := 75.0     # s before the pump op goes after all
+## Who climbs the riser to swap a clamp or a pipe: the line hand (the end hose), as on site
+## (John, 11 Dec). The boom op stays parked on the remote and the pump op stays at the pump.
+## The pump op goes only when there's no line hand to send: none in the crew, or a person on the
+## hose who hasn't started on it after GOER_LIMIT s.
+const GOER_LIMIT := 60.0     # s a person on the hose has to get going before the pump op goes
 var _goer := ""
 var _goer_job := -1
 var _goer_t := 0.0
@@ -750,29 +750,26 @@ func repair_goer() -> String:
 	# (the other crew's view of the game, spire_b_view.gd, has no line to mend)
 	if line == null or line.get("fix_i") == null or g.get("crew") == null:
 		return "pump"
-	if g.phase != "pour" or g.kit != "tower" or not (line.fail_i >= 0 or line.fix_i >= 0):
+	if g.phase != "pour" or g.kit != "tower" or g.climb.active or not (line.fail_i >= 0 or line.fix_i >= 0):
 		_goer_job = -1
 		return "pump"
 	var job: int = int(line.stats.get("jobs", 0)) * 100 + maxi(line.fail_i, line.fix_i)
 	if job != _goer_job:
 		_goer_job = job
 		_goer_t = g.phase_t
-		_goer = "pump"
-		var bo = g.crew.crew.get("boom")
-		var po = g.crew.crew.get("pump")
-		var j: int = line.fix_i if line.fix_i >= 0 else line.fail_i
-		if bo != null and po != null and bo.bot and po.bot and not bo.covering and bo.zone == "deck" and po.zone == "ground" \
-				and part_needed() in ["", "clamp"] and line.job_kind in ["", "clamp", "burst"] and not g.climb.active \
-				and (g.trade_swap == null or g.trade_swap.claimed_by("repair") == null):
-			var jy: float = line.clamps[j]["pos"].y
-			if bo.position.y - jy + GOER_MARGIN < jy:
-				_goer = "boom"
-				if g.autotest:
-					print("[autotest]   clamp %d at %.0f m: the boom op's nearer (deck %.0f m) and goes" % [j + 1, jy, bo.position.y])
-	if _goer == "boom" and (g.phase_t - _goer_t > GOER_LIMIT or (g.trade_swap != null and g.trade_swap.claimed_by("repair") != null)):
-		_goer = "pump"
+		var ho = g.crew.crew.get("hose")
+		_goer = "hose" if ho != null else "pump"
+		if g.autotest and _goer == "hose":
+			print("[autotest]   clamp %d: the line hand climbs" % (maxi(line.fail_i, line.fix_i) + 1))
+	if _goer == "hose":
+		var ho = g.crew.crew.get("hose")
+		var started: bool = line.get("_worker") != null and is_instance_valid(line._worker)
+		if ho == null or (not ho.bot and not started and g.phase_t - _goer_t > GOER_LIMIT):
+			_goer = "pump"
 	return _goer
 
+## Up the riser to a broken joint (the line hand, or the pump op when there is none): grab the
+## part, climb to the joint and fix it. True while there's a repair.
 func _repair(p, delta: float) -> bool:
 	var g = game
 	var line = g.line
@@ -823,6 +820,11 @@ func _repair(p, delta: float) -> bool:
 				want_y = line.tap_stop(line.tap_next())
 				if absf(p.position.y - clampf(want_y, 0.0, maxf(0.0, line.riser_top - 1.6))) < 0.1:
 					p.ai_action = fmod(g.phase_t, 0.7) < 0.1
+			elif p.held == null and part != "" and line.hook["kind"] == part and line.hook["state"] == "up" and line._step_name() in ["kit", "pipe"]:
+				# (the part's come up the haul rope to another height: climb to the hook and take it)
+				want_y = float(line.hook["y"]) - 1.0
+				if absf(p.position.y - clampf(want_y, 0.0, maxf(0.0, line.riser_top - 1.6))) < 0.3:
+					p.ai_action = _tap()
 			else:
 				_tap_y = -1.0
 				want_y = line.clamps[maxi(0, target_j)]["pos"].y - 1.0
@@ -841,6 +843,12 @@ func _fix(p) -> void:
 	var line = game.line
 	if line.job_kind == "":
 		p.ai_action = _tap()
+		return
+	if line._step_name() == "depress" and (p.held != null or part_needed() == ""):
+		p.ai_action = true   # (part in hand: hold the reverse till 0 bar. Without it, the taps below take it first)
+		return
+	if line._step_name() == "depress" and p.held == null:
+		p.ai_action = _tap()   # ("take clamp" from the hook or beside the joint is a press)
 		return
 	if p.held == null and part_needed() != "" and line.hook["kind"] == part_needed() and line.hook["state"] == "up":
 		# The part's come up on the haul rope: take it off the hook (a press, not a hold). Holding A
@@ -926,9 +934,9 @@ func _pump(p, delta: float) -> void:
 		else:
 			walk(p, g.GROUND_STATIONS["panel"]["pos"], 0.6)
 		return
-	if repair_goer() == "boom":
-		# (the boom op's nearer that clamp and has gone down to it: mind the panel)
-		_bark_once(p, "near%d" % line.stats.get("jobs", 0), "You're nearer. I'll mind the panel.")
+	if repair_goer() != "pump":
+		# (the line hand climbs to it: the pump op stays at the pump. John, 11 Dec)
+		_bark_once(p, "near%d" % line.stats.get("jobs", 0), "Line hand's on it. I'll mind the pump.")
 		if p.zone != "ground":
 			go(p, "ground", _gnd("panel"))
 		else:
