@@ -3445,7 +3445,7 @@ func handle_player(p, delta: float, near: String) -> bool:
 				return false   # (a climb day with nothing to repair: no clamp kit to pulse for)
 			if want == "":
 				want = "clamp"
-			p.cue("action", "take " + ("a clamp kit" if want == "clamp" else "a pipe"), -1.0, game.bots != null and game.bots.part_needed() != "" and p.role == "pump")
+			p.cue("action", "take " + ("a clamp kit" if want == "clamp" else "a pipe"), -1.0, game.bots != null and game.bots.part_needed() != "" and p.role == game.bots.repair_goer())
 			if p.action_pressed():
 				var rz := clampf(p.position.z - RACKING.z, -1.0, 1.0)
 				if want == "pipe":
