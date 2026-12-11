@@ -631,6 +631,16 @@ func radio(p) -> bool:
 		return _hose_hold(p)
 	var verb := "radio: dragon's breathing!" if stage == "air" else ("lift the hose!" if stage == "lift" else "radio: concrete's on!")
 	var since := step_t - signal_t()
+	var lift_mv: bool = stage == "lift" and not p.bot
+	if since < 0.0 and lift_mv:
+		# (the hose hand's ready on the hose before the concrete comes: the phone's pad shows the slurry
+		# on its way down the line, how far it's got, so the lift can be timed. A flick too soon is
+		# refused on the pad; a stick flick too soon hears "Not yet")
+		Motion.ask(p, Motion.STAB)
+		p.cue("action", verb + Motion.how(p, Motion.STAB), clampf(step_t / maxf(0.1, signal_t()), 0.0, 0.99), false)
+		if Motion.stab(p) and Time.get_ticks_msec() * 0.001 - _not_yet_at > 1.0:
+			_not_yet_at = Time.get_ticks_msec() * 0.001
+			p.bark("Not yet…", 0.8)
 	if since < 0.0:
 		p.say("feel the hose kick…" if stage == "lift" else "watch the hose…")
 		# (a person jumping the gun hears it once in a while; bots never)
@@ -639,11 +649,10 @@ func radio(p) -> bool:
 			p.bark("Not yet…", 0.8)
 		return false
 	# (lifting the hose is a flick up on the phone's pad or the right stick; the radio calls stay a press)
-	var lift_mv: bool = stage == "lift" and not p.bot
 	if lift_mv:
 		Motion.ask(p, Motion.STAB)
 		verb += Motion.how(p, Motion.STAB)
-	p.cue("action", verb, -1.0, true)
+	p.cue("action", verb, 1.0 if lift_mv else -1.0, true)
 	p.gold(not p.bot and since <= ON_THE_DOT)
 	if p.action_pressed() or (lift_mv and Motion.stab(p)):
 		p.bark("The dragon's breathing!" if stage == "air" else "Concrete's on!", 1.6)

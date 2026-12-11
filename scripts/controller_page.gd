@@ -1066,7 +1066,7 @@ function moveAsk() {
   const was = mkind;
   mkind = (now && now.move) || '';
   const np = now && typeof now.prog === 'number' ? now.prog : -1;
-  if (was && was !== 'swing' && was !== 'lever' && lastProg >= .85 && (mkind !== was || np < .3)) finish(was);
+  if (was && was !== 'swing' && was !== 'lever' && lastProg >= .85 && (mkind !== was || np < .3) && performance.now() - doneAt > 1500) finish(was);   // (not twice: a flick already finished it)
   else if (was === 'strike' && mkind !== was && /^tap/.test(lastVb) && lastHit > stepAt) finish('strike');   // (tapping found it)
   // (the sledge's ring is its swing power, not the job: the pin's home when the step moves on after good blows)
   if (was === 'swing' && mkind !== 'swing' && pinIn >= .6) finish('swing');
@@ -1225,7 +1225,8 @@ mpad.addEventListener('pointermove', (e) => {
     return;
   }
   if (mkind === 'pump' || mkind === 'stab') { const r = mcenter()[2];
-    if (mkind === 'stab' && !stabbed && (my0 - e.clientY > r * .3 || (!/hose/.test(vb()) && cx0 - e.clientX > r * .3))) { stabbed = true; send('g stab 1'); snd('clack'); finish('stab'); }
+    if (mkind === 'stab' && !stabbed && /hose/.test(vb()) && now && now.prog >= 0 && now.prog < .97 && my0 - e.clientY > r * .3) nope('TOO EARLY');   // (the slurry's not there yet)
+    else if (mkind === 'stab' && !stabbed && (my0 - e.clientY > r * .3 || (!/hose/.test(vb()) && cx0 - e.clientX > r * .3))) { stabbed = true; send('g stab 1'); snd('clack'); finish('stab'); }
     if (mkind === 'pump') {
       // (a stroke is the handle up then back down, each leg a third of the pad or more)
       if (!pumpUp && pumpY - e.clientY > r * .3) { pumpUp = true; pumpY = e.clientY; }
@@ -1630,6 +1631,7 @@ function jobLabel() {
   if (mkind === 'twist' && /water|valve|tap|blow|tank/.test(v)) return mdown && pg < 1 ? (/blow|tank/.test(v) ? 'BACK TO THE TANK' : 'WATER ON') : '';
   if (mkind === 'pinch' && /hose/.test(v)) return Object.keys(tptr).length >= 2 && pinchK < .95 ? 'FOLD IT RIGHT OVER' : '';
   if (mkind === 'wave' && /truck in/.test(v)) return on ? 'COME ON BACK' : '';
+  if (mkind === 'stab' && /hose/.test(v)) return stabbed ? '' : (now && now.prog >= 0 && now.prog < .97 ? 'WAIT FOR IT…' : 'NOW!');
   if (mkind === 'wave' && /spray/.test(v)) return on ? 'COAT IT ALL' : '';
   if (mkind === 'clip' && /send it up/.test(v)) return csnap ? 'UP SHE GOES' : (cthread >= 1 ? 'LATCH IT' : '');
   return null;
@@ -1828,9 +1830,11 @@ function drawJob(cx, cy, r, w, h) {
     for (const [c, lw] of [[stabbed ? '#7cd992' : '#9a978f', .15], ['#2b2e36', .11]]) { mg.strokeStyle = c; mg.lineWidth = r * lw;
       mg.beginPath(); mg.moveTo(cx - r * .9, by); mg.lineTo(bx, by); mg.quadraticCurveTo(bx + (ex - bx) * .3, stabbed ? ey - r * .15 : by, ex, ey); mg.stroke(); }
     mg.fillStyle = '#15171d'; mg.beginPath(); mg.arc(ex, ey, r * .05, 0, Math.PI * 2); mg.fill();
-    if (!stabbed) { const q = (tn / 900) % 1, sx = cx - r * .9 + q * (bx - cx + r * .9); mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.ellipse(sx, by, r * .06, r * .045, 0, 0, Math.PI * 2); mg.fill(); }   // (the slurry on its way)
+    const arrived = !(now && now.prog >= 0 && now.prog < .97);
+    if (!stabbed) { const q = now && now.prog >= 0 ? Math.min(1, now.prog) : (tn / 900) % 1, sx = cx - r * .9 + q * (ex - cx + r * .9), sy = q * (ex - (cx - r * .9)) < bx - cx + r * .9 ? by : by + (ey - by) * Math.min(1, (sx - bx) / Math.max(1, ex - bx)); mg.fillStyle = '#c4c0b6'; mg.beginPath(); mg.ellipse(sx, sy, r * .06, r * .045, 0, 0, Math.PI * 2); mg.fill(); }   // (the slurry on its way)
     if (stabbed) { const since = tn - downAt; mg.fillStyle = since < 1200 ? '#c4c0b6' : '#9a9da6'; for (let q = 0; q < 5; q++) { const ph = (tn / 350 + q / 5) % 1; mg.beginPath(); mg.arc(ex + r * .02, ey + r * .05 + ph * r * .2, r * .04, 0, Math.PI * 2); mg.fill(); } }
-    else { marrow(cx - r * .1, cy + r * .35, cx - r * .1, cy - r * .3); if (!mdown) ghost([cx - r * .3, cy + r * .3, cx - r * .3, cy - r * .2]); }
+    else if (arrived) { marrow(cx - r * .1, cy + r * .35, cx - r * .1, cy - r * .3); if (!mdown) ghost([cx - r * .3, cy + r * .3, cx - r * .3, cy - r * .2]); }
+    else { mg.strokeStyle = 'rgba(244,242,236,.6)'; mg.lineWidth = r * .03; mg.setLineDash([r * .05, r * .04]); mg.beginPath(); mg.arc(bx, by, r * .12, 0, Math.PI * 2); mg.stroke(); mg.setLineDash([]); }   // (where it'll come out: watch it)
     return true;
   }
   if (mkind === 'pull' && /measure/.test(v)) {
