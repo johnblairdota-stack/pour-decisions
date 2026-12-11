@@ -30,6 +30,7 @@ var _naive_dog := OS.get_cmdline_user_args().has("--naive-dog")
 var _pk_target := Vector3(INF, 0, 0)
 var _pk_spam := OS.get_cmdline_user_args().has("--pokerspam")
 var _pk_urgent := false
+var _pk_stuck := 0.0     # s spent pressing at one target without the poker going in
 const URGENT_PK := 0.55   # how close to going off before the poker bot drops what it's doing
 const PACE := [0.75, 0.88, 1.0]   # bronze, silver, gold
 const READ_T := [2.4, 1.4, 0.6]   # s to make the call on a tested load
@@ -1094,6 +1095,7 @@ func _poker(p, _delta: float) -> void:
 			print("[pokerspam] t=%.0f poker pay $%d" % [g.pour_clock, int((g.score.role_rows.get("poker", {}) as Dictionary).get("Poker", 0))])
 		return
 	if st["state"] == "in":
+		_pk_stuck = 0.0
 		p.ai_action = pour.raw_count(st["spot"], poker.R) > 0
 		return
 	if st["state"] == "out":
@@ -1135,9 +1137,21 @@ func _poker(p, _delta: float) -> void:
 	var appr: Vector3 = to - p.position
 	appr.y = 0.0
 	var stand: Vector3 = to - (appr.normalized() * 0.45 if appr.length() > 0.5 else Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y)) * 0.45)
-	if appr.length() < 0.75 or walk(p, stand, 0.3):
+	# (the poker goes in 0.45 m in front: if that point's bare or thin, at the
+	# lip of a fresh heap, standing 0.75 m off never gets it in. Step right up)
+	var tip: Vector3 = local + Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y)) * 0.45
+	var close_enough: bool = appr.length() < 0.75 and pour.height_at(tip) >= 0.06
+	if close_enough or walk(p, stand, 0.3):
 		p.ai_move = Vector2.ZERO
 		p.ai_action = true
+		# (still not in after a while: that spot can't be reached, try the next)
+		_pk_stuck += _delta
+		if _pk_stuck > 2.0:
+			_pk_stuck = 0.0
+			_pk_target = poker.next_spot(local + (local - tgt).normalized() * 0.6) if (local - tgt).length() > 0.01 else Vector3(INF, 0, 0)
+			_pk_urgent = false
+	else:
+		_pk_stuck = 0.0
 
 # ------------------------------------------------------------------ screeder
 
