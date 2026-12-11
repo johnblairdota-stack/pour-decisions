@@ -152,7 +152,7 @@ func _hold_prop(p, t: String) -> void:
 	_put_away(p)
 	var prop: Node3D
 	if t == "float":
-		prop = F.prop("BullFloatHead")
+		prop = _bull_float()
 	else:
 		prop = _broom()
 	game.add_child(prop)
@@ -166,6 +166,23 @@ func _put_away(p) -> void:
 			n.queue_free()
 		_props.erase(id)
 
+## The bull float: the blade with its long pole back to the hands. (props.glb keeps the
+## blade and the pole as separate meshes: the blade alone sat sunk in the concrete 4.4 m off,
+## with nothing joining it to the person, so on the TV nobody could see who was floating.)
+## The pole is drawn a bit fatter than life so it reads from the couch.
+func _bull_float() -> Node3D:
+	var root := Node3D.new()
+	root.name = "BullFloat"
+	var head: Node3D = F.prop("BullFloatHead")
+	head.position = Vector3(0, 0.07, 0)   # (the blade rides on top of the concrete, not in it)
+	root.add_child(head)
+	var pole: Node3D = F.prop("BullFloatPole")
+	pole.name = "BullFloatPole"
+	pole.position = Vector3(0, 0.1, 0)
+	pole.scale = Vector3(1.8, 1.8, 1.0)
+	root.add_child(pole)
+	return root
+
 ## A yard broom: a wide stiff-bristled head on a long handle (built here: no
 ## model for it yet).
 func _broom() -> Node3D:
@@ -175,7 +192,7 @@ func _broom() -> Node3D:
 	root.add_child(head)
 	var bristles := F.box(Vector3(BROOM_W - 0.04, 0.1, 0.09), F.color_mat(Color("e0b25a")), Vector3(0, 0.05, 0), false)
 	root.add_child(bristles)
-	var handle := F.cylinder(0.018, 1.0, F.color_mat(Color("c8a36a"), true), Vector3.ZERO, 6)
+	var handle := F.cylinder(0.032, 1.0, F.color_mat(Color("c8a36a"), true), Vector3.ZERO, 6)   # (fatter than life: it reads from the couch)
 	handle.name = "Handle"
 	root.add_child(handle)
 	return root
