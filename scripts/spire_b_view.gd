@@ -86,6 +86,8 @@ class Line:
 		return {"bay": "discharging"}
 	func line_down() -> bool:
 		return false
+	func swap_due() -> bool:
+		return false
 
 class Ops:
 	var primed := true

@@ -390,10 +390,15 @@ func update(delta: float) -> void:
 	var show: bool = on and heap_n >= HEAP_MIN and heap_at.x != INF
 	if show:
 		var to: Vector3 = heap_at + Vector3(0, 1.3 + maxf(0.0, pour.height_at(heap_at)) + 0.08 * sin(game.phase_t * 3.0), 0)
+		# (not cut off at the screen's edge, not on someone's name tag: screen_fit.gd)
+		var fit := ScreenFit.check(game, pour.global_transform * to, 1.2)
+		if fit == ScreenFit.HEAD:
+			to.y += ScreenFit.LIFT
 		if not _tag.visible or _tag.position.distance_to(to) > 5.0:
 			_tag.position = to
 		else:
 			_tag.position = _tag.position.lerp(to, minf(1.0, delta * 3.0))
+		show = fit != ScreenFit.OFF
 	_tag.visible = show
 	if not pouring:
 		for p in game.players:

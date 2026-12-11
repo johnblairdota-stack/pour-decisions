@@ -254,6 +254,8 @@ func _tip(p) -> String:
 			if line.fix_i >= 0 or (line.blocked and not line.block_found) or (line.fail_i >= 0 and line.burst):
 				return "Grab the part, fix it up the %s." % up
 			if line.fail_i >= 0:
+				if not line.swap_due():
+					return "Weeping: grab a CLAMP KIT, swap it at the changeover."
 				return "Grab a CLAMP KIT, swap it up the %s." % up
 			if line.tripped:
 				return "Hold A at the PUMP PANEL to restart."
