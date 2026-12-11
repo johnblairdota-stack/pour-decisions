@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 53
+VERSION = 54
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -1307,6 +1307,9 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         W = [[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in ol]
         x0_, y0_, x1_, y1_ = min(p_[0] for p_ in W), min(p_[1] for p_ in W), max(p_[0] for p_ in W), max(p_[1] for p_ in W)
         cw = (sum(p_[0] for p_ in W) / len(W), sum(p_[1] for p_ in W) / len(W))
+        sl_ = [math.hypot(c_ - a_, d_ - b_) / px for a_, b_, c_, d_ in st]
+        if (kind_ == "ybox" and len(st) < 4) or (kind_ == "ramp" and (len(st) < 4 or max(sl_) < 0.75)):
+            continue                                        # three stripes along a kerb or a car's edge, a word's letters (tuning set 2, 11 Dec)
         if kind_ == "ramp" and any(math.dist(cw, (sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp)))) < 3.0 for sp in hatch):
             continue                                        # bars beside a hatched island or a zebra are part of it
         drop = [si for si, sp in enumerate(hatch) if inside(W, sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp)))]
