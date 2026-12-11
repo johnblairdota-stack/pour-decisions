@@ -119,6 +119,9 @@ func _check_site(delta: float) -> void:
 	if _queue_t > 30.0 and _queue_t - delta <= 30.0:
 		_flag("queue", "line", "%d trucks waiting for 30 s" % q)
 	var vp: Vector2 = game.get_viewport().get_visible_rect().size
+	if _vp == Vector2.ZERO and DisplayServer.get_name() != "headless" and absf(vp.x / maxf(1.0, vp.y) - 16.0 / 9.0) > 0.01:
+		# (round 7: three runs were cut from the first frame and never flagged)
+		_flag("screen", "-", "the canvas is %dx%d from the start, not 16:9: the video cuts the HUD's sides" % [int(vp.x), int(vp.y)])
 	if _vp != Vector2.ZERO and vp != _vp:
 		_flag("screen", "-", "window went from %dx%d to %dx%d" % [int(_vp.x), int(_vp.y), int(vp.x), int(vp.y)])
 	_vp = vp
@@ -161,7 +164,10 @@ func _check(role: String, p, at: Vector3, was: Vector3, delta: float, moving: bo
 	_waiting[role] = float(_waiting.get(role, 0.0)) + delta if waiting else 0.0
 	if _waiting[role] > 20.0 and _waiting[role] - delta <= 20.0:
 		_flag("ignored", role, "'%s' waiting 20 s with no hands on it" % str(p.cues[0][1]))
+	# (a hold job going on, "keep floating", isn't stuck)
 	var press_key: String = str(p.cues[0][1]) if p.ai_action and not p.cues.is_empty() and float(p.cues[0][2]) < 0.0 and p.busy == "" and not moving else ""
+	if press_key.begins_with("keep") or press_key.begins_with("hold"):
+		press_key = ""
 	if press_key != "" and press_key == str(_press.get(role, ["", 0.0])[0]):
 		_press[role] = [press_key, float(_press[role][1]) + delta]
 	else:

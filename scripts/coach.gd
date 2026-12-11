@@ -18,7 +18,7 @@ var _key := ""
 func setup(owner_game) -> void:
 	game = owner_game
 	layer = 4
-	_panel = UI.panel(UI.GLASS, 14, UI.YELLOW, 2, Vector4(16, 12, 16, 14))
+	_panel = UI.panel(UI.GLASS_SOLID, 14, UI.YELLOW, 2, Vector4(16, 12, 16, 14))
 	_panel.custom_minimum_size = Vector2(380, 0)
 	add_child(_panel)
 	UI.place(_panel, Vector2(0, 0), Vector2(16, 200))
@@ -36,6 +36,18 @@ func setup(owner_game) -> void:
 	v.add_child(_rows)
 	_panel.visible = false
 
+## Under the job list down the left, never on it: it grows as jobs come up (round 7: the
+## two see-through panels sat on each other and neither could be read).
+func _keep_below_jobs() -> void:
+	var top := 200.0
+	var hud = game.get("hud")
+	var tb = hud.get("ticket_box") if hud != null else null
+	if tb != null and is_instance_valid(tb) and (tb as Control).is_visible_in_tree():
+		var r: Rect2 = (tb as Control).get_global_rect()
+		top = maxf(top, r.end.y + 12.0)
+	if absf(_panel.offset_top - top) > 1.0:
+		UI.place(_panel, Vector2(0, 0), Vector2(16, top))
+
 func start() -> void:
 	_panel.visible = true
 
@@ -44,6 +56,7 @@ func update(delta: float) -> void:
 		_panel.visible = false
 		return
 	_panel.visible = not game.skyline
+	_keep_below_jobs()
 	var head := _story_now()
 	var tips: Array = []
 	var people: Array = game.humans()

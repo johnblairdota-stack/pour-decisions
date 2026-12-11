@@ -24,7 +24,9 @@ static func frac(game) -> float:
 static func offspec(game) -> float:
 	var f := frac(game)
 	if f < 0.0:
-		return OFFSPEC_BASE
+		# (a tutorial or the boom truck is a first slab: round 7 found the tutorial getting the
+		# top floors' rate of bad loads, and its first pour stalled on rejects)
+		return OFFSPEC_LOW
 	return lerpf(OFFSPEC_LOW, OFFSPEC_HIGH, f)
 
 ## line.gd's truck roll `r` (under 0.21 is an off-spec load), rescaled for this floor.
