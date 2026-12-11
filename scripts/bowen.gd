@@ -325,6 +325,6 @@ static func done_text(g, medal_line: String) -> String:
 	return ("Bowen Hills · boom truck tutorial done\n" +
 		"A small footing at the Showgrounds, poured off an SCP truck boom: legs out, pads down (dunnage under the\n" +
 		"side it pours to), the hopper sprayed and the boom up in an A, the hose pinched and lifted, the concrete\n" +
-		"up to the pink nails, then the sponge washed back to the pin, the legs in and a waste bag in the hopper.\n\n" +
+		"up to the pink nails, then the sponge washed back to the pin, the legs in and a waste bag under the hopper's door.\n\n" +
 		"Your crew: $%s · %s\n%s%s" % [g.hud._thousands(g.score.total), g.score.rank_name(), medal_line, g._people_line()] +
 		"Press R to start again, and pick a tower for the real job")

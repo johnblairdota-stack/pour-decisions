@@ -359,7 +359,9 @@ static func hit(p, kind := STRIKE) -> float:
 
 ## A hold-type job: how far `p` got it this frame, as a share of a job that
 ## takes `t` seconds of held A. Bots (and a covered person) work at their tier's pace.
-static func work(p, kind: String, delta: float, t: float) -> float:
+## `turn_k` scales a twist's turns: a quarter-turn lever (ball valve) passes QUARTER so a
+## quarter of a turn does the job.
+static func work(p, kind: String, delta: float, t: float, turn_k := 1.0) -> float:
 	t = maxf(0.05, t)
 	var held: bool = p.action_held()
 	if p.bot_hands():
@@ -382,7 +384,7 @@ static func work(p, kind: String, delta: float, t: float) -> float:
 		var turns: float = float(s["turn"]) / TAU * float(s["dir"]) + float(s["bank"])
 		var use := clampf(turns, 0.0, MAX_TURNS * delta)
 		s["bank"] = clampf(turns - use, 0.0, 1.0)
-		got += use * TURN_WORK
+		got += use * TURN_WORK * turn_k
 	elif kind == PUMP:
 		got += strokes(p) * PUMP_WORK
 	elif kind == CLIP:
