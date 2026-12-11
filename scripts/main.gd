@@ -6780,13 +6780,35 @@ func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
 	l.position = at + Vector3(0, 0.6, 0)
 	# (not on top of a pop that's still up: the same words again just restart it, others stack above
 	# it. Round 6, 10 Dec: five pops piled over the pump truck couldn't be read)
-	for c in _pops:
-		if c != l and c.visible and (c as Label3D).position.distance_to(l.position) < 1.2:
-			if (c as Label3D).text == text:
+	# (judged on screen, not in the world: pops a few metres apart still piled up from the camera.
+	# Round 6 check)
+	var cam := view_cam(l.position)
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var px := vs.y / 720.0
+	for _pass in 5:
+		var moved := false
+		for c in _pops:
+			if c == l or not c.visible:
+				continue
+			var cl := c as Label3D
+			var close: bool = cl.position.distance_to(l.position) < 1.2
+			if not close and not cam.is_position_behind(cl.position) and not cam.is_position_behind(l.position):
+				var d := cam.unproject_position(cl.position) - cam.unproject_position(l.position)
+				close = absf(d.x) < 170.0 * px and absf(d.y) < 34.0 * px
+			if not close:
+				continue
+			if cl.text == text:
 				l.visible = false
 				c.set_meta("t", 0.0)
 				return
-			l.position.y = maxf(l.position.y, (c as Label3D).position.y + 0.9)
+			# (stack it above: a step that's about a line of text at this distance)
+			var step := 0.9 * clampf(cam.global_position.distance_to(cl.position) / 15.0, 0.5, 3.0)
+			if l.position.y >= cl.position.y + step - 0.01:
+				continue    # (already stacked above this one)
+			l.position.y = cl.position.y + step
+			moved = true
+		if not moved:
+			break
 	l.visible = true
 	l.scale = Vector3.ONE * 0.3
 	l.set_meta("t", 0.0)
