@@ -12,15 +12,25 @@ var until := []
 var seen := false
 var tfile := ""
 var tok_done := false
+var win0 := Vector2i.ZERO
 func _initialize():
 	var s = load("res://scenes/main.tscn").instantiate()
 	root.add_child(s)
 	main = s
 	until = OS.get_environment("REC_UNTIL").split(",") if OS.get_environment("REC_UNTIL") != "" else ["pour", "screed"]
 	tfile = OS.get_environment("REC_TFILE")
+	# The window keeps one size for the whole video (round 7: with several runs open it changed
+	# shape mid-run, the "expand" stretch widened the canvas to 1699 px and Movie Maker cut ~50 px
+	# of HUD off each side). No resizing, put back every frame, and the canvas never widens.
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_RESIZE_DISABLED, true)
+	win0 = DisplayServer.window_get_size()
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 func _process(dt):
 	frame += 1
 	t += dt
+	if win0 != Vector2i.ZERO and DisplayServer.window_get_size() != win0:
+		print("[rec] window went to %s: put back to %s" % [DisplayServer.window_get_size(), win0])
+		DisplayServer.window_set_size(win0)
 	if main == null:
 		return false
 	var ph = main.get("phase")

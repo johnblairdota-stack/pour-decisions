@@ -8616,10 +8616,10 @@ func _update_hud() -> void:
 	match phase:
 		"columns":
 			var cyc: float = SpireFloorCycle.TIME if spire else 1.8
-			hud.set_task(SpireFloorCycle.task(phase_t / cyc) if spire else "Build · columns and core")
+			hud.set_task(SpireFloorCycle.task(phase_t / cyc) if spire else ("Build · dig and blinding" if bowen else "Build · columns and core"))
 			hud.set_progress(phase_t / cyc)
 		"deck":
-			hud.set_task("Build · formwork deck")
+			hud.set_task("Build · reo and forms" if bowen else "Build · formwork deck")
 			hud.set_progress(1.0)
 		"setup":
 			var n := 0
@@ -8762,9 +8762,11 @@ func assembly_state() -> Dictionary:
 				s = 0
 			elif t == line.staged:
 				s = 1
-			elif not String(t["state"]).begins_with("leave"):
+			elif not String(t["state"]).begins_with("leave") and not t["state"] in ["turned", "road"]:
 				s = slot
 				slot += 1
+			if s < 0:
+				continue   # (sent back or pulling out: its chip goes at once. Round 7: a red TOO OLD chip hung 30 s and slid under the queue)
 			(d["trucks"] as Array).append({"id": (t["node"] as Node).get_instance_id(), "slot": s, "age": float(t["age"])})
 	if phase in ["columns", "deck", "setup", "climb", "mastclimb", "inspect", "pour", "screed"]:
 		for role in hud.CREW_ORDER:
@@ -8789,6 +8791,12 @@ func _assembly_fault(tall: float) -> Dictionary:
 	var w = line.get("_worker")
 	if line.job_kind != "" and w != null and is_instance_valid(w) and w.get("role") != null:
 		op = w
+	elif bots != null and crew != null and bots.has_method("repair_goer"):
+		# (before anyone's on it: whoever the crew sends, not always the pump op. Round 7: the box
+		# named TASH (PUMP OP), then JULES (BOOM OP) climbed)
+		var goer = crew.crew.get(bots.repair_goer())
+		if goer != null:
+			op = goer
 	var op_n: String = ("%s (%s)" % [_who(op), String(UI.ROLE_NAME.get(op.role, op.role)).to_upper()]) if op != null else "PUMP OP"
 	# (a person's own job gets the big red box; a bot's is a smaller grey strip: round 6, 10 Dec,
 	# critics couldn't tell "SWAP CLAMP 9 · JULES (BOOM OP)" from their own job)
@@ -8816,7 +8824,7 @@ func _assembly_fault(tall: float) -> Dictionary:
 	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
 		# (not two orders at once: the gate hand mid slump test finishes the call first. Round 6)
 		var then := "finish the slump call, then wave it in" if hand != null and _slump_of(hand) != null else "get the next truck in"
-		return {"title": "HOPPER RUNNING DRY", "sub": "%s: %s" % [_who(hand) if hand != null else "GATE HAND", then], "where": "pump", "mine": hand != null and not hand.bot}
+		return {"title": "HOPPER RUNNING DRY", "sub": "%s: %s" % [("%s (%s)" % [_who(hand), String(UI.ROLE_NAME.get(hand.role, hand.role)).to_upper()]) if hand != null else "GATE HAND", then], "where": "pump", "mine": hand != null and not hand.bot}
 	return {}
 
 ## What happens next, and when, for the boom's inner arm: so a wait always

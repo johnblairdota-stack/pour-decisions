@@ -1354,6 +1354,10 @@ func end_pour() -> void:
 	for t in trucks:
 		if t["state"] in ["queue", "arrive", "called"]:
 			_set_truck(t, "road")
+		elif t["state"] in ["bay", "check", "docket"]:
+			# (a truck still at the bay with its test open: the pour's over, so it heads off too.
+			# Round 7: its "use it / add water / send it back" call hung over the next build)
+			_set_truck(t, "leave_wait")
 
 ## True while the line can't pump: burst, or opened up for a repair.
 ## The line's down while a joint's burst or any repair is under way: nobody
@@ -3445,7 +3449,7 @@ func handle_player(p, delta: float, near: String) -> bool:
 				return false   # (a climb day with nothing to repair: no clamp kit to pulse for)
 			if want == "":
 				want = "clamp"
-			p.cue("action", "take " + ("a clamp kit" if want == "clamp" else "a pipe"), -1.0, game.bots != null and game.bots.part_needed() != "" and p.role == "pump")
+			p.cue("action", "take " + ("a clamp kit" if want == "clamp" else "a pipe"), -1.0, game.bots != null and game.bots.part_needed() != "" and p.role == game.bots.repair_goer())
 			if p.action_pressed():
 				var rz := clampf(p.position.z - RACKING.z, -1.0, 1.0)
 				if want == "pipe":
