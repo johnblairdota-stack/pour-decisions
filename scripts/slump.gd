@@ -362,6 +362,8 @@ func work(p, t: Dictionary, delta: float) -> bool:
 			var pull: bool = not auto and not held and Motion.held(p, Motion.PULL)
 			if not auto:
 				Motion.ask(p, Motion.PULL)
+				# (the tape's live reading and where the top is, for the phone's pad: phones.gd "mm")
+				p.set_meta("tape_mm", [int(round(float(st["tape"]) * 1000.0)), int(round(target * 1000.0))])
 			if not st.get("running", false):
 				if not st.get("armed", true):
 					if not held:

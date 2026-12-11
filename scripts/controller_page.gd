@@ -1046,7 +1046,7 @@ function holdOn() {
   if (!mdown || !HOLDS[mkind]) return false;
   if (mkind === 'lift') { const k = liftK(), pg = liftPg(); return k >= pg - .25 && k <= pg + .3; }
   const r = mpad.getBoundingClientRect().height / 2;
-  if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom|measure|outrigger|boom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
+  if (mkind === 'pull') return myNow - my0 > r * 0.25 && (/broom|measur|outrigger|boom/i.test((now && now.verb) || '') || performance.now() - mmoved < 350);
   if (mkind === 'push') return my0 - myNow > r * 0.25;
   if (mkind === 'sweep') return performance.now() - mmoved < 300;
   if (mkind === 'wave') return mdir < 0 ? performance.now() - mmovedY < 350 : performance.now() - mmovedX < 300;
@@ -1389,7 +1389,7 @@ function finish(kind) {
   const fv = lastVb;
   const VWORD = kind === 'pump' && /rod/.test(fv) ? 'RODDED!' : (kind === 'push' ? (/lift/.test(fv) ? 'LIFTED!' : /seal/.test(fv) ? 'SEATED!' : /chair/.test(fv) ? 'CHAIR IN!' : /feet/.test(fv) ? (/ in$/.test(fv) ? 'FEET IN!' : 'FEET OUT!') : /fit|stand/.test(fv) ? 'FITTED!' : '') : kind === 'clip' ? (mdir < 0 ? (/hook|sling/.test(fv) ? 'HOOK OFF!' : 'CLIP OFF!') : /send it up/.test(fv) ? 'HOOKED ON!' : /sling|hook/.test(fv) ? 'SLUNG!' : '') : kind === 'wave' ? (/hose/.test(fv) ? 'HOSED DOWN!' : 'SPOTTED!') : '');
   // (the pump and hose jobs: their own finish words, not the climb's)
-  const JOBW = kind === 'strike' && /^tap/.test(fv) ? 'FOUND IT!' : kind === 'push' && /bucket/.test(fv) ? 'BUCKETS IN!' : kind === 'push' && /waste/.test(fv) ? 'BAG IN!' : kind === 'push' && /tip|bag/.test(fv) ? 'SLURRY IN!' : kind === 'push' && /end hose/.test(fv) ? 'SPONGE IN!' : kind === 'push' && /sponge|ball/.test(fv) ? 'BALL IN!' : kind === 'twist' && /blow|tank/.test(fv) ? 'BLOWN BACK!' : kind === 'twist' && /tap|valve|water/.test(fv) ? 'WATER ON!' : kind === 'haul' && /coil/.test(fv) ? 'COILED!' : kind === 'pinch' && /hose/.test(fv) ? 'PINCHED!' : kind === 'stab' && /hose/.test(fv) ? 'HOSE UP!' : kind === 'wave' && /spray/.test(fv) ? 'OILED UP!' : kind === 'wave' && /truck in/.test(fv) ? 'WAVED IN!' : kind === 'pull' && /outrigger/.test(fv) ? 'LEG SET!' : /boom/.test(fv) && (kind === 'push' || kind === 'pull') ? (kind === 'push' ? 'BOOM UP!' : 'FOLDED!') : kind === 'shovel' && /scoop/.test(fv) ? 'SCOOPED!' : kind === 'pull' && /measure/.test(fv) ? 'MEASURED!' : '';
+  const JOBW = kind === 'strike' && /^tap/.test(fv) ? 'FOUND IT!' : kind === 'push' && /bucket/.test(fv) ? 'BUCKETS IN!' : kind === 'push' && /waste/.test(fv) ? 'BAG IN!' : kind === 'push' && /tip|bag/.test(fv) ? 'SLURRY IN!' : kind === 'push' && /end hose/.test(fv) ? 'SPONGE IN!' : kind === 'push' && /sponge|ball/.test(fv) ? 'BALL IN!' : kind === 'twist' && /blow|tank/.test(fv) ? 'BLOWN BACK!' : kind === 'twist' && /tap|valve|water/.test(fv) ? 'WATER ON!' : kind === 'haul' && /coil/.test(fv) ? 'COILED!' : kind === 'pinch' && /hose/.test(fv) ? 'PINCHED!' : kind === 'stab' && /hose/.test(fv) ? 'HOSE UP!' : kind === 'wave' && /spray/.test(fv) ? 'OILED UP!' : kind === 'wave' && /truck in/.test(fv) ? 'WAVED IN!' : kind === 'pull' && /outrigger/.test(fv) ? 'LEG SET!' : /boom/.test(fv) && (kind === 'push' || kind === 'pull') ? (kind === 'push' ? 'BOOM UP!' : 'FOLDED!') : kind === 'shovel' && /scoop/.test(fv) ? 'SCOOPED!' : kind === 'pull' && /measur/.test(fv) ? (lastMM >= 0 ? (Math.round(lastMM / 5) * 5) + ' MM!' : 'MEASURED!') : '';
   doneWord = JOBW ? JOBW : VWORD ? VWORD : kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
   flash(doneWord, true); flashLong = true; shake(6);
   // (water ends in spray, a truck in a puff of exhaust)
@@ -1565,7 +1565,7 @@ function clampTurn(cx, cy, r, t) {
 }
 // The pump, hose, truck bay, slump and boom truck jobs: each gets its own picture of the real
 // thing, picked from the step's own words. False when the step isn't one of these.
-let jobTilt = 0, coilShow = 0;
+let jobTilt = 0, coilShow = 0, lastMM = -1;
 function jobPg() { return now && typeof now.prog === 'number' && now.prog > 0 ? Math.min(1, now.prog) : 0; }
 function hopper(x, y, s, fill) {
   // a pump's hopper side on: the box tapering down, its grate across the top
@@ -1626,7 +1626,7 @@ function jobLabel() {
   if (mkind === 'push' && /boom/.test(v)) return on ? 'BOOM GOING UP' : '';
   if (mkind === 'pull' && /boom/.test(v)) return on ? 'FOLDING' : '';
   if (mkind === 'pull' && /outrigger/.test(v)) return on ? (pg < .6 ? 'LEG OUT' : 'JACK DOWN') : '';
-  if (mkind === 'pull' && /measure/.test(v)) return mdown ? 'DOWN TO THE TOP' : '';
+  if (mkind === 'pull' && /measur/.test(v)) return mdown ? 'DOWN TO THE TOP' : '';
   if (mkind === 'twist' && /water|valve|tap|blow|tank/.test(v)) return mdown && pg < 1 ? (/blow|tank/.test(v) ? 'BACK TO THE TANK' : 'WATER ON') : '';
   if (mkind === 'pinch' && /hose/.test(v)) return Object.keys(tptr).length >= 2 && pinchK < .95 ? 'FOLD IT RIGHT OVER' : '';
   if (mkind === 'wave' && /truck in/.test(v)) return on ? 'COME ON BACK' : '';
@@ -1833,20 +1833,25 @@ function drawJob(cx, cy, r, w, h) {
     else { marrow(cx - r * .1, cy + r * .35, cx - r * .1, cy - r * .3); if (!mdown) ghost([cx - r * .3, cy + r * .3, cx - r * .3, cy - r * .2]); }
     return true;
   }
-  if (mkind === 'pull' && /measure/.test(v)) {
+  if (mkind === 'pull' && /measur/.test(v)) {
     // the slump: the cone upside down beside the slumped concrete, the rod across its top, and the
     // tape run down from the rod to the concrete's top. Drag down to run it; let go and it stays put
-    const bY = cy + r * .55, tY = cy - r * .35, sl = r * .3;
+    // (live from the game when it sends the tape: mm run so far, mm to the slumped top)
+    const live = now && typeof now.mm === 'number', mmTo = live ? now.mm_to : 80, pxmm = r * .0034;
+    const bY = cy + r * .55, tY = cy - r * .35, sl = Math.min(r * .8, mmTo * pxmm);
     mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .7, bY, r * 1.4, r * .06);
     mg.strokeStyle = '#c4c0b6'; mg.lineWidth = r * .035;
     const kx = cx + r * .38; mg.beginPath(); mg.moveTo(kx - r * .1, bY); mg.lineTo(kx - r * .2, tY); mg.lineTo(kx + r * .2, tY); mg.lineTo(kx + r * .1, bY); mg.stroke();
     mg.fillStyle = '#9a9da6'; mg.beginPath(); mg.moveTo(cx - r * .55, bY); mg.quadraticCurveTo(cx - r * .38, tY + sl, cx - r * .18, tY + sl); mg.quadraticCurveTo(cx - r * .02, tY + sl, cx + r * .1, bY); mg.closePath(); mg.fill();
     mg.strokeStyle = '#f4f2ec'; mg.lineWidth = r * .04; mg.lineCap = 'round'; mg.beginPath(); mg.moveTo(kx + r * .3, tY - r * .02); mg.lineTo(cx - r * .4, tY - r * .02); mg.stroke();
-    const run = pg >= 1 ? sl : (mdown ? Math.max(0, Math.min(sl, fy * .7)) : 0), at = run >= sl - r * .03, tx = cx - r * .18;
+    const run = live ? Math.min(sl, now.mm * pxmm) : (pg >= 1 ? sl : (mdown ? Math.max(0, Math.min(sl, fy * .7)) : 0)), at = run >= sl - r * .01, tx = cx - r * .18;
+    if (live) lastMM = now.mm;
     mg.fillStyle = at ? '#ffd23f' : '#ffd23f99'; mg.fillRect(tx - r * .035, tY, r * .07, run);
     mg.fillStyle = '#15171d'; for (let y = tY + r * .05; y < tY + run; y += r * .05) mg.fillRect(tx - r * .035, y, r * .03, r * .008);
     mg.fillStyle = '#c4c0b6'; mg.fillRect(tx - r * .07, tY - r * .1, r * .14, r * .08);
     if (at) { mg.strokeStyle = '#ffd23f'; mg.lineWidth = r * .02; mg.beginPath(); mg.arc(tx, tY + sl, r * .08, 0, Math.PI * 2); mg.stroke(); }
+    // (the reading, live, above the rod: what you'd read off it, to the nearest 5 mm)
+    if (live && (mdown || now.mm > 0)) word((Math.round(now.mm / 5) * 5) + ' mm', at, tx - r * .3, tY - r * .22);
     if (!at && !(pg >= 1)) { marrow(tx + r * .14, tY + r * .02, tx + r * .14, tY + sl); if (!mdown) ghost([tx, cy - r * .3, tx, cy + r * .15]); }
     return true;
   }
