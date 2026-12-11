@@ -674,6 +674,15 @@ func _send_state(c: Dictionary) -> void:
 			# (the sledge's phases, WIND UP and LET GO!, are on the pad; the ticket keeps the step)
 			if mv["move"] == Motion.SWING:
 				now["verb"] = "swing the hammer"
+			# (the slump tape: its live reading in mm and the slumped top's depth. slump.gd)
+			if mv["move"] == Motion.PULL and p.has_meta("tape_mm"):
+				var tm: Array = p.get_meta("tape_mm")
+				now["mm"] = tm[0]
+				now["mm_to"] = tm[1]
+				p.remove_meta("tape_mm")
+			# (a knock on the line: what it sounded like, for the pad. line.gd _heard)
+			if mv["move"] == Motion.STRIKE and p.has_meta("heard"):
+				now["heard"] = String(p.get_meta("heard"))
 	# In the crane cab: the dogger's call as an arrow, the way to push (cab_signal.gd)
 	if scr == "play" and CabSeat.holder(game) == p and CabSeat.host(game).signal_fx != null:
 		var sg: Dictionary = CabSeat.host(game).signal_fx.phone()
