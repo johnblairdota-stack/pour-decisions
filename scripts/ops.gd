@@ -41,7 +41,7 @@
 ##   WASH BACK  a big soapy sponge into the end hose (hose hand), pump in reverse to pull it back
 ##              (pump op), listen for the sound to change as it reaches the pin by the hopper (A, on
 ##              time), coil the end hose up, two buckets of soapy water and a second sponge in, check
-##              the hopper's got the water, fold the boom, legs in, and a waste bag in the hopper
+##              the hopper's got the water, fold the boom, legs in, and the waste bag under the hopper while its door drops what's left in
 ##   The horn goes every time the pump starts or stops pumping, so the agitator driver knows.
 ##
 ## Every step has one person and one place, a hand sign and a ticket. Nobody
@@ -59,6 +59,8 @@ const PANEL_MOVES := {"slurry_in": [Motion.PUSH, 1], "ball_in": [Motion.PUSH, 1]
 	"bag": [Motion.PUSH, 1], "spray": [Motion.WAVE, 1], "water_in": [Motion.TWIST, -1]}
 const HOSE_MOVES := {"pinch": [Motion.PINCH, 1], "sponge": [Motion.PUSH, 1], "coil": [Motion.HAUL, 1]}
 const HOLD_T := 1.4          # s to hold A for a panel or valve job
+## The water-in and blow-back valves are ball valves: a quarter turn of the lever opens them
+const QUARTER := HOLD_T / (0.25 * Motion.TURN_WORK)
 const SLURRY := 0.35         # m³ of slurry to get through the hose
 const PUSH := 0.3            # m³ of concrete left in the line at the end
 const WATER := 0.18          # m³ of water through after it
@@ -99,7 +101,7 @@ const STEPS := {
 	"check": ["Check the hopper's got the water", "pump", "panel", "CHECK THE HOPPER"],
 	"fold": ["Fold the boom up", "boom", "boom", "FOLD THE BOOM"],
 	"legs": ["Legs in", "pump", "panel", "LEGS IN"],
-	"bag": ["Waste bag in the hopper", "pump", "panel", "WASTE BAG"],
+	"bag": ["Waste bag under the hopper, open the door", "pump", "panel", "WASTE BAG"],
 }
 const PRIME_ORDER := ["start", "air", "slurry_in", "slurry_go", "slurry_out", "concrete"]
 const WASH_ORDER := ["water_in", "ball_in", "push", "catch", "valve"]
@@ -512,7 +514,7 @@ func _go(s: String) -> void:
 			_horn_on = true
 		"done":
 			washed = true
-			game.hud.toast("Washed back and packed up: legs in, waste bag in the hopper." if truck else "Line's clean. Water's back in the settling tank.", 2.4)
+			game.hud.toast("Washed back and packed up: legs in, waste bag filled from the hopper door." if truck else "Line's clean. Water's back in the settling tank.", 2.4)
 			game.sfx.hit("ding")
 		"lift":
 			_horn(true)
@@ -580,7 +582,7 @@ func panel(p, delta: float) -> bool:
 	var verb: String = {"start": "start the pump", "slurry_in": "tip the slurry in", "water_in": "clean out, water in",
 		"ball_in": "load the sponge ball", "spray": "spray the hopper: oil and diesel", "reverse": "pump in reverse",
 		"buckets": "two buckets of soapy water in", "check": "check the hopper's got the water", "legs": "legs in",
-		"bag": "waste bag into the hopper"}[stage]
+		"bag": "waste bag under the hopper, open the door"}[stage]
 	if stage == "legs" and game._park_f < 0.97:
 		# (the boom's on the truck first, then the legs come in)
 		p.cue("action", "wait: the boom's folding", game._park_f, false)
@@ -593,7 +595,7 @@ func panel(p, delta: float) -> bool:
 		verb += Motion.how(p, mk[0])
 	p.cue("action", verb, hold, true)
 	p.gold(not p.bot)
-	var got: float = Motion.work(p, mk[0], delta, HOLD_T) if not mk.is_empty() else (delta / HOLD_T if p.action_held() else 0.0)
+	var got: float = Motion.work(p, mk[0], delta, HOLD_T, QUARTER if mk[0] == Motion.TWIST else 1.0) if not mk.is_empty() else (delta / HOLD_T if p.action_held() else 0.0)
 	if got > 0.0:
 		hold = minf(1.0, hold + got)
 		p.pose_arms(Vector3(-1.4, 0, -0.2), Vector3(-1.2 + 0.2 * sin(step_t * 12.0), 0, 0.2))
@@ -856,7 +858,7 @@ func valve(p, delta: float) -> bool:
 	p.cue("action", "blow the water back to the tank" + Motion.how(p, Motion.TWIST), hold, true)
 	p.gold(not p.bot)
 	p.face(game.line.PUMP_POS)
-	var got := Motion.work(p, Motion.TWIST, delta, HOLD_T)
+	var got := Motion.work(p, Motion.TWIST, delta, HOLD_T, QUARTER)
 	if got > 0.0:
 		hold = minf(1.0, hold + got)
 		p.pose_arms(Vector3(-1.0, 0, -0.3), Vector3(-1.0 + 0.4 * hold, 0, 0.3))
