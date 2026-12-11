@@ -120,7 +120,7 @@ func _check_site(delta: float) -> void:
 	_vp = vp
 	for i in line.trucks.size():
 		var a: Dictionary = line.trucks[i]
-		if a.get("node") == null or not is_instance_valid(a["node"]) or not (a["state"] in ["approach", "back", "leave"]):
+		if a.get("node") == null or not is_instance_valid(a["node"]) or not (a["state"] in ["approach", "back", "bay", "check", "water", "ready", "pour", "docket", "leave_wait", "leave"]):
 			continue
 		var an: Node3D = a["node"]
 		if line.truck_hits(a, an.position, an.rotation.y):

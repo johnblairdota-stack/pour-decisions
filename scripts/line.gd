@@ -1706,7 +1706,8 @@ func start_failure(heralded := false) -> void:
 	WedgeClamp.set_worn(clamps[pick], true)
 	wear = 0.0
 	stats["jobs"] += 1
-	game.hud.toast("C%d weeping: watch it, change the seal at the changeover" % (pick + 1), 2.2)
+	# (says what the box and the ticket say: between trucks it's swap it now. Round 6 check)
+	game.hud.toast(("C%d weeping: pump off, swap it now, between trucks" if changeover() else "C%d weeping: watch it, change the seal at the changeover") % (pick + 1), 2.2)
 
 func _burst() -> void:
 	if game.autotest:
@@ -2091,6 +2092,12 @@ func _back_path(slot: String) -> Array:
 		# (past the bay in the next lane, then back a short way in to the kerb, straightening up
 		# along it before the hopper)
 		return [Vector3(to.x + 10.0, 0, KERB_PASS), Vector3(to.x + 3.5, 0, KERB_PASS), Vector3(to.x + 5.0, 0, to.z), to]
+	if slot == "A" and kit == "tower":
+		# (slot A swings out 2 m into the far lane first, as a driver would: on the old tight arc
+		# its tail swept through the nose of a truck already on slot B. Round 6 check, 11 Dec)
+		var lane := ROAD_Z + LANE_OUT
+		var ca: Vector3 = to + DIR * ((lane + 2.0 - to.z) / DIR.z)
+		return [Vector3(ca.x + 5.0, 0, lane), ca + Vector3(-2.0, 0, 0), ca + DIR * 1.0, to]
 	var c: Vector3 = to + DIR * ((ROAD_Z + LANE_OUT - to.z) / DIR.z)
 	return [c + Vector3(9.0, 0, 0), c + Vector3(1.0, 0, 0), c - DIR * 1.0, to]
 
@@ -2100,6 +2107,10 @@ func _leave_path(slot: String) -> Array:
 	if KERB:
 		# (forwards up the kerb lane past the end of the zone, then out into the traffic)
 		return [at, at + DIR * 9.0, Vector3(at.x + 15.0, 0, KERB_Z), Vector3(at.x + 24.0, 0, KERB_PASS)]
+	# (straight out far enough that the tail clears the truck on the other slot before the turn:
+	# slot A's tail swung through slot B's cab, and B's through A's. Round 6 check, 11 Dec)
+	if kit == "tower":
+		return [at, at + DIR * (13.0 if slot == "A" else 7.0), Vector3(33.0, 0, EXIT_Z), Vector3(40.0, 0, EXIT_Z)]
 	return [at, at + DIR * 7.0, Vector3(35.0, 0, EXIT_Z), Vector3(40.0, 0, EXIT_Z)]
 
 ## Whether a car in the street traffic is within `r` of `at` (game ground).
@@ -2116,9 +2127,9 @@ func _street_busy(at: Vector3, r: float) -> bool:
 
 ## Whether truck `me`, at `at` turned `yaw`, would touch another truck (plan view, a box from the
 ## back bumper to the cab's front, with a little room round it).
-const TRUCK_BACK := 5.2
-const TRUCK_FRONT := 3.0
-const TRUCK_HALF_W := 1.25
+const TRUCK_BACK := 6.15     # (the agitator model's own size, measured)
+const TRUCK_FRONT := 4.13
+const TRUCK_HALF_W := 1.45
 func truck_hits(me: Dictionary, at: Vector3, yaw: float) -> bool:
 	var mine := _truck_corners(at, yaw)
 	for o in trucks:
@@ -2872,6 +2883,7 @@ func _send_radio(p, t: Dictionary, said: String) -> void:
 			game.pop("RADIO: " + said, q.global_position + Vector3(0, 2.6, 0), col)
 			popped.append(q.global_position)
 			shown = true
+			break    # (one pop for one call: two still showed on the boom truck. Round 6 check)
 	if not shown:
 		game.pop("RADIO: " + said, PUMP_POS + Vector3(0, 3.6, 0), col)
 	var op = crew.get("pump")
