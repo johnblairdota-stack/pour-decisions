@@ -471,7 +471,7 @@ func _walk_round() -> void:
 		return
 	# Found some bare: they're a safety note, and someone goes back for them
 	_log("walk-round found %d bare: %s" % [walk.size(), str(walk)])
-	climb.unclipped += walk.size()
+	climb.unclipped += walk.size()     # (a slip all the same, even caught: what it costs is a game choice, John 6 Dec)
 	for b in walk:
 		skipped[b] = false
 		asked[b] = true
@@ -786,7 +786,13 @@ func _stand(who, j: Dictionary, delta: float) -> void:
 	var centre := Vector3(climb.LAT_X, spot.y, 0)
 	var at: Vector3 = who.position
 	var gap := Vector2(at.x - spot.x, at.z - spot.z).length()
-	if gap > 6.0 or absf(at.y - spot.y) > 1.5:
+	if absf(at.y - spot.y) > 1.5:
+		# (up the tower's ladder to it, not popped onto the platform: round 5, 8 Dec. frame_climb.gd)
+		if not FrameClimb.toward(climb.game, who, spot, delta):
+			return
+		at = who.position
+		gap = Vector2(at.x - spot.x, at.z - spot.z).length()
+	if gap > 6.0:
 		who.position = spot
 	elif gap > 0.05:
 		# Round the platform: swing round the tower's middle, closing in on the spot

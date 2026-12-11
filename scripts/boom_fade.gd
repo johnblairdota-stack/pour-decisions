@@ -24,7 +24,10 @@ func update(g, delta: float) -> void:
 	if _t <= 0.0:
 		# (every so often: the tower grows a section a level, Spire's boom is rebuilt on its days)
 		_t = 0.5
-		for r in [g.lattice, g.head, g.get("_spire_mast")]:
+		# (and the climbing frame on the tower top: it hid P1 for 18 s in a round 6 check clip)
+		var climb = g.get("climb")
+		var pf = climb.get("platform") if climb != null and is_instance_valid(climb) else null
+		for r in [g.lattice, g.head, g.get("_spire_mast"), pf]:
 			if r != null and is_instance_valid(r):
 				_give(g, r)
 	var ps: Array = []

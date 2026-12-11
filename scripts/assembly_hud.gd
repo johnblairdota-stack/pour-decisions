@@ -817,9 +817,14 @@ func _draw_fault() -> void:
 	var fe := _since(_fault_at, 0.3)
 	var sub: String = f.get("sub", "")
 	var on_riser: bool = f.get("where", "riser") == "riser"
+	# (a person's own job: the big red box with a YOUR JOB tag. A bot's: a smaller grey strip with
+	# a red edge, so it reads as "the crew's on it". Round 6, 10 Dec)
+	var mine: bool = f.get("mine", true)
 	var y := 160.0
-	var w := clampf(maxf(_tw(title, 30), _tw(sub, 24)) + 96.0, 250.0, 430.0)
-	var r := Rect2(_riser_x() - 44.0 - w, y - 36.0, w, 72.0)
+	var big := 30 if mine else 22
+	var small := 24 if mine else 18
+	var w := clampf(maxf(_tw(title, big), _tw(sub, small)) + 96.0, 250.0 if mine else 200.0, 430.0 if mine else 360.0)
+	var r := Rect2(_riser_x() - 44.0 - w, y - (36.0 if mine else 28.0), w, 72.0 if mine else 56.0)
 	# (the call-out's always in the one place, clear of the close-ups; a
 	# line runs from it to the spot on the kit)
 	var spot := Vector2(_riser_x(), _tower_y(float(f.get("at", 0.5)))) if on_riser else _gp(Vector2(_hopper_x() + 94.0, _g - 96.0))
@@ -829,9 +834,15 @@ func _draw_fault() -> void:
 		_c.draw_polyline(PackedVector2Array([from, Vector2(from.x, spot.y - 34.0), spot + Vector2(-22.0, -22.0) if not on_riser else Vector2(spot.x - 24.0, spot.y)]), UI.ALARM, 3.0, true)
 	fault_rect = Rect2(r.position * (size.y / 900.0), r.size * (size.y / 900.0))
 	var a := _pulse(1.6)
-	_box(r.grow(1.0 + 2.0 * a), Color(UI.ALARM, 0.35), 13.0, Color(1, 1, 1, 0.0), 0.0)
+	if mine:
+		_box(r.grow(1.0 + 2.0 * a), Color(UI.ALARM, 0.35), 13.0, Color(1, 1, 1, 0.0), 0.0)
 	r = r.grow(-(1.0 - fe) * 12.0 + sin(fe * PI) * 5.0)
-	_box(r, UI.ALARM, 11.0, Color.WHITE, 2.5)
+	_box(r, UI.ALARM if mine else Color(0.22, 0.23, 0.26, 0.92), 11.0, Color.WHITE if mine else UI.ALARM, 2.5)
+	if mine:
+		var tag := "YOUR JOB"
+		var tr := Rect2(r.position.x + 12.0, r.position.y - 30.0, _tw(tag, 22) + 24.0, 32.0)
+		_box(tr, UI.GOLD, 8.0, Color.WHITE, 2.0)
+		_text(Vector2(tr.position.x + 12.0, tr.position.y + 24.0), tag, 22, INK)
 	var tx := r.position.x + 16.0
 	var btn: String = f.get("btn", "")
 	if btn != "":
@@ -841,7 +852,7 @@ func _draw_fault() -> void:
 		_text(Vector2(c.x - _tw(btn, 30) * 0.5, c.y + 10.0), btn, 30, UI.GLYPH_INK.get(btn, INK))
 		tx = r.position.x + 72.0
 	var room := r.end.x - 14.0 - tx
-	var fs := _fit(title, 30, room, 24)
-	_text(Vector2(tx, y + (0.0 if sub != "" else 10.0)), title, fs, Color.WHITE)
+	var fs := _fit(title, big, room, big - 6)
+	_text(Vector2(tx, y + (0.0 if sub != "" else 10.0) - (0.0 if mine else 6.0)), title, fs, Color.WHITE)
 	if sub != "":
-		_text(Vector2(tx, y + 26.0), sub, _fit(sub, 24, room, 20), Color.WHITE)
+		_text(Vector2(tx, y + (26.0 if mine else 16.0)), sub, _fit(sub, small, room, small - 4), Color.WHITE)
