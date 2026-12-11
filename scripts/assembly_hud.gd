@@ -25,6 +25,7 @@ const UI := preload("res://scripts/ui.gd")
 const ClimbHats := preload("res://scripts/climb_hats.gd")
 const Icons := preload("res://scripts/icons.gd")
 const LineScript := preload("res://scripts/line.gd")
+const KitTrack := preload("res://scripts/kit_track.gd")
 
 const INK := Color("141a26")
 const STEEL := Color("dfe3ea")
@@ -56,7 +57,9 @@ var st := {
 	"wind": 0.0, "wind_stop": 72.0,
 	"pump": false, "bar": 0.0, "spike": false, "tripped": false, "hopper": 0.0, "band": Vector2(0.4, 0.85), "startup": false,
 	"trucks": [], "hats": [],
+	"gear": "liebherr", "boom": {}, "track": {}, "boom_col": Color("eef0ee"),
 }
+var _plate_room := 0.0     # px the boom's plate takes at the inner arm's end (kit_track.gd)
 var lift := 0.0           # px the bottom's lifted, clear of the street band
 var fault_rect := Rect2()  # where the fault's call-out is on the screen (px), for the close-ups to keep off
 
@@ -145,7 +148,7 @@ func _frame_work(delta: float) -> void:
 		if not seen.has(id):
 			_truck_x.erase(id)
 	_tick += 1
-	var skey := "%s|%d|%d" % [str(size), int(st["sections"]), (st.get("floors", []) as Array).size()]
+	var skey := "%s|%d|%d|%s" % [str(size), int(st["sections"]), (st.get("floors", []) as Array).size(), String(st.get("gear", "")) + str(st.get("boom_col", "")) + str(st.get("boom_arms", ""))]
 	var tkey := skey + "|%d" % int(lift > 0.0)
 	for tr in st["trucks"]:
 		tkey += "|%d:%d:%d" % [int(_truck_x.get(tr["id"], 0.0)), int(tr["age"]), int(tr["slot"])]
@@ -203,7 +206,10 @@ func _paint(c: CanvasItem, which: int) -> void:
 			_draw_wind()
 			_draw_cash()
 			_draw_hats()
-			_draw_fault()
+			# (a set-up, climb or repair being followed: its stages up the mast, its card at the spot.
+			# A repair's card stands in for the fault box)
+			if not KitTrack.draw_track(self):
+				_draw_fault()
 
 # ------------------------------------------------------------------ helpers
 
@@ -309,7 +315,9 @@ func _tower_y(f: float) -> float:
 	return lerpf(_base() - 10.0, TOP + 10.0, clampf(f, 0.0, 1.0))
 
 func _draw_tower_static() -> void:
-	if LineScript.STAIRS:
+	# (Spire's column, either kit, climbs inside the building: the face, its floors and the column in
+	# them, not a lattice tower)
+	if LineScript.STAIRS or String(st.get("gear", "")) in ["rs850", "schwing"]:
 		_draw_face_static()
 		return
 	var tx := _tower_x()
@@ -340,8 +348,8 @@ func _draw_tower_static() -> void:
 		_c.draw_rect(Rect2(x - 2.5, TOP, 5.0, base - TOP), STEEL)
 	for i in n + 1:
 		var y := TOP + i * sh
-		for x in [tx.x, tx.y]:
-			_c.draw_rect(Rect2(x - 8.0, y - 3.0, 16.0, 6.0), INK)
+		# (the Liebherr's bolted joint: a yellow band right across, as the Kits board draws it)
+		_box(Rect2(tx.x - 9.0, y - 4.0, tx.y - tx.x + 18.0, 8.0), YEL, 1.0, INK, 2.0)
 		# (the pipe bracket that holds the riser off the mast)
 		if i < n:
 			_c.draw_line(Vector2(_riser_x(), y + sh * 0.5), Vector2(tx.x, y + sh * 0.5), INK, 3.0)
@@ -406,6 +414,7 @@ func _draw_face_static() -> void:
 	_dashes(PackedVector2Array([Vector2(lx, TOP), Vector2(lx, base - 26.0)]), 0.0, Color(INK, 0.7), 1.5)
 	_c.draw_colored_polygon(PackedVector2Array([Vector2(lx - 4.0, base - 26.0), Vector2(lx + 4.0, base - 26.0), Vector2(lx, base - 16.0)]), INK)
 	_pipe(_line_run())
+	KitTrack.draw_column(self)
 	# The head: the deck's edge, the tube mast, turret, counterweight, tank
 	_c.draw_rect(Rect2(tx.x - 22.0, TOP - 10.0, tx.y - tx.x + 56.0, 10.0), INK)
 	_c.draw_rect(Rect2(tx.x - 19.0, TOP - 7.0, tx.y - tx.x + 50.0, 4.0), Color("596275"))
@@ -467,13 +476,23 @@ func _draw_boom_static() -> void:
 	_c.draw_line(Vector2(xm - 82.0, ARM_Y - 2.0), Vector2(xm + 20.0, ARM_Y - 2.0), STEEL, 4.0)
 	_box(Rect2(xm + 16.0, ARM_Y - 10.0, 150.0, 16.0), Color("3a4252"), 8.0)
 	_box(Rect2(xm - 92.0, ARM_Y - 9.0, 18.0, 14.0), Color("3a4252"), 3.0)
-	# Two tapered arms, up into the top of the screen (the words on them
-	# drawn big)
-	_poly(PackedVector2Array([Vector2(x0, ARM_Y + 8.0), Vector2(xm, ARM_Y + 3.0), Vector2(xm, 55.0), Vector2(x0, 52.0)]), YEL)
-	_poly(PackedVector2Array([Vector2(xm, ARM_Y + 3.0), Vector2(x1, ARM_Y), Vector2(x1, 58.0), Vector2(xm, 55.0)]), YEL)
-	_c.draw_line(Vector2(x0 + 4.0, 48.0), Vector2(xm - 2.0, 51.0), YEL_D, 3.0)
-	_c.draw_line(Vector2(xm + 2.0, 51.0), Vector2(x1 - 4.0, 54.0), YEL_D, 3.0)
-	for bx in [x0 + 4.0, xm, x1 - 4.0]:
+	# The four arms (each kit's own colour: white, as the real booms are), tapering out to the tip at
+	# the left; the words go along them, so the knuckles are seams with their pins up on the top edge,
+	# clear of the words
+	var col: Color = st.get("boom_col", Color("eef0ee"))
+	var arms: Array = st.get("boom_arms", [1.0, 1.0, 1.0, 1.0])
+	var total := 0.0
+	for a in arms:
+		total += float(a)
+	_poly(PackedVector2Array([Vector2(x0, ARM_Y + 8.0), Vector2(x1, ARM_Y), Vector2(x1, 58.0), Vector2(x0, 52.0)]), col)
+	_c.draw_line(Vector2(x0 + 4.0, 48.0), Vector2(x1 - 4.0, 54.0), col.darkened(0.25), 3.0)
+	var kx := x1
+	for i in arms.size() - 1:
+		kx -= (x1 - x0) * float(arms[i]) / maxf(total, 0.01)
+		var ky := lerpf(ARM_Y + 8.0, ARM_Y, (kx - x0) / (x1 - x0))
+		_c.draw_line(Vector2(kx, ky + 2.0), Vector2(kx, 53.0), INK, 2.5)
+		_disc(Vector2(kx, ky + 1.0), 7.0, Color("2a3140"), INK, 2.0)
+	for bx in [x0 + 4.0, x1 - 4.0]:
 		_disc(Vector2(bx, ARM_MID), 13.0, Color("2a3140"))
 		_c.draw_circle(Vector2(bx, ARM_MID), 4.5, STEEL_D, true, -1.0, true)
 	# The pipe clamped along it, and the end hose
@@ -526,13 +545,15 @@ func _draw_boom_live() -> void:
 				_c.draw_line(Vector2(x + 2.0, ARM_MID + 1.0), Vector2(x + 2.0 + (bar_w - 4.0) * p, ARM_MID + 1.0), ORANGE, 5.0, true)
 		if clock != "":
 			_text(Vector2(xm - 24.0 - _tw(clock, 34), ARM_MID + 12.0), clock, 34, INK)
+	# The boom's own plate (model, reach out of its full reach), at the inner end
+	_plate_room = KitTrack.draw_plate(self, x1)
 	# What's coming, on the inner arm
 	var next: String = st["next"]
 	if next != "":
 		var nx := xm + 30.0
 		var nchip: String = st["next_chip"]
 		var lw := _tw(nchip, 28) + 22.0
-		var end := x1 - 30.0
+		var end := x1 - 30.0 - _plate_room
 		# (a narrow screen: the words alone, without their chip)
 		if end - nx - lw - 12.0 >= _tw(next, 24):
 			_box(Rect2(nx, ARM_MID - 18.0, lw, 36.0), INK, 7.0, INK, 0.0)

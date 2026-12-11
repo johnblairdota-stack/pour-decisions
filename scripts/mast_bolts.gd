@@ -256,7 +256,8 @@ func show_joint(gb: float) -> void:
 		chart = BoltChart.new(self)
 		climb.game.hud._root.add_child(chart)
 	if chart != null:
-		chart.visible = true
+		# (with the kit drawing up, the chart's in the tracker's card at the joint: kit_track.gd)
+		chart.visible = not climb.game.hud.assembly_on
 	update(0.0)
 
 func hide_all() -> void:

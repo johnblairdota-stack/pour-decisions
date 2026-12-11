@@ -19,6 +19,7 @@ const SW := [0.36, 0.32, 0.28, 0.24]
 const END_HOSE := 4.0                      # m (data sheet; the Putzmeister's is 3 m)
 
 func _init() -> void:
+	model = "SPB 35"
 	base_l = SL.duplicate()
 	lens = SL.duplicate()
 	arm_h = SH.duplicate()

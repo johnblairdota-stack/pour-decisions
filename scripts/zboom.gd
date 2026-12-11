@@ -50,6 +50,9 @@ var slew_max := SLEW
 # straight), so the arms stack when folded. The Putzmeister's alternate (a Z); 0 = worked out in build.
 var step_off: Array = []
 var body_col := Color("e3e5e2")
+## The make and model on the HUD's boom plate (kit_track.gd). A boom stretched to another reach (Riverlight's
+## 40 m) isn't that model any more, so it's just the placing boom.
+var model := "MXR 36-4 T"
 var tip: Node3D
 var hose_end: Node3D
 var hose_held := false                             # the line hand has the end hose (main sets it)
@@ -264,6 +267,8 @@ static func reach() -> float:
 func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 	for i in 4:
 		lens[i] = float(base_l[i]) * stretch
+	if not is_equal_approx(stretch, 1.0):
+		model = "PLACING BOOM"
 	# (the Tannery's, from John's photo of it on the hook: light grey arms, red line and rams)
 	var body := F.color_mat(body_col)
 	var dark := F.color_mat(Color("4a5058"))

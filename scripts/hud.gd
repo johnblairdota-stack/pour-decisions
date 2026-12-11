@@ -781,6 +781,8 @@ func job_intro(head: String, body: String, col: Color, secs := INTRO_T) -> void:
 var steps_bar: HBoxContainer
 var _steps_key := ""
 func set_steps(names: Array, cur: int, show: bool) -> void:
+	# (with the kit drawing up, the stages climb the mast instead: kit_track.gd)
+	show = show and not assembly_on
 	if steps_bar == null:
 		if not show:
 			return

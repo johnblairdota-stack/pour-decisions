@@ -72,6 +72,7 @@ const BoomBumpFx := preload("res://scripts/boom_bump_fx.gd")
 const RunStats := preload("res://scripts/run_stats.gd")
 var run_stats = null   # (autotest only: the sweep's numbers, run_stats.gd)
 const ZBoom := preload("res://scripts/zboom.gd")
+const StepTracker := preload("res://scripts/step_tracker.gd")
 const SchwingBoom := preload("res://scripts/schwing_boom.gd")
 const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
@@ -8715,6 +8716,17 @@ func assembly_state() -> Dictionary:
 			"wind": climb.wind_gust, "wind_stop": climb.WIND_STOP if climb.active else BOOM_WIND,
 			"band": line.HOP_BAND, "clamps": [], "bad": -1, "flow": false, "down": false, "alarm": false,
 			"fault": {}, "trucks": [], "hats": [], "next": _next_up()}
+	# The kit as picked (kit_track.gd draws it), the boom's plate, and the step tracker (step_tracker.gd)
+	d["gear"] = ("schwing" if schwing_kit() else "rs850") if spire else "liebherr"
+	# (the boom's plate while it's placing concrete: on set-up and climb days it's off or folded)
+	d["boom"] = {}
+	if zboom != null and is_instance_valid(zboom.tip):
+		d["boom_col"] = zboom.body_col
+		d["boom_arms"] = zboom.lens
+		if phase in ["pour", "screed"]:
+			var out := Vector2(zboom.tip.global_position.x - yaw_node.global_position.x, zboom.tip.global_position.z - yaw_node.global_position.z).length()
+			d["boom"] = {"model": zboom.model, "reach": zboom.lens[0] + zboom.lens[1] + zboom.lens[2] + zboom.lens[3], "out": out, "arms": zboom.lens}
+	d["track"] = StepTracker.state(self, tall)
 	if spire:
 		var fl := []
 		for py in SpireSite.PODIUM_SLABS:

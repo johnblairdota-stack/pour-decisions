@@ -21,7 +21,9 @@ const F := preload("res://scripts/factory.gd")
 const ACROSS := 0.80          # m across the flats (ESTIMATE)
 const SECTION := 6.0          # m: John's three are 6 m (4 m also made)
 const OPENING := 1.045        # m square, in every slab it climbs through
-const BOLTS := 16             # a joint
+const BOLTS := 16             # a joint: a pair at each of the octagon's 8 corners (John, 11 Dec: "the bolts
+                              # are paired on the edges of each face", from Schwing's drawing of the head part)
+const PAIR := 0.13            # rad: each bolt of a pair sits this far round from its corner
 const FRAME_W := 1.75         # m: the floor frame's outside, square (ESTIMATE: round the 1045 opening)
 const XF_R := 1.9             # m: the cross frame's arms from the middle (ESTIMATE)
 const XF_H := 0.45
@@ -42,6 +44,15 @@ static func octagon(across: float, h: float, mat: Material, pos: Vector3) -> Mes
 	var m := F.cylinder(corner_r(across), h, mat, pos, 8)
 	m.rotation.y = PI / 8.0
 	return m
+
+## Bolt `i`'s angle round the mast (0..15): pairs either side of each corner, a corner every 45 degrees
+## with the flats facing x and z (as octagon() turns it).
+static func bolt_angle(i: int) -> float:
+	return PI / 8.0 + float(i / 2) * PI / 4.0 + (PAIR if i % 2 == 1 else -PAIR)
+
+## How far out the bolts are: just clear of the tube, inside the flange's edge.
+static func bolt_r() -> float:
+	return (ACROSS * 0.5 + 0.05) / cos(PI / 8.0 - PAIR)
 
 ## Where the sections join, m up from the foot: 6 m sections stacked down from the top (the boom top part
 ## sits on the top one), any short make-up at the foot.
@@ -69,9 +80,8 @@ static func dress(col: Node3D, length: float, bare := false) -> void:
 		for dy in [-0.03, 0.03]:
 			col.add_child(octagon(ACROSS + 0.16, 0.05, white, Vector3(0, y + dy, 0)))
 		for i in BOLTS:
-			var a := (i + 0.5) * TAU / BOLTS
-			var r := corner_r(ACROSS + 0.1) * 0.97
-			col.add_child(F.cylinder(0.03, 0.2, dark, Vector3(cos(a) * r, y, sin(a) * r), 6))
+			var a := bolt_angle(i)
+			col.add_child(F.cylinder(0.03, 0.2, dark, Vector3(cos(a) * bolt_r(), y, sin(a) * bolt_r()), 6))
 	# The climbing rails, welded down two opposite flats (the climbing cylinders' lifting pins go in their
 	# holes, one every stroke)
 	for sz in [-1.0, 1.0]:
@@ -188,9 +198,8 @@ static func cross_frame() -> Node3D:
 			arm.add_child(F.cylinder(0.036, 0.16, bolt, Vector3(XF_R - 0.25, XF_H + 0.1, sz), 6))
 			arm.add_child(F.cylinder(0.055, 0.06, bolt, Vector3(XF_R - 0.25, XF_H + 0.05, sz), 6))
 	for i in BOLTS:
-		var a := (i + 0.5) * TAU / BOLTS
-		var r := corner_r(ACROSS + 0.1) * 0.97
-		n.add_child(F.cylinder(0.03, 0.12, bolt, Vector3(cos(a) * r, XF_H + 0.08, sin(a) * r), 6))
+		var a := bolt_angle(i)
+		n.add_child(F.cylinder(0.03, 0.12, bolt, Vector3(cos(a) * bolt_r(), XF_H + 0.08, sin(a) * bolt_r()), 6))
 	return n
 
 ## One length lying on the roof for the set-up day (mast_erect.gd): built DOWN from its top at y 0, as
