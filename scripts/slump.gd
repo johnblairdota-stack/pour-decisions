@@ -654,7 +654,7 @@ func _show(t) -> void:
 		if step == "done" and not says_call(t):
 			# A truck hand who knows the job reads the tape against the spec
 			# themselves: the number and the band, no verdict
-			_reading.text = "%d mm   spec %d-%d" % [int(t.get("measured", 0.0)), int(line.SPEC_SLUMP - line.SLUMP_TOL), int(line.SPEC_SLUMP + line.SLUMP_TOL)]
+			_reading.text = "%d mm   spec %d to %d" % [int(t.get("measured", 0.0)), int(line.SPEC_SLUMP - line.SLUMP_TOL), int(line.SPEC_SLUMP + line.SLUMP_TOL)]
 			_reading.modulate = Color.WHITE
 			_reading.scale = Vector3.ONE * 1.3
 		elif step == "done":

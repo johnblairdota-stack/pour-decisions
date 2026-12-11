@@ -124,6 +124,7 @@ WET_MIN = 800                                               # m2: smaller low pa
 SHADE = {}                                                  # (E, N) -> 1 m mask of deep shadow in the photo, from street_ground
 ROADS = []                                                  # the Roads of every set built, for a film that must keep its bare site off them
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
+HATCH_KIND = []                                             # per HATCH entry: hatch, zebra, ramp, bump or ybox (a yellow hatched box, laid yellow)
 HATCH = []                                                  # hatched spots read from the photo: [[x0, y0, x1, y1, width] per stripe] per spot
 BAYS = []                                                   # parking bay lines read from the photo: [x, y, length, heading]
 OUTLINES = []                                               # the painted edge of each closed hatch section: [[x, y], ...]
@@ -236,7 +237,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
                 SHADE[tuple(int(v) for v in k.split("_"))] = np.load(prep["shade"])
             BAYS.extend(prep.get("bays", []))
             HATCH.extend(prep.get("hatch", []))
-            OUTLINES.extend(o for o in prep.get("hatch_outline", []) if o)
+            HATCH_KIND.extend((prep.get("hatch_kind") or ["hatch"] * len(prep.get("hatch", [])))[:len(prep.get("hatch", []))])
+            OUTLINES.extend(o for o, k_ in zip(prep.get("hatch_outline", []), prep.get("hatch_kind") or ["hatch"] * len(prep.get("hatch_outline", []))) if o and k_ != "ybox")     # a yellow box's hull is no painted edge
             ARROWS.extend(prep.get("arrows", []))
             BUMPS.extend(prep.get("bumps", []))
             if prep.get("sealed") and os.path.exists(prep["sealed"]):
@@ -749,6 +751,7 @@ def build(col=None, d=None, near=None):
     known = np.concatenate([street_council_lines.kerb_points(cn.get("parking-line-locations", [])), street_frontage.kerb_points(R)])
     del BAYS[:]
     del HATCH[:]
+    del HATCH_KIND[:]
     del OUTLINES[:]
     del ARROWS[:]
     del BUMPS[:]
@@ -805,7 +808,7 @@ def build(col=None, d=None, near=None):
             B["paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), 0.12, 0.004)
     out["bay_lines"] = {"seen": len(BAYS), "laid": len(bl)}
     hs = 0
-    for sp in HATCH:                                        # hatched spots and zebra bars, stripe by stripe at their own angle
+    for hk, sp in zip(HATCH_KIND + ["hatch"] * (len(HATCH) - len(HATCH_KIND)), HATCH):     # hatched spots and zebra bars, stripe by stripe at their own angle
         hx, hy = sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp))
         he, hn = int((hx + E0) // 1000), int((hy + N0) // 1000)
         if (bool(SEALED[he, hn][min(int((hn + 1) * 1000 - N0 - hy), 999), min(int(hx - (he * 1000 - E0)), 999)]) if (he, hn) in SEALED else asphalt(hx, hy)) is False:
@@ -815,7 +818,7 @@ def build(col=None, d=None, near=None):
             n = max(1, int(math.dist((x0, y0), (x1, y1))))
             for i in range(n):
                 a, b = (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n)
-                B["paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), wd, 0.004)
+                B["yellow_line" if hk == "ybox" else "paint"].beam((a[0], a[1], G.z(*a) + 0.006), (b[0], b[1], G.z(*b) + 0.006), wd, 0.004)
     for ol in OUTLINES:                                     # a closed hatch section's painted edge
         for (ax, ay), (bx, by) in zip(ol, ol[1:] + ol[:1]):
             n = max(1, int(math.dist((ax, ay), (bx, by))))

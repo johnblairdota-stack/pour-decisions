@@ -2169,6 +2169,22 @@ func focus_point() -> Vector3:
 		return load.position + Vector3(0, LS * 0.5, 0)
 	return Vector3(LAT_X, gap_bottom() + 2.0, 0)
 
+## Back down the tower's ladder to the deck after bolting, then off it: they used to drop 8 m in
+## one frame (round 5, 8 Dec). Still busy till they're down, so nothing else moves them meanwhile.
+func _down_ladder(p, delta: float) -> bool:
+	var to: Vector3 = p.get_meta("frame_down")
+	to.y = game.work_y
+	if absf(p.position.y - to.y) > 0.15 and not FrameClimb.toward(game, p, to, delta):
+		return true
+	var at: Vector3 = p.position
+	var nxt := at.move_toward(Vector3(to.x, to.y, to.z), FrameClimb.WALK * delta)
+	p.position = nxt
+	if nxt.distance_to(to) > 0.05:
+		return true
+	p.remove_meta("frame_down")
+	p.busy = ""
+	return true
+
 func platform_spot() -> Vector3:
 	return Vector3(LAT_X, gap_bottom() - PLATFORM_DROP, -2.0)
 
@@ -2177,15 +2193,20 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 	if smoko.handle(p, delta):
 		return true
 	if p.busy == "rigger":
+		if p.has_meta("frame_down"):
+			return _down_ladder(p, delta)
 		if not active or p.leave_pressed():
-			p.busy = ""
 			_rigger = null
 			if bolts != null:
 				bolts.release("rigger")
-			p.position = Vector3(13.4, game.work_y, -1.6)
+			p.set_meta("frame_down", Vector3(13.4, game.work_y, -1.6))
 			return true
 		_rigger = p
 		if stage != "pin":
+			# (up the ladder to the frame first: round 5, 8 Dec. frame_climb.gd)
+			if absf(p.position.y - platform_spot().y) > 0.3 and not FrameClimb.toward(game, p, platform_spot(), delta):
+				p.cue("action", "climbing to the frame…", -1.0, false)
+				return true
 			p.position = platform_spot()
 		p.face(Vector3(LAT_X, gap_bottom() + 0.5, 0))
 		match stage:
@@ -2225,10 +2246,11 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 	if p.busy == "mate":
 		# Bolting alongside the rigger, on the opposite corners, till the
 		# section's secured (or B: step off)
+		if p.has_meta("frame_down"):
+			return _down_ladder(p, delta)
 		if not active or stage != "pin" or p.leave_pressed() or bolts.secured_t >= 0.0:
-			p.busy = ""
 			bolts.release("mate")
-			p.position = Vector3(13.4, game.work_y, -1.6) + Vector3(0, 0, 0.8)
+			p.set_meta("frame_down", Vector3(13.4, game.work_y, -1.6) + Vector3(0, 0, 0.8))
 			return true
 		bolts.handle(p, "mate", delta)
 		return true
