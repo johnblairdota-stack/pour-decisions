@@ -21,6 +21,9 @@
 ##   trucks   two mixer trucks touching in plan (round 6: one drove its cab into the other's drum)
 ##   screen   the game's window changed size mid-run (round 6: the HUD ran past the edges of one
 ##            recording)
+##   stuck    pressing A for 10 s at the same button with no bar filling, not busy and not
+##            moving: the press does nothing (11 Dec: the boom truck poker stood 0.75 m off a
+##            heap with "plunge" up all pour, so the concreters earned nothing)
 ##   orders   a person named on the fault box while their own slump call is open (round 6: told
 ##            to wave the next truck in mid test)
 extends Node
@@ -41,7 +44,8 @@ var checks := {}         # check -> count this phase
 var _clock := 0.0        # s since the run began, every phase
 var _wall := {}          # role -> s pushing without moving
 var _waiting := {}       # role -> s with a button and no hands
-const CHECKS := ["wall", "ignored", "pop", "repair", "camera", "queue", "stale", "trucks", "screen", "orders"]
+var _press := {}         # role -> [cue verb, s pressing it with nothing happening]
+const CHECKS := ["wall", "ignored", "pop", "repair", "camera", "queue", "stale", "trucks", "screen", "orders", "stuck"]
 var _vp := Vector2.ZERO
 var _touch := {}         # truck pair -> already flagged
 var _orders_t := 0.0
@@ -157,6 +161,13 @@ func _check(role: String, p, at: Vector3, was: Vector3, delta: float, moving: bo
 	_waiting[role] = float(_waiting.get(role, 0.0)) + delta if waiting else 0.0
 	if _waiting[role] > 20.0 and _waiting[role] - delta <= 20.0:
 		_flag("ignored", role, "'%s' waiting 20 s with no hands on it" % str(p.cues[0][1]))
+	var press_key: String = str(p.cues[0][1]) if p.ai_action and not p.cues.is_empty() and float(p.cues[0][2]) < 0.0 and p.busy == "" and not moving else ""
+	if press_key != "" and press_key == str(_press.get(role, ["", 0.0])[0]):
+		_press[role] = [press_key, float(_press[role][1]) + delta]
+	else:
+		_press[role] = [press_key, 0.0]
+	if float(_press[role][1]) > 10.0 and float(_press[role][1]) - delta <= 10.0:
+		_flag("stuck", role, "pressing '%s' for 10 s and nothing happens, at %s" % [press_key, _at(at)])
 	if at.distance_to(was) > 6.0:
 		_flag("pop", role, "jumped %.0f m in one frame, %s to %s" % [at.distance_to(was), _at(was), _at(at)])
 
@@ -193,6 +204,7 @@ func _reset() -> void:
 	_orders_t = 0.0
 	_wall.clear()
 	_waiting.clear()
+	_press.clear()
 
 func _print() -> void:
 	var parts: Array = []
