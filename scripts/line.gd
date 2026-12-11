@@ -234,7 +234,12 @@ var load_m3 := TRUCK_LOAD                # this pour's loads (bigger on a big sl
 const DISCHARGE := 1.8                   # m³/s out of the chute
 const PUMP_Q := 1.15                     # m³/s at the hose on high
 const LOW := 0.55                        # output on low, as a share of high
-const WEAR_TIME := 18.0                  # s of pumping on high before a weeping clamp lets go
+const WEAR_TIME := 18.0                  # s of pumping on high before a spitting clamp lets go
+## A weeping clamp is watched, and its seal changed at the next truck changeover; only once it
+## starts spitting does the pump have to stop there and then (John, 10 Dec: "weep waits, burst
+## stops", as on site).
+const WEEP_TIME := 90.0                  # s of pumping on high for a weep to work up to a spit
+const SPIT_WEAR := 0.6
 const SET_TIME := 40.0                   # s concrete can stand still in the line before it blocks
 const CLIMB_SPEED := 4.5                 # m/s on the ladder
 const MAX_AGE := 90.0                    # minutes from batching: the usual guideline
@@ -388,6 +393,7 @@ var block_found := false
 var job_kind := ""           # "clamp", "burst" or "block"
 var job_steps: Array = []    # [op, joint]
 var fix_step := 0
+var turned_stale := 0       # loads sent off from the queue for their age (run_stats.gd's "stale" check)
 var fix_i := -1              # joint the current step is at, -1 if no job
 var fix_prog := 0.0
 var _over_t := 0.0
@@ -1456,6 +1462,20 @@ func _missed_spike() -> void:
 			elif not blocked:
 				_block(false, true)
 
+## Whether the weeping clamp's swap is due now: it's spitting, or burst, or the pump's stopped
+## anyway, or it's a changeover (no truck discharging).
+func swap_due() -> bool:
+	if fail_i < 0:
+		return false
+	return burst or job_kind != "" or wear >= SPIT_WEAR or not pumping or tripped or changeover()
+
+## Between trucks: none discharging into the hopper.
+func changeover() -> bool:
+	for t in trucks:
+		if t["state"] == "pour":
+			return false
+	return true
+
 ## True while a repair is still owed: the pump can't be restarted into it.
 func repair_pending() -> bool:
 	return blocked or burst or fail_i >= 0 or job_kind != ""
@@ -1580,7 +1600,13 @@ func run(delta: float, want: bool) -> float:
 						whip.emit()
 		if fail_i >= 0 and not burst:
 			# (a clamp left without its safety pin works loose faster)
-			wear += delta / WEAR_TIME * (1.0 if speed_high else 0.45) * (1.0 if clamps[fail_i]["pinned"] else 1.6)
+			var was := wear
+			var span := WEEP_TIME if wear < SPIT_WEAR else WEAR_TIME
+			wear += delta / span * (1.0 if speed_high else 0.45) * (1.0 if clamps[fail_i]["pinned"] else 1.6)
+			if was < SPIT_WEAR and wear >= SPIT_WEAR:
+				# (it's spitting now: kill the pump, the swap can't wait for the changeover)
+				game.hud.toast("C%d spitting! Kill the pump" % (fail_i + 1), 2.0)
+				_herald("clamp")
 			if wear >= 1.0:
 				_burst()
 	else:
@@ -1660,8 +1686,7 @@ func _fault_top() -> int:
 func start_failure(heralded := false) -> void:
 	if clamps.is_empty() or fail_i >= 0 or burst or blocked or job_kind != "":
 		return
-	if not heralded:
-		_herald("clamp")
+	# (a weep doesn't stop the pump: it's watched till the changeover. Only a spit does, below)
 	# A clamp left without its safety pin goes first
 	var pick := -1
 	for i in clamps.size():
@@ -1681,6 +1706,8 @@ func start_failure(heralded := false) -> void:
 	WedgeClamp.set_worn(clamps[pick], true)
 	wear = 0.0
 	stats["jobs"] += 1
+	# (says what the box and the ticket say: between trucks it's swap it now. Round 6 check)
+	game.hud.toast(("C%d weeping: pump off, swap it now, between trucks" if changeover() else "C%d weeping: watch it, change the seal at the changeover") % (pick + 1), 2.2)
 
 func _burst() -> void:
 	if game.autotest:
@@ -2065,6 +2092,12 @@ func _back_path(slot: String) -> Array:
 		# (past the bay in the next lane, then back a short way in to the kerb, straightening up
 		# along it before the hopper)
 		return [Vector3(to.x + 10.0, 0, KERB_PASS), Vector3(to.x + 3.5, 0, KERB_PASS), Vector3(to.x + 5.0, 0, to.z), to]
+	if slot == "A" and kit == "tower":
+		# (slot A swings out 2 m into the far lane first, as a driver would: on the old tight arc
+		# its tail swept through the nose of a truck already on slot B. Round 6 check, 11 Dec)
+		var lane := ROAD_Z + LANE_OUT
+		var ca: Vector3 = to + DIR * ((lane + 2.0 - to.z) / DIR.z)
+		return [Vector3(ca.x + 5.0, 0, lane), ca + Vector3(-2.0, 0, 0), ca + DIR * 1.0, to]
 	var c: Vector3 = to + DIR * ((ROAD_Z + LANE_OUT - to.z) / DIR.z)
 	return [c + Vector3(9.0, 0, 0), c + Vector3(1.0, 0, 0), c - DIR * 1.0, to]
 
@@ -2074,6 +2107,10 @@ func _leave_path(slot: String) -> Array:
 	if KERB:
 		# (forwards up the kerb lane past the end of the zone, then out into the traffic)
 		return [at, at + DIR * 9.0, Vector3(at.x + 15.0, 0, KERB_Z), Vector3(at.x + 24.0, 0, KERB_PASS)]
+	# (straight out far enough that the tail clears the truck on the other slot before the turn:
+	# slot A's tail swung through slot B's cab, and B's through A's. Round 6 check, 11 Dec)
+	if kit == "tower":
+		return [at, at + DIR * (13.0 if slot == "A" else 7.0), Vector3(33.0, 0, EXIT_Z), Vector3(40.0, 0, EXIT_Z)]
 	return [at, at + DIR * 7.0, Vector3(35.0, 0, EXIT_Z), Vector3(40.0, 0, EXIT_Z)]
 
 ## Whether a car in the street traffic is within `r` of `at` (game ground).
@@ -2087,6 +2124,54 @@ func _street_busy(at: Vector3, r: float) -> bool:
 		if c is MeshInstance3D and (c as Node3D).global_position.distance_to(at) < r:
 			return true
 	return false
+
+## Whether truck `me`, at `at` turned `yaw`, would touch another truck (plan view, a box from the
+## back bumper to the cab's front, with a little room round it).
+const TRUCK_BACK := 6.15     # (the agitator model's own size, measured)
+const TRUCK_FRONT := 4.13
+const TRUCK_HALF_W := 1.45
+func truck_hits(me: Dictionary, at: Vector3, yaw: float) -> bool:
+	var mine := _truck_corners(at, yaw)
+	for o in trucks:
+		if o == me or o.get("node") == null or not is_instance_valid(o["node"]):
+			continue
+		if not (o["state"] in ["approach", "back", "bay", "check", "water", "ready", "pour", "docket", "leave_wait", "leave"]):
+			continue
+		var on: Node3D = o["node"]
+		if on.position.distance_to(at) > 14.0:
+			continue
+		if _boxes_meet(mine, _truck_corners(on.position, on.rotation.y)):
+			return true
+	return false
+
+func _truck_corners(at: Vector3, yaw: float) -> Array:
+	var fwd := Vector2(cos(yaw), -sin(yaw))     # (local +x, turned by yaw about y)
+	var side := Vector2(-fwd.y, fwd.x)
+	var c := Vector2(at.x, at.z)
+	return [c + fwd * TRUCK_FRONT + side * TRUCK_HALF_W, c + fwd * TRUCK_FRONT - side * TRUCK_HALF_W,
+		c - fwd * TRUCK_BACK - side * TRUCK_HALF_W, c - fwd * TRUCK_BACK + side * TRUCK_HALF_W]
+
+## Two convex quads overlap (separating axis test).
+static func _boxes_meet(a: Array, b: Array) -> bool:
+	for poly in [a, b]:
+		for i in 4:
+			var e: Vector2 = (poly[(i + 1) % 4] as Vector2) - (poly[i] as Vector2)
+			var n := Vector2(-e.y, e.x)
+			var amin := INF
+			var amax := -INF
+			var bmin := INF
+			var bmax := -INF
+			for q in a:
+				var d := n.dot(q)
+				amin = minf(amin, d)
+				amax = maxf(amax, d)
+			for q in b:
+				var d2 := n.dot(q)
+				bmin = minf(bmin, d2)
+				bmax = maxf(bmax, d2)
+			if amax < bmin or bmax < amin:
+				return false
+	return true
 
 func _yard_busy(except = null, leaving := false) -> bool:
 	for t in trucks:
@@ -2228,8 +2313,17 @@ func _update_trucks(delta: float) -> void:
 				var dur := maxf(1.0, dist / 15.0)
 				var u := clampf(t["t"] / dur, 0.0, 1.0)
 				var ax := lerpf(t["from_x"], to_x, smoothstep(0.0, 1.0, u))
-				node.position = Vector3(ax, 0, _lane_z(ax))
-				node.rotation.y = _lane_yaw(ax)
+				# (never into the truck backed onto the other side of the hopper: wait for it to clear.
+				# Round 6, 10 Dec: one drove its cab into the other's drum)
+				if truck_hits(t, Vector3(ax, 0, _lane_z(ax)), _lane_yaw(ax)):
+					t["t"] -= delta
+					u = clampf(t["t"] / dur, 0.0, 1.0)
+					t["held_t"] = float(t.get("held_t", 0.0)) + delta
+					if game.autotest and float(t["held_t"]) > 10.0 and float(t["held_t"]) - delta <= 10.0:
+						print("[autotest]   truck pulling up held 10 s: another truck's in its way")
+				else:
+					node.position = Vector3(ax, 0, _lane_z(ax))
+					node.rotation.y = _lane_yaw(ax)
 				if u >= 1.0 and (not KERB or _kerb_bay_clear(t)):
 					_set_truck(t, "back")
 			"back":
@@ -2474,6 +2568,16 @@ func coming() -> float:
 		if not (t["state"] in ["leave", "leave_wait", "road"]):
 			v += t["load"]
 	return v
+
+## Every load for the slab is ordered and none is on the road or in the queue: no "next truck" is
+## coming, so the HUD mustn't count down to one (round 5, 8 Dec: the countdown kept going back up)
+func last_load_in() -> bool:
+	if ordered < needed_m3 * 1.12:
+		return false
+	for t in trucks:
+		if not (t["state"] in ["leave", "leave_wait", "road", "pour", "docket"]):
+			return false
+	return true
 
 ## Called by the game with what the slab still needs: order another truck if
 ## what's coming won't finish it (the plant batches it on the phone call).
@@ -2765,11 +2869,21 @@ func _send_radio(p, t: Dictionary, said: String) -> void:
 	var col := Color("7cd992") if said == RADIO["up"] else (Color("ffc23d") if said in [RADIO["left"], RADIO["down"]] else Color("6cc6ff"))
 	var crew = game.crew.crew if game.crew else {}
 	var shown := false
+	var popped: Array = []
 	for role in ["pump", "boom"]:
 		var q = crew.get(role)
 		if q != null and is_instance_valid(q) and q != p:
+			# (once over two ops standing together: the boom truck's ops stand side by side. Round 6)
+			var near := false
+			for at in popped:
+				if (at as Vector3).distance_to(q.global_position) < 8.0:
+					near = true
+			if near:
+				continue
 			game.pop("RADIO: " + said, q.global_position + Vector3(0, 2.6, 0), col)
+			popped.append(q.global_position)
 			shown = true
+			break    # (one pop for one call: two still showed on the boom truck. Round 6 check)
 	if not shown:
 		game.pop("RADIO: " + said, PUMP_POS + Vector3(0, 3.6, 0), col)
 	var op = crew.get("pump")
@@ -2810,6 +2924,7 @@ func too_old_queued() -> Variant:
 func turn_away(t: Dictionary, who = null) -> void:
 	if game.autotest:
 		print("[autotest]   turned away from the queue: age %.0f" % float(t["age"]))
+		turned_stale += 1
 	game.pop("Too old: sent back", (t["node"] as Node3D).position + Vector3(0, 6.6, 0), Color("ffc23d"))
 	game.sfx.hit("buzz")
 	if who != null:
@@ -4053,9 +4168,17 @@ func _hit_point(c: Dictionary, what: String) -> Vector3:
 func _joint_work(p, j: int, delta: float) -> bool:
 	# A weeping clamp can be swapped before it goes
 	if j == fail_i and job_kind == "" and not burst:
-		p.cue("action", "swap clamp", -1.0, true)
+		if not swap_due():
+			# (weeping: watch it, the seal's changed at the changeover)
+			p.say("weeping: swap it at the changeover")
+			return true
+		p.cue("action", "pump off, swap clamp", -1.0, true)
 		p.gold(not p.bot)
 		if p.action_pressed():
+			# (the crew stop the pump for the swap: it's restarted once the joint's made)
+			if pumping:
+				pumping = false
+				tripped = true
 			_start_job("clamp", j)
 			_worker = p
 			p.bounce()
@@ -4081,6 +4204,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 			# Still under pressure: the clamp can't come off yet. Hold A on the belt
 			# remote to run the pump in reverse till the gauge reads 0
 			if pressure <= SAFE_BAR:
+				# (the gauge reads what the bark says: it said 0 bar with 6 still showing. Round 6)
+				pressure = 0.0
 				p.bark("0 bar. Safe to open.", 1.4)
 				game.sfx.hit("clank")
 				_advance()
