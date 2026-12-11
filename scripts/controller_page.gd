@@ -671,7 +671,7 @@ function onJson(j) {
     if (j.s === 'lobby') { if (!!j.locked !== locked) { locked = !!j.locked; showScreen(); if (locked) buzz(BUZZ.done); } setCount(j.count, !!j.first); }
   } else if (j.t === 'roster') { roster = j.r; drawLobby(); drawSwap(); }
   else if (j.t === 'card') { card = j; drawTicket(); drawLobby(); }
-  else if (j.t === 'now') { now = j; document.body.classList.toggle('boomsp', !!j.boom); drawSteps(); moveAsk(); }
+  else if (j.t === 'now') { now = j; document.body.classList.toggle('boomsp', !!j.boom); drawSteps(); moveAsk(); heardNow(); }
   else if (j.t === 'gauge') drawGauge(j);
   else if (j.t === 'docket') drawDocket(j);
   else if (j.t === 'nudge') { setNudge(j.lvl); setSpray(j); }
@@ -1106,13 +1106,25 @@ mswap.addEventListener('pointerdown', (e) => {
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => mswap.addEventListener(t, () => { if (swapHold) { clearTimeout(swapHold); swapHold = null; } mswap.classList.remove('holding'); }));
 function mcenter() { const r = mpad.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; }
+// A knock on the line comes back from the game as what it sounded like: a ring (clear, move
+// along), dull (packed with concrete) or the thud right on the plug. The pad shows it: ringing
+// arcs, or a short flat thud with the pipe drawn full
+let heardId = '', heardWord = '', heardAt = -1e9;
+function heardNow() {
+  const h = now && now.heard; if (!h || h === heardId) return;
+  const first = heardId === ''; heardId = h; if (first && performance.now() - lastHit > 1500) return;   // (an old one, from before this pad)
+  heardWord = h.split(':')[0]; heardAt = performance.now();
+  if (heardWord === 'ring') { flash('RINGS: MOVE ALONG', false); snd('clink'); }
+  else if (heardWord === 'dull') { flash('DULL: GO ON UP', false); snd('creak'); buzz(BUZZ.press); }
+  else { flash('THUD: THE PLUG', true); snd('clack'); buzz(BUZZ.gold); shake(8); }
+}
 function strike() {
   if (clampTurning()) return;
   const t = performance.now(), clean = t - lastHit >= RING_MS;
   lastHit = t;
   send('g strike ' + (clean ? 1 : 0));
   buzz(clean ? BUZZ.gold : BUZZ.press); snd(clean ? 'clink' : 'tick');
-  if (clean && /^tap/.test(vb())) flash('LISTEN…', false); else flash(clean ? 'CLANG!' : 'TOO EARLY', clean); shake(clean ? 7 : 3);
+  if (clean && /^(tap|knock)/.test(vb())) flash('LISTEN…', false); else flash(clean ? 'CLANG!' : 'TOO EARLY', clean); shake(clean ? 7 : 3);
   if (clean) beat();
   if (!clean) {
     for (let i = parts.length - 1; i >= 0; i--) if (!parts[i].round) parts.splice(i, 1);
@@ -2033,13 +2045,18 @@ function drawMove() {
     } else if (/wedge home/.test(sv)) {
       const [wx, wt] = clampSide(cx, cy + r * .1, r * .85, pg);
       tx = wx; ty = wt; tr = r * .12; hs = .7; flip = false;   // (the hammer comes down on the wedge's head from above)
-    } else if (/^tap/.test(sv)) {
+    } else if (/^(tap|knock)/.test(sv)) {
       // a blocked line: tap along the pipe and listen; a full pipe thuds where the hollow one rings
+      const hh = performance.now() - heardAt, full = hh < 2500 && heardWord !== 'ring';
       mg.fillStyle = '#9a978f'; mg.fillRect(cx - r * .85, cy + r * .02, r * 1.7, r * .26);
       mg.fillStyle = '#c4c0b6'; mg.fillRect(cx - r * .85, cy + r * .02, r * 1.7, r * .05);
+      if (full) { mg.globalAlpha = Math.min(1, 1.5 - hh / 2500); mg.fillStyle = '#6f727a'; mg.fillRect(cx - r * .3, cy + r * .08, r * .6, r * .16); mg.globalAlpha = 1;   // (the pipe's packed: concrete in it)
+        // (a thud: one short flat bar, not rings)
+        mg.strokeStyle = heardWord === 'found' ? '#ffd23f' : '#f4f2ec'; mg.lineWidth = r * .06; mg.lineCap = 'round';
+        if (hh < 700) { const k = hh / 700; mg.globalAlpha = 1 - k; mg.beginPath(); mg.moveTo(cx - r * (.15 + k * .1), cy - r * .2); mg.lineTo(cx + r * (.15 + k * .1), cy - r * .2); mg.stroke(); mg.globalAlpha = 1; } }
       mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .48, cy - r * .02, r * .12, r * .34); mg.fillRect(cx + r * .4, cy - r * .02, r * .12, r * .34);   // (the joints' clamps)
       const since = performance.now() - lastHit;
-      if (since < 600) { mg.strokeStyle = 'rgba(244,242,236,' + (1 - since / 600).toFixed(2) + ')'; mg.lineWidth = r * .025;
+      if (since < 600 && !(performance.now() - heardAt < 600 && heardWord !== 'ring')) { mg.strokeStyle = 'rgba(244,242,236,' + (1 - since / 600).toFixed(2) + ')'; mg.lineWidth = r * .025;
         for (let i = 1; i <= 3; i++) { mg.beginPath(); mg.arc(cx, cy + r * .15, r * (.18 + i * .1 + since / 3000), -Math.PI * .85, -Math.PI * .15); mg.stroke(); } }
       tx = cx; ty = cy + r * .02; tr = r * .12; hs = .7;
     } else {
