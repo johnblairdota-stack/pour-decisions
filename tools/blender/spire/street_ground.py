@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 54
+VERSION = 55
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -967,8 +967,12 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                     1.8 <= ln_ <= 2.8 and 0.55 <= wd_ <= 1.0 or 3.6 <= ln_ <= 4.4 and 0.65 <= wd_ <= 0.85)      # car park arrows come 2.3 m and 4 m long; at 12.5 cm the head of a 2 m one is a blur and a two-headed one is thin
                 if straight or turn or small:               # small: a car park's short aisle arrow, its head blurred at 12.5 cm;
                     way = 1.0 if wsl[4:].max() > wsl[:2].max() else -1.0       # the head end
+                    hq = tb == (5 if way > 0 else 0)                # which way a turn arrow bends: its head end sits off to that side
+                    hu = (-vec[1, 1] * way, vec[0, 1] * way)        # the heading in map axes (north up)
+                    hx_, hy_ = float(dx[hq].mean()), -float(dy[hq].mean())
+                    side = 1 if hu[0] * hy_ - hu[1] * hx_ > 0 else -1     # +1: bends left
                     arrows.append([round(bx0 + (xx.mean() + sl[1].start + 0.5) / px, 2), round(by1 - (yy.mean() + sl[0].start + 0.5) / px, 2), round(ln_, 2), round(wd_, 2),
-                                   round(math.atan2(-vec[1, 1] * way, vec[0, 1] * way), 3), "straight" if straight else "turn" if turn else "aisle"])
+                                   round(math.atan2(-vec[1, 1] * way, vec[0, 1] * way), 3), "straight" if straight else "turn" if turn else "aisle", side])
         _split(xx + sl[1].start + 0.5, yy + sl[0].start + 0.5, rects, rest, 1.0 / px)
     paint = []
     isyel = []

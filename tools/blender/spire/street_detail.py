@@ -799,7 +799,7 @@ def build(col=None, d=None, near=None):
     hbox = [(min(min(q[0], q[2]) for q in sp) - 1.0, min(min(q[1], q[3]) for q in sp) - 1.0, max(max(q[0], q[2]) for q in sp) + 1.0, max(max(q[1], q[3]) for q in sp) + 1.0) for sp in HATCH]
     # Where cars drive no bay line is worked out (John, 9 Dec): road, aisle and driveway centre lines, and 7 m either way of an arrow
     lanes = [[*w["pts"][i], *w["pts"][i + 1]] for w in doc["roads"] for i in range(len(w["pts"]) - 1)]
-    lanes += [[x - math.cos(h) * (ln / 2 + 7), y - math.sin(h) * (ln / 2 + 7), x + math.cos(h) * (ln / 2 + 7), y + math.sin(h) * (ln / 2 + 7)] for x, y, ln, wd, h, kind in ARROWS]
+    lanes += [[x - math.cos(h) * (ln / 2 + 7), y - math.sin(h) * (ln / 2 + 7), x + math.cos(h) * (ln / 2 + 7), y + math.sin(h) * (ln / 2 + 7)] for x, y, ln, wd, h, kind, *_ in ARROWS]
     bl = street_bays.rows(BAYS, parked, lambda x, y: R.near(x, y)[0], lanes, under_crown)   # carried on only where hidden
     for x0, y0, x1, y1 in bl:
         n = max(1, int(math.dist((x0, y0), (x1, y1))))
@@ -828,6 +828,14 @@ def build(col=None, d=None, near=None):
     for x0, y0, x1, y1, wd in BUMPS:                        # a speed bump stands up off the aisle
         B["yellow_line"].beam((x0, y0, G.z(x0, y0) + 0.03), (x1, y1, G.z(x1, y1) + 0.03), max(wd, 0.35), 0.06)
     out["hatched_spots"] = hs
+    import street_arrows                                    # lane and aisle arrows, as read (drawn since 12 Dec)
+
+    def on_sealed(x, y):
+        e, n = int((x + E0) // 1000), int((y + N0) // 1000)
+        if (e, n) in SEALED:
+            return bool(SEALED[e, n][min(int((n + 1) * 1000 - N0 - y), 999), min(int(x - (e * 1000 - E0)), 999)])
+        return asphalt(x, y) is not False
+    out["arrows_drawn"] = street_arrows.build(B["paint"], ARROWS, G.z, on_sealed)
     out["hatch_outlines"], out["speed_bumps"], out["arrows_seen"] = len(OUTLINES), len(BUMPS), len(ARROWS)
     out["paint"] = laid["stats"]
     out["council_lines"] = street_council_lines.build(B, cn.get("parking-line-locations", []), np.concatenate(kerbs) if kerbs else None, laid, R, G, surf, doc["roads"])
