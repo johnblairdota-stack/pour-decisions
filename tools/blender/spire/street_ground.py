@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 48
+VERSION = 52
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -527,6 +527,128 @@ def _hatch(lum, sat, px, near=None, cover=None):
     return out
 
 
+def _fine(lum, rb, px, ok, road=None):
+    """Fine stripe rows, read where plain line reading cannot: thin stripes side by side at a 0.4-1.0 m spacing.
+    - Yellow hatched boxes (the shared space beside a disabled bay, a car park's no-stand box): one way, over 2.5 m2,
+      and yellower than the tile's white paint. The photo washes yellow out to near white, so the colour is weighed
+      against white paint in the same photo, not on its own.
+    - Platform bars (the comb of short white bars along the ramp of a raised platform or threshold): a white row 2.5 m
+      long or more and under 1.6 m across, on a road (in car parks and on footpaths the same test finds bay ends and tactile paving).
+    Measured on the 30-spot answer key (11 Dec).
+    -> (yellow boxes, bar rows), each [(stripes [[x0, y0, x1, y1] px], outline [[x, y] px])]"""
+    from scipy import ndimage
+    k = int(round(0.9 * px)) | 1
+    strp = (lum - ndimage.grey_opening(lum, size=(k, k))) > 25
+    wh = strp & (lum > 170)
+    if wh.sum() < 500:
+        return [], []
+    wref = float(np.median(rb[wh]))
+    c = int(px)
+    h = lum.shape[0] // c
+    res = ([], [])
+    # cheap first cut: fine stripes cross a line of pixels over and over (1.3+ times a metre along rows or columns)
+    hs = h * c
+    tx = np.pad(strp[:hs, 1:hs] != strp[:hs, :hs - 1], ((0, 0), (0, 1))).reshape(h, c, h, c).sum(axis=(1, 3)) / float(c)
+    ty = np.pad(strp[1:hs, :hs] != strp[:hs - 1, :hs], ((0, 1), (0, 0))).reshape(h, c, h, c).sum(axis=(1, 3)) / float(c)
+    dn = ndimage.uniform_filter(strp[:hs, :hs].reshape(h, c, h, c).mean(axis=(1, 3)), 2)
+    busy = (np.maximum(ndimage.uniform_filter(tx, 2), ndimage.uniform_filter(ty, 2)) > 1.3) & (dn > 0.2) & (dn < 0.75)
+    del dn
+    del tx, ty
+    okr_ = ok & road if road is not None else ok
+    for kind, okk, along, pmax in ((0, ok, 1.2, 1.0), (1, okr_, 0.6, 0.9)):
+        sel = strp & okk & ((rb > wref + 10) if kind == 0 else (rb < wref + 8))
+        cell = (sel[:h * c, :h * c].reshape(h, c, h, c).mean(axis=(1, 3)) > (0.12 if kind == 0 else 0.2)) & busy
+        seed = cell
+        cell = ndimage.binary_dilation(cell, iterations=3)
+        lab, _ = ndimage.label(cell)
+        wins = []
+        for sl in ndimage.find_objects(lab):                # a big area is read in 40 m pieces that overlap by 6 m
+            if (sl[0].stop - sl[0].start) * (sl[1].stop - sl[1].start) < 9:
+                continue
+            for a0 in range(sl[0].start, max(sl[0].stop - 6, sl[0].start + 1), 34):
+                for b0 in range(sl[1].start, max(sl[1].stop - 6, sl[1].start + 1), 34):
+                    if seed[a0:min(a0 + 40, sl[0].stop), b0:min(b0 + 40, sl[1].stop)].sum() >= 3:     # a piece with next to nothing in it is skipped
+                        wins.append((a0, min(a0 + 40, sl[0].stop), b0, min(b0 + 40, sl[1].stop)))
+        out = res[kind]
+        na = max(int(along * px), 2)
+        for a0, a1, b0, b1 in wins:
+            r0, c0 = a0 * c, b0 * c
+            L = lum[r0:a1 * c, c0:b1 * c]
+            hat = L - ndimage.grey_opening(L, size=(k, k))
+            best = np.zeros(L.shape, "f4")
+            for th in range(0, 180, 15):
+                r = ndimage.rotate(hat, th, reshape=True, order=1)
+                sm = ndimage.uniform_filter1d(r, na, axis=0)        # along the stripes
+                mu = ndimage.uniform_filter1d(sm, int(1.0 * px), axis=1)
+                on = (sm > mu + 6) & (sm > 14)
+                amp = ndimage.maximum_filter1d(sm, int(1.0 * px), axis=1) - ndimage.minimum_filter1d(sm, int(1.0 * px), axis=1)
+                rise = np.pad((on[:, 1:] & ~on[:, :-1]).astype("f4"), ((0, 0), (1, 0)))
+                cnt = ndimage.uniform_filter1d(rise, int(3 * px), axis=1) * int(3 * px)
+                fill = ndimage.uniform_filter1d(on.astype("f4"), int(3 * px), axis=1)
+                okr = (cnt >= 3.0 / pmax) & (fill > 0.2) & (fill < 0.6) & (amp > (20 if kind == 0 else 25))
+                okr = ndimage.uniform_filter1d(okr.astype("f4"), int(1.5 * px) if kind == 0 else na, axis=0) > 0.8     # and it holds along them
+                back = ndimage.rotate(okr.astype("f4"), -th, reshape=True, order=0)
+                y0, x0 = (back.shape[0] - L.shape[0]) // 2, (back.shape[1] - L.shape[1]) // 2
+                best = np.maximum(best, back[y0:y0 + L.shape[0], x0:x0 + L.shape[1]])
+            lb2, _ = ndimage.label(best > 0.5)
+            for j, s2 in enumerate(ndimage.find_objects(lb2)):
+                comp = lb2[s2] == j + 1
+                area = comp.sum() / px / px
+                if not (2.5 if kind == 0 else 1.5) <= area <= 80:
+                    continue
+                g0, g1 = r0 + s2[0].start, c0 + s2[1].start
+                win = (slice(g0, g0 + comp.shape[0]), slice(g1, g1 + comp.shape[1]))
+                mm = comp & strp[win]
+                if mm.sum() < 5 or okk[win][comp].mean() < 0.7:
+                    continue
+                tint = float(np.median(rb[win][mm])) - wref
+                if (kind == 0 and tint < 13) or (kind == 1 and tint > 8):
+                    continue
+                yy, xx = np.nonzero(comp)
+                if kind == 1:                               # a row of bars: long and narrow
+                    ev = np.linalg.eigvalsh(np.cov(np.stack([xx - xx.mean(), yy - yy.mean()])) + np.eye(2) * 1e-3)
+                    if 4 * math.sqrt(ev[1]) / px < 2.5 or 4 * math.sqrt(ev[0]) / px > 1.6:
+                        continue
+                # the stripes themselves: way, spacing and phase from the paint seen across them (a Fourier scan), each
+                # one as long as the row is there (thin stripes 2 px apart run into each other, so they cannot be cut out one by one)
+                hv = hat[s2][comp]
+                hv = (hv - hv.mean()) / (hv.std() + 1e-6)
+                best_ = None
+                for phi in np.radians(np.arange(0, 180, 5)):
+                    sv = xx * math.cos(phi) + yy * math.sin(phi)
+                    for per in np.arange(0.4 * px, pmax * px + 0.01, 0.25):
+                        w_ = 2 * math.pi / per
+                        cs, sn = float((hv * np.cos(w_ * sv)).mean()), float((hv * np.sin(w_ * sv)).mean())
+                        if best_ is None or math.hypot(cs, sn) > best_[0]:
+                            best_ = (math.hypot(cs, sn), per, math.atan2(sn, cs) / w_ % per, phi)
+                sc_, per, ph, phi = best_
+                if sc_ < 0.3:
+                    continue
+                sv = xx * math.cos(phi) + yy * math.sin(phi)
+                tv = -xx * math.sin(phi) + yy * math.cos(phi)
+                st = []
+                cph, sph = math.cos(phi), math.sin(phi)
+                for sk in np.arange(ph + math.floor((sv.min() - ph) / per) * per, sv.max() + per, per):
+                    on_ = np.abs(sv - sk) < 1.0
+                    if on_.sum() < 0.5 * px:
+                        continue
+                    t0_, t1_ = tv[on_].min(), tv[on_].max()
+                    if t1_ - t0_ < (0.8 if kind == 0 else 0.4) * px:
+                        continue
+                    st.append([g1 + sk * cph - t0_ * sph + 0.5, g0 + sk * sph + t0_ * cph + 0.5, g1 + sk * cph - t1_ * sph + 0.5, g0 + sk * sph + t1_ * cph + 0.5])
+                if len(st) < 3:
+                    continue
+                try:
+                    from scipy.spatial import ConvexHull
+                    P = np.stack([xx + g1 + 0.5, yy + g0 + 0.5], axis=1)
+                    cen = P.mean(axis=0)
+                    if not any(math.dist(cen, np.mean(o_, axis=0)) < 2.0 * px for _, o_ in out):     # read twice where pieces overlap
+                        out.append((st, P[ConvexHull(P).vertices].tolist()))
+                except Exception:
+                    pass
+    return res
+
+
 def _bays(lum, sat, px, ok=None):
     """Parking bay lines: thin pale lines 3.5 to 6.5 m long, four or more side by side 2.2 to 3.1 m apart.
     Found by local contrast, so they are read in building shade too. -> [[cx, cy, length, heading]] in pixels."""
@@ -563,15 +685,37 @@ def _bays(lum, sat, px, ok=None):
             return (cx + ox, cy + oy, ln, math.atan2(mj[1], mj[0]) % math.pi)
         return None
 
-    for i, sl in enumerate(ndimage.find_objects(lab)):
+    def stroke(n_, ang):
+        fp = np.zeros((n_ | 1, n_ | 1), bool)
+        for r in np.linspace(-(n_ // 2), n_ // 2, 2 * n_):
+            fp[int(round(n_ // 2 + r * math.sin(ang))), int(round(n_ // 2 + r * math.cos(ang)))] = True
+        return fp
+
+    pieces = [(None, i + 1, sl) for i, sl in enumerate(ndimage.find_objects(lab))]
+    while pieces:
+        mk, i, sl = pieces.pop()
         h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
         if max(h, w) < 1.8 * px:
             continue
+        if mk is None:
+            mk = lab[sl] == i
+            if max(h, w) >= 15 * px:
+                # Lines run together by the rough texture of pale concrete (a works yard, spot 7) or by stored goods:
+                # keep only what stays under a straight 2.5 m stroke at one angle or another, and read the pieces again
+                ln_ = np.zeros(mk.shape, bool)
+                fat = ndimage.binary_dilation(mk)                   # a line one pixel wide only half lines up with the stroke
+                for q in range(18):
+                    ln_ |= ndimage.binary_opening(fat, stroke(int(2.5 * px), math.pi * q / 18))
+                ln_ &= mk
+                lb_, _ = ndimage.label(ln_, structure=np.ones((3, 3)))
+                pieces += [(lb_[s2] == j + 1, j + 1, (slice(s2[0].start + sl[0].start, s2[0].stop + sl[0].start), slice(s2[1].start + sl[1].start, s2[1].stop + sl[1].start)))
+                           for j, s2 in enumerate(ndimage.find_objects(lb_))]
+                continue
         if max(h, w) > 7.5 * px:
             if max(h, w) < 90 * px and min(h, w) > 4 * px:
-                combs.append((i + 1, sl))                   # lines joined up: a double row on its spine line, perhaps
+                combs.append((mk, sl))                      # lines joined up: a double row on its spine line, perhaps
             continue
-        yy, xx = np.nonzero(lab[sl] == i + 1)
+        yy, xx = np.nonzero(mk)
         c = line(yy, xx, sl[1].start, sl[0].start, 6.5)
         if c:
             cand.append(c + (0.0,))
@@ -579,8 +723,8 @@ def _bays(lum, sat, px, ok=None):
     # straight stroke at each angle in turn keeps only the strokes that run that way, so the teeth come apart from the
     # spine. A tooth 7 to 11.5 m long is two bay lines end to end: each half is noted with its closed (spine) end.
     L = int(round(1.5 * px))
-    for i, sl in combs:
-        piece = np.pad(lab[sl] == i, L)
+    for mk, sl in combs:
+        piece = np.pad(mk, L)
         found = []
         for q in range(12):
             ang = math.pi * q / 12
@@ -604,7 +748,12 @@ def _bays(lum, sat, px, ok=None):
         near = lambda a, b: abs((a - b + math.pi / 2) % math.pi - math.pi / 2) < 0.14
         hd0 = max((k[3] for k in long), key=lambda a: sum(near(a, k[3]) for k in long), default=0.0)
         if sum(near(hd0, k[3]) for k in long) < 2:          # no comb without two whole teeth side by side
-            continue
+            # or a grid of single rows, each bay shut at both ends by a row line (a works yard on pale concrete,
+            # spot 7): four bay-length teeth one way will do; the row test below still wants them evenly spaced
+            mid = [k for k in kept if 3.5 <= k[2] <= 6.5]
+            hd0 = max((k[3] for k in mid), key=lambda a: sum(near(a, k[3]) for k in mid), default=0.0)
+            if sum(near(hd0, k[3]) for k in mid) < 4:
+                continue
         for cx, cy, ln, hd in kept:
             if abs((hd - hd0 + math.pi / 2) % math.pi - math.pi / 2) > 0.14:
                 continue
@@ -710,6 +859,7 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         if kind_ == "red":
             red0 = lb_ > 0
             redm = ndimage.binary_dilation(red0, iterations=int(3 * px / 4))
+    rb16 = (a[..., 0] - a[..., 2]).astype("i2")
     del a, c4, l4, tint, onroad, grey4, wide4
     sat = np.where(yellow, 0.0, sat)
     k = int(round(1.4 * px)) | 1                            # paint is narrower than 1.4 m; cars and roofs are not
@@ -729,6 +879,8 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
         yard &= ~np.kron(np.asarray(rl_) > 0, np.ones((4, 4), bool))
         del rl_
     band4 = lines(n // 4, px / 4, 22.0)
+    yboxes, ramps = _fine(lum, rb16, px, (yard | lines(n, px, 8.0)) & ~grassy, lines(n, px, 4.0))
+    del rb16
     # On a pale slab white paint stands out less (John 9 Dec: "almost white grey concrete slab with white lines on it"):
     # the bar comes down as the ground gets brighter.
     bar = np.clip(34.0 - 0.25 * (base - 120.0), 13.0, 34.0)
@@ -854,13 +1006,13 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
             isyel = [v for i, v in enumerate(isyel) if i not in gone]
             paint = [q for i, q in enumerate(paint) if i not in gone]
     redo = [p[0] for p in (paved or []) if len(p) > 2 and p[2] == "repaint"]      # marks noted by hand replace the photo's reading here
+    def inside(r, x, y):
+        c = False
+        for (ax, ay), (bx_, by_) in zip(r, r[1:] + r[:1]):
+            if (ay > y) != (by_ > y) and x < ax + (bx_ - ax) * (y - ay) / (by_ - ay):
+                c = not c
+        return c
     if redo:
-        def inside(r, x, y):
-            c = False
-            for (ax, ay), (bx_, by_) in zip(r, r[1:] + r[:1]):
-                if (ay > y) != (by_ > y) and x < ax + (bx_ - ax) * (y - ay) / (by_ - ay):
-                    c = not c
-            return c
         isyel = [v for q, v in zip(paint, isyel) if not any(inside(r, q[0], q[1]) for r in redo)]
         paint = [q for q in paint if not any(inside(r, q[0], q[1]) for r in redo)]
     bays = [[round(bx0 + b[0] / px, 2), round(by1 - b[1] / px, 2), round(b[2], 2), round(-b[3], 3), int(b[4])] for b in bays]
@@ -1146,6 +1298,21 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
             ImageDraw.Draw(rl_).line([((x - bx0) * px / 2, (by1 - y) * px / 2) for x, y in w["pts"]], fill=255, width=int(12 * px / 2))
         sealed &= ~(np.asarray(rl_) > 0)
     np.save(tag + "_sealed.npy", sealed.reshape(1000, h // 1000, 1000, h // 1000).mean(axis=(1, 3)) > 0.5)
+    for kind_, (st, ol) in [("ybox", q) for q in yboxes] + [("ramp", q) for q in ramps]:     # yellow hatched boxes (laid yellow) and platform bars; the rough paint and any other reading of them go
+        W = [[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in ol]
+        x0_, y0_, x1_, y1_ = min(p_[0] for p_ in W), min(p_[1] for p_ in W), max(p_[0] for p_ in W), max(p_[1] for p_ in W)
+        cw = (sum(p_[0] for p_ in W) / len(W), sum(p_[1] for p_ in W) / len(W))
+        if kind_ == "ramp" and any(math.dist(cw, (sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp)))) < 3.0 for sp in hatch):
+            continue                                        # bars beside a hatched island or a zebra are part of it
+        drop = [si for si, sp in enumerate(hatch) if inside(W, sum(q[0] + q[2] for q in sp) / (2 * len(sp)), sum(q[1] + q[3] for q in sp) / (2 * len(sp)))]
+        for si in reversed(drop):
+            del hatch[si], kinds[si], outlines[si]
+        keep_ = [not (x0_ - 0.3 < q[0] < x1_ + 0.3 and y0_ - 0.3 < q[1] < y1_ + 0.3 and inside(W, q[0], q[1])) for q in paint]
+        isyel = [v for v, k_ in zip(isyel, keep_) if k_]
+        paint = [q for q, k_ in zip(paint, keep_) if k_]
+        hatch.append([[round(bx0 + a_ / px, 2), round(by1 - b_ / px, 2), round(bx0 + c_ / px, 2), round(by1 - d_ / px, 2), 0.25 if kind_ == "ybox" else 0.18] for a_, b_, c_, d_ in st])
+        kinds.append(kind_)
+        outlines.append(W if kind_ == "ybox" else [])
     share = {name: round(float((cls == c).mean()), 3) for name, c in (("asphalt", ASPHALT), ("concrete", CONCRETE), ("grass", GRASS), ("dry", DRY), ("other", OTHER))}
     doc = {"version": VERSION, "albedo": tag + "_albedo.png", "mask": tag + "_mask.png", "edges": tag + "_edges.png", "kerbs": tag + "_kerbs.npy", "shade": tag + "_shade.npy", "sealed": tag + "_sealed.npy", "paint": paint, "bays": bays, "hatch": hatch, "hatch_kind": kinds, "hatch_outline": outlines, "arrows": arrows, "bumps": bumps, "coloured": coloured,
            "yellow": [i for i, v in enumerate(isyel) if v], "share": share}
