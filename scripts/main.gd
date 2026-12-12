@@ -107,7 +107,13 @@ const LAT_X := 12.0
 const HEAD_TARGET := 9.5
 const SHOULDER := 1.7
 const HOSE := 3.0
-const RL_STRETCH := 40.0 / 35.11   # Riverlight's four-arm boom: Spire's arms (zboom.gd) out to 40 m
+## Riverlight's boom, picked by the reach the job needs (John, 12 Dec: "give it a boom based on reach
+## required"): the east wing's far corner is 39.1 m from the boom's slew centre, past every published
+## four-arm separate boom (Putzmeister MXR 35-4 35 m, Schwing SPB 35 34.7 m), so it's Putzmeister's
+## MX 43/47Z, 42.09 m horizontal reach (putzmeister.com product 254). Its arm lengths aren't published:
+## Spire's MXR arms (zboom.gd) stretched to that reach.
+const RL_MODEL := "MX 43/47Z"
+const RL_STRETCH := 42.09 / 35.11
 const COVERAGE_DONE := 0.985  # share of the slab at full depth that counts as poured
 const DAY_LIMIT := 220.0      # s on the pour clock before you're past the noise curfew
 const BOOM_WIND := 72.0       # km/h gust at which the placing boom has to be parked
@@ -2415,6 +2421,8 @@ func _build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
 		zboom.name = "ZBoom"
 		yaw_node.add_child(zboom)
 		zboom.build(SHOULDER, HOSE, stretch)
+		if not is_equal_approx(stretch, 1.0):
+			zboom.model = RL_MODEL
 		l1 = zboom.lens[0] + zboom.lens[1]
 		l2 = zboom.lens[2] + zboom.lens[3]
 		arm1 = zboom.arms[0]
@@ -3636,7 +3644,7 @@ func _apply_kit(which: String) -> void:
 		hud.toast("Spire: your crew pours the Ann St side. The other crew's on pour B round the core with their own boom.", 3.0)
 	else:
 		# SCP's white four-arm Z boom (Spire's) on the Liebherr jacking tower (John, 2 Dec), its arms
-		# run out to the old boom's 40 m so it still reaches the east wing's far corner from the notch
+		# run out to the MX 43/47Z's 42 m (RL_MODEL) so it reaches the east wing's far corner from the notch
 		_build_boom(18.0, 18.0, true, RL_STRETCH)
 		hud.toast(Settings.branded("Good call: that's the kit SCP ran on Riverlight."), 2.4)
 	line.build(self, kit)
