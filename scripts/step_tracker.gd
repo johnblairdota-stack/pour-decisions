@@ -70,7 +70,8 @@ static func _repair(g, tall: float) -> Dictionary:
 	d["count"] = "%d/%d" % [mini(int(line.fix_step) + 1, names.size()), names.size()]
 	var w = line.get("_worker")
 	if w == null or not is_instance_valid(w):
-		w = g.crew.crew.get("pump") if g.crew != null else null
+		var goer: String = g.bots.repair_goer() if g.get("bots") != null and g.bots.has_method("repair_goer") else "pump"
+		w = g.crew.crew.get(goer) if g.crew != null else null
 	var who := _who(g, w, String(UI.ROLE_NAME.get(w.role, w.role)).to_upper() if w != null else "PUMP OP")
 	d["who"] = who[0]
 	d["p"] = who[1]
