@@ -20,7 +20,7 @@ import layout as L
 E0, N0 = L.ORIGIN_MGA56
 ASPHALT, CONCRETE, GRASS, DRY, OTHER = 0, 1, 2, 3, 4
 TONE = {ASPHALT: (62, 62, 64), CONCRETE: (150, 147, 140), GRASS: (72, 92, 48), DRY: (128, 112, 84)}
-VERSION = 55
+VERSION = 56
 
 
 def _split(px, py, out, rest, cell, depth=0):
@@ -1159,6 +1159,35 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
                 outlines.append([[round(float(x + (x - c_[0]) / (math.hypot(x - c_[0], y - c_[1]) + 1e-9) * 0.25), 2), round(float(y + (y - c_[1]) / (math.hypot(x - c_[0], y - c_[1]) + 1e-9) * 0.25), 2)] for x, y in hull])
             except Exception:
                 outlines.append([])
+    # An island's red nose (the raised, red-painted tip of a kerbed island at a hatched approach) is a few m2 of
+    # orange-red: too small, and too far off the mapped centre line, for the coloured-surface reader above (render
+    # check, 12 Dec: no island noses).
+    for k_, ol_ in zip(kinds, outlines):
+        if k_ != "hatch" or len(ol_) < 3:
+            continue
+        O_ = np.array(ol_)
+        c0, r0 = int((O_[:, 0].min() - 4 - bx0) * px), int((by1 - O_[:, 1].max() - 4) * px)
+        c1, r1 = int((O_[:, 0].max() + 4 - bx0) * px), int((by1 - O_[:, 1].min() + 4) * px)
+        c0, r0, c1, r1 = max(c0, 0), max(r0, 0), min(c1, n), min(r1, n)
+        if c1 - c0 < 8 or r1 - r0 < 8:
+            continue
+        q_ = np.asarray(im.crop((c0, r0, c1, r1)), "f4")
+        om = (q_[..., 0] > 1.15 * q_[..., 1]) & (q_[..., 0] > 1.35 * q_[..., 2]) & (q_[..., 0] - q_[..., 2] > 35) & (q_[..., 0] > 70) & (q_[..., 0] < 235) & (q_[..., 0] < 2.6 * q_[..., 1])     # orange-brown, not a red car
+        om = ndimage.binary_opening(om, np.ones((3, 3), bool))
+        lb_, _ = ndimage.label(om)
+        for i_, sl_ in enumerate(ndimage.find_objects(lb_)):
+            yy_, xx_ = np.nonzero(lb_[sl_] == i_ + 1)
+            if not (0.8 * px * px <= len(yy_) <= 25 * px * px):
+                continue
+            wx, wy = bx0 + (c0 + sl_[1].start + xx_.mean()) / px, by1 - (r0 + sl_[0].start + yy_.mean()) / px
+            if not (inside(ol_, wx, wy) or np.hypot(O_[:, 0] - wx, O_[:, 1] - wy).min() < 3.0):
+                continue
+            try:
+                from scipy.spatial import ConvexHull
+                pts_ = np.stack([xx_ + sl_[1].start + c0 + 0.5, yy_ + sl_[0].start + r0 + 0.5], axis=1)
+                coloured.append({"kind": "red", "nose": True, "area": round(len(yy_) / px / px, 1), "poly": [[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in pts_[ConvexHull(pts_).vertices]]})
+            except Exception:
+                pass
     if redo:
         bays = [b for b in bays if not any(inside(r, b[0], b[1]) for r in redo)]
     left = np.zeros((n, n), bool)
@@ -1255,6 +1284,29 @@ def prepare(photo, key, roads, cache, cover=None, known=None, paved=None, roofs=
     dark = ndimage.uniform_filter(((cls == ASPHALT) | (cls == OTHER)).astype("f4"), int(15 * s2)) > 0.5
     cls[und & dark & ((cls == CONCRETE) | (cls == OTHER))] = ASPHALT
     del und, dark, du
+    # A marked car park is one surface. The 3 m strokes above turned the ground under each bay row dark while the
+    # aisles between stayed pale concrete, so car parks rendered as dark blotches on a pale slab (critics, 12 Dec).
+    # The bay rows closed up with the aisles between them take the surface most of that area already is.
+    if len(bays) >= 6:
+        cp = Image.new("L", (h, h), 0)
+        dc = ImageDraw.Draw(cp)
+        for b_ in bays:
+            ux_, uy_ = math.cos(b_[3]) * b_[2] / 2, math.sin(b_[3]) * b_[2] / 2
+            dc.line([((b_[0] - ux_ - bx0) * s2, (by1 - b_[1] + uy_) * s2), ((b_[0] + ux_ - bx0) * s2, (by1 - b_[1] - uy_) * s2)], fill=255, width=int(2.0 * s2))
+        cp = np.asarray(cp) > 0
+        r_ = max(1, int(4.0 * s2))
+        disk = np.hypot(*np.mgrid[-r_:r_ + 1, -r_:r_ + 1]) <= r_
+        cp = ndimage.binary_erosion(ndimage.binary_dilation(cp, disk), disk)      # rows and the aisles between them
+        sealed_ = (cls == ASPHALT) | (cls == CONCRETE) | (cls == OTHER)
+        lb_, nl_ = ndimage.label(cp & sealed_)
+        for i_, sl_ in enumerate(ndimage.find_objects(lb_)):
+            m_ = lb_[sl_] == i_ + 1
+            if m_.sum() < 150 * s2 * s2:                    # under 150 m2: not a car park
+                continue
+            c_ = cls[sl_]
+            asp_ = ((c_ == ASPHALT) & m_).sum() / m_.sum()
+            c_[m_] = ASPHALT if asp_ >= 0.4 else CONCRETE
+        del cp, dc, lb_, sealed_
     seen = cls.copy()
     kerbs, laid = _lay_kerbs(cls, roads, bx0, by1, h / 1000.0, known=known, spots=hatch)
     # under the street trees the photo shows no ground, and the nearest lit ground is the road: but past the kerb
