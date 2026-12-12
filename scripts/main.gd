@@ -6120,6 +6120,8 @@ func _update_pour(delta: float) -> void:
 		want = false   # (nobody on the boom remote, nobody to keep the hose over the bay: no concrete. Round 4 veteran, 2 Dec)
 	if _filled_ratio() >= 1.0 and ops.stage == "pour":
 		ops.start_washout()
+	if ops.washed or (ops.stage != "pour" and ops.stage != "" and ops.primed and not ops.busy()):
+		want = false   # (washed out: screeding the slab down under full never starts the pour again. Daily clips 12 Dec)
 	# High or low output is the pump operator's call (X on their belt remote).
 	# A bot on the pump (or someone being covered) runs it between them, and
 	# eases off when a stiff load starts to creep.
@@ -6932,8 +6934,10 @@ func _handle_player(p, delta: float) -> void:
 			p.say("start-up…" if not ops.primed else "washout…")
 		elif pipe_calls():
 			pass   # (the hose hand calls the concrete: you keep the boom over them)
-		elif trouble:
+		elif trouble and line.pumping:
 			p.cue("action", "STOP pumping!", -1.0, true, Vector2(-1, -1), true)
+		elif trouble:
+			p.say("line's down: hold off")   # (the pump's already off: no red alarm. Daily clips 12 Dec)
 		else:
 			p.cue("action", "pump", 1.0 if line.pumping else -1.0, not blocked_now and line.hopper > 0.3 and not line.pumping)
 			# Gold: the boom's over the leading strip, where the concrete's
@@ -10016,8 +10020,8 @@ func _update_camera_views(delta: float) -> void:
 		if p != null and (not p.bot or _bot_badges):
 			for cu in p.cues:
 				var one: Array = (cu as Array).duplicate()
-				if slump_view and list.is_empty():
-					one[1] = ""   # (just the button: the guide strip says the step)
+				if slump_view and list.is_empty() and p.cues.size() == 1:
+					one[1] = ""   # (just the button: the guide strip says the step. Not at the call: A is "use it", one of three)
 				list.append(one)
 		badge.show_cues(list)
 		var key := str(v["close"]) + str(p)
