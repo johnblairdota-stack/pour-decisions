@@ -16,6 +16,7 @@ const PAD := 0.25        # m round each part's box
 ## Round 7 (11 Dec): at 1.5 m the camera still parked right against the SCP cab, the lattice and
 ## the frame rails, which then filled half the shot. 3 m keeps them back out of the lens.
 static var NEAR := float(OS.get_environment("CAM_NEAR")) if OS.get_environment("CAM_NEAR") != "" else 3.0   # m: a camera this close to a part is as bad as inside it
+const HARD_NEAR := 1.5   # m: really against a part (the last resort only comes in this far)
 const MIN_D := 8.0       # m: rather not closer to the crew than this
 const LAST_D := 3.5      # m: closest it will come when nothing else clears the part
 const LIFT := 0.12       # rad of pitch added a step when coming in isn't enough
@@ -52,10 +53,11 @@ func _gather(g) -> void:
 				parts.append([m.global_transform.affine_inverse(), m.get_aabb().grow(PAD), String(m.name)])
 
 ## The part a camera at `c` would sit in, or right against: its name, or "" for none.
-func _inside(c: Vector3) -> String:
+func _inside(c: Vector3, near := -1.0) -> String:
+	var n: float = NEAR if near < 0.0 else near
 	for p in parts:
 		var lc: Vector3 = (p[0] as Transform3D) * c
-		if (p[1] as AABB).grow(NEAR).has_point(lc):
+		if (p[1] as AABB).grow(n).has_point(lc):
 			return p[2]
 	return ""
 
@@ -114,10 +116,10 @@ func fit(g, delta: float, focus: Vector3, yaw: float, pitch: float, dist: float)
 				# (still in it at the top: come in, at the lifted angle, till it's clear)
 				var p2 := minf(1.35, pitch + want_lift)
 				var d := dist
-				while d > LAST_D:
+				# (only as far in as gets it out of the part itself: the 3 m margin isn't worth diving
+				# in and losing the crew. Daily clips 12 Dec, l10_poker 8:08)
+				while d > LAST_D and _inside(focus + _dir(yaw, p2) * d, HARD_NEAR) != "":
 					d = maxf(LAST_D, d - 1.0)
-					if _inside(focus + _dir(yaw, p2) * d) == "":
-						break
 				want_k = d / maxf(0.01, dist)
 	# (ease, but fast while the eased spot is itself still in a part)
 	var hurry := _inside(focus + _dir(yaw, minf(1.35, pitch + _lift)) * dist * _k) != ""
@@ -133,7 +135,7 @@ func fit(g, delta: float, focus: Vector3, yaw: float, pitch: float, dist: float)
 	var cam_node = g.get("camera")
 	var at: Vector3 = (cam_node as Node3D).global_position if cam_node != null and is_instance_valid(cam_node) \
 		else focus + _dir(yaw, minf(1.35, pitch + _lift)) * dist * _k
-	blocked_by = _inside(at)
+	blocked_by = _inside(at, HARD_NEAR)
 	blocked_t = blocked_t + delta if blocked_by != "" else 0.0
 	if OS.has_environment("CAMDBG") and blocked_t > 1.5 and blocked_t - delta <= 1.5:
 		var plan := focus + _dir(yaw, minf(1.35, pitch + _lift)) * dist * _k
