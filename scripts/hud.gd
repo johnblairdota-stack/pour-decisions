@@ -983,10 +983,22 @@ func show_slab(d: Dictionary, seconds := 6.0) -> void:
 		var lh := UI.head("QUALITY KNOCKED BACK BY", 14, UI.DIM)
 		lh.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lf.add_child(lh)
-		for l in losses.slice(0, 4):
+		# (biggest first, and the rest summed, so the card adds up: daily clips 12 Dec, a 4% slab
+		# showed four small losses and hid safety -16 and curfew -15)
+		var sorted: Array = losses.duplicate()
+		sorted.sort_custom(func(a, b): return _loss_size(String(a)) > _loss_size(String(b)))
+		var rest := 0
+		for i in sorted.size():
+			if i >= 4:
+				rest += _loss_size(String(sorted[i]))
+				continue
 			var pl := UI.pill(Color(UI.ALARM, 0.16), Vector4(10, 2, 10, 3), Color(UI.ALARM, 0.5), 1)
-			pl.add_child(UI.label(String(l).replace("   ", "  "), 14, Color("ffb3ad"), 0))
+			pl.add_child(UI.label(String(sorted[i]).replace("   ", "  "), 14, Color("ffb3ad"), 0))
 			lf.add_child(pl)
+		if sorted.size() > 4:
+			var pr := UI.pill(Color(UI.ALARM, 0.10), Vector4(10, 2, 10, 3), Color(UI.ALARM, 0.35), 1)
+			pr.add_child(UI.label("+%d more  -%d%%" % [sorted.size() - 4, rest], 14, Color("ffb3ad"), 0))
+			lf.add_child(pr)
 	# Up next, the countdown, and the buttons
 	_card_hold = seconds < 0.0
 	_card_go = null
@@ -1536,3 +1548,12 @@ func _place_tickets() -> void:
 	var big: bool = sc >= 1.4
 	UI.place(task_box, Vector2(0.5, 0), Vector2(-70 if big else 0, 14))
 	_place_docket()
+
+## The size of a quality loss line ("Safety   -16%" -> 16), for sorting the slab report.
+static func _loss_size(l: String) -> int:
+	var rx := RegEx.new()
+	rx.compile("-(\\d+)")
+	var best := 0
+	for m in rx.search_all(l):
+		best = maxi(best, int(m.get_string(1)))
+	return best
