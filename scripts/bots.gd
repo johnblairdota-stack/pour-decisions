@@ -750,7 +750,7 @@ func repair_goer() -> String:
 	# (the other crew's view of the game, spire_b_view.gd, has no line to mend)
 	if line == null or line.get("fix_i") == null or g.get("crew") == null:
 		return "pump"
-	if g.phase != "pour" or g.kit != "tower" or g.climb.active or not (line.fail_i >= 0 or line.fix_i >= 0):
+	if g.phase != "pour" or g.kit != "tower" or g.climb.active or not (line.fail_i >= 0 or line.fix_i >= 0 or (line.blocked and not line.block_found)):
 		_goer_job = -1
 		return "pump"
 	var job: int = int(line.stats.get("jobs", 0)) * 100 + maxi(line.fail_i, line.fix_i)
@@ -844,11 +844,13 @@ func _fix(p) -> void:
 	if line.job_kind == "":
 		p.ai_action = _tap()
 		return
-	if line._step_name() == "depress" and (p.held != null or part_needed() == ""):
-		p.ai_action = true   # (part in hand: hold the reverse till 0 bar. Without it, the taps below take it first)
-		return
-	if line._step_name() == "depress" and p.held == null:
-		p.ai_action = _tap()   # ("take clamp" from the hook or beside the joint is a press)
+	if line._step_name() == "depress":
+		# Hold A: it's the reverse, and every gap lets the pressure creep back (daily clips 12 Dec: a
+		# tapping bot never got L10's riser under 6 bar). Only a part right here is taken first, with
+		# a press: the one on the rope when it's at this height
+		var reach: bool = p.held == null and part_needed() != "" and line.hook["kind"] == part_needed() \
+				and line.hook["state"] == "up" and absf(float(line.hook["y"]) - (p.position.y + 1.0)) < 1.6
+		p.ai_action = _tap() if reach else true
 		return
 	if p.held == null and part_needed() != "" and line.hook["kind"] == part_needed() and line.hook["state"] == "up":
 		# The part's come up on the haul rope: take it off the hook (a press, not a hold). Holding A

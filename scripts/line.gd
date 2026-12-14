@@ -1750,6 +1750,7 @@ func _fly_clamp(at: Vector3, to) -> void:
 
 func _start_job(kind: String, j: int) -> void:
 	job_kind = kind
+	_worker = null   # (whoever tapped to find a plug isn't the one doing the job: the one at the joint sets it)
 	fix_step = 0
 	fix_prog = 0.0
 	_job_t = 0.0
@@ -1830,6 +1831,9 @@ func _watchdog(delta: float) -> void:
 ## Finishes the repair under way in one go, everything left as a proper job.
 func _force_finish() -> void:
 	var j: int = job_steps[0][1]
+	if game.autotest:
+		# (counted as a [check] force by run_stats.gd: nobody finished the job, the watchdog did)
+		print("[check] force line at %.0f s into the pour: C%d %s finished by the watchdog on step '%s'" % [game.phase_t, j + 1, job_kind, _step_name()])
 	var c: Dictionary = clamps[j]
 	if not c["present"]:
 		var old: Node3D = c["node"]
@@ -3727,7 +3731,20 @@ func _update_hook(delta: float) -> void:
 		hook["state"] = "lowering"
 		game.climb.pins_arrived()
 	if hook["state"] in ["rising", "up"] and hook["kind"] != "pins":
+		# (it follows whoever's going to the joint: with two on the ladder it used to chase both and
+		# end up at the foot. Daily clips 12 Dec, L10)
+		var goer_role: String = game.bots.repair_goer() if game.bots != null and game.bots.has_method("repair_goer") else ""
+		var on_ladder: Array = []
 		for q in game.players:
+			if q.zone == "ladder":
+				on_ladder.append(q)
+		var follow = null
+		for q in on_ladder:
+			if q.role == goer_role:
+				follow = q
+		if follow == null and on_ladder.size() == 1:
+			follow = on_ladder[0]
+		for q in ([follow] if follow != null else []):
 			if q.zone == "ladder":
 				hook["to"] = clampf(q.position.y + 0.9, 1.0, riser_top - 0.8)
 				# Up already: it just follows them along the ladder, quietly
@@ -3909,11 +3926,16 @@ func _ladder(p, delta: float) -> void:
 	p.say("%d m" % int(round(p.position.y)))
 	var j := joint_near(p)
 	var at_job: bool = j >= 0 and job_kind != "" and j == fix_i
-	if not climbing and not at_job and p.held == null and hook["kind"] != "" and hook["state"] == "up" and absf(hook["y"] - (p.position.y + 1.0)) < 1.6:
+	# (the part on the rope is offered to whoever's going to the joint; anyone else can still step
+	# off with B at the foot or the deck. Daily clips 12 Dec: the pump op was trapped at the foot)
+	var goer_role: String = game.bots.repair_goer() if game.bots != null and game.bots.has_method("repair_goer") else p.role
+	if not climbing and not at_job and p.held == null and hook["kind"] != "" and hook["state"] == "up" and absf(hook["y"] - (p.position.y + 1.0)) < 1.6 \
+			and (p.role == goer_role or not p.bot):
 		p.cue("action", "take " + ("clamp" if hook["kind"] == "clamp" else "pipe"), -1.0, true)
 		if p.action_pressed():
 			_take_hook(p)
-		return
+		if not (at_deck or at_ground):
+			return
 	if not climbing and j >= 0 and _joint_work(p, j, delta):
 		return
 	if blocked and not block_found and not climbing:
