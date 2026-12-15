@@ -1,0 +1,66 @@
+"""Find the cars, vans, buses and trucks in an aerial photo tile, so the street layer can paint them out of the
+ground (John, 15 Dec: "Paint out every car"; the 14 Nov rule is no cars in the renders).
+
+    street_cars.py <aerial dir> <out dir> <E_N> [<E_N> ...]
+
+Writes <out dir>/cars_<E_N>.json: {"tile", "cars": [[[x, y] x4 corners in local metres], ...], "kinds": [...]}.
+
+The detector is a stock YOLO11 oriented-box model trained on DOTA (aerial photos at about this ground size), via
+the ultralytics package: `pip install ultralytics` in its own venv (it brings torch, about 6 GB). Hand-made blob
+rules found about half the cars and hit shadows (12-15 Dec); this finds nearly all of them and nothing else.
+The weights (yolo11m-obb.pt, 40 MB) download from the ultralytics GitHub releases on first use. ultralytics and its
+weights are AGPL-3.0: this is a tool run on our side to make data (car outlines), nothing of it ships in the game.
+Run it on a tile's photo before a render; street_detail paints out the cars it lists (street_clean.py), and a tile
+without a cars file keeps its cars.
+"""
+import json
+import os
+import sys
+
+from PIL import Image
+
+E0, N0 = 503046.57, 6962279.05          # local metres = MGA56 - this
+WIN, STEP = 1024, 768                    # model input; source windows are WIN / UP across (85 m at 8 px/m), overlapping a quarter
+UP = 1.5                                 # the photo enlarged 1.5 times: a dark car on pale road was missed at 1:1 and found here
+
+
+def detect(model, photo):
+    im = Image.open(photo).convert("RGB")
+    n = im.size[0]
+    found = []
+    sw, ss = int(WIN / UP), int(STEP / UP)
+    starts = sorted(set(min(v, n - sw) for v in range(0, n - sw + ss, ss)))
+    for y0 in starts:
+        for x0 in starts:
+            crop = im.crop((x0, y0, x0 + sw, y0 + sw)).resize((WIN, WIN), Image.BICUBIC)
+            r = model.predict(crop, imgsz=WIN, conf=0.2, verbose=False)[0]
+            for poly, cl, cf in zip(r.obb.xyxyxyxy.tolist(), r.obb.cls.tolist(), r.obb.conf.tolist()):
+                name = r.names[int(cl)]
+                if "vehicle" in name:
+                    found.append(([(x / UP + x0, y / UP + y0) for x, y in poly], name, cf))
+    keep = []                                            # the window overlap finds some twice
+    found.sort(key=lambda f: -f[2])
+    for p, name, cf in found:
+        cx, cy = sum(q[0] for q in p) / 4, sum(q[1] for q in p) / 4
+        if all((cx - k[1]) ** 2 + (cy - k[2]) ** 2 > 12 ** 2 for k in keep):
+            keep.append((p, cx, cy, name))
+    return n, keep
+
+
+def main():
+    from ultralytics import YOLO
+    model = YOLO(os.environ.get("CARS_MODEL", "yolo11m-obb.pt"))
+    src, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    for t in sys.argv[3:]:
+        e, nn = [int(v) for v in t.split("_")]
+        bx0, by1 = e * 1000 - E0, (nn + 1) * 1000 - N0
+        n, keep = detect(model, os.path.join(src, t + ".jpg"))
+        px = n / 1000.0
+        cars = [[[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in p] for p, _, _, _ in keep]
+        json.dump({"tile": t, "cars": cars, "kinds": [k[3] for k in keep]}, open(os.path.join(out, "cars_%s.json" % t), "w"))
+        print(t, len(cars), flush=True)
+
+
+if __name__ == "__main__":
+    main()

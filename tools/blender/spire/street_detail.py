@@ -258,7 +258,17 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             if surf is not None:                            # where the asphalt is, for anything that must sit on the road
                 surf.append((bx0, by1, prep["edges"]))
             photo_ground = PHOTO_GROUND
-            tex.image = bpy.data.images.load(f if photo_ground else prep["albedo"])
+            ground_img = prep["albedo"]
+            if photo_ground:
+                ground_img = f
+                cj = os.path.join(os.environ.get("STREET_CARS", CACHE), "cars_%s.json" % k)    # tools/city/street_cars.py
+                if os.path.exists(cj):
+                    import street_clean
+                    cj_ = json.load(open(cj))
+                    ground_img = os.path.join(CACHE, "ground_%s_nocars_%d.jpg" % (k, len(cj_["cars"])))
+                    if not os.path.exists(ground_img):
+                        street_clean.clean(f, cj_["cars"], prep, roads, cover, ground_img)
+            tex.image = bpy.data.images.load(ground_img)
             tex.extension, tex.interpolation = "EXTEND", "Cubic"
             nt = m.node_tree
             ln = nt.links.new
