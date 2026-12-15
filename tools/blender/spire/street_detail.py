@@ -124,6 +124,12 @@ WET_MIN = 800                                               # m2: smaller low pa
 SHADE = {}                                                  # (E, N) -> 1 m mask of deep shadow in the photo, from street_ground
 ROADS = []                                                  # the Roads of every set built, for a film that must keep its bare site off them
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
+# The ground is the aerial photo itself (John, 15 Dec: "Photo ground, no drawn paint"). The rule-built ground
+# (surface classes in flat tones, paint read from the photo and laid again as geometry) looked little like the real
+# junctions and car parks from the air, and every misread line or island showed. The photo shows every island,
+# arrow, wheel stop and kerb as it is. Drawn paint and the kerb model are left out over it (they doubled or moved
+# the real ones); STREET_PHOTO_GROUND=0 brings the rule-built ground back, STREET_PHOTO_PAINT=1 the drawn paint.
+PHOTO_GROUND = os.environ.get("STREET_PHOTO_GROUND", "1") != "0"
 HATCH_KIND = []                                             # per HATCH entry: hatch, zebra, ramp, bump or ybox (a yellow hatched box, laid yellow)
 HATCH = []                                                  # hatched spots read from the photo: [[x0, y0, x1, y1, width] per stripe] per spot
 BAYS = []                                                   # parking bay lines read from the photo: [x, y, length, heading]
@@ -251,7 +257,8 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
                 kerbs.append(np.load(prep["kerbs"]))
             if surf is not None:                            # where the asphalt is, for anything that must sit on the road
                 surf.append((bx0, by1, prep["edges"]))
-            tex.image = bpy.data.images.load(prep["albedo"])
+            photo_ground = PHOTO_GROUND
+            tex.image = bpy.data.images.load(f if photo_ground else prep["albedo"])
             tex.extension, tex.interpolation = "EXTEND", "Cubic"
             nt = m.node_tree
             ln = nt.links.new
@@ -280,10 +287,13 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
 
             sep = nt.nodes.new("ShaderNodeSeparateColor")
             ln(img(prep["edges"]).outputs["Color"], sep.inputs[0])
-            colr = over(cut(sep.outputs[1], 0.46, 0.54), tex.outputs["Color"], (0.075, 0.115, 0.04))     # lawn
-            colr = over(cut(sep.outputs[0], 0.34, 0.4), colr, (0.42, 0.41, 0.38))                        # the kerb: a pale band
-            colr = over(cut(sep.outputs[0], 0.5, 0.56), colr, (0.05, 0.05, 0.053))                       # asphalt
-            colr = over(cut(img(prep["mask"]).outputs["Color"], 0.4, 0.5), colr, COL["paint"])           # arrows and letters
+            if photo_ground:
+                colr = tex.outputs["Color"]
+            else:
+                colr = over(cut(sep.outputs[1], 0.46, 0.54), tex.outputs["Color"], (0.075, 0.115, 0.04))     # lawn
+                colr = over(cut(sep.outputs[0], 0.34, 0.4), colr, (0.42, 0.41, 0.38))                        # the kerb: a pale band
+                colr = over(cut(sep.outputs[0], 0.5, 0.56), colr, (0.05, 0.05, 0.053))                       # asphalt
+                colr = over(cut(img(prep["mask"]).outputs["Color"], 0.4, 0.5), colr, COL["paint"])           # arrows and letters
             geo = nt.nodes.new("ShaderNodeNewGeometry")     # fine grain, so flat tones are not plastic underfoot
             grain = nt.nodes.new("ShaderNodeTexNoise")
             grain.inputs["Scale"].default_value = 28.0
@@ -302,7 +312,10 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             high = nt.nodes.new("ShaderNodeMath")           # the road sits 0.13 m below the kerb: shade that step
             high.operation = "MULTIPLY_ADD"
             high.inputs[1].default_value, high.inputs[2].default_value = -0.13, 0.0
-            ln(cut(sep.outputs[0], 0.4, 0.52), high.inputs[0])
+            if not photo_ground:                            # (the read asphalt edge is not the real kerb: a drawn step
+                ln(cut(sep.outputs[0], 0.4, 0.52), high.inputs[0])     # traced dark lines over the photo)
+            else:
+                high.inputs[0].default_value = 0.0
             fine = nt.nodes.new("ShaderNodeMath")
             fine.operation = "MULTIPLY_ADD"
             fine.inputs[1].default_value = 0.004
@@ -770,7 +783,7 @@ def build(col=None, d=None, near=None):
             if bx0 <= x < bx0 + 1000 and by1 - 1000 < y <= by1:
                 return bool(a[min(int((by1 - y) * sc), a.shape[0] - 1), min(int((x - bx0) * sc), a.shape[1] - 1)])
         return None
-    out["kerbs"] = street_kerbs.build(B["concrete"], kerbs, G, asphalt)
+    out["kerbs"] = street_kerbs.build(B["concrete"], kerbs, G, asphalt) if not PHOTO_GROUND else 0   # the photo shows the real kerb
     import street_paint
     covers = {}
 
@@ -899,6 +912,9 @@ def build(col=None, d=None, near=None):
     front = street_frontage.build(T, G, col)               # whole blocks rebuilt from street photos
     objs += front.pop("objects", [])
     out["frontage"] = front
+    if PHOTO_GROUND and os.environ.get("STREET_PHOTO_PAINT") != "1":     # the photo's own paint only
+        for k in ("paint", "yellow_line", "road_red"):
+            B[k] = C.MeshBuf()
     for k, buf in B.items():
         ob = buf.object("street_" + k, col, "road")
         if ob:
