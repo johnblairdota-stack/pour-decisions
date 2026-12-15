@@ -930,6 +930,8 @@ def build(col=None, d=None, near=None):
         if ob:
             ob.data.materials[0] = C.material_rgb("street_" + k, COL[k], shader="glass" if k == "glass" else "render")
             objs.append(ob.name)
+    if os.environ.get("STREET_NO_TEXT") == "1":        # dense city views run out of memory on thousands of sign texts
+        T = []
     for i, (words, loc, a, size, rgb) in enumerate(T):
         C.text_obj(col, "street_text.%04d" % i, words, loc, face(a), size, rgb)
     out["sign_texts"] = len(T)
