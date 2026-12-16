@@ -46,17 +46,17 @@ def local_to_ll(x, y):
     return lat, lon
 
 
-def get(path, **q):
+def get(path, tries=5, **q):
     tok = os.environ.get("MAPILLARY_TOKEN")
     if not tok:
         sys.exit("MAPILLARY_TOKEN is not set")
     req = urllib.request.Request(API + path + "?" + urllib.parse.urlencode(q), headers={"Authorization": "OAuth " + tok})
-    for k in range(5):
+    for k in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 return json.load(r).get("data", [])
         except Exception as ex:  # noqa: BLE001  busy server: back off and try again
-            if k == 4:
+            if k == tries - 1:
                 raise
             print("  retry", path, str(ex)[:80])
             time.sleep(3 * (k + 1))
@@ -80,8 +80,14 @@ def fetch(box, path, fields):
     while todo:
         c = todo.pop()
         (s, w), (n, e) = local_to_ll(c[0], c[1]), local_to_ll(c[2], c[3])
-        d = get(path, bbox="%.7f,%.7f,%.7f,%.7f" % (w, s, e, n), fields=fields, limit=2000)
-        if len(d) >= 2000 and c[2] - c[0] > 60:                 # full: cut it in four and ask again
+        big = c[2] - c[0] > 60
+        try:
+            d = get(path, tries=2 if big else 5, bbox="%.7f,%.7f,%.7f,%.7f" % (w, s, e, n), fields=fields, limit=2000)
+        except Exception:  # noqa: BLE001  a busy cell times out on the server (HTTP 500): ask for its quarters
+            if not big:
+                raise
+            d = [None] * 2000
+        if len(d) >= 2000 and big:                 # full: cut it in four and ask again
             mx, my = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2
             todo += [(c[0], c[1], mx, my), (mx, c[1], c[2], my), (c[0], my, mx, c[3]), (mx, my, c[2], c[3])]
             continue

@@ -1,0 +1,59 @@
+[
+ {
+  "id": "tan_mes_along",
+  "pos": [
+   -2954.23,
+   -2652.62
+  ],
+  "z": 13.84,
+  "f35": 27.3,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2970.95,
+   -2686.95,
+   25.74
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 0.68,
+   "heading_deg": 244.0,
+   "worst_miss_pct": 3.84,
+   "note": "moved 3.5 m into the southbound lane, eye 1.3 m (by eye: the fit put the camera on the footpath at 0.7 m)"
+  },
+  "photo": "1464052467278171"
+ },
+ {
+  "id": "tan_mes_square",
+  "pos": [
+   -2946.77,
+   -2639.56
+  ],
+  "z": 13.47,
+  "f35": 25.8,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2962.59,
+   -2674.25,
+   25.59
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.27,
+   "heading_deg": 245.5,
+   "worst_miss_pct": 7.26
+  },
+  "photo": "789645425248313"
+ }
+]

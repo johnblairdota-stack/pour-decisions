@@ -934,6 +934,8 @@ def build(col=None, d=None, near=None):
             objs.append(ob.name)
     if os.environ.get("STREET_NO_TEXT") == "1":        # dense city views run out of memory on thousands of sign texts
         T = []
+    if near:                                            # sign words only near a camera: a set holds thousands, each its own object
+        T = [t for t in T if any(math.hypot(t[1][0] - x, t[1][1] - y) < max(near[1], 150.0) for x, y in near[0])]
     for i, (words, loc, a, size, rgb) in enumerate(T):
         C.text_obj(col, "street_text.%04d" % i, words, loc, face(a), size, rgb)
     out["sign_texts"] = len(T)

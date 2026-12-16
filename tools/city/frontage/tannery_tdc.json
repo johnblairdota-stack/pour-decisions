@@ -1,0 +1,695 @@
+{
+ "about": "Thomas Dixon Centre block (east side of Montague Rd, Drake St to y -2520) read from Mapillary photos 2017-18 and the 2022 aerial",
+ "buildings": [
+  {
+   "id": "tan_tdc_heritage",
+   "name": "Thomas Dixon Centre heritage brick wing (1908 boot factory), Montague Rd",
+   "clear_osm": [
+    1473725112
+   ],
+   "photos": [
+    "203298111608155",
+    "157817346300970",
+    "3837230703061261",
+    "530331504798577"
+   ],
+   "seen": "Photos 203298111608155, 157817346300970, 3837230703061261 (2017/2018, BEFORE the 2019-21 renewal) and 530331504798577: two-storey red face brick, tall flat-headed double-hung windows in pairs-of-bays with pale stone sills and lintels, a stone string band at the first-floor line, a dark red hipped iron roof with a row of round cowl vents on the ridge. Plan, length and hip from the 2022 aerial (roof 76 x 16 m, west eave on the Montague Rd side, hip ends); eave 18.7 and ridge 23.3 AHD from the LiDAR top. The 2022 aerial shows the old brick-and-picket street fence gone and a garden in its place, so no fence is built. Window pitch 2.9 m counted off 157817346300970; colours read from those photos (dusk, desaturated) and lifted slightly; roof colour from the 2022 aerial. The south end wall had a cream rendered ground-floor band in 2017 (3837230703061261): the builder has one wall colour, so it is brick. Ground floor shown as 'lower' windows.",
+   "plan": [
+    [
+     -2902.42,
+     -2601.52
+    ],
+    [
+     -2889.43,
+     -2609.02
+    ],
+    [
+     -2851.03,
+     -2542.51
+    ],
+    [
+     -2864.02,
+     -2535.01
+    ]
+   ],
+   "storeys": [
+    3.5,
+    3.2
+   ],
+   "wall": "b0705e",
+   "roof": "93604f",
+   "hip": {
+    "over": 0.5,
+    "rise": 4.6,
+    "run": 7.3,
+    "fascia": "d8d2c6"
+   },
+   "faces": {
+    "3": {
+     "lower": {
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 5.3,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 8.2,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 11.1,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 14.0,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 16.9,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 19.8,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 22.7,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 25.6,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 28.5,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 31.4,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 34.3,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 37.2,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 40.1,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 43.0,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 45.9,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 48.8,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 51.7,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 54.6,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 57.5,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 60.4,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 63.3,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 66.2,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 69.1,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 72.0,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       }
+      ],
+      "sill": 0.9,
+      "frame": "e6e2d8"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 5.3,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 8.2,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 11.1,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 14.0,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 16.9,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 19.8,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 22.7,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 25.6,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 28.5,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 31.4,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 34.3,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 37.2,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 40.1,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 43.0,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 45.9,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 48.8,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 51.7,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 54.6,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 57.5,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 60.4,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 63.3,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 66.2,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 69.1,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 72.0,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ],
+      "sill": 0.8,
+      "frame": "e6e2d8"
+     },
+     "band": "d8d4cc"
+    },
+    "0": {
+     "lower": {
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 5.6,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 9.0,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 12.4,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       }
+      ],
+      "sill": 0.9,
+      "frame": "e6e2d8"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 5.6,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 9.0,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 12.4,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ],
+      "sill": 0.8,
+      "frame": "e6e2d8"
+     },
+     "band": "d8d4cc"
+    },
+    "2": {
+     "lower": {
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 5.6,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 9.0,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 12.4,
+        "w": 1.1,
+        "h": 1.7,
+        "kind": "tall"
+       }
+      ],
+      "sill": 0.9,
+      "frame": "e6e2d8"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 5.6,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 9.0,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 12.4,
+        "w": 1.1,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ],
+      "sill": 0.8,
+      "frame": "e6e2d8"
+     },
+     "band": "d8d4cc"
+    }
+   }
+  },
+  {
+   "id": "tan_tdc_wing",
+   "name": "Thomas Dixon Centre new white wing (rehearsal and theatre block) behind the heritage building",
+   "clear_osm": [],
+   "photos": [
+    "530331504798577",
+    "3837230703061261"
+   ],
+   "seen": "Plan from the 2022 aerial and the tile footprint 1473725112 (the footprint is cleared by the heritage entry, so this wing rebuilds the rest of it). The wing was built 2019-21 so no street photo shows it finished; photos 530331504798577 and 3837230703061261 (2017/2018) show only the site before. Wall and roof colours from the aerial (white roof dadcdb, plant deck grey a9a9aa); heights from the LiDAR top 18.7 AHD, flat roof with a low parapet. Windows are a plain even rhythm, not read from any photo.",
+   "plan": [
+    [
+     -2889.43,
+     -2609.02
+    ],
+    [
+     -2877.1,
+     -2611.2
+    ],
+    [
+     -2872.7,
+     -2606.6
+    ],
+    [
+     -2857.2,
+     -2615.5
+    ],
+    [
+     -2841.7,
+     -2567.3
+    ],
+    [
+     -2824.9,
+     -2570.8
+    ],
+    [
+     -2819.3,
+     -2537.4
+    ],
+    [
+     -2846.8,
+     -2532.8
+    ],
+    [
+     -2851.8,
+     -2541.5
+    ],
+    [
+     -2851.03,
+     -2542.51
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.0
+   ],
+   "wall": "dcdddb",
+   "roof": "b2b2b3",
+   "parapet": 0.5,
+   "faces": {
+    "2": {
+     "upper": {
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 3.9,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 6.3,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 8.7,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 11.1,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 13.5,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       }
+      ],
+      "sill": 0.7,
+      "frame": "7a7e82"
+     }
+    },
+    "6": {
+     "upper": {
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 3.9,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 6.3,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 8.7,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 11.1,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 13.5,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 15.9,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 18.3,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 20.7,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       },
+       {
+        "at": 23.1,
+        "w": 1.8,
+        "h": 2.4,
+        "kind": "slider"
+       }
+      ],
+      "sill": 0.7,
+      "frame": "7a7e82"
+     }
+    }
+   }
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    -2908.3,
+    -2601.2
+   ],
+   "seen": "timber utility pole on the Montague Rd footpath at the Drake St corner (Mapillary pole 2018 and photos 3837230703061261, 203298111608155)"
+  },
+  {
+   "at": [
+    -2895.4,
+    -2611.4
+   ],
+   "seen": "timber pole on the north footpath of Drake St, first of a row (Mapillary 2018 detections near -2895,-2610; photo 3936215473129557 shows the row beyond)"
+  },
+  {
+   "at": [
+    -2874.7,
+    -2612.2
+   ],
+   "seen": "timber pole on the north footpath of Drake St with a street light (Mapillary pole and street-light detections 2018 near -2874.7,-2612)"
+  },
+  {
+   "at": [
+    -2899.8,
+    -2565.5
+   ],
+   "seen": "timber pole with cross-arms on the east footpath of Montague Rd opposite the carpark bend (photos 203298111608155 and 157817346300970; its crossarm shadow is in the aerial)"
+  }
+ ]
+}

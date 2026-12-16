@@ -69,7 +69,8 @@ def place(doc, R, G, avoid=(), lamps=(), verge=None):
     feats = doc.get("features", [])
     gone = not_there()
     seen = [(f["x"], f["y"]) for f in feats if f["k"] == POLE and G.has(f["x"], f["y"]) and not any(math.hypot(f["x"] - g[0], f["y"] - g[1]) < g[2] for g in gone)]
-    nt = [q for q in noted() if G.has(q[0], q[1]) and all(math.hypot(q[0] - x, q[1] - y) > MERGE for x, y in seen)]
+    nt = [q for q in noted() if G.has(q[0], q[1])]
+    seen = [(x, y) for x, y in seen if all(math.hypot(q[0] - x, q[1] - y) > 7.0 for q in nt)]   # a pole noted by eye wins over a detection near it (the detection is placed by rule, often in a parking lane)
     keep = [(q[0], q[1]) for q in nt]
     lit_noted = {(q[0], q[1]) for q in nt if q[2]}
     extra = {(q[0], q[1]): q[3] for q in nt}                 # 'head': the wires' heading there (deg), 'to': poles its wires also run to
