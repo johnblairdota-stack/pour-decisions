@@ -7644,32 +7644,32 @@
     149.4,
     1336.9
    ],
-   "kind": "hoop pine",
-   "seen": "365365464942992, 1487134578297198: tall hoop pine off the NE end of the corner pavilion; aerial a1."
+   "kind": "tall",
+   "seen": "365365464942992, 1487134578297198: tall hoop pine off the NE end of the corner pavilion; aerial a1. (hoop pine)"
   },
   {
    "at": [
     200.5,
     1353.8
    ],
-   "kind": "smooth-barked gum",
-   "seen": "1201347717000879: leaning pale smooth-barked street tree in a kerb pit, north footpath."
+   "kind": "tall",
+   "seen": "1201347717000879: leaning pale smooth-barked street tree in a kerb pit, north footpath. (smooth-barked gum)"
   },
   {
    "at": [
     217.0,
     1360.0
    ],
-   "kind": "broad-leaf street tree",
-   "seen": "aerial h3, 2961604080743051."
+   "kind": "spread",
+   "seen": "aerial h3, 2961604080743051. (broad-leaf street tree)"
   },
   {
    "at": [
     252.0,
     1373.5
    ],
-   "kind": "eucalypt",
-   "seen": "863623911205309: slender eucalypt in the north footpath by the wall; aerial h2 big crown."
+   "kind": "tall",
+   "seen": "863623911205309: slender eucalypt in the north footpath by the wall; aerial h2 big crown. (eucalypt)"
   }
  ],
  "fences": [
