@@ -14,7 +14,9 @@ AREAS = os.path.join(HERE, "frontage")
 
 
 def files():
-    return ([MAIN] if os.path.exists(MAIN) else []) + sorted(glob.glob(os.path.join(AREAS, "*.json")))
+    """The notes files; a site's matched camera views may sit beside its notes as <site>.views.json and are skipped."""
+    areas = [f for f in sorted(glob.glob(os.path.join(AREAS, "*.json"))) if not f.endswith(".views.json")]
+    return ([MAIN] if os.path.exists(MAIN) else []) + areas
 
 
 def load():
