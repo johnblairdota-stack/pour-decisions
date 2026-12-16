@@ -15,12 +15,70 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
+VERSION = 2                                         # 2: lines carried along each car, road grain from beside it (16 Dec)
 PAINT = np.array([206, 206, 200], "f4")            # road paint as the photo shows it in sun
 
 
 def _disk(r):
     r = max(1, int(round(r)))
     return np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r
+
+
+def _along(w, m, ok, xs, ys, c0, r0, reach, road):
+    """Carry the paint that runs under a car, along the car's long side.
+
+    A car sits along its lane or bay, so a lane line under it shows in front of it and behind it on the same line.
+    A blur fill smears that line; here each patch pixel looks along the car both ways for the first clear pixel, and
+    where both are bright paint the pixel becomes their blend, so the line goes through sharp. Copying plain road
+    the same way leaves streaks, so everything else is left to the blur fill (_along.got says which were filled)."""
+    e = [(xs[(i + 1) % 4] - xs[i], ys[(i + 1) % 4] - ys[i]) for i in range(4)]
+    ux, uy = max(e, key=lambda v: v[0] * v[0] + v[1] * v[1])
+    L = math.hypot(ux, uy) or 1.0
+    ux, uy = ux / L, uy / L
+    _along.axis = (ux, uy, min(math.hypot(*v) for v in e))
+    f = w.copy()
+    ii, jj = np.nonzero(m)
+    H, W = m.shape
+    got = np.zeros(m.shape, bool)
+    if not len(ii):
+        _along.got = got
+        return f
+    hit = []
+    for sgn in (1, -1):
+        d = np.full(len(ii), -1, "i4")
+        for t in range(1, reach):
+            left = d < 0
+            if not left.any():
+                break
+            yi = np.rint(ii[left] + sgn * t * uy).astype("i4")
+            xj = np.rint(jj[left] + sgn * t * ux).astype("i4")
+            inside = (yi >= 0) & (yi < H) & (xj >= 0) & (xj < W)
+            good = np.zeros(len(yi), bool)
+            good[inside] = ok[yi[inside], xj[inside]]
+            idx = np.nonzero(left)[0][good]
+            d[idx] = t
+        hit.append(d)
+    da, db = hit
+    col = np.zeros((len(ii), 3), "f4")
+    wt = np.zeros(len(ii), "f4")
+    pnt = (da > 0) & (db > 0)
+    for d, sgn in ((da, 1), (db, -1)):
+        q = w[np.clip(np.rint(ii + sgn * d * uy).astype("i4"), 0, H - 1), np.clip(np.rint(jj + sgn * d * ux).astype("i4"), 0, W - 1)]
+        pnt &= (q.mean(axis=1) > road + 30) & (q.max(axis=1) - q.min(axis=1) < 50)
+    da, db = np.where(pnt, da, -1), np.where(pnt, db, -1)
+    for d, sgn, other in ((da, 1, db), (db, -1, da)):
+        has = d > 0
+        yi = np.rint(ii[has] + sgn * d[has] * uy).astype("i4")
+        xj = np.rint(jj[has] + sgn * d[has] * ux).astype("i4")
+        o = other[has]
+        k = np.where(o > 0, o / np.maximum(d[has] + o, 1), 1.0).astype("f4")     # the nearer side counts more
+        col[has] += w[yi, xj] * k[:, None]
+        wt[has] += k
+    fin = wt > 0
+    f[ii[fin], jj[fin]] = col[fin] / wt[fin][:, None]
+    got[ii[fin], jj[fin]] = True
+    _along.got = got
+    return f
 
 
 def clean(photo, cars, doc, roads, cover, out):
@@ -89,21 +147,45 @@ def clean(photo, cars, doc, roads, cover, out):
         near = ndimage.binary_dilation(b, _disk(1.6 * px)) & ~b
         ring = ndimage.binary_dilation(b, _disk(2.5 * px)) & ~ndimage.binary_dilation(b, _disk(0.6 * px))
         road = float(np.median(lum[ring])) if ring.any() else float(lum.mean())
-        m = ndimage.binary_dilation(b, _disk(0.45 * px)) | (near & (lum < road - 28))     # the car, its rim and its shadow
+        m = ndimage.binary_dilation(b, _disk(0.25 * px)) | (near & (lum < road - 28))     # the car, its rim and its shadow
         m = ndimage.binary_closing(m, _disk(0.3 * px))
         sat = w.max(axis=2) - w.min(axis=2)
         m &= b | ~((lum > road + 35) & (sat < 45))           # paint showing between parked cars stays
         ok = ~m & ~body[r0:r1, c0:c1]
-        f = w.copy()
-        done = ~m
-        for sg in (0.6, 1.5, 4.0):                       # nearest ground first, wider where none is near
-            den = ndimage.gaussian_filter(ok.astype("f4"), sg * px)
-            num = np.stack([ndimage.gaussian_filter(w[..., ch] * ok, sg * px) for ch in range(3)], 2)
+        f = _along(w, m, ok, xs, ys, c0, r0, int(9 * px), road)       # lines seen in front of and behind the car
+        pnt = _along.got
+        lab, nl = ndimage.label(pnt)
+        if nl:                                            # short bits are a kerb edge or a speck, not a line
+            sz = ndimage.sum(pnt, lab, range(1, nl + 1))
+            pnt &= np.isin(lab, 1 + np.nonzero(sz >= 0.35 * px * px)[0])
+            f[~pnt & m] = w[~pnt & m]
+        done = ~m.copy()
+        for sg in (0.6, 1.5, 4.0):                       # left over: nearest ground first, wider where none is near
+            if done.all():
+                break
+            src = ok & (np.abs(lum - road) < 30)       # plain road only: paint and shadow would tint the patch
+            den = ndimage.gaussian_filter(src.astype("f4"), sg * px)
+            num = np.stack([ndimage.gaussian_filter(w[..., ch] * src, sg * px) for ch in range(3)], 2)
             put = ~done & (den > 0.12)
-            f[put] = num[put] / den[put][:, None]
+            f[put & ~pnt] = num[put & ~pnt] / den[put & ~pnt][:, None]
             done |= put
-        g = np.random.default_rng(len(c)).normal(0, max(2.0, float(lum[ring].std()) * 0.25) if ring.any() else 2.0, m.shape)
-        f[m] += ndimage.gaussian_filter(g, 0.7)[m][:, None]       # the road's grain, so the patch is not a smooth blot
+        # the road's grain, lifted from the road beside the car (one car width across), so the patch is not a smooth blot
+        hp = ndimage.gaussian_filter(lum, 0.6) - ndimage.gaussian_filter(lum, 1.0 * px)
+        vx, vy = -_along.axis[1], _along.axis[0]
+        sh_ = _along.axis[2] + 0.6 * px
+        gm = m & ~pnt
+        ii, jj = np.nonzero(gm)
+        tex = np.zeros(len(ii), "f4")
+        left = np.ones(len(ii), bool)
+        for sg_ in (1, -1, 2, -2):
+            yi = np.rint(ii + sg_ * sh_ * vy).astype("i4")
+            xj = np.rint(jj + sg_ * sh_ * vx).astype("i4")
+            inside = (yi >= 0) & (yi < m.shape[0]) & (xj >= 0) & (xj < m.shape[1])
+            yc, xc = np.clip(yi, 0, m.shape[0] - 1), np.clip(xj, 0, m.shape[1] - 1)
+            good = left & inside & ok[yc, xc] & (np.abs(hp[yc, xc]) < 14)
+            tex[good] = hp[yc, xc][good]
+            left &= ~good
+        f[ii, jj] += 0.7 * tex[:, None]
         ln_ = lines[r0:r1, c0:c1] & m
         f[ln_] = PAINT
         a[r0:r1, c0:c1] = np.clip(np.where(m[..., None], f, w), 0, 255).astype("u1")

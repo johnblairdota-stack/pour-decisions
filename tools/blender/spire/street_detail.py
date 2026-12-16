@@ -29,6 +29,7 @@ DIR = os.path.join(L.REF, "street")                        # the pilot's set, in
 SETS = os.environ.get("STREET_SETS", "/mnt/project-files/street-data/sets")   # the rest of the city: one folder a set of tiles
 AERIAL = os.environ.get("STREET_AERIAL", "/mnt/project-files/street-data/aerial_hi")
 CACHE = os.environ.get("STREET_CACHE", "/tmp/street_cache")
+CARS = os.environ.get("STREET_CARS_ALL", "/mnt/project-files/street-data/cars")     # every street tile's cars (street_cars.py all)
 E0, N0 = L.ORIGIN_MGA56
 GAUGE = 1.067
 COL = {"steel": (0.42, 0.44, 0.46), "galv": (0.6, 0.61, 0.62), "black": (0.02, 0.02, 0.02), "white": (0.9, 0.9, 0.88),
@@ -261,11 +262,12 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             ground_img = prep["albedo"]
             if photo_ground:
                 ground_img = f
-                cj = os.path.join(os.environ.get("STREET_CARS", CACHE), "cars_%s.json" % k)    # tools/city/street_cars.py
-                if os.path.exists(cj):
+                cj = [os.path.join(d, "cars_%s.json" % k) for d in (os.environ.get("STREET_CARS", CACHE), CARS)]    # tools/city/street_cars.py
+                cj = next((c for c in cj if os.path.exists(c)), None)
+                if cj:
                     import street_clean
                     cj_ = json.load(open(cj))
-                    ground_img = os.path.join(CACHE, "ground_%s_nocars_%d.jpg" % (k, len(cj_["cars"])))
+                    ground_img = os.path.join(CACHE, "ground_%s_nocars_%d_v%d.jpg" % (k, len(cj_["cars"]), street_clean.VERSION))
                     if not os.path.exists(ground_img):
                         street_clean.clean(f, cj_["cars"], prep, roads, cover, ground_img)
             tex.image = bpy.data.images.load(ground_img)
