@@ -1,0 +1,230 @@
+[
+ {
+  "id": "bh_greg_pavilion_from_corner",
+  "photo": "365365464942992",
+  "pos": [
+   142.15,
+   1306.72
+  ],
+  "z": 12.32,
+  "f35": 25.5,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   121.12,
+   1340.48,
+   8.08
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.39,
+   "heading_deg": 121.9,
+   "worst_miss_pct": 3.18,
+   "how": "landmarks (photo_pose.py): lane line end at the holding line, lane line far end at the pavilion kerb, west signal head (3 m). Near-field marks only; GoPro barrel distortion makes the far right of the frame drift (the pavilion east end draws ~10% wide)."
+  }
+ },
+ {
+  "id": "bh_greg_pavilion_and_frontage_from_sw",
+  "photo": "1487134578297198",
+  "pos": [
+   136.43,
+   1300.6
+  ],
+  "z": 14.23,
+  "f35": 25.9,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   154.39,
+   1336.17,
+   10.76
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.91,
+   "heading_deg": 63.2,
+   "worst_miss_pct": 6.47,
+   "how": "landmarks (photo_pose.py): the signal pole foot and mast-arm pole foot on the SW corner island, the hoop pine trunk (aerial crown centre, weight 0.5). Pavilion lines up; the far end of Gregory Terrace drifts (road bends at the corner, lens distortion)."
+  }
+ },
+ {
+  "id": "bh_king_west_from_carriage",
+  "pos": [
+   183.25,
+   1245.11
+  ],
+  "z": 10.71,
+  "f35": 25.9,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   211.43,
+   1273.45,
+   12.46
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.42,
+   "heading_deg": 45.2,
+   "worst_miss_pct": 2.27,
+   "how": "landmarks (photo_pose.py): Carriage Street give-way line kerb ends, its centre line T, King Street lane line end, light pole foot"
+  },
+  "photo": "589199688720753"
+ },
+ {
+  "id": "bh_king_west_king_se",
+  "pos": [
+   226.97,
+   1230.26
+  ],
+  "z": 9.74,
+  "f35": 26.1,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   254.6,
+   1201.4,
+   11.81
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.14,
+   "heading_deg": 313.8,
+   "worst_miss_pct": 0.55,
+   "how": "landmarks (photo_pose.py): two King Street centre dashes, a SW parking bay T mark"
+  },
+  "photo": "231747491639254"
+ },
+ {
+  "id": "bh_ricc_west",
+  "photo": "2971439633183427",
+  "pos": [
+   -35.17,
+   1237.75
+  ],
+  "z": 20.76,
+  "f35": 27.3,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   0.78,
+   1255.16,
+   22.89
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): four Gregory Terrace centre-line dashes (both ends) and a parking bay T mark by the north kerb; eye comes out low (0.5 m), the 1 m ground grid under the camera may be high",
+   "eye_m": 0.52
+  }
+ },
+ {
+  "id": "bh_ricc_rna",
+  "photo": "874763363073650",
+  "pos": [
+   -12.28,
+   1249.37
+  ],
+  "z": 20.87,
+  "f35": 26.2,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   24.86,
+   1264.18,
+   21.94
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): four Gregory Terrace centre-line dashes",
+   "eye_m": 1.41
+  }
+ },
+ {
+  "id": "bh_greg_south_557_from_sw",
+  "photo": "383736949618389",
+  "pos": [
+   -89.09,
+   1204.76
+  ],
+  "z": 23.02,
+  "f35": 26.9,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   -54.19,
+   1224.23,
+   24.76
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.13,
+   "heading_deg": 29.2,
+   "worst_miss_pct": 1.21,
+   "how": "landmarks (photo_pose.py): three Gregory Terrace lane-line dashes (ends found by thresholding the 12.5 cm aerial) and the pink Telstra phone booth (foot and roof, booth seen in the aerial at -62.7, 1210.0). 2019 dashcam, hood masks the bottom 15%. 557 and the apartment block line up; the apartment roof slab sits ~1 m over the drawn parapet."
+  }
+ },
+ {
+  "id": "bh_greg_south_exhibition_corner",
+  "photo": "314405796850677",
+  "pos": [
+   25.92,
+   1263.38
+  ],
+  "z": 18.96,
+  "f35": 26.9,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   65.7,
+   1259.22,
+   19.84
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.09,
+   "heading_deg": 354.0,
+   "worst_miss_pct": 3.83,
+   "how": "landmarks (photo_pose.py): four short turn-guide dashes across the Gregory Terrace / Costin Street junction (aerial threshold), light pole foot by the corner canopy (weight 0.5, its aerial spot is uncertain, misses 3.8%). 2019 dashcam. Exhibition Building ends line up within ~2%; the corner vault box sits ~1 m east of the real vault."
+  }
+ }
+]
