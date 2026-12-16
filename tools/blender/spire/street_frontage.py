@@ -632,11 +632,11 @@ def roofs():
     out = []
     for r in [b["plan"] for b in specs()]:
         out.append([min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)])
-    doc = doc()
-    for p in doc.get("pylons", []):                                      # the LiDAR reads a tall sign as a tree
+    notes = doc()
+    for p in notes.get("pylons", []):                                      # the LiDAR reads a tall sign as a tree
         r = p.get("w", 2.0) / 2 + 0.2
         out.append([p["at"][0] - r, p["at"][1] - r, p["at"][0] + r, p["at"][1] + r])
-    for x, y, r in doc.get("no_trees", []):                              # 'no_trees': [x, y, radius] where the photos show none
+    for x, y, r in notes.get("no_trees", []):                              # 'no_trees': [x, y, radius] where the photos show none
         out.append([x - r + 1, y - r + 1, x + r - 1, y + r - 1])
     return out
 
