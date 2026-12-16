@@ -23,15 +23,23 @@ import gzip
 import json
 import math
 import os
+import sys
 
 import layout as L
 import common as C
 
-SPEC = os.path.join(L.REPO, "tools", "city", "street_frontage.json")
+SPEC = os.path.join(L.REPO, "tools", "city", "street_frontage.json")    # plus one file per site in tools/city/frontage/
+sys.path.insert(0, os.path.join(L.REPO, "tools", "city"))
+import frontage_doc  # noqa: E402
+
+
+def doc():
+    """street_frontage.json and every tools/city/frontage/*.json, joined."""
+    return frontage_doc.load()
 
 
 def specs():
-    return json.load(open(SPEC))["buildings"] if os.path.exists(SPEC) else []
+    return doc().get("buildings", [])
 
 
 def _hx(s):
@@ -345,15 +353,13 @@ def one(K, T, b, G):
 
 def footpaths():
     """[(polygon, kerb polyline[, "asphalt"])]: footpaths (and lost road surface) traced from the aerial, for street_ground.prepare 'paved'."""
-    if not os.path.exists(SPEC):
-        return []
     out = []
-    for f in json.load(open(SPEC)).get("footpaths", []):
+    for f in doc().get("footpaths", []):
         if f.get("surface") in ("asphalt", "grass", "repaint"):                     # road the photo reading lost under tree shade; garden beds and verges
             out += [(q, [], f["surface"]) for q in f["polys"]]
         else:
             out.append((f["poly"], f["kerb"]))
-    for q in ([] if os.environ.get("STREET_NO_MARKS") else json.load(open(SPEC)).get("marks", {}).get("clear", [])):    # road whose paint is noted by hand ('marks'): the photo's reading of it goes
+    for q in ([] if os.environ.get("STREET_NO_MARKS") else doc().get("marks", {}).get("clear", [])):    # road whose paint is noted by hand ('marks'): the photo's reading of it goes
         out.append((q, [], "repaint"))
     return out
 
@@ -362,9 +368,7 @@ def marks(K, G):
     """Road paint noted by hand from the aerial where the photo reading garbles it ('marks'):
     'lines' [{"pts", "w", "dash": [on, off], "colour"}], 'bays' [{"from", "step", "n", "len"}] parking bay lines,
     'hatch' [{"poly", "angle" deg, "gap", "w"}] painted islands. 'clear' polygons drop the photo's own marks first."""
-    if not os.path.exists(SPEC):
-        return 0
-    m = {} if os.environ.get("STREET_NO_MARKS") else json.load(open(SPEC)).get("marks", {})    # STREET_NO_MARKS=1: test the automatic reading alone
+    m = {} if os.environ.get("STREET_NO_MARKS") else doc().get("marks", {})    # STREET_NO_MARKS=1: test the automatic reading alone
     n = 0
 
     def run(a, b, w, col, dash=None):
@@ -421,7 +425,7 @@ def kerb_points(R):
     a point every metre, 0.3 m in from the kerb towards the road, the form street_ground.prepare's 'known' takes."""
     import numpy as np
     out = []
-    p = os.path.exists(SPEC) and json.load(open(SPEC)).get("kerbs", [])
+    p = doc().get("kerbs", [])
     for k in p or []:
         pts = k["pts"]
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
@@ -458,10 +462,8 @@ def gable_roof(K, ring, i, eave, rise, wall, roof):
 def fences(K, T, G):
     """Front fences ('fences': [{"pts", "h", "pier", "panel", "every", "arched", "text"}]): piers with panels between.
     The street is on the right of the way the points run; 'text' is painted on that side of the first run."""
-    if not os.path.exists(SPEC):
-        return 0
     n = 0
-    for f in json.load(open(SPEC)).get("fences", []):
+    for f in doc().get("fences", []):
         pts = f["pts"]
         if not G.has(*pts[0]):
             continue
@@ -494,10 +496,8 @@ def pylons(K, T, G):
     """Free-standing sign pylons ('pylons': [{"at", "face" deg, "h", "w", "panels": [{"text", "bg", "fg", "h", "size",
     "shift"}], "leg": [side, width]}]): two posts and a stack of panels read from both sides. 'leg' fills one side below
     the panels as a solid slab (a portal sign: a beam on one leg); a panel's 'shift' slides its badge and words along the board."""
-    if not os.path.exists(SPEC):
-        return 0
     n = 0
-    for p in json.load(open(SPEC)).get("pylons", []):
+    for p in doc().get("pylons", []):
         x, y = p["at"]
         if not G.has(x, y):
             continue
@@ -529,10 +529,8 @@ def pylons(K, T, G):
 def boxes(K, G):
     """Plain kerbside things seen in the photos ('boxes': [{"at", "size": [along, deep, high], "face" deg, "colour", "lid"}]):
     a bin enclosure, a cabinet, a clipped hedge. 'face' is the way the 'deep' side points, anticlockwise from east. 'lid' adds a thin overhanging top in that colour."""
-    if not os.path.exists(SPEC):
-        return 0
     n = 0
-    for b in json.load(open(SPEC)).get("boxes", []):
+    for b in doc().get("boxes", []):
         x, y = b["at"]
         if not G.has(x, y):
             continue
@@ -619,7 +617,7 @@ def clear(bpy, G):
 def tree_kinds(trees):
     """Trees noted from the street photos ('trees': [{"at", "kind"}]): the LiDAR tree nearest each note (within 4 m)
     takes that kind, e.g. a Canary Island palm whose wide head the LiDAR reads as a spreading tree."""
-    notes = json.load(open(SPEC)).get("trees", []) if os.path.exists(SPEC) else []
+    notes = doc().get("trees", [])
     out = [list(t) for t in trees]
     for n in notes:
         best = min(range(len(out)), key=lambda i: math.dist(out[i][:2], n["at"]), default=None)
@@ -634,7 +632,7 @@ def roofs():
     out = []
     for r in [b["plan"] for b in specs()]:
         out.append([min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)])
-    doc = json.load(open(SPEC)) if os.path.exists(SPEC) else {}
+    doc = doc()
     for p in doc.get("pylons", []):                                      # the LiDAR reads a tall sign as a tree
         r = p.get("w", 2.0) / 2 + 0.2
         out.append([p["at"][0] - r, p["at"][1] - r, p["at"][0] + r, p["at"][1] + r])
