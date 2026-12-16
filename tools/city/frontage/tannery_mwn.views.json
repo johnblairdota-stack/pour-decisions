@@ -3,27 +3,28 @@
   "id": "tan_mwn_along",
   "photo": "1663599603826857",
   "pos": [
-   -2936,
-   -2631
+   -2938.77,
+   -2629.7
   ],
-  "z": 13.11,
-  "f35": 26,
+  "z": 13.23,
+  "f35": 26.0,
   "size": [
    2048,
    1536
   ],
   "target": [
-   -2955.39,
-   -2665.98,
-   23.82
+   -3085.83,
+   -2891.18,
+   13.23
   ],
   "at": [
-   0.5,
-   0.5
+   0.56,
+   0.79
   ],
   "fit": {
-   "how": "bus-stop post foot and top fitted by hand (compass was 20-30 deg off); few landmarks here",
-   "eye_m": 1.3
+   "how": "lanecam: on the Montague Road centre line nearest the GPS, 0.0 m right of it, looking down the road with its vanishing point where the photo has it; here the OSM centre line runs about 2 m east of the real one, so it is the middle of the south-bound lane",
+   "eye_m": 1.3,
+   "gps_off_m": 2.6
   }
  },
  {

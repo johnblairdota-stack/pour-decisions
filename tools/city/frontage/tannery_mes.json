@@ -933,33 +933,33 @@
  "poles": [
   {
    "at": [
-    -2950.6,
+    -2947.5,
     -2662.4
    ],
    "lit": true,
-   "seen": "concrete pole with street light and cross-arm at the kerb, near the parked cars in the aerial (photos 1464052467278171, 1019760691764702 left edge)"
+   "seen": "concrete pole with street light and cross-arm at the kerb, near the parked cars in the aerial (photos 1464052467278171, 1019760691764702 left edge); 16 Dec: moved onto the east footpath 0.7 m behind the kerb read off the aerial (it stood in the parking lane)"
   },
   {
    "at": [
-    -2961.4,
+    -2957.3,
     -2682.0
    ],
-   "seen": "pole with transformer, cross-arm and street light beside the bus stop (aerial shadow; photos 1464052467278171, 521065882265344 centre-left)"
+   "seen": "pole with transformer, cross-arm and street light beside the bus stop (aerial shadow; photos 1464052467278171, 521065882265344 centre-left); 16 Dec: moved onto the east footpath 0.7 m behind the kerb read off the aerial (it stood in the parking lane)"
   },
   {
    "at": [
-    -2947.5,
+    -2942.4,
     -2652.2
    ],
    "lit": true,
-   "seen": "timber pole with cross-arms and a street light, photo 789645425248313 (left, big)"
+   "seen": "timber pole with cross-arms and a street light, photo 789645425248313 (left, big); 16 Dec: moved onto the east footpath 0.7 m behind the kerb read off the aerial (it stood in the parking lane)"
   },
   {
    "at": [
-    -2941.2,
+    -2936.6,
     -2640.6
    ],
-   "seen": "timber pole with cross-arms, photo 789645425248313 further along; Mapillary utility-pole feature"
+   "seen": "timber pole with cross-arms, photo 789645425248313 further along; Mapillary utility-pole feature; 16 Dec: moved onto the east footpath 0.7 m behind the kerb read off the aerial (it stood in the parking lane)"
   }
  ],
  "fences": [
@@ -1028,5 +1028,87 @@
    "colour": "4a6230",
    "seen": "low hedge and garden at the front fence, photo 789645425248313"
   }
+ ],
+ "no_poles": [
+  [
+   -2994.0,
+   -2715,
+   4.8
+  ],
+  [
+   -2989.8,
+   -2708,
+   4.8
+  ],
+  [
+   -2985.6,
+   -2701,
+   4.8
+  ],
+  [
+   -2981.4,
+   -2694,
+   4.8
+  ],
+  [
+   -2977.2,
+   -2687,
+   4.8
+  ],
+  [
+   -2973.0,
+   -2680,
+   4.8
+  ],
+  [
+   -2968.8,
+   -2673,
+   4.8
+  ],
+  [
+   -2964.6,
+   -2666,
+   4.8
+  ],
+  [
+   -2960.4,
+   -2659,
+   4.8
+  ],
+  [
+   -2956.2,
+   -2652,
+   4.8
+  ],
+  [
+   -2952.0,
+   -2645,
+   4.8
+  ],
+  [
+   -2947.8,
+   -2638,
+   4.8
+  ],
+  [
+   -2943.6,
+   -2631,
+   4.8
+  ],
+  [
+   -2939.4,
+   -2624,
+   4.8
+  ],
+  [
+   -2935.2,
+   -2617,
+   4.8
+  ],
+  [
+   -2931.0,
+   -2610,
+   4.8
+  ]
  ]
 }
