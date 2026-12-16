@@ -2,8 +2,12 @@
 ground (John, 15 Dec: "Paint out every car"; the 14 Nov rule is no cars in the renders).
 
     street_cars.py <aerial dir> <out dir> <E_N> [<E_N> ...]
+    street_cars.py <aerial dir> <out dir> all        every street tile (a cover mask in a street set), skipping done ones
 
 Writes <out dir>/cars_<E_N>.json: {"tile", "cars": [[[x, y] x4 corners in local metres], ...], "kinds": [...]}.
+Every street tile's file is kept in the project files (street-data/cars/), where street_detail looks for it.
+A tile whose photo is not in <aerial dir> is fetched first (tools/sites/aerial_hi.py) and, with CARS_DROP=1,
+deleted again after, so a run over the whole city needs room for one photo at a time.
 
 The detector is a stock YOLO11 oriented-box model trained on DOTA (aerial photos at about this ground size), via
 the ultralytics package: `pip install ultralytics` in its own venv (it brings torch, about 6 GB). Hand-made blob
@@ -52,15 +56,31 @@ def main():
     model = YOLO(os.environ.get("CARS_MODEL", "yolo11m-obb.pt"))
     src, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    for t in sys.argv[3:]:
+    tiles = sys.argv[3:]
+    if tiles == ["all"]:
+        sets = os.environ.get("STREET_SETS", "/mnt/project-files/street-data/sets")
+        tiles = sorted({f[6:-8] for d in os.listdir(sets) if os.path.isdir(os.path.join(sets, d))
+                        for f in os.listdir(os.path.join(sets, d)) if f.startswith("cover_") and f.endswith(".bits.gz")})
+        tiles = [t for t in tiles if not os.path.exists(os.path.join(out, "cars_%s.json" % t))]
+        print("tiles to do:", len(tiles), flush=True)
+    for t in tiles:
         e, nn = [int(v) for v in t.split("_")]
         bx0, by1 = e * 1000 - E0, (nn + 1) * 1000 - N0
-        n, keep = detect(model, os.path.join(src, t + ".jpg"))
+        photo = os.path.join(src, t + ".jpg")
+        fetched = False
+        if not os.path.exists(photo):
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sites"))
+            import aerial_hi
+            fetched = aerial_hi.tile(src, t)
+        n, keep = detect(model, photo)
         px = n / 1000.0
         cars = [[[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in p] for p, _, _, _ in keep]
-        json.dump({"tile": t, "cars": cars, "kinds": [k[3] for k in keep]}, open(os.path.join(out, "cars_%s.json" % t), "w"))
+        tmp = os.path.join(out, "cars_%s.json.tmp" % t)
+        json.dump({"tile": t, "cars": cars, "kinds": [k[3] for k in keep]}, open(tmp, "w"))
+        os.replace(tmp, os.path.join(out, "cars_%s.json" % t))
+        if fetched and os.environ.get("CARS_DROP") == "1":
+            os.remove(photo)
         print(t, len(cars), flush=True)
-
 
 if __name__ == "__main__":
     main()
