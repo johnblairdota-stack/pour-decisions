@@ -123,6 +123,9 @@ def place(doc, R, G, avoid=(), lamps=(), verge=None):
         if q.get("only") and i is not None:
             ok = [min(range(len(poles)), key=lambda k: math.hypot(poles[k][0] - tx, poles[k][1] - ty)) for tx, ty in q.get("to", [])]
             spans = {sp for sp in spans if i not in sp or (sp[0] if sp[1] == i else sp[1]) in ok}
+    boxes = _doc().get("no_wires", [])                          # [x0, y0, x1, y1]: power runs underground there (the CBD)
+    inbox = lambda p: any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for b in boxes)
+    spans = {sp for sp in spans if not (inbox(poles[sp[0]]) or inbox(poles[sp[1]]))}
     return poles, sorted(spans)
 
 

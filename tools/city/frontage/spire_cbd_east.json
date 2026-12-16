@@ -1,0 +1,1708 @@
+{
+ "about": "Hand notes from 2018 Mapillary phone photos (no 2020 panos along these streets) for the low buildings east and south-east of the Spire: the row between the upper NW street and the lower SE street (Bellagio, osm 219610200 warehouse, The Hudson podium, Collin House, osm 219610204) and the heritage brick building osm 186247899. The row sits on a ~7 m slope, so each building is three slabs (front, middle, back) with the same roof AHD. Not Marriott/Willahra/Admiralty.",
+ "buildings": [
+  {
+   "id": "cbd_collin_front",
+   "name": "Collin House (front slab)",
+   "plan": [
+    [
+     132.4,
+     -22.4
+    ],
+    [
+     143.6,
+     -5.9
+    ],
+    [
+     136.12,
+     -0.86
+    ],
+    [
+     124.94,
+     -17.36
+    ]
+   ],
+   "storeys": [
+    2.83,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.6
+   ],
+   "parapet": 1.4,
+   "clear_osm": [
+    219610202
+   ],
+   "wall": "8c4a36",
+   "parapet_wall": "8c4a36",
+   "cap": "d8cdb8",
+   "roof": "9a9d9f",
+   "photos": [
+    "812998182973826",
+    "794332824522832",
+    "929024984582772",
+    "1339523486449275",
+    "468635641017237"
+   ],
+   "seen": "2018 phone photos read by eye. 812998182973826/794332824522832 (lower SE street, heading NE): six storeys of red-brown brick with cream render floor bands, white-framed windows (some louvred), grey roller doors and louvres at street level, 'COLLIN HOUSE' in raised letters on the cream top band, a grey metal-clad top floor with yellow struts (set back, drawn flush). 1339523486449275/468635641017237 (upper NW street): the same brick face shows only four levels because the street is ~7 m higher; ochre shopfront ('for lease') under a full-width cantilevered dark awning, bus stop and street light in front. The site falls ~7 m from the NW street to the SE street, so the building is cut into a front, middle and back slab to keep each slab's floor near its own footpath. [front slab: builder floor taken as mean corner ground 6.57 AHD; storeys put the real floor levels [9.4, 12.8, 16.2, 19.6, 23.0, 26.4, 30.0] AHD, top 31.4 AHD]",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "d8cdb8",
+      "frame": "6f7072",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 1.6,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "door",
+        "fill": "a3a39e"
+       },
+       {
+        "w": 1.4,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "glass",
+        "fill": "5a5c5e"
+       },
+       {
+        "w": 1.6,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "door",
+        "fill": "a3a39e"
+       },
+       {
+        "w": 1.4,
+        "kind": "wall"
+       },
+       {
+        "w": 2.6,
+        "kind": "glass",
+        "fill": "5a5c5e"
+       },
+       {
+        "w": 2.5,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "d8cdb8",
+     "upper": {
+      "sill": 0.9,
+      "frame": "eeece4",
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 7.4,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 12.4,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 17.4,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 8.0,
+       "w": 11.0,
+       "h": 1.0,
+       "text": "COLLIN HOUSE",
+       "size": 0.75,
+       "bg": "none",
+       "fg": "e2d6bf"
+      }
+     ],
+     "downpipes": [
+      0.4,
+      19.6
+     ]
+    }
+   }
+  },
+  {
+   "id": "cbd_collin_mid",
+   "name": "Collin House (mid slab)",
+   "plan": [
+    [
+     124.94,
+     -17.36
+    ],
+    [
+     136.12,
+     -0.86
+    ],
+    [
+     123.88,
+     7.38
+    ],
+    [
+     112.74,
+     -9.12
+    ]
+   ],
+   "storeys": [
+    3.85,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.6
+   ],
+   "parapet": 1.4,
+   "clear_osm": [
+    219610202
+   ],
+   "wall": "8c4a36",
+   "parapet_wall": "8c4a36",
+   "cap": "d8cdb8",
+   "roof": "9a9d9f",
+   "photos": [
+    "812998182973826",
+    "794332824522832",
+    "929024984582772",
+    "1339523486449275",
+    "468635641017237"
+   ],
+   "seen": "2018 phone photos read by eye. 812998182973826/794332824522832 (lower SE street, heading NE): six storeys of red-brown brick with cream render floor bands, white-framed windows (some louvred), grey roller doors and louvres at street level, 'COLLIN HOUSE' in raised letters on the cream top band, a grey metal-clad top floor with yellow struts (set back, drawn flush). 1339523486449275/468635641017237 (upper NW street): the same brick face shows only four levels because the street is ~7 m higher; ochre shopfront ('for lease') under a full-width cantilevered dark awning, bus stop and street light in front. The site falls ~7 m from the NW street to the SE street, so the building is cut into a front, middle and back slab to keep each slab's floor near its own footpath. [mid slab: builder floor taken as mean corner ground 8.95 AHD; storeys put the real floor levels [9.4, 12.8, 16.2, 19.6, 23.0, 26.4, 30.0] AHD, top 31.4 AHD]"
+  },
+  {
+   "id": "cbd_collin_back",
+   "name": "Collin House (back slab)",
+   "plan": [
+    [
+     112.74,
+     -9.12
+    ],
+    [
+     123.88,
+     7.38
+    ],
+    [
+     113.9,
+     14.1
+    ],
+    [
+     102.8,
+     -2.4
+    ]
+   ],
+   "storeys": [
+    4.85,
+    3.4,
+    3.4,
+    3.4,
+    3.6
+   ],
+   "parapet": 1.4,
+   "clear_osm": [
+    219610202
+   ],
+   "wall": "8c4a36",
+   "parapet_wall": "8c4a36",
+   "cap": "d8cdb8",
+   "roof": "9a9d9f",
+   "photos": [
+    "812998182973826",
+    "794332824522832",
+    "929024984582772",
+    "1339523486449275",
+    "468635641017237"
+   ],
+   "seen": "2018 phone photos read by eye. 812998182973826/794332824522832 (lower SE street, heading NE): six storeys of red-brown brick with cream render floor bands, white-framed windows (some louvred), grey roller doors and louvres at street level, 'COLLIN HOUSE' in raised letters on the cream top band, a grey metal-clad top floor with yellow struts (set back, drawn flush). 1339523486449275/468635641017237 (upper NW street): the same brick face shows only four levels because the street is ~7 m higher; ochre shopfront ('for lease') under a full-width cantilevered dark awning, bus stop and street light in front. The site falls ~7 m from the NW street to the SE street, so the building is cut into a front, middle and back slab to keep each slab's floor near its own footpath. [back slab: builder floor taken as mean corner ground 11.35 AHD; storeys put the real floor levels [9.4, 12.8, 16.2, 19.6, 23.0, 26.4, 30.0] AHD, top 31.4 AHD]",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "c49a45",
+      "frame": "2e2f31",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 4.6,
+        "kind": "shop",
+        "fill": "3b3a36"
+       },
+       {
+        "w": 4.4,
+        "kind": "shop",
+        "fill": "3b3a36"
+       },
+       {
+        "w": 1.8,
+        "kind": "entry"
+       },
+       {
+        "w": 4.4,
+        "kind": "shop",
+        "fill": "3b3a36",
+        "sign": {
+         "text": "for lease",
+         "w": 2.2,
+         "size": 0.35,
+         "bg": "c49a45",
+         "fg": "1e1e1e"
+        }
+       },
+       {
+        "w": 3.6,
+        "kind": "shop",
+        "fill": "3b3a36"
+       },
+       {
+        "w": 0.3,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.0,
+      "z": 4.35,
+      "fascia": "4a4b4d",
+      "fascia_h": 0.45,
+      "from": 0.0,
+      "to": 19.9,
+      "soffit": "5a5b5d",
+      "roof": "6a6b6d"
+     },
+     "band": "d8cdb8",
+     "upper": {
+      "sill": 0.9,
+      "frame": "eeece4",
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 2.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 7.4,
+        "w": 2.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 12.4,
+        "w": 2.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 17.4,
+        "w": 2.6,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 10.0,
+       "w": 11.0,
+       "h": 1.0,
+       "text": "COLLIN HOUSE",
+       "size": 0.75,
+       "bg": "none",
+       "fg": "e2d6bf"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "cbd_hudson_front",
+   "name": "The Hudson (podium) (front slab)",
+   "plan": [
+    [
+     127.0,
+     -30.7
+    ],
+    [
+     132.5,
+     -22.4
+    ],
+    [
+     125.06,
+     -17.4
+    ],
+    [
+     119.54,
+     -25.67
+    ]
+   ],
+   "storeys": [
+    2.9,
+    3.25,
+    3.25,
+    3.25,
+    3.25,
+    3.25,
+    3.25,
+    3.2
+   ],
+   "clear_top": 31.8,
+   "wall": "5b5f64",
+   "parapet_wall": "5b5f64",
+   "roof": "8e9194",
+   "photos": [
+    "812998182973826",
+    "794332824522832",
+    "1009203696152482"
+   ],
+   "seen": "2018 phone photos. 794332824522832/812998182973826 (lower SE street): blue-painted render base with a black car-park door, a black service door and the 'The Hudson ENTRANCE' plate; above it a grey frame with a stack of balconies edged in blue and glass doors behind, the dark tower rises behind (LiDAR tower kept above clear_top). 1009203696152482 (upper NW street, heading SW): the '457' frontage directly SW of Collin House's brick flank: black glass street floor under a deep grey cantilevered canopy, grey render frame with big glazed bays and blue spandrels above. Matching 457 to The Hudson's NW face is from the order along the street (Collin House, 457, Marriott), not from a sign. [front slab: builder floor taken as mean corner ground 6.20 AHD; storeys put the real floor levels [9.1, 12.35, 15.6, 18.85, 22.1, 25.35, 28.6, 31.8] AHD, top 31.8 AHD]",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "4f73c8",
+      "frame": "1f2023",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 1.8,
+        "kind": "door",
+        "fill": "1c1d20"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 2.6,
+        "kind": "door",
+        "fill": "1c1d20"
+       },
+       {
+        "w": 0.6,
+        "kind": "wall"
+       },
+       {
+        "w": 2.0,
+        "kind": "entry",
+        "sign": {
+         "text": "The Hudson",
+         "w": 0.9,
+         "size": 0.12,
+         "bg": "e8e8e4",
+         "fg": "2a2a2a"
+        }
+       },
+       {
+        "w": 1.4,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "sill": 0.1,
+      "frame": "2b2d31",
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 3.4,
+        "h": 2.5,
+        "kind": "tall"
+       },
+       {
+        "at": 7.4,
+        "w": 3.4,
+        "h": 2.5,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 2.6,
+       "w": 3.6,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 7.4,
+       "w": 3.6,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 2.6,
+       "w": 3.6,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 7.4,
+       "w": 3.6,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 2.6,
+       "w": 3.6,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 7.4,
+       "w": 3.6,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 2.6,
+       "w": 3.6,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 7.4,
+       "w": 3.6,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 2.6,
+       "w": 3.6,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 7.4,
+       "w": 3.6,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 2.6,
+       "w": 3.6,
+       "floor": 6,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      },
+      {
+       "at": 7.4,
+       "w": 3.6,
+       "floor": 6,
+       "out": 1.3,
+       "rail": "2b2d31",
+       "slab": "4f73c8",
+       "frame": "2b2d31"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "cbd_hudson_mid",
+   "name": "The Hudson (podium) (mid slab)",
+   "plan": [
+    [
+     119.54,
+     -25.67
+    ],
+    [
+     125.06,
+     -17.4
+    ],
+    [
+     115.21,
+     -10.77
+    ],
+    [
+     109.65,
+     -19.01
+    ]
+   ],
+   "storeys": [
+    3.71,
+    3.25,
+    3.25,
+    3.25,
+    3.25,
+    3.25,
+    3.2
+   ],
+   "clear_top": 31.8,
+   "wall": "5b5f64",
+   "parapet_wall": "5b5f64",
+   "roof": "8e9194",
+   "photos": [
+    "812998182973826",
+    "794332824522832",
+    "1009203696152482"
+   ],
+   "seen": "2018 phone photos. 794332824522832/812998182973826 (lower SE street): blue-painted render base with a black car-park door, a black service door and the 'The Hudson ENTRANCE' plate; above it a grey frame with a stack of balconies edged in blue and glass doors behind, the dark tower rises behind (LiDAR tower kept above clear_top). 1009203696152482 (upper NW street, heading SW): the '457' frontage directly SW of Collin House's brick flank: black glass street floor under a deep grey cantilevered canopy, grey render frame with big glazed bays and blue spandrels above. Matching 457 to The Hudson's NW face is from the order along the street (Collin House, 457, Marriott), not from a sign. [mid slab: builder floor taken as mean corner ground 8.64 AHD; storeys put the real floor levels [9.1, 12.35, 15.6, 18.85, 22.1, 25.35, 28.6, 31.8] AHD, top 31.8 AHD]"
+  },
+  {
+   "id": "cbd_hudson_back",
+   "name": "The Hudson (podium) (back slab)",
+   "plan": [
+    [
+     109.65,
+     -19.01
+    ],
+    [
+     115.21,
+     -10.77
+    ],
+    [
+     105.3,
+     -4.1
+    ],
+    [
+     99.7,
+     -12.3
+    ]
+   ],
+   "storeys": [
+    4.24,
+    3.25,
+    3.25,
+    3.25,
+    3.25,
+    3.2
+   ],
+   "clear_top": 31.8,
+   "wall": "5b5f64",
+   "parapet_wall": "5b5f64",
+   "roof": "8e9194",
+   "photos": [
+    "812998182973826",
+    "794332824522832",
+    "1009203696152482"
+   ],
+   "seen": "2018 phone photos. 794332824522832/812998182973826 (lower SE street): blue-painted render base with a black car-park door, a black service door and the 'The Hudson ENTRANCE' plate; above it a grey frame with a stack of balconies edged in blue and glass doors behind, the dark tower rises behind (LiDAR tower kept above clear_top). 1009203696152482 (upper NW street, heading SW): the '457' frontage directly SW of Collin House's brick flank: black glass street floor under a deep grey cantilevered canopy, grey render frame with big glazed bays and blue spandrels above. Matching 457 to The Hudson's NW face is from the order along the street (Collin House, 457, Marriott), not from a sign. [back slab: builder floor taken as mean corner ground 11.36 AHD; storeys put the real floor levels [9.1, 12.35, 15.6, 18.85, 22.1, 25.35, 28.6, 31.8] AHD, top 31.8 AHD]",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "1e1f21",
+      "frame": "2a2b2d",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 0.6,
+        "kind": "wall"
+       },
+       {
+        "w": 2.2,
+        "kind": "entry",
+        "sign": {
+         "text": "457",
+         "w": 0.5,
+         "size": 0.2,
+         "bg": "1e1f21",
+         "fg": "e8e8e8"
+        }
+       },
+       {
+        "w": 3.6,
+        "kind": "glass",
+        "fill": "1a1c1e"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "1a1c1e"
+       },
+       {
+        "w": 0.4,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.6,
+      "z": 4.14,
+      "fascia": "8c9094",
+      "fascia_h": 0.7,
+      "from": 0.0,
+      "to": 10.0,
+      "soffit": "6e7276",
+      "roof": "9a9ea2"
+     },
+     "upper": {
+      "sill": 0.5,
+      "frame": "8c9094",
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 3.8,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 7.3,
+        "w": 3.8,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "9a9ea2"
+    }
+   }
+  },
+  {
+   "id": "cbd_wh200_front",
+   "name": "Whitewashed brick warehouse (osm 219610200) (front slab)",
+   "plan": [
+    [
+     121.3,
+     -39.2
+    ],
+    [
+     127.0,
+     -30.7
+    ],
+    [
+     119.53,
+     -25.67
+    ],
+    [
+     113.83,
+     -34.17
+    ]
+   ],
+   "storeys": [
+    3.34,
+    3.8,
+    3.8,
+    3.8,
+    3.6,
+    3.2
+   ],
+   "parapet": 0.9,
+   "clear_osm": [
+    219610200
+   ],
+   "wall": "e2ded4",
+   "parapet_wall": "e2ded4",
+   "roof": "a9acae",
+   "photos": [
+    "794332824522832"
+   ],
+   "seen": "794332824522832 (2018, lower SE street): an old brick warehouse painted white and weathered (brick showing through), a wide grey roller door and a narrow door at street level, big steel-framed multi-pane windows on the floors above, and newer glazed floors on top. Its NW face on the upper street was not seen clearly (2018 photos there show only Marriott-style beige near the corner): left plain. [front slab: builder floor taken as mean corner ground 6.06 AHD; storeys put the real floor levels [9.4, 13.2, 17.0, 20.8, 24.4, 27.6] AHD, top 28.5 AHD]",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "d9d5cb",
+      "frame": "5a5c5e",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 0.6,
+        "kind": "wall"
+       },
+       {
+        "w": 4.4,
+        "kind": "door",
+        "fill": "8f908b"
+       },
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 1.1,
+        "kind": "door",
+        "fill": "3a3c3e"
+       },
+       {
+        "w": 3.1,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "sill": 0.4,
+      "frame": "5a5c5e",
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 5.4,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 8.4,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     },
+     "upper": {
+      "sill": 0.6,
+      "frame": "5e6164",
+      "windows": [
+       {
+        "at": 1.9,
+        "w": 2.6,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 5.1,
+        "w": 2.6,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 8.4,
+        "w": 2.6,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "downpipes": [
+      9.9
+     ]
+    }
+   }
+  },
+  {
+   "id": "cbd_wh200_mid",
+   "name": "Whitewashed brick warehouse (osm 219610200) (mid slab)",
+   "plan": [
+    [
+     113.83,
+     -34.17
+    ],
+    [
+     119.53,
+     -25.67
+    ],
+    [
+     106.35,
+     -16.8
+    ],
+    [
+     100.65,
+     -25.3
+    ]
+   ],
+   "storeys": [
+    3.94,
+    3.8,
+    3.8,
+    3.6,
+    3.2
+   ],
+   "parapet": 0.9,
+   "clear_osm": [
+    219610200
+   ],
+   "wall": "e2ded4",
+   "parapet_wall": "e2ded4",
+   "roof": "a9acae",
+   "photos": [
+    "794332824522832"
+   ],
+   "seen": "794332824522832 (2018, lower SE street): an old brick warehouse painted white and weathered (brick showing through), a wide grey roller door and a narrow door at street level, big steel-framed multi-pane windows on the floors above, and newer glazed floors on top. Its NW face on the upper street was not seen clearly (2018 photos there show only Marriott-style beige near the corner): left plain. [mid slab: builder floor taken as mean corner ground 9.26 AHD; storeys put the real floor levels [9.4, 13.2, 17.0, 20.8, 24.4, 27.6] AHD, top 28.5 AHD]"
+  },
+  {
+   "id": "cbd_wh200_back",
+   "name": "Whitewashed brick warehouse (osm 219610200) (back slab)",
+   "plan": [
+    [
+     100.65,
+     -25.3
+    ],
+    [
+     106.35,
+     -16.8
+    ],
+    [
+     96.4,
+     -10.1
+    ],
+    [
+     90.7,
+     -18.6
+    ]
+   ],
+   "storeys": [
+    4.85,
+    3.8,
+    3.6,
+    3.2
+   ],
+   "parapet": 0.9,
+   "clear_osm": [
+    219610200
+   ],
+   "wall": "e2ded4",
+   "parapet_wall": "e2ded4",
+   "roof": "a9acae",
+   "photos": [
+    "794332824522832"
+   ],
+   "seen": "794332824522832 (2018, lower SE street): an old brick warehouse painted white and weathered (brick showing through), a wide grey roller door and a narrow door at street level, big steel-framed multi-pane windows on the floors above, and newer glazed floors on top. Its NW face on the upper street was not seen clearly (2018 photos there show only Marriott-style beige near the corner): left plain. [back slab: builder floor taken as mean corner ground 12.15 AHD; storeys put the real floor levels [9.4, 13.2, 17.0, 20.8, 24.4, 27.6] AHD, top 28.5 AHD]"
+  },
+  {
+   "id": "cbd_bellagio_front",
+   "name": "Bellagio (front slab)",
+   "plan": [
+    [
+     115.3,
+     -47.9
+    ],
+    [
+     121.2,
+     -39.1
+    ],
+    [
+     113.75,
+     -34.06
+    ],
+    [
+     107.85,
+     -42.86
+    ]
+   ],
+   "storeys": [
+    3.24,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4
+   ],
+   "parapet": 1.25,
+   "clear_osm": [
+    219610201
+   ],
+   "wall": "d8c6a2",
+   "parapet_wall": "d8c6a2",
+   "cap": "e8dcc2",
+   "roof": "b4b0a8",
+   "photos": [
+    "4372057392846077",
+    "983683672371658",
+    "1093117181170080"
+   ],
+   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [front slab: builder floor taken as mean corner ground 6.11 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD]",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "c7b28c",
+      "frame": "6e6455",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 2.6,
+        "kind": "wall"
+       },
+       {
+        "w": 4.2,
+        "kind": "entry",
+        "fill": "3a3530"
+       },
+       {
+        "w": 3.8,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "sill": 0.7,
+      "frame": "ece6da",
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.3,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.6,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cbd_bellagio_mid",
+   "name": "Bellagio (mid slab)",
+   "plan": [
+    [
+     107.85,
+     -42.86
+    ],
+    [
+     113.75,
+     -34.06
+    ],
+    [
+     104.54,
+     -27.83
+    ],
+    [
+     98.64,
+     -36.63
+    ]
+   ],
+   "storeys": [
+    3.72,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4
+   ],
+   "parapet": 1.25,
+   "clear_osm": [
+    219610201
+   ],
+   "wall": "d8c6a2",
+   "parapet_wall": "d8c6a2",
+   "cap": "e8dcc2",
+   "roof": "b4b0a8",
+   "photos": [
+    "4372057392846077",
+    "983683672371658",
+    "1093117181170080"
+   ],
+   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [mid slab: builder floor taken as mean corner ground 9.03 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD]"
+  },
+  {
+   "id": "cbd_bellagio_back",
+   "name": "Bellagio (back slab)",
+   "plan": [
+    [
+     98.64,
+     -36.63
+    ],
+    [
+     104.54,
+     -27.83
+    ],
+    [
+     94.6,
+     -21.1
+    ],
+    [
+     88.7,
+     -29.9
+    ]
+   ],
+   "storeys": [
+    4.23,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4
+   ],
+   "parapet": 1.25,
+   "clear_osm": [
+    219610201
+   ],
+   "wall": "d8c6a2",
+   "parapet_wall": "d8c6a2",
+   "cap": "e8dcc2",
+   "roof": "b4b0a8",
+   "photos": [
+    "4372057392846077",
+    "983683672371658",
+    "1093117181170080"
+   ],
+   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [back slab: builder floor taken as mean corner ground 11.92 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD]",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "b9a685",
+      "frame": "2c2a28",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "fill": "3a2c22",
+        "sign": {
+         "text": "Coffee",
+         "w": 1.2,
+         "size": 0.3,
+         "bg": "1e1e1e",
+         "fg": "f0f0f0"
+        }
+       },
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "fill": "3a2c22"
+       },
+       {
+        "w": 1.8,
+        "kind": "entry"
+       },
+       {
+        "w": 2.0,
+        "kind": "shop",
+        "fill": "3a2c22"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.2,
+      "z": 4.18,
+      "fascia": "2a2a2a",
+      "fascia_h": 0.3,
+      "from": 0.6,
+      "to": 8.0,
+      "kind": "skillion",
+      "rise": 0.3,
+      "roof": "2a2a2a",
+      "soffit": "3a3a3a"
+     },
+     "upper": {
+      "sill": 0.5,
+      "frame": "c9c3b2",
+      "windows": [
+       {
+        "at": 2.8,
+        "w": 2.0,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 7.6,
+        "w": 2.0,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "planters": [
+      {
+       "at": 3.0,
+       "w": 0.5,
+       "out": 1.0,
+       "box": "f2f2f0"
+      },
+      {
+       "at": 5.0,
+       "w": 0.5,
+       "out": 1.0,
+       "box": "f2f2f0"
+      },
+      {
+       "at": 7.0,
+       "w": 0.5,
+       "out": 1.0,
+       "box": "f2f2f0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "cbd_p204_front",
+   "name": "White podium (osm 219610204) (front slab)",
+   "plan": [
+    [
+     143.7,
+     -6.0
+    ],
+    [
+     149.5,
+     2.5
+    ],
+    [
+     142.81,
+     7.35
+    ],
+    [
+     136.23,
+     -0.98
+    ]
+   ],
+   "storeys": [
+    3.26,
+    3.2,
+    3.2,
+    3.2,
+    3.0
+   ],
+   "parapet": 0.2,
+   "clear_osm": [
+    219610204
+   ],
+   "wall": "e6e6e2",
+   "parapet_wall": "e6e6e2",
+   "roof": "a4a7a9",
+   "photos": [
+    "489164678947686",
+    "826923417928872"
+   ],
+   "seen": "489164678947686 (2018, lower SE street heading NE): white render podium at the corner where the lower street turns uphill: big corner shop windows filled with vintage tailor posters and a 'DRY CLEANERS' strip (shop artwork), louvres and a car-park door, a glazed corner box and balconies above; 826923417928872: its NE flank up the side street is plain grey-white with louvres and a poster panel (not modelled). OSM calls it brick; the photos show white render. [front slab: builder floor taken as mean corner ground 7.14 AHD; storeys put the real floor levels [10.4, 13.6, 16.8, 20.0, 23.0] AHD, top 23.2 AHD]",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "e6e6e2",
+      "frame": "8a8c8e",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 1.6,
+        "kind": "door",
+        "fill": "7a7c7e"
+       },
+       {
+        "w": 0.6,
+        "kind": "wall"
+       },
+       {
+        "w": 3.4,
+        "kind": "glass",
+        "fill": "c9a45a",
+        "sign": {
+         "text": "DRY CLEANERS",
+         "w": 3.0,
+         "size": 0.35,
+         "bg": "1f4a2e",
+         "fg": "f0e6c8"
+        }
+       },
+       {
+        "w": 0.4,
+        "kind": "wall"
+       },
+       {
+        "w": 3.1,
+        "kind": "glass",
+        "fill": "c9a45a"
+       },
+       {
+        "w": 0.2,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "sill": 0.3,
+      "frame": "9a9c9e",
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 3.6,
+        "h": 2.5,
+        "kind": "tall"
+       },
+       {
+        "at": 7.6,
+        "w": 3.6,
+        "h": 2.5,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cbd_p204_mid",
+   "name": "White podium (osm 219610204) (mid slab)",
+   "plan": [
+    [
+     136.23,
+     -0.98
+    ],
+    [
+     142.81,
+     7.35
+    ],
+    [
+     131.63,
+     15.44
+    ],
+    [
+     123.76,
+     7.41
+    ]
+   ],
+   "storeys": [
+    4.73,
+    3.2,
+    3.2,
+    3.0
+   ],
+   "parapet": 0.2,
+   "clear_osm": [
+    219610204
+   ],
+   "wall": "e6e6e2",
+   "parapet_wall": "e6e6e2",
+   "roof": "a4a7a9",
+   "photos": [
+    "489164678947686",
+    "826923417928872"
+   ],
+   "seen": "489164678947686 (2018, lower SE street heading NE): white render podium at the corner where the lower street turns uphill: big corner shop windows filled with vintage tailor posters and a 'DRY CLEANERS' strip (shop artwork), louvres and a car-park door, a glazed corner box and balconies above; 826923417928872: its NE flank up the side street is plain grey-white with louvres and a poster panel (not modelled). OSM calls it brick; the photos show white render. [mid slab: builder floor taken as mean corner ground 8.87 AHD; storeys put the real floor levels [10.4, 13.6, 16.8, 20.0, 23.0] AHD, top 23.2 AHD]"
+  },
+  {
+   "id": "cbd_p204_back",
+   "name": "White podium (osm 219610204) (back slab)",
+   "plan": [
+    [
+     123.76,
+     7.41
+    ],
+    [
+     131.63,
+     15.44
+    ],
+    [
+     122.7,
+     21.9
+    ],
+    [
+     113.8,
+     14.1
+    ]
+   ],
+   "storeys": [
+    2.92,
+    3.2,
+    3.2,
+    3.0
+   ],
+   "parapet": 0.2,
+   "clear_osm": [
+    219610204
+   ],
+   "wall": "e6e6e2",
+   "parapet_wall": "e6e6e2",
+   "roof": "a4a7a9",
+   "photos": [
+    "489164678947686",
+    "826923417928872"
+   ],
+   "seen": "489164678947686 (2018, lower SE street heading NE): white render podium at the corner where the lower street turns uphill: big corner shop windows filled with vintage tailor posters and a 'DRY CLEANERS' strip (shop artwork), louvres and a car-park door, a glazed corner box and balconies above; 826923417928872: its NE flank up the side street is plain grey-white with louvres and a poster panel (not modelled). OSM calls it brick; the photos show white render. [back slab: builder floor taken as mean corner ground 10.68 AHD; storeys put the real floor levels [10.4, 13.6, 16.8, 20.0, 23.0] AHD, top 23.2 AHD]"
+  },
+  {
+   "id": "cbd_b899_front",
+   "name": "Heritage brick building (osm 186247899) (front slab)",
+   "plan": [
+    [
+     8.3,
+     -83.3
+    ],
+    [
+     26.8,
+     -66.7
+    ],
+    [
+     20.1,
+     -59.25
+    ],
+    [
+     1.6,
+     -75.87
+    ]
+   ],
+   "storeys": [
+    4.04,
+    4.0,
+    4.0
+   ],
+   "parapet": 1.2,
+   "clear_osm": [
+    186247899
+   ],
+   "wall": "94442f",
+   "parapet_wall": "94442f",
+   "cap": "e6dcc4",
+   "roof": "9fa3a6",
+   "photos": [
+    "757237281641515",
+    "1041599483283523",
+    "305464561054970"
+   ],
+   "seen": "2018 phone photos heading NE along its SE street face: three storeys, the street storey in cream rusticated render over a dark red-brown plinth with tall keyed windows, the two upper storeys red brick with cream window surrounds and a cream cornice, a cream parapet. A 'LANE' sign at the corner and a sandstone base wall at the SW end. Window count along the face is approximate (7 bays). Back slab not seen. [front slab: builder floor taken as mean corner ground 15.76 AHD; storeys put the real floor levels [19.8, 23.8, 27.8] AHD, top 29.0 AHD]",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "e6dcc4",
+      "frame": "e6dcc4",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "glass",
+        "fill": "3c3a36"
+       },
+       {
+        "w": 2.05,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "glass",
+        "fill": "3c3a36"
+       },
+       {
+        "w": 2.05,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "glass",
+        "fill": "3c3a36"
+       },
+       {
+        "w": 2.05,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "glass",
+        "fill": "3c3a36"
+       },
+       {
+        "w": 2.05,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "glass",
+        "fill": "3c3a36"
+       },
+       {
+        "w": 2.05,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "glass",
+        "fill": "3c3a36"
+       },
+       {
+        "w": 2.05,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "glass",
+        "fill": "3c3a36"
+       },
+       {
+        "w": 2.05,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "e6dcc4",
+     "upper": {
+      "sill": 0.9,
+      "frame": "efe8d8",
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.2,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 5.65,
+        "w": 1.2,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 9.100000000000001,
+        "w": 1.2,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 12.55,
+        "w": 1.2,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 16.0,
+        "w": 1.2,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 19.45,
+        "w": 1.2,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 22.900000000000002,
+        "w": 1.2,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cbd_b899_mid",
+   "name": "Heritage brick building (osm 186247899) (mid slab)",
+   "plan": [
+    [
+     1.6,
+     -75.87
+    ],
+    [
+     20.1,
+     -59.25
+    ],
+    [
+     7.19,
+     -44.89
+    ],
+    [
+     -11.31,
+     -61.55
+    ]
+   ],
+   "storeys": [
+    6.09,
+    4.0
+   ],
+   "parapet": 1.2,
+   "clear_osm": [
+    186247899
+   ],
+   "wall": "94442f",
+   "parapet_wall": "94442f",
+   "cap": "e6dcc4",
+   "roof": "9fa3a6",
+   "photos": [
+    "757237281641515",
+    "1041599483283523",
+    "305464561054970"
+   ],
+   "seen": "2018 phone photos heading NE along its SE street face: three storeys, the street storey in cream rusticated render over a dark red-brown plinth with tall keyed windows, the two upper storeys red brick with cream window surrounds and a cream cornice, a cream parapet. A 'LANE' sign at the corner and a sandstone base wall at the SW end. Window count along the face is approximate (7 bays). Back slab not seen. [mid slab: builder floor taken as mean corner ground 17.71 AHD; storeys put the real floor levels [19.8, 23.8, 27.8] AHD, top 29.0 AHD]"
+  },
+  {
+   "id": "cbd_b899_back",
+   "name": "Heritage brick building (osm 186247899) (back slab)",
+   "plan": [
+    [
+     -11.31,
+     -61.55
+    ],
+    [
+     7.19,
+     -44.89
+    ],
+    [
+     -6.2,
+     -30.0
+    ],
+    [
+     -24.7,
+     -46.7
+    ]
+   ],
+   "storeys": [
+    4.12,
+    4.0
+   ],
+   "parapet": 1.2,
+   "clear_osm": [
+    186247899
+   ],
+   "wall": "94442f",
+   "parapet_wall": "94442f",
+   "cap": "e6dcc4",
+   "roof": "9fa3a6",
+   "photos": [
+    "757237281641515",
+    "1041599483283523",
+    "305464561054970"
+   ],
+   "seen": "2018 phone photos heading NE along its SE street face: three storeys, the street storey in cream rusticated render over a dark red-brown plinth with tall keyed windows, the two upper storeys red brick with cream window surrounds and a cream cornice, a cream parapet. A 'LANE' sign at the corner and a sandstone base wall at the SW end. Window count along the face is approximate (7 bays). Back slab not seen. [back slab: builder floor taken as mean corner ground 19.68 AHD; storeys put the real floor levels [19.8, 23.8, 27.8] AHD, top 29.0 AHD]"
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    129.6,
+    -32.5
+   ],
+   "lit": true,
+   "seen": "794332824522832: galvanised street light with a single arm, SE street footpath at the warehouse/Hudson boundary."
+  },
+  {
+   "at": [
+    110.1,
+    14.2
+   ],
+   "lit": true,
+   "seen": "1339523486449275: galvanised street light (with tow-away and bus-zone signs) on the NW street footpath at Collin House's NE end."
+  },
+  {
+   "at": [
+    97.0,
+    -10.5
+   ],
+   "lit": true,
+   "seen": "1009203696152482: street light on the NW street kerb in front of the 457 frontage."
+  }
+ ],
+ "trees": [
+  {
+   "at": [
+    132.2,
+    -28.2
+   ],
+   "kind": "small",
+   "seen": "794332824522832/812998182973826: young leafy street tree in a kerb pit in front of The Hudson, SE street (orange flowers in 812998182973826)."
+  },
+  {
+   "at": [
+    143.4,
+    -11.8
+   ],
+   "kind": "small",
+   "seen": "812998182973826/929024984582772: young thin street tree in front of Collin House's NE end, SE street."
+  },
+  {
+   "at": [
+    92.3,
+    -22.0
+   ],
+   "kind": "palm",
+   "seen": "1093117181170080: cluster of palms in a planter at the beige corner (Bellagio/Marriott), NW street."
+  },
+  {
+   "at": [
+    13.3,
+    -82.8
+   ],
+   "kind": "spread",
+   "seen": "305464561054970: broad leafy tree on the footpath at the SW end of the heritage brick building."
+  }
+ ],
+ "fences": [],
+ "boxes": [
+  {
+   "at": [
+    133.2,
+    -25.2
+   ],
+   "size": [
+    0.6,
+    0.7,
+    1.1
+   ],
+   "face": -34,
+   "colour": "2f6b3a",
+   "lid": "2f6b3a",
+   "seen": "794332824522832: green wheelie bin on the SE street footpath at The Hudson."
+  }
+ ],
+ "no_trees": [],
+ "no_poles": [],
+ "pylons": []
+}

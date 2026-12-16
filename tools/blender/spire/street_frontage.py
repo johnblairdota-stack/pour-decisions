@@ -276,6 +276,8 @@ def one(K, T, b, G):
     faces = {int(k): v for k, v in b.get("faces", {}).items()}
     front = [ring[i] for i in faces if "ground" in faces[i]] + [ring[(i + 1) % len(ring)] for i in faces if "ground" in faces[i]]
     zb = max(G.z(x, y) for x, y in (front or ring)) + 0.1                 # the shop floor is at the footpath, wherever the yard behind falls to
+    if b.get("floor_ahd") is not None:                                   # a front on a slope: the floor noted by hand (AHD)
+        zb = b["floor_ahd"]
     zlow = min(G.z(x, y) for x, y in ring) - 0.5
     st = b.get("storeys", [3.6])
     h1 = st[0]
@@ -585,6 +587,9 @@ def clear(bpy, G):
     rings = list(footprints().values()) + [b["plan"] for b in specs()]
     if not rings:
         return 0
+    # 'clear_top' (AHD m): rebuild only the podium of a tower; faces wholly above it (the tower the LiDAR traced) stay
+    tops = [1e9] * len(footprints()) + [b.get("clear_top", 1e9) for b in specs()]
+    top_of = {id(r): t for r, t in zip(rings, tops)}
     boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)) for r in rings]
     cut = 0
     for ob in bpy.data.objects:
@@ -604,7 +609,7 @@ def clear(bpy, G):
         for f in bm.faces:
             ws = [mw @ v.co for v in f.verts]
             cx, cy = sum(v.x for v in ws) / len(ws), sum(v.y for v in ws) / len(ws)
-            if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy) for r in hit):
+            if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy) and min(v.z for v in ws) < top_of[id(r)] - 0.05 for r in hit):
                 gone.append(f)
         if gone:
             cut += len(gone)

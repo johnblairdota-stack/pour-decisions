@@ -1,0 +1,670 @@
+{
+ "about": "Spire CBD block 'ann': NW side of Ann St from the 189778062 podium to Metropolis (The Manhattan, the small church, Metropolis podium), plus the Republic Apartments podium on the street behind. Hand-noted from 2020 bccamsurvey Mapillary panos and the 2022 aerial.",
+ "buildings": [
+  {
+   "id": "cbd_manhattan",
+   "name": "The Manhattan (heritage cream apartments), Ann St NW side",
+   "osm": 189779542,
+   "photos": [
+    "403768657253378",
+    "376244690414158",
+    "862919940926276"
+   ],
+   "seen": "2020 bccamsurvey panos: 403768657253378 (h318, square-on at the SW end), 376244690414158 (h320, the entry with 'THE MANHATTAN' awning, number 4?6), 862919940926276 (h300, whole front with Metropolis beside). Three tall storeys of cream render with moulded arched hoods over every window, multi-pane steel windows (1st floor windows have a fanlight under the hood), fluted pilasters at the SW end and between bay 4 and the NE section, dark maroon top cornice. Four hooded bays from the SW then a narrower NE section with paired windows. Entry in bay 3 under a flat box awning with brown fascia lettered THE MANHATTAN. The hoods and fluting are not modelled. Plan = LiDAR ring; LiDAR top 34.0 AHD is ~11-12.5 m over the Ann St footpath (falls 1.5 m to the NE).",
+   "plan": [
+    [
+     -46.5,
+     15.8
+    ],
+    [
+     -28.1,
+     32.4
+    ],
+    [
+     -54.7,
+     61.9
+    ],
+    [
+     -73.0,
+     45.3
+    ]
+   ],
+   "storeys": [
+    4.2,
+    3.4,
+    3.4
+   ],
+   "parapet": 1.0,
+   "wall": "ebe2cc",
+   "cap": "6a3c34",
+   "parapet_wall": "ebe2cc",
+   "faces": {
+    "0": {
+     "lower": {
+      "sill": 1.2,
+      "frame": "efe9da",
+      "windows": [
+       {
+        "at": 3.2,
+        "w": 2.9,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 7.6,
+        "w": 2.9,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 12.0,
+        "w": 2.3,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 16.4,
+        "w": 2.9,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 21.2,
+        "w": 1.5,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 23.4,
+        "w": 1.5,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "sill": 0.6,
+      "frame": "efe9da",
+      "windows": [
+       {
+        "at": 3.2,
+        "w": 2.9,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 7.6,
+        "w": 2.9,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 12.0,
+        "w": 2.9,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 16.4,
+        "w": 2.9,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 21.2,
+        "w": 1.5,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 23.4,
+        "w": 1.5,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.0,
+      "z": 3.0,
+      "from": 9.3,
+      "to": 14.5,
+      "fascia": "4a3a30",
+      "fascia_h": 0.45,
+      "soffit": "e8e2d4",
+      "roof": "8a8a86",
+      "signs": [
+       {
+        "at": 11.9,
+        "text": "THE MANHATTAN",
+        "size": 0.3,
+        "fg": "e8dcc0"
+       }
+      ]
+     },
+     "downpipes": [
+      0.3,
+      24.4
+     ]
+    }
+   }
+  },
+  {
+   "id": "cbd_ann_church",
+   "name": "Small white Gothic church between The Manhattan and the 189778062 podium, Ann St",
+   "photos": [
+    "403768657253378",
+    "748441265837504"
+   ],
+   "seen": "403768657253378 (h318): white-rendered church with its steep gable to Ann St, grey-blue painted plinth/dado, arched dark timber door at the top of a flight of steps with rails, a pointed window in the gable, small lancets beside the door, a grey low wall to the right of the steps, noticeboard. 748441265837504 (h15, rack in the way): long grey corrugated roof running back from the street. Aerial: grey gable roof in the 12 m strip between The Manhattan and the 189778062 podium, ridge NW-SE; a flat white roof behind it (hall, not modelled). No LiDAR building of its own; eaves and ridge read from the photo against The Manhattan (front ~6 m behind the Manhattan building line behind its steps, ~8 m wide with a side passage to the NE, eave ~4.6 m, ridge ~9.4 m over the footpath). Not one of the off-limits heritage buildings.",
+   "plan": [
+    [
+     -57.99,
+     13.48
+    ],
+    [
+     -52.07,
+     18.84
+    ],
+    [
+     -69.49,
+     38.08
+    ],
+    [
+     -75.41,
+     32.72
+    ]
+   ],
+   "storeys": [
+    4.6
+   ],
+   "wall": "eeede8",
+   "roof": "5d6268",
+   "gable": 0,
+   "gable_rise": 4.8,
+   "faces": {
+    "0": {
+     "band": "6f7482",
+     "lower": {
+      "sill": 1.3,
+      "frame": "4a3c34",
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 1.7,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 1.6,
+        "w": 0.5,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.4,
+        "w": 0.5,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cbd_metropolis_podium",
+   "name": "Metropolis apartments podium (446-448 Ann St)",
+   "osm": 189779622,
+   "clear_top": 40.1,
+   "photos": [
+    "862919940926276",
+    "308788114258648"
+   ],
+   "seen": "862919940926276 (h300) and 308788114258648 (h300): podium of rendered ochre panels and glass-railed balconies on white slab edges; from the SW: dark grey pier, a stack of balconies, ochre bay with windows, maroon pier, ochre bay, balconies, white column, balconies, dark grey pier against the brick New Yorker. Ground: a glazed shop (real-estate office, sign cut off 'AX City'), the 446-448 lobby/driveway under a glass canopy on white struts, an ochre services wall with two grey doors. 6 storeys up to the first tier (40.1 AHD, ~19 m over the footpath); the glass tower above stays LiDAR.",
+   "plan": [
+    [
+     -28.0,
+     32.2
+    ],
+    [
+     -14.9,
+     44.0
+    ],
+    [
+     -41.4,
+     73.4
+    ],
+    [
+     -54.5,
+     61.6
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "wall": "cc9e66",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "8a8c88",
+      "frame": "6a6e70",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 0.7,
+        "kind": "wall"
+       },
+       {
+        "w": 4.6,
+        "kind": "shop",
+        "fill": "c8ccc8"
+       },
+       {
+        "w": 0.6,
+        "kind": "wall"
+       },
+       {
+        "w": 5.2,
+        "kind": "entry"
+       },
+       {
+        "w": 0.6,
+        "kind": "wall"
+       },
+       {
+        "w": 1.0,
+        "kind": "door"
+       },
+       {
+        "w": 1.4,
+        "kind": "wall"
+       },
+       {
+        "w": 1.0,
+        "kind": "door"
+       },
+       {
+        "w": 2.2,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "sill": 0.9,
+      "frame": "d8dad6",
+      "windows": [
+       {
+        "at": 2.45,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 5.4,
+        "w": 1.4,
+        "h": 1.5,
+        "kind": "slider"
+       },
+       {
+        "at": 8.4,
+        "w": 1.4,
+        "h": 1.5,
+        "kind": "slider"
+       },
+       {
+        "at": 11.3,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 15.25,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 2.45,
+       "w": 3.4,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 11.3,
+       "w": 3.4,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 15.25,
+       "w": 3.4,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 2.45,
+       "w": 3.4,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 11.3,
+       "w": 3.4,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 15.25,
+       "w": 3.4,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 2.45,
+       "w": 3.4,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 11.3,
+       "w": 3.4,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 15.25,
+       "w": 3.4,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 2.45,
+       "w": 3.4,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 11.3,
+       "w": 3.4,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 15.25,
+       "w": 3.4,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 2.45,
+       "w": 3.4,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 11.3,
+       "w": 3.4,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      },
+      {
+       "at": 15.25,
+       "w": 3.4,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "b4c2c4",
+       "slab": "ecebe6",
+       "frame": "d8dad6"
+      }
+     ],
+     "awning": {
+      "out": 3.0,
+      "z": 3.6,
+      "from": 5.0,
+      "to": 11.0,
+      "fascia": "d8dcdc",
+      "fascia_h": 0.2,
+      "soffit": "aeb8bc",
+      "roof": "b8c4c8"
+     }
+    }
+   }
+  },
+  {
+   "id": "cbd_republic_podium",
+   "name": "Republic Apartments podium (shops on the street behind Ann St)",
+   "osm": 26325937,
+   "clear_top": 27.6,
+   "photos": [
+    "469143654415645",
+    "182253813764343"
+   ],
+   "seen": "2020 panos on the street NW of Republic (it does not front Ann St: the 189778062 towers and the church sit between): 469143654415645 (h125) and 182253813764343 (h160). Ground-floor shops under a deep cantilevered awning on dark diagonal struts with a white soffit and wall clocks: 'snap' print shop (red sign), the Republic lobby (R logo), Spring Hill Dental, more shops. Above the awning a solid navy-blue clad podium band, roof garden on top; the glass tower with louvre screens above stays LiDAR. Plan = the lowest LiDAR tier ring (top 27.6 AHD); storeys set from that street's footpath (~21.3 AHD). Shop widths are estimates; NE end not seen.",
+   "plan": [
+    [
+     -87.2,
+     44.5
+    ],
+    [
+     -112.4,
+     72.4
+    ],
+    [
+     -133.2,
+     53.7
+    ],
+    [
+     -125.3,
+     44.9
+    ],
+    [
+     -123.7,
+     46.4
+    ],
+    [
+     -106.4,
+     27.2
+    ]
+   ],
+   "storeys": [
+    3.7,
+    2.3
+   ],
+   "wall": "27324a",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "5a5c60",
+      "frame": "3a3d42",
+      "start": 0.0,
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "9aa0a4"
+       },
+       {
+        "w": 4.0,
+        "kind": "shop",
+        "fill": "8a9094"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "sign": {
+         "text": "snap",
+         "w": 3.0,
+         "size": 0.5,
+         "bg": "c8282a",
+         "fg": "ffffff"
+        }
+       },
+       {
+        "w": 4.0,
+        "kind": "entry",
+        "sign": {
+         "text": "R",
+         "w": 2.0,
+         "size": 0.5,
+         "bg": "e8e4dc",
+         "fg": "6a6a6a"
+        }
+       },
+       {
+        "w": 6.5,
+        "kind": "shop",
+        "sign": {
+         "text": "SPRING HILL DENTAL",
+         "w": 3.8,
+         "size": 0.35,
+         "bg": "ece6dc",
+         "fg": "8a1e22"
+        }
+       },
+       {
+        "w": 1.0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.2,
+      "z": 3.5,
+      "from": 0.3,
+      "to": 27.7,
+      "fascia": "3a3f48",
+      "fascia_h": 0.35,
+      "soffit": "e8e6e0",
+      "roof": "8a8c90"
+     }
+    }
+   }
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    -41.8,
+    15.08
+   ],
+   "lit": true,
+   "seen": "403768657253378 (h318): pale-blue painted street-light pole with an outreach arm just behind the kerb in front of The Manhattan's first pier from the SW end."
+  },
+  {
+   "at": [
+    -126.63,
+    64.45
+   ],
+   "lit": true,
+   "seen": "182253813764343 (h160): grey street light with a long outreach arm behind the kerb in front of the Republic podium (rear street)."
+  }
+ ],
+ "trees": [
+  {
+   "at": [
+    -48.5,
+    9.69
+   ],
+   "kind": "spread",
+   "seen": "403768657253378: young street tree in a kerb pit in front of the church steps (thin trunk, small round crown)."
+  },
+  {
+   "at": [
+    -31.11,
+    25.43
+   ],
+   "kind": "spread",
+   "seen": "376244690414158 (h320): young street tree in front of The Manhattan's 4th bay."
+  },
+  {
+   "at": [
+    -21.56,
+    34.07
+   ],
+   "kind": "spread",
+   "seen": "862919940926276 / 308788114258648: young street tree in a grated pit in front of the Metropolis entry (position from two oblique views, +-2 m)."
+  },
+  {
+   "at": [
+    -133.58,
+    56.81
+   ],
+   "kind": "spread",
+   "seen": "469143654415645: larger pale-barked street tree (spreading crown) in front of the Republic shops."
+  }
+ ],
+ "fences": [],
+ "boxes": [
+  {
+   "at": [
+    -49.31,
+    14.6
+   ],
+   "size": [
+    5.5,
+    2.0,
+    1.3
+   ],
+   "face": 132,
+   "colour": "6f7482",
+   "seen": "403768657253378: grey rendered low wall/planter to the NE of the church steps."
+  }
+ ],
+ "no_trees": [],
+ "no_poles": []
+}
