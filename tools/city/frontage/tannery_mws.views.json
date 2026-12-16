@@ -1,0 +1,30 @@
+[
+ {
+  "id": "tan_mws_along",
+  "photo": "2909848799290685",
+  "pos": [
+   -2976.53,
+   -2700.55
+  ],
+  "z": 15.22,
+  "f35": 26.0,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -3130.61,
+   -2957.96,
+   15.22
+  ],
+  "at": [
+   0.59,
+   0.85
+  ],
+  "fit": {
+   "how": "lanecam: on the Montague Road centre line nearest the GPS, 1.8 m left of it, looking down the road with its vanishing point where the photo has it; heading from the centre line 80 m ahead (the road bends at Gray Rd)",
+   "eye_m": 1.3,
+   "gps_off_m": 0.3
+  }
+ }
+]
