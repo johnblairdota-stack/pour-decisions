@@ -1,0 +1,53 @@
+{
+"about": "Montague Road west side south of The Tannery, down to Forbes Street (block mws). Plans from the 12.5 cm aerial / traced footprints (osm ids in clear_osm); storeys from LiDAR top minus base and the photos; colours read off the 2018 Mapillary photos (CC BY-SA 4.0, Mapillary and its contributors), which are underexposed so sampled values were lifted by one x1.4 gain. Most frontages here are hidden by trees and hedges, so only what the photos show is noted.",
+"buildings": [
+{"id": "tan_mws_units_forbes", "name": "cream two-storey units on the north corner of Forbes Street (grey low-pitch roof, balcony with aircon)", "clear_osm": [452139291],
+ "photos": ["517430259622380", "131886458869018"],
+ "seen": "517430259622380 (looking NE from the Forbes corner): cream rendered 2-storey block behind a low rendered front wall and hedge, dark glazed balcony door with a rail and an aircon unit, grey low roof, satellite dish; 131886458869018: same block's Forbes side with balcony rails behind palms. LiDAR 13.4 to 21.84 gives 8.4 m = two storeys plus roof. 2022 aerial: dark grey hip roof, followed",
+ "plan": [[-3037.4,-2723.7],[-3040.3,-2729.0],[-3042.4,-2727.9],[-3045.0,-2732.7],[-3044.8,-2734.2],[-3037.8,-2737.9],[-3038.7,-2739.7],[-3024.8,-2747.0],[-3018.0,-2734.2],[-3028.9,-2728.4],[-3031.2,-2732.7],[-3036.1,-2730.2],[-3033.7,-2725.6]],
+ "storeys": [3.1, 2.8], "wall": "9a9c80", "roof": "4a4e52", "hip": {"rise": 1.5, "over": 0.5, "fascia": "d9d6c8"},
+ "faces": {
+  "7": {"lower": {"frame": "2d3033", "sill": 0.9, "windows": [{"at": 3.5, "w": 1.8, "h": 1.2}, {"at": 9.5, "w": 1.8, "h": 1.2}]},
+        "upper": {"frame": "2d3033", "sill": 0.9, "windows": [{"at": 2.5, "w": 1.6, "h": 1.3}, {"at": 11.5, "w": 1.6, "h": 1.3}]},
+        "balconies": [{"at": 7.0, "w": 3.6, "out": 1.2, "floor": 1, "rail": "2d3033", "slab": "9a9c80", "frame": "2d3033"}],
+        "aircon": [{"at": 4.5, "z": 4.4}]},
+  "6": {"lower": {"frame": "2d3033", "sill": 0.9, "windows": [{"at": 3.0, "w": 1.6, "h": 1.2}, {"at": 8.0, "w": 1.6, "h": 1.2}, {"at": 12.0, "w": 1.6, "h": 1.2}]},
+        "upper": {"frame": "2d3033", "sill": 0.9, "windows": [{"at": 3.0, "w": 1.6, "h": 1.3}, {"at": 8.0, "w": 1.6, "h": 1.3}, {"at": 12.0, "w": 1.6, "h": 1.3}]}}
+ }},
+{"id": "tan_mws_brick_forbes", "name": "tan-brick walk-up flats on the south side of Forbes Street", "clear_osm": [452547596],
+ "photos": ["316622206491556", "131886458869018", "1097898740717953"],
+ "seen": "316622206491556: tan brick walls with cream render bands and aluminium windows (grilles), behind trees; LiDAR 11.49 to 22.28 = 10.8 m so four levels (undercroft plus three). Flat pale roof in the 2022 aerial.",
+ "plan": [[-3055.7,-2749.4],[-3061.5,-2760.0],[-3057.1,-2762.5],[-3056.4,-2761.1],[-3037.6,-2771.5],[-3032.5,-2762.3]],
+ "storeys": [2.8, 2.7, 2.7, 2.6], "parapet": 0.3, "wall": "95836d", "roof": "9aa0a2", "band": "9a9c80",
+ "faces": {
+  "5": {"upper": {"frame": "c8c8c2", "sill": 0.9, "windows": [{"at": 3.0, "w": 1.4, "h": 1.2}, {"at": 7.0, "w": 1.4, "h": 1.2}, {"at": 11.0, "w": 1.4, "h": 1.2}, {"at": 15.0, "w": 1.4, "h": 1.2}, {"at": 19.0, "w": 1.4, "h": 1.2}]},
+        "lower": {"frame": "c8c8c2", "sill": 0.9, "windows": [{"at": 3.0, "w": 1.4, "h": 1.2}, {"at": 7.0, "w": 1.4, "h": 1.2}, {"at": 11.0, "w": 1.4, "h": 1.2}, {"at": 15.0, "w": 1.4, "h": 1.2}, {"at": 19.0, "w": 1.4, "h": 1.2}]}},
+  "4": {"upper": {"frame": "c8c8c2", "sill": 0.9, "windows": [{"at": 3.0, "w": 1.4, "h": 1.2}, {"at": 7.0, "w": 1.4, "h": 1.2}]}}
+ }},
+{"id": "tan_mws_units_montague", "name": "single-storey dark-roofed hip-roofed units block set back from Montague Road", "clear_osm": [452139267],
+ "photos": ["155996993039297"],
+ "seen": "2022 aerial: two parallel dark grey hip roofs. Not visible from the street (trees and a hedge; photo 155996993039297 shows only the front boundary). LiDAR 12.67 to 18.23 = 5.5 m: one tall storey under the hip, so the brief's two storeys is not what the LiDAR says. Wall colour not seen, neutral cream used",
+ "plan": [[-3031.6,-2712.0],[-3035.6,-2719.1],[-3015.2,-2730.4],[-3012.0,-2724.7],[-3010.9,-2725.3],[-3006.2,-2716.9],[-3024.2,-2706.9],[-3025.6,-2709.4],[-3027.1,-2708.6],[-3028.2,-2710.7],[-3026.9,-2711.5],[-3027.3,-2712.1],[-3016.4,-2718.1],[-3017.4,-2719.9]],
+ "storeys": [3.1], "wall": "cfc8b4", "roof": "55595c", "hip": {"rise": 2.2, "over": 0.5, "fascia": "d9d6c8"}},
+{"id": "tan_mws_pale_house", "name": "pale hip-roofed house on Montague Road above the footpath", "clear_osm": [452139281],
+ "photos": ["155996993039297", "474981123556346"],
+ "seen": "2022 aerial: pale grey hip roof with a second hip on the south side, big spreading tree on the street side. Photos show only trees and a hedge there, so wall colour is not seen (neutral used). LiDAR 11.79 to 21.28 = 9.5 m: two storeys plus roof",
+ "plan": [[-3015.1,-2707.0],[-3001.5,-2714.6],[-2993.6,-2700.4],[-3007.2,-2692.9]],
+ "storeys": [3.1, 2.9], "wall": "d6d2c4", "roof": "b4bcc4", "hip": {"rise": 2.4, "over": 0.6, "fascia": "e8e6dc"}}
+],
+"poles": [
+{"at": [-3007.06,-2736.75], "seen": "leaning dark timber pole standing in the verge just behind the west kerb with two wheelie bins at its foot (photo 775335810009484; Mapillary pole feature, aerial shadow)"},
+{"at": [-3022.86,-2758.13], "lit": true, "seen": "timber utility pole with a lamp arm and the 40 school-zone sign at the red paved Forbes corner (photos 316622206491556, 131886458869018)"}
+],
+"trees": [
+{"at": [-3008.5,-2721.5], "kind": "palm", "seen": "palm beside the pale house's footpath, 2022 aerial crown and photo 474981123556346 (palms at left)"},
+{"at": [-3026.5,-2744.5], "kind": "palm", "seen": "palms in front of the cream units at the Forbes corner (photos 131886458869018, 517430259622380)"}
+],
+"fences": [
+{"seen": "low grey rendered front wall with a hedge above it in front of the cream units (photo 517430259622380); height about 1.1 m", "pts": [[-3019.0,-2748.0],[-3011.5,-2733.0]], "h": 1.1, "piers": false, "panel": "5b6660", "every": 3.0}
+],
+"boxes": [
+{"at": [-3007.9,-2737.4], "size": [0.6,0.6,1.05], "face": 60, "colour": "2f3330", "lid": "2a2d2b", "seen": "wheelie bins at the foot of the leaning pole (photo 775335810009484)"},
+{"at": [-3007.9,-2738.2], "size": [0.6,0.6,1.05], "face": 60, "colour": "2f3330", "lid": "2a2d2b", "seen": "second bin beside it (photo 775335810009484)"}
+]
+}

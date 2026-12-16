@@ -1,0 +1,1032 @@
+{
+ "about": "East side of Montague Rd south of Drake St to Gray Rd (West End), houses and street things read from Mapillary 2018 photos (credit Mapillary and its contributors, CC BY-SA 4.0). Houses 449776089/103 (Drake St frontage) not rebuilt.",
+ "buildings": [
+  {
+   "id": "tan_mes_670",
+   "clear_osm": [
+    450145670
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "behind the front fence and trees on the east side of Montague Rd, photos 1663599603826857, 5361553360586573 (walls mostly hidden); height from LiDAR",
+   "plan": [
+    [
+     -2924.5,
+     -2636.5
+    ],
+    [
+     -2925.4,
+     -2645.7
+    ],
+    [
+     -2902.4,
+     -2648.4
+    ],
+    [
+     -2900.9,
+     -2639.5
+    ]
+   ],
+   "wall": "b9c4c5",
+   "roof": "6e7c80",
+   "storeys": [
+    3.0,
+    2.5
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.3,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 6.9,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.3,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 6.9,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_675",
+   "clear_osm": [
+    450145675
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "two-storey house with solar panels on the roof (aerial), seen over fence in photos 789645425248313, 4017172051697353; white-grey render",
+   "plan": [
+    [
+     -2930.6,
+     -2645.5
+    ],
+    [
+     -2931.5,
+     -2656.4
+    ],
+    [
+     -2916.7,
+     -2659.0
+    ],
+    [
+     -2914.8,
+     -2648.2
+    ]
+   ],
+   "wall": "c9d3d2",
+   "roof": "6e7c80",
+   "storeys": [
+    3.0,
+    2.7
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 8.2,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 8.2,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_676",
+   "clear_osm": [
+    450145676
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "grey-green roof (aerial), grey render and weatherboard, photos 789645425248313, 1019760691764702",
+   "plan": [
+    [
+     -2936.3,
+     -2656.8
+    ],
+    [
+     -2937.9,
+     -2666.2
+    ],
+    [
+     -2918.7,
+     -2669.6
+    ],
+    [
+     -2916.4,
+     -2660.3
+    ]
+   ],
+   "wall": "9db0af",
+   "roof": "9aa8a3",
+   "storeys": [
+    3.0,
+    1.8
+   ],
+   "hip": {
+    "rise": 1.6,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 7.2,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 7.2,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_667",
+   "clear_osm": [
+    450145667
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "grey weatherboard two-storey with a dark hip roof (photos 789645425248313 left edge, 521065882265344); LiDAR height",
+   "plan": [
+    [
+     -2942.3,
+     -2669.9
+    ],
+    [
+     -2943.4,
+     -2677.1
+    ],
+    [
+     -2930.9,
+     -2679.1
+    ],
+    [
+     -2928.5,
+     -2670.6
+    ]
+   ],
+   "wall": "87a3a8",
+   "roof": "6e7c80",
+   "storeys": [
+    3.0,
+    2.6
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 3.6,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 3.6,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_664",
+   "clear_osm": [
+    450145664
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "long two-storey house, its west end 4 m behind the footpath; dark grey hip roof (aerial); grey weatherboard upper over render (photos 1464052467278171, 521065882265344)",
+   "plan": [
+    [
+     -2950.9,
+     -2677.7
+    ],
+    [
+     -2955.2,
+     -2687.5
+    ],
+    [
+     -2930.0,
+     -2691.5
+    ],
+    [
+     -2928.4,
+     -2681.3
+    ]
+   ],
+   "wall": "87a3a8",
+   "roof": "5f6a72",
+   "storeys": [
+    3.0,
+    3.4
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 8.0,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 8.0,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_garage",
+   "clear_osm": [
+    815103214
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "white gabled garage with roller door, gable end to Montague Rd, photo 1019760691764702 (bus zone sign in front)",
+   "plan": [
+    [
+     -2959.4,
+     -2686.9
+    ],
+    [
+     -2961.4,
+     -2690.2
+    ],
+    [
+     -2955.6,
+     -2693.7
+    ],
+    [
+     -2953.6,
+     -2690.4
+    ]
+   ],
+   "wall": "d4dedd",
+   "roof": "e8efef",
+   "storeys": [
+    3.2
+   ],
+   "gable": 0,
+   "gable_rise": 1.7,
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "c9d3d2",
+      "frame": "d8dedd",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 1.8587562763147143,
+        "kind": "door"
+       },
+       {
+        "w": 1.0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_674",
+   "clear_osm": [
+    450145674
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "white two-storey house with white roof behind a white paling fence, photos 1464052467278171 (left), 1019760691764702",
+   "plan": [
+    [
+     -2955.2,
+     -2693.5
+    ],
+    [
+     -2962.4,
+     -2692.4
+    ],
+    [
+     -2966.0,
+     -2704.8
+    ],
+    [
+     -2957.3,
+     -2708.3
+    ]
+   ],
+   "wall": "d4dedd",
+   "roof": "e8efef",
+   "storeys": [
+    3.0,
+    3.1
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "1": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 6.5,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 10.8,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 6.5,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 10.8,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_689",
+   "clear_osm": [
+    450145689
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "semi-detached pair at Gray Rd, pale grey-green roof (aerial); wall colour from photo 2900522493570066 (white Queenslander on the north side of Gray Rd)",
+   "plan": [
+    [
+     -2947.8,
+     -2691.3
+    ],
+    [
+     -2953.0,
+     -2690.4
+    ],
+    [
+     -2955.6,
+     -2706.5
+    ],
+    [
+     -2950.6,
+     -2708.7
+    ]
+   ],
+   "wall": "d4dedd",
+   "roof": "9fb3ab",
+   "storeys": [
+    3.0,
+    2.6
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "2": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_669",
+   "clear_osm": [
+    450145669
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "semi-detached house, south face on Gray Rd, aerial roof; photos 2900522493570066, 783621692592663",
+   "plan": [
+    [
+     -2942.6,
+     -2692.1
+    ],
+    [
+     -2947.8,
+     -2691.3
+    ],
+    [
+     -2950.6,
+     -2708.7
+    ],
+    [
+     -2944.3,
+     -2707.7
+    ]
+   ],
+   "wall": "d4dedd",
+   "roof": "9fb3ab",
+   "storeys": [
+    3.0,
+    2.7
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "2": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 3.2,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 3.2,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_683",
+   "clear_osm": [
+    450145683
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "house facing Gray Rd, blue-grey roof (aerial), photos 783621692592663",
+   "plan": [
+    [
+     -2931.5,
+     -2692.3
+    ],
+    [
+     -2941.1,
+     -2691.4
+    ],
+    [
+     -2944.0,
+     -2709.8
+    ],
+    [
+     -2934.4,
+     -2711.3
+    ]
+   ],
+   "wall": "c9d3d2",
+   "roof": "7a8a92",
+   "storeys": [
+    3.0,
+    2.9
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "2": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 7.3,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 7.3,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_678",
+   "clear_osm": [
+    450145678
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "house facing Gray Rd, grey hip roof with solar panels (aerial), photo 209741570657646",
+   "plan": [
+    [
+     -2926.9,
+     -2695.7
+    ],
+    [
+     -2929.7,
+     -2711.5
+    ],
+    [
+     -2915.2,
+     -2713.9
+    ],
+    [
+     -2912.5,
+     -2698.3
+    ]
+   ],
+   "wall": "c9d3d2",
+   "roof": "7a8a92",
+   "storeys": [
+    3.0,
+    2.3
+   ],
+   "hip": {
+    "rise": 1.7,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "1": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 1.8,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 5.5,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 9.2,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 12.9,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 1.8,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 5.5,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 9.2,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 12.9,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_mes_692",
+   "clear_osm": [
+    450145692
+   ],
+   "photos": [
+    "1464052467278171",
+    "521065882265344",
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "house facing Gray Rd, aerial roof, photo 209741570657646",
+   "plan": [
+    [
+     -2914.0,
+     -2712.1
+    ],
+    [
+     -2902.8,
+     -2716.1
+    ],
+    [
+     -2899.8,
+     -2697.5
+    ],
+    [
+     -2911.8,
+     -2698.5
+    ]
+   ],
+   "wall": "c9d3d2",
+   "roof": "9aa8a3",
+   "storeys": [
+    3.0,
+    3.4
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.5,
+    "fascia": "e8efef"
+   },
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 5.9,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 9.9,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     },
+     "lower": {
+      "frame": "e8efef",
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 5.9,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 9.9,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ],
+      "sill": 0.9
+     }
+    }
+   }
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    -2950.6,
+    -2662.4
+   ],
+   "lit": true,
+   "seen": "concrete pole with street light and cross-arm at the kerb, near the parked cars in the aerial (photos 1464052467278171, 1019760691764702 left edge)"
+  },
+  {
+   "at": [
+    -2961.4,
+    -2682.0
+   ],
+   "seen": "pole with transformer, cross-arm and street light beside the bus stop (aerial shadow; photos 1464052467278171, 521065882265344 centre-left)"
+  },
+  {
+   "at": [
+    -2947.5,
+    -2652.2
+   ],
+   "lit": true,
+   "seen": "timber pole with cross-arms and a street light, photo 789645425248313 (left, big)"
+  },
+  {
+   "at": [
+    -2941.2,
+    -2640.6
+   ],
+   "seen": "timber pole with cross-arms, photo 789645425248313 further along; Mapillary utility-pole feature"
+  }
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     -2962.6,
+     -2689.6
+    ],
+    [
+     -2958.0,
+     -2681.6
+    ]
+   ],
+   "h": 1.7,
+   "piers": false,
+   "panel": "c5d0cd",
+   "every": 3.0,
+   "seen": "white paling fence in front of the garage house, photos 1464052467278171, 521065882265344"
+  },
+  {
+   "pts": [
+    [
+     -2943.8,
+     -2647.0
+    ],
+    [
+     -2948.3,
+     -2656.0
+    ]
+   ],
+   "h": 1.2,
+   "piers": true,
+   "pier": "d9d4c0",
+   "panel": "cfd8d5",
+   "every": 2.4,
+   "seen": "low white/cream front fence with piers and gate, photo 789645425248313 (left, behind the parked BMW)"
+  }
+ ],
+ "boxes": [
+  {
+   "at": [
+    -2955.2,
+    -2678.8
+   ],
+   "size": [
+    6.0,
+    1.0,
+    1.4
+   ],
+   "face": -60,
+   "colour": "40562a",
+   "seen": "clipped hedge behind the fence, photo 521065882265344 / 1464052467278171"
+  },
+  {
+   "at": [
+    -2946.0,
+    -2652.0
+   ],
+   "size": [
+    4.0,
+    1.0,
+    1.0
+   ],
+   "face": -60,
+   "colour": "4a6230",
+   "seen": "low hedge and garden at the front fence, photo 789645425248313"
+  }
+ ]
+}
