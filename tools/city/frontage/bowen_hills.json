@@ -1,0 +1,7783 @@
+{
+ "about": "Bowen Hills, round the Showgrounds (the boom truck tutorial pour, 574 Gregory Tce). Plans from the 12.5 cm Queensland aerial and the traced LiDAR footprints (CC BY 4.0); storeys, openings, colours and words read by eye from Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors; ids under 'photos'). Nothing from a photo is pasted on.",
+ "buildings": [
+  {
+   "id": "bh_greg_corner_pavilion",
+   "name": "Timber pavilion on the Showgrounds corner, Gregory Terrace north side (west end of the arena frontage)",
+   "clear_osm": [
+    1388103230,
+    1487529299
+   ],
+   "photos": [
+    "365365464942992",
+    "1487134578297198",
+    "972672403547844",
+    "560541268436365"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) photos read by eye: 365365464942992 (straight-on look at the Gregory Terrace face from the corner across the road), 1487134578297198 and 972672403547844 (the SW end and the face from the west), 560541268436365. A two-storey timber pavilion on the Showgrounds corner of Gregory Terrace: open ground level under a skillion verandah roof on white posts (garden beds between), the upper storey dark grey-green weatherboard with six tall white-framed windows along the street face and two on each end, two window air conditioners at the west end, a hipped zincalume roof. Plan: the LiDAR main roof ring (1388103230, 24 deg) less a 0.5 m eave; the separate 2.4 m strip 1487529299 is the street-side verandah roof, rebuilt as the skillion awning. The ground falls 1.3 m west to east along the street face while the back is level, so the floor is set from the level NW face (11.2 m); the open ground level is drawn as tall dark openings. Back (NW) face not seen: windows assumed like the front. A tall hoop pine stands off the NE end and a floodlight/phone mast behind (not modelled here).",
+   "plan": [
+    [
+     125.36,
+     1320.52
+    ],
+    [
+     145.27,
+     1329.39
+    ],
+    [
+     141.94,
+     1336.88
+    ],
+    [
+     122.03,
+     1328.01
+    ]
+   ],
+   "storeys": [
+    3.0,
+    3.3
+   ],
+   "wall": "4b5452",
+   "roof": "aeb3b2",
+   "hip": {
+    "over": 0.6,
+    "rise": 2.4,
+    "run": 4.1,
+    "fascia": "e8e6df"
+   },
+   "faces": {
+    "0": {
+     "lower": {
+      "frame": "e8e6df",
+      "sill": 0.2,
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 4.63,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 7.76,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 10.89,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 14.02,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 17.15,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 20.28,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f2f0ea",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 6.0,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 9.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 12.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 15.8,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 19.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.4,
+      "z": 3.0,
+      "kind": "skillion",
+      "rise": 0.5,
+      "fascia": "e8e6df",
+      "fascia_h": 0.2,
+      "soffit": "d9d6cc",
+      "roof": "b9bdbb",
+      "posts": 3.1,
+      "post": "ece9e0",
+      "post_r": 0.08
+     },
+     "aircon": [
+      {
+       "at": 2.4,
+       "z": 5.8
+      },
+      {
+       "at": 6.0,
+       "z": 5.8
+      }
+     ]
+    },
+    "1": {
+     "lower": {
+      "frame": "e8e6df",
+      "sill": 0.2,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 5.8,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f2f0ea",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 5.8,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "4b5452",
+      "frame": "e8e6df",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f2f0ea",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 6.0,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 9.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 12.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 15.8,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 19.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "3": {
+     "lower": {
+      "frame": "e8e6df",
+      "sill": 0.2,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 5.8,
+        "w": 2.5,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f2f0ea",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       },
+       {
+        "at": 5.8,
+        "w": 1.0,
+        "h": 1.7,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.0,
+      "z": 3.0,
+      "kind": "skillion",
+      "rise": 0.5,
+      "fascia": "e8e6df",
+      "fascia_h": 0.2,
+      "soffit": "d9d6cc",
+      "roof": "b9bdbb",
+      "posts": 3.0,
+      "post": "ece9e0",
+      "post_r": 0.08
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_greg_arena_gate",
+   "name": "Brick vehicle gate in the Gregory Terrace arena wall (decorative panel over a dark opening)",
+   "photos": [
+    "341776840826615",
+    "2288994587909960",
+    "124434543230648"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey): 341776840826615 and 2288994587909960 (across the road, from beside the John Reid Pavilion) and 124434543230648 (from the east). Placed by crossing the bearings from those three photos with the wall line from the aerial (wall shadow). A face-brick gate about 3.8 m wide and 4.8 m tall (scaled off the parked ute and car in 341776840826615), about 1.2 m above the wall: brick piers either side of a dark opening (black gate), and a cream-framed red-brown patterned panel over it. No footprint in the traced data, so nothing cleared.",
+   "plan": [
+    [
+     224.37,
+     1363.95
+    ],
+    [
+     227.87,
+     1365.43
+    ],
+    [
+     227.48,
+     1366.35
+    ],
+    [
+     223.98,
+     1364.87
+    ]
+   ],
+   "storeys": [
+    3.5
+   ],
+   "wall": "b8703f",
+   "roof": "6b6b6b",
+   "parapet": 1.3,
+   "parapet_wall": "b8703f",
+   "cap": "d8cfb8",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "b06a3c",
+      "frame": "222222",
+      "bays": [
+       {
+        "w": 0.55,
+        "kind": "wall"
+       },
+       {
+        "w": 2.7,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 1.9,
+       "w": 2.8,
+       "h": 0.9,
+       "text": "",
+       "bg": "8e4a32",
+       "fg": "d8cfb8"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_25_king",
+   "name": "25 King Street (engineered timber office, glulam colonnade), King Street NE side, Machinery Street to the car park lane",
+   "clear_osm": [
+    624554724,
+    -47732,
+    -47733
+   ],
+   "photos": [
+    "1218130365312517",
+    "371366074333047",
+    "343466347484191",
+    "362240602194657",
+    "911352839444044",
+    "963110274234898",
+    "3084389035117882"
+   ],
+   "seen": "Mapillary 2019 (brackone) and 2021 (bccamsurvey) street photos read by eye. Plan: the LiDAR roof trace squared to the King Street line (41 deg) from the 12.5 cm aerial (the aerial roof leans NW, so the LiDAR ring sets the walls). Ten storeys: a tall glulam colonnade ground floor then nine office floors of dark full-height glazing between black fins (photos 963110274234898, 1218130365312517); the NE side to the car park is the black solid core wall (963110274234898). Glulam V columns along King Street as awning posts, timber edge beam (1218130365312517, 343466347484191). Shops W to E: corner bike shop with red display, cafe with timber benches, La Macelleria gelato, glass shop, the 25 King lobby, then blue KING ST hoardings on vacant tenancies in 2021 (362240602194657, 911352839444044). The colonnade is about 3.5 m deep in reality; the builder sets shopfronts back only 0.3 m. clear_osm also takes -47732 (the 2019-21 dark timber 'apartments for rent' display pavilion on Alexandria Street, photo 1697381770650373; gone in the newer aerial, bare ground and trees now, nothing rebuilt) and -47733 (LiDAR read the cafe umbrellas and street trees on the King Street SW footpath as a box; no building there, photos 1218130365312517, 371366074333047).",
+   "plan": [
+    [
+     273.02,
+     1203.31
+    ],
+    [
+     313.68,
+     1167.94
+    ],
+    [
+     317.88,
+     1169.72
+    ],
+    [
+     333.04,
+     1187.15
+    ],
+    [
+     323.08,
+     1195.81
+    ],
+    [
+     325.32,
+     1198.38
+    ],
+    [
+     297.62,
+     1222.46
+    ],
+    [
+     295.66,
+     1220.2
+    ],
+    [
+     286.68,
+     1228.01
+    ],
+    [
+     271.71,
+     1210.8
+    ]
+   ],
+   "storeys": [
+    5.4,
+    4.0,
+    4.0,
+    4.0,
+    4.0,
+    4.0,
+    4.0,
+    4.0,
+    4.0,
+    4.0
+   ],
+   "parapet": 1.2,
+   "wall": "232528",
+   "parapet_wall": "1c1d1f",
+   "cap": "2e3033",
+   "roof": "c9cbc9",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a3c3e",
+      "frame": "1a1b1c",
+      "bays": [
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "c0262d"
+       },
+       {
+        "w": 7.0,
+        "kind": "entry",
+        "fill": "b08a5a"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "e7d8b8",
+        "sign": {
+         "text": "La Macelleria",
+         "bg": "3b2a1e",
+         "fg": "f2efe6",
+         "w": 2.4,
+         "size": 0.16
+        }
+       },
+       {
+        "w": 5.5,
+        "kind": "glass"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry",
+        "sign": {
+         "text": "25 KING",
+         "bg": "1d4f9c",
+         "fg": "ffffff",
+         "w": 1.6,
+         "size": 0.14
+        }
+       },
+       {
+        "w": 11.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "35409a"
+       },
+       {
+        "kind": "shop",
+        "door": false,
+        "fill": "6a3fa0"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "141516",
+      "sill": 0.35,
+      "windows": [
+       {
+        "at": 2.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 5.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 8.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 11.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 14.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 17.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 20.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 23.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 26.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 29.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 32.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 35.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 38.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 41.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 44.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 47.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 50.95,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 0.5,
+      "z": 5.0,
+      "fascia": "d8c39a",
+      "fascia_h": 0.4,
+      "soffit": "c89f6a",
+      "roof": "2a2c2e",
+      "posts": 6.7,
+      "post": "cfae7c",
+      "post_r": 0.32
+     }
+    },
+    "1": {
+     "upper": {
+      "frame": "141516",
+      "sill": 0.35,
+      "windows": [
+       {
+        "at": 2.28,
+        "w": 3.96,
+        "h": 3.15,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "8e9091",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 9.0,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry"
+       },
+       {
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "141516",
+      "sill": 0.35,
+      "windows": [
+       {
+        "at": 2.55,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 5.55,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 8.55,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 11.55,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 14.55,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 17.55,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 20.55,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "5": {
+     "downpipes": [
+      3.0
+     ]
+    },
+    "8": {
+     "ground": {
+      "base": "3a3c3e",
+      "frame": "1a1b1c",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 13.0,
+        "kind": "wall",
+        "sign": {
+         "text": "25 King",
+         "bg": "1d6fb8",
+         "fg": "ffffff",
+         "w": 1.4,
+         "size": 0.14
+        }
+       },
+       {
+        "kind": "shop",
+        "door": false,
+        "fill": "c0262d"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "141516",
+      "sill": 0.35,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 5.4,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 8.4,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 11.4,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 14.4,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 17.4,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       },
+       {
+        "at": 20.4,
+        "w": 2.75,
+        "h": 3.15,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "9": {
+     "ground": {
+      "base": "3a3c3e",
+      "frame": "1a1b1c",
+      "bays": [
+       {
+        "kind": "glass",
+        "fill": "c0262d"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "141516",
+      "sill": 0.35,
+      "windows": [
+       {
+        "at": 3.8,
+        "w": 7.0,
+        "h": 3.15,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_25_king_plant",
+   "name": "25 King Street roof plant (louvred screen at the SE end)",
+   "photos": [
+    "963110274234898"
+   ],
+   "seen": "the louvred plant screen on the roof's SE end from the 12.5 cm aerial; its top from the LiDAR (53.7 m AHD, about 3 m over the parapet); it stands on the ground inside the tower, only its top shows",
+   "plan": [
+    [
+     305.23,
+     1184.43
+    ],
+    [
+     315.04,
+     1175.9
+    ],
+    [
+     322.92,
+     1184.95
+    ],
+    [
+     313.11,
+     1193.49
+    ]
+   ],
+   "storeys": [
+    44.6
+   ],
+   "parapet": 0.6,
+   "wall": "5d6163",
+   "cap": "6d7173",
+   "roof": "8a8d8e"
+  },
+  {
+   "id": "bh_northyard_podium_se",
+   "name": "Northyard apartments podium, SE half (King Street SW side)",
+   "clear_osm": [
+    624554730
+   ],
+   "photos": [
+    "2892833667646188",
+    "890010921585751",
+    "838475520361379",
+    "578139753176767",
+    "562528791588908",
+    "231747491639254",
+    "4006116026130688",
+    "225041802431752"
+   ],
+   "seen": "Mapillary 2019 (brackone) and 2021 (bccamsurvey) read by eye. Plan: the LiDAR podium ring 624554730 (the 12.5 cm aerial roof leans about 4-5 m NW, so the LiDAR ring sets the walls), split across at 32 m from the SE end so each half sits on its own stretch of the King Street footpath (it falls about 1 m to the SE). Two-storey podium (LiDAR top 18.05 AHD): a black glazed-tile ground floor under a deep black cantilever awning (2892833667646188, 890010921585751, 838475520361379), shop windows covered in big cartoon murals in 2021 (Allan Wrath, 838475520361379), the NORTHYARD name on a white pylon at the residents' lobby (2892833667646188), cafes with blue square umbrellas at the SE end (231747491639254, 4006116026130688). The Carriage Street corner is teal tile with a timber door, the 2021 leasing suite ('apartments for rent', 578139753176767, 562528791588908, 225041802431752). Level 1 is a grey perforated metal screen band, with a dark angled canopy at the corner (562528791588908). Bay order along King Street is read from walking photos and is approximate to a few metres. This half: cafes and the mural windows.",
+   "plan": [
+    [
+     226.71,
+     1183.09
+    ],
+    [
+     242.28,
+     1201.0
+    ],
+    [
+     218.12,
+     1221.99
+    ],
+    [
+     202.57,
+     1204.1
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.6
+   ],
+   "parapet": 0.9,
+   "wall": "7f8588",
+   "parapet_wall": "6f7579",
+   "cap": "5c6266",
+   "roof": "9a9d9c",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "18191b",
+      "frame": "0f1011",
+      "bays": [
+       {
+        "w": 9.0,
+        "kind": "shop",
+        "fill": "c9a47a"
+       },
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "fill": "d8c7a3"
+       },
+       {
+        "w": 7.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "e9cf47"
+       },
+       {
+        "w": 7.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "6fb6d8"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.0,
+      "z": 4.2,
+      "fascia": "161718",
+      "fascia_h": 0.6,
+      "soffit": "242628",
+      "roof": "2b2d2f"
+     },
+     "band": "5c6266"
+    }
+   }
+  },
+  {
+   "id": "bh_northyard_podium_nw",
+   "name": "Northyard apartments podium, NW half (King Street / Carriage Street corner)",
+   "photos": [
+    "2892833667646188",
+    "890010921585751",
+    "838475520361379",
+    "578139753176767",
+    "562528791588908",
+    "231747491639254",
+    "4006116026130688",
+    "225041802431752"
+   ],
+   "seen": "Mapillary 2019 (brackone) and 2021 (bccamsurvey) read by eye. Plan: the LiDAR podium ring 624554730 (the 12.5 cm aerial roof leans about 4-5 m NW, so the LiDAR ring sets the walls), split across at 32 m from the SE end so each half sits on its own stretch of the King Street footpath (it falls about 1 m to the SE). Two-storey podium (LiDAR top 18.05 AHD): a black glazed-tile ground floor under a deep black cantilever awning (2892833667646188, 890010921585751, 838475520361379), shop windows covered in big cartoon murals in 2021 (Allan Wrath, 838475520361379), the NORTHYARD name on a white pylon at the residents' lobby (2892833667646188), cafes with blue square umbrellas at the SE end (231747491639254, 4006116026130688). The Carriage Street corner is teal tile with a timber door, the 2021 leasing suite ('apartments for rent', 578139753176767, 562528791588908, 225041802431752). Level 1 is a grey perforated metal screen band, with a dark angled canopy at the corner (562528791588908). Bay order along King Street is read from walking photos and is approximate to a few metres. This half: the NORTHYARD lobby and the teal corner. Only the King Street edge carries a 'ground' face so the floor follows that footpath; the Carriage Street edge (ground about 0.4 m higher) shows teal-tiled lower windows instead.",
+   "plan": [
+    [
+     202.57,
+     1204.1
+    ],
+    [
+     218.12,
+     1221.99
+    ],
+    [
+     193.37,
+     1243.52
+    ],
+    [
+     180.05,
+     1228.2
+    ],
+    [
+     197.04,
+     1213.44
+    ],
+    [
+     194.78,
+     1210.84
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.6
+   ],
+   "parapet": 0.9,
+   "wall": "7f8588",
+   "parapet_wall": "6f7579",
+   "cap": "5c6266",
+   "roof": "9a9d9c",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "18191b",
+      "frame": "0f1011",
+      "bays": [
+       {
+        "w": 2.5,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry",
+        "sign": {
+         "text": "NORTHYARD",
+         "bg": "f2f2f0",
+         "fg": "1b1b1b",
+         "w": 2.6,
+         "size": 0.16
+        }
+       },
+       {
+        "w": 8.0,
+        "kind": "shop",
+        "fill": "b89a72"
+       },
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "fill": "c9a47a"
+       },
+       {
+        "w": 0,
+        "kind": "shop",
+        "fill": "2f9c95",
+        "sign": {
+         "text": "APARTMENTS FOR RENT",
+         "bg": "1e7a74",
+         "fg": "ffffff",
+         "w": 3.2,
+         "size": 0.12
+        }
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.0,
+      "z": 4.2,
+      "fascia": "161718",
+      "fascia_h": 0.6,
+      "soffit": "242628",
+      "roof": "2b2d2f"
+     },
+     "band": "5c6266"
+    },
+    "2": {
+     "lower": {
+      "frame": "1a1b1c",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 5.0,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 9.5,
+        "w": 4.0,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 1.8,
+      "z": 4.0,
+      "to": 12.0,
+      "fascia": "8a9093",
+      "fascia_h": 0.5,
+      "soffit": "3a3c3e",
+      "roof": "6f7579"
+     },
+     "band": "5c6266"
+    }
+   }
+  },
+  {
+   "id": "bh_northyard_tower",
+   "name": "Northyard apartment tower (16 storeys over the King Street podium)",
+   "photos": [
+    "562528791588908",
+    "231747491639254",
+    "3076144979280352"
+   ],
+   "seen": "The tower over the podium: LiDAR 45-point ring (top 65.06 AHD, about 57 m) squared to four sides; set back 3-4 m from the King Street podium face. 562528791588908 (looking SE across King Street) shows about 16 residential floors above the podium, vertical stripes of white and charcoal panels with glass-railed balconies stacked in columns and rounded ends; 231747491639254 and 3076144979280352 show the same grey and white striping from King Street. The first 7.8 m storey of this entry is hidden inside the podium. Balcony columns are counted roughly, not exactly.",
+   "plan": [
+    [
+     181.4,
+     1227.5
+    ],
+    [
+     225.2,
+     1185.0
+    ],
+    [
+     236.8,
+     1201.2
+    ],
+    [
+     193.5,
+     1242.0
+    ]
+   ],
+   "storeys": [
+    7.8,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1
+   ],
+   "parapet": 0.8,
+   "wall": "9ea3a6",
+   "parapet_wall": "e2e3e1",
+   "cap": "cfd1d0",
+   "roof": "b9bcbb",
+   "faces": {
+    "2": {
+     "upper": {
+      "frame": "2b2e31",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 3.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 7.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 11.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 15.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 19.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 23.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 27.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 31.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 35.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 39.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 43.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 47.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 51.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 55.75,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 8.9,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 22.6,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 36.9,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 50.6,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      }
+     ]
+    },
+    "3": {
+     "upper": {
+      "frame": "2b2e31",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 3.45,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 7.45,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 11.45,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 15.45,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 9.4,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      }
+     ]
+    },
+    "0": {
+     "upper": {
+      "frame": "2b2e31",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 6.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 10.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 14.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 18.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 22.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 26.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 30.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 34.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 38.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 42.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 46.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 50.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 54.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 58.52,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 12.2,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 30.5,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 4,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 5,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 6,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 7,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 8,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 9,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 10,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 11,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 12,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 13,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 14,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      },
+      {
+       "at": 48.8,
+       "w": 3.2,
+       "floor": 15,
+       "out": 1.4,
+       "rail": "cfd6d8",
+       "slab": "e4e4e2"
+      }
+     ]
+    },
+    "1": {
+     "upper": {
+      "frame": "2b2e31",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 3.96,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 7.96,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 11.96,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 15.96,
+        "w": 1.6,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_carriage_link",
+   "name": "Car park entry link between the two apartment towers, Carriage Street SE side",
+   "clear_osm": [
+    -47723
+   ],
+   "photos": [
+    "168135768589480",
+    "526417101692889"
+   ],
+   "seen": "LiDAR box 4.7 m wide between 624554731 and Northyard (top 20.22 AHD, about 11 m; its 'spire' is the taller tower's edge). From Carriage Street (168135768589480, 526417101692889) it is the lit car park driveway mouth under a big angled perforated grey mesh panel with climbing plants, concrete walls each side. Built as a plain grey mesh-clad block with a dark opening on the Carriage Street end.",
+   "plan": [
+    [
+     193.93,
+     1203.74
+    ],
+    [
+     198.64,
+     1208.45
+    ],
+    [
+     178.93,
+     1228.16
+    ],
+    [
+     174.22,
+     1223.45
+    ]
+   ],
+   "storeys": [
+    4.0,
+    3.2,
+    2.8
+   ],
+   "parapet": 0.0,
+   "wall": "7d8386",
+   "roof": "6e7477",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "6e7275",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "entry",
+        "fill": "2b2d2e"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_pool_podium",
+   "name": "Shared podium with the residents' pool deck between Northyard and 624554731",
+   "clear_osm": [
+    -47722
+   ],
+   "photos": [
+    "168135768589480"
+   ],
+   "seen": "LiDAR box (top 20.15 AHD, about 11.7 m). In the 12.5 cm aerial it is a landscaped pool deck (pool, sun lounges, one small roofed cabana about 8 x 6 m) sitting on the podium between the two towers, not a building of its own: so a three-level car park podium with a dark green-grey deck roof. No street face (it is inside the block); the cabana is left out. Not seen from the street in any photo except the mesh-screened edge at the Carriage Street driveway (168135768589480).",
+   "plan": [
+    [
+     196.42,
+     1164.03
+    ],
+    [
+     217.73,
+     1187.7
+    ],
+    [
+     193.51,
+     1209.51
+    ],
+    [
+     172.2,
+     1185.84
+    ]
+   ],
+   "storeys": [
+    3.4,
+    3.2,
+    3.0
+   ],
+   "parapet": 0.6,
+   "parapet_wall": "8a9093",
+   "wall": "8d9294",
+   "roof": "5f6f63"
+  },
+  {
+   "id": "bh_carriage_podium",
+   "name": "Apartment tower podium, Carriage Street SE side (Costin Street to the driveway)",
+   "clear_osm": [
+    624554731
+   ],
+   "photos": [
+    "132064612319368",
+    "168135768589480",
+    "526417101692889"
+   ],
+   "seen": "LiDAR ring; the LiDAR top is 59.34 AHD (about 50 m) over the whole ring. From Carriage Street looking NE (132064612319368, 526417101692889): a three-level car park podium screened by grey vertical aluminium fins over a grey blockwork base with yellow panels and a pale yellow service door, then the residential tower with balconies, beige and dark brown panels with orange accents. Podium and tower are two entries; the tower is the ring inset 1 m. Lighter entry (side street).",
+   "plan": [
+    [
+     150.45,
+     1163.36
+    ],
+    [
+     188.9,
+     1207.61
+    ],
+    [
+     174.66,
+     1219.99
+    ],
+    [
+     138.87,
+     1178.81
+    ],
+    [
+     146.53,
+     1172.15
+    ],
+    [
+     143.86,
+     1169.09
+    ]
+   ],
+   "storeys": [
+    4.0,
+    3.2,
+    3.2
+   ],
+   "parapet": 0.6,
+   "wall": "8c9194",
+   "parapet_wall": "8c9194",
+   "roof": "7a7f82",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "9a9a95",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 6.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "e3c437"
+       },
+       {
+        "w": 3.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "2a2c2e",
+      "windows": []
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_carriage_tower",
+   "name": "Apartment tower over the Carriage Street podium (about 13 storeys)",
+   "photos": [
+    "132064612319368",
+    "526417101692889"
+   ],
+   "seen": "Tower part of 624554731 (LiDAR top 59.34 AHD, about 50 m): beige and dark brown panels, balconies with glass rails, orange fins at the corner (132064612319368). Storey count from the LiDAR height at about 3.1 m a floor; the first 10.4 m storey of this entry sits inside the podium.",
+   "plan": [
+    [
+     150.35,
+     1164.77
+    ],
+    [
+     187.49,
+     1207.51
+    ],
+    [
+     174.76,
+     1218.58
+    ],
+    [
+     140.28,
+     1178.91
+    ],
+    [
+     147.94,
+     1172.25
+    ],
+    [
+     145.27,
+     1169.19
+    ]
+   ],
+   "storeys": [
+    10.4,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1,
+    3.1
+   ],
+   "parapet": 1.4,
+   "wall": "a39a8c",
+   "parapet_wall": "5a4c40",
+   "cap": "4a3f36",
+   "roof": "b6b6b2",
+   "faces": {
+    "2": {
+     "upper": {
+      "frame": "3a3430",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.88,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 6.48,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 10.08,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 13.68,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 17.28,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 20.88,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 24.48,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 28.08,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 31.68,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 35.28,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 38.88,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 42.48,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 46.08,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 49.68,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 6,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 7,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 8,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 9,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 10,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 11,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 10.5,
+       "w": 3.4,
+       "floor": 12,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 6,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 7,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 8,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 9,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 10,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 11,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 23.7,
+       "w": 3.4,
+       "floor": 12,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 1,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 2,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 3,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 4,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 5,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 6,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 7,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 8,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 9,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 10,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 11,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      },
+      {
+       "at": 36.8,
+       "w": 3.4,
+       "floor": 12,
+       "out": 1.3,
+       "rail": "bfc7c9",
+       "slab": "d9d6cf"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_king_restaurants",
+   "name": "King Street restaurant row, NE side (Beerhaus), NW part",
+   "clear_osm": [
+    624554729
+   ],
+   "photos": [
+    "562528791588908",
+    "211105240672262",
+    "589199688720753",
+    "225041802431752"
+   ],
+   "seen": "LiDAR ring 624554729 (top 16.6 AHD, about 7.5 m over the King Street footpath; tagged retail), split 40 m from its NW end where the roofs step. Read from 562528791588908 (NE footpath looking SE), 211105240672262 and 589199688720753 (from Carriage Street across King Street; the camera fit of 589199688720753 puts the step and the laneway within about 2 m of the LiDAR ring). NW part: one tall restaurant storey under grey standing-seam metal walls with mono-pitch roofs, grey corrugated skillion verandahs on thin dark posts over outdoor dining, a red-brick terrace wall about 1.2 m high with a concrete bench along the footpath, dark timber and glass shopfronts lit warm inside, the round black 'Beerhaus' hanging sign near its SE end. Bay widths are estimates.",
+   "plan": [
+    [
+     183.88,
+     1306.32
+    ],
+    [
+     174.26,
+     1296.36
+    ],
+    [
+     203.02,
+     1268.6
+    ],
+    [
+     212.63,
+     1278.55
+    ]
+   ],
+   "storeys": [
+    4.0,
+    2.2
+   ],
+   "parapet": 0.4,
+   "wall": "8e9599",
+   "parapet_wall": "8e9599",
+   "cap": "7d8488",
+   "roof": "a7adb0",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "7a3b2c",
+      "frame": "1d1c1b",
+      "bays": [
+       {
+        "w": 10.0,
+        "kind": "shop",
+        "fill": "c98b4e"
+       },
+       {
+        "w": 10.0,
+        "kind": "shop",
+        "fill": "b9773f"
+       },
+       {
+        "w": 9.0,
+        "kind": "shop",
+        "fill": "d29a5a"
+       },
+       {
+        "w": 0,
+        "kind": "shop",
+        "fill": "a8683a",
+        "sign": {
+         "text": "Beerhaus",
+         "bg": "111111",
+         "fg": "f2efe6",
+         "w": 1.4,
+         "size": 0.14
+        }
+       }
+      ]
+     },
+     "awning": {
+      "kind": "skillion",
+      "out": 3.2,
+      "z": 3.1,
+      "rise": 0.5,
+      "fascia": "8a9195",
+      "roof": "9aa1a5",
+      "posts": 5.0,
+      "post": "2b2d2f"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_king_brasserie",
+   "name": "King Street restaurant row, SE part at the laneway (brick brasserie)",
+   "photos": [
+    "211105240672262",
+    "589199688720753"
+   ],
+   "seen": "LiDAR ring 624554729 (top 16.6 AHD, about 7.5 m over the King Street footpath; tagged retail), split 40 m from its NW end where the roofs step. Read from 562528791588908 (NE footpath looking SE), 211105240672262 and 589199688720753 (from Carriage Street across King Street; the camera fit of 589199688720753 puts the step and the laneway within about 2 m of the LiDAR ring). SE part: a red-brick block with the angled gold BRASSERIE sign (the name above BRASSERIE was not readable in 211105240672262) and dark tall-framed windows, under a taller grey standing-seam clad box (589199688720753: about 1.3 times the height of the NW roofs) with a grey corrugated verandah; a glass-balustraded deck between the two parts.",
+   "plan": [
+    [
+     212.63,
+     1278.55
+    ],
+    [
+     203.02,
+     1268.6
+    ],
+    [
+     213.08,
+     1258.88
+    ],
+    [
+     222.69,
+     1268.83
+    ]
+   ],
+   "storeys": [
+    4.0,
+    3.0
+   ],
+   "parapet": 0.4,
+   "wall": "8e9599",
+   "parapet_wall": "8e9599",
+   "cap": "7d8488",
+   "roof": "a7adb0",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "7a3b2c",
+      "frame": "1d1c1b",
+      "bays": [
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "fill": "c47a46",
+        "sign": {
+         "text": "BRASSERIE",
+         "bg": "c9a24a",
+         "fg": "3a2a1a",
+         "w": 2.4,
+         "size": 0.18
+        }
+       },
+       {
+        "w": 0,
+        "kind": "shop",
+        "fill": "b9773f"
+       }
+      ]
+     },
+     "band": "7a3b2c",
+     "awning": {
+      "out": 2.0,
+      "z": 3.4,
+      "from": 7.0,
+      "fascia": "8a9195",
+      "fascia_h": 0.3,
+      "soffit": "5a5f62",
+      "roof": "9aa1a5"
+     }
+    },
+    "2": {
+     "lower": {
+      "frame": "1d1c1b",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 5.0,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_king_carpark_sleeve",
+   "name": "King Street shops sleeving the car park, NE side, laneway to Machinery Street",
+   "clear_osm": [
+    624554726
+   ],
+   "photos": [
+    "1801304710051943",
+    "3076144979280352",
+    "305218568058568",
+    "227986809076238",
+    "310909277246858",
+    "589199688720753",
+    "4006116026130688"
+   ],
+   "seen": "LiDAR ring (top 23.13 AHD, about 15 m). A row of tall shopfronts under a tall light-grey ribbed metal wall that cantilevers about 1.2 m over the footpath and screens the car park decks behind (1801304710051943, 3076144979280352, 305218568058568). NW to SE (approximate): the Kuhl-cher cafe with white-framed bifold windows on a dark brick base under a white vertical-batten screen and angled white canopy (227986809076238, 1801304710051943, 310909277246858), a timber-lined cafe, a painted-brick shopfront with yellow doors and red-framed glazing (3076144979280352), a red steel-gridded window, a black shopfront with cloud decals and a stone-clad pier (305218568058568), more cafes with blue umbrellas to Machinery Street (4006116026130688). The upper wall has no windows; white vertical batten panels and a V screen near the laneway end (589199688720753). Machinery Street face: red-brick base and the car park's dark perforated screen (1258916241210838).",
+   "plan": [
+    [
+     265.7,
+     1229.04
+    ],
+    [
+     226.06,
+     1267.32
+    ],
+    [
+     215.27,
+     1256.14
+    ],
+    [
+     254.91,
+     1217.86
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.3,
+    3.0,
+    2.8
+   ],
+   "parapet": 0.4,
+   "wall": "c3c7c8",
+   "parapet_wall": "c3c7c8",
+   "cap": "aeb3b5",
+   "roof": "8f9496",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "3b2c26",
+      "frame": "1c1c1c",
+      "bays": [
+       {
+        "w": 9.0,
+        "kind": "shop",
+        "fill": "e8dcc2",
+        "sign": {
+         "text": "KUHL-CHER",
+         "bg": "f4f4f2",
+         "fg": "1a1a1a",
+         "w": 2.0,
+         "size": 0.12
+        }
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "b07a4a"
+       },
+       {
+        "w": 6.5,
+        "kind": "shop",
+        "fill": "e2b93b"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "b8322a"
+       },
+       {
+        "w": 6.5,
+        "kind": "shop",
+        "fill": "2e2e30"
+       },
+       {
+        "w": 8.0,
+        "kind": "shop",
+        "fill": "c99a63"
+       },
+       {
+        "w": 0,
+        "kind": "shop",
+        "fill": "d0b48a"
+       }
+      ]
+     },
+     "awning": {
+      "out": 1.2,
+      "z": 4.5,
+      "fascia": "c3c7c8",
+      "fascia_h": 0.5,
+      "soffit": "d9dcdc",
+      "roof": "aeb3b5"
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "7a3b2c",
+      "frame": "1c1c1c",
+      "bays": [
+       {
+        "w": 5.0,
+        "kind": "shop",
+        "fill": "c47a46"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "7a3b2c",
+      "frame": "1c1c1c",
+      "bays": [
+       {
+        "w": 6.0,
+        "kind": "shop",
+        "fill": "c99a63"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_king_carpark",
+   "name": "Showgrounds King Street multi-deck car park (Machinery Street / Alexandria Street)",
+   "clear_osm": [
+    624554725
+   ],
+   "photos": [
+    "1258916241210838",
+    "2966884703583162",
+    "232199038771932",
+    "488883059074336"
+   ],
+   "seen": "LiDAR ring (top 24.62 AHD; the ground falls from about 8.5 m at King Street to 6.5 m at Alexandria Street). Open roof deck of parked cars with light poles in the aerial. From Machinery Street (1258916241210838, 2966884703583162, 488883059074336): the decks are wrapped in a dark perforated metal screen with a big dotted image pattern, over a red-brick base wall; from Alexandria Street (232199038771932) a concrete ground floor with climbing-plant cables, a red-brick planter wall and the lit vehicle entry. Five decks of about 3.2 m plus a 1.1 m roof-deck balustrade; only the Alexandria Street (low) face carries a ground face so the decks start at the low side and the Machinery Street wall runs into the rising ground, as the stepped real decks do. Big plain structure: lighter entry. The King Street side is hidden behind the shop sleeve (bh_king_carpark_sleeve).",
+   "plan": [
+    [
+     299.18,
+     1266.72
+    ],
+    [
+     264.99,
+     1300.91
+    ],
+    [
+     229.15,
+     1265.06
+    ],
+    [
+     263.34,
+     1230.88
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.2,
+    3.2,
+    3.2,
+    3.2
+   ],
+   "parapet": 1.1,
+   "wall": "3d4246",
+   "parapet_wall": "3d4246",
+   "cap": "8b9093",
+   "roof": "8f9294",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "7d3a2b",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 7.0,
+        "kind": "entry",
+        "fill": "3a3c3e"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_industrial_w",
+   "name": "RICC Industrial Pavilion front, west part (600 Gregory Terrace, loading dock corner)",
+   "photos": [
+    "2971439633183427",
+    "845276096092510",
+    "1675843436137895",
+    "1134486620407231"
+   ],
+   "seen": "Mapillary 2019 (brackone dashcam) and 2020-21 (bccamsurvey) street photos read by eye. This is the heritage Industrial Pavilion brick front of the Royal International Convention Centre (RICC) on the north side of Gregory Terrace: dark red-brown face brick, arched windows in brick reveals, a cream rendered frieze of small panels above them, stepped gable parapet piers, grey roofs behind. Plan: the LiDAR trace of 23616364 (its street line runs exactly along the footpath in the 12.5 cm aerial), cut into street segments 18.4 m deep (the trace's own notch at the loading dock gives that depth); the hall behind is bh_ricc_hall. Cut in steps because Gregory Terrace falls 4.6 m over the 106 m frontage (SW high, NE low): each segment's floor sits on its own high end, as the real facade steps down. Positions along the front from the fitted camera of 874763363073650 (view bh_ricc_rna). West part: one tall storey of arched windows about 2.8 m tall on a 0.9 m sill, the cream frieze panels at about 5.5 m, parapet top about 7 m over the footpath (measured on the fitted cameras of 874763363073650 and 2971439633183427) (2971439633183427, 874763363073650). A black upright '600 LOADING DOCK' sign stands on the corner pier at the loading dock driveway (2971439633183427, 845276096092510).",
+   "plan": [
+    [
+     -26.1,
+     1252.8
+    ],
+    [
+     -1.43,
+     1263.78
+    ],
+    [
+     -8.92,
+     1280.59
+    ],
+    [
+     -33.58,
+     1269.61
+    ]
+   ],
+   "storeys": [
+    4.2,
+    2.0
+   ],
+   "parapet": 0.9,
+   "wall": "74372a",
+   "parapet_wall": "74372a",
+   "cap": "8a8478",
+   "roof": "b9bdbd",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "5a2c22",
+      "frame": "2b2a28",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 6.2,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 9.8,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 13.4,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 17.0,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 20.6,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 24.2,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b2a28",
+      "sill": 0.9
+     },
+     "banners": [
+      {
+       "at": 0.6,
+       "bg": "141414",
+       "text": "LOADING DOCK"
+      }
+     ],
+     "parapet_signs": [
+      {
+       "at": 2.6,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 6.2,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 9.8,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 13.4,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 17.0,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 20.6,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 24.2,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_industrial_c",
+   "name": "RICC Industrial Pavilion front, centre (INDUSTRIAL / ROYAL NATIONAL ASSOCIATION / PAVILION entry)",
+   "photos": [
+    "874763363073650",
+    "295838975627137",
+    "2688472018118881",
+    "1039665503436235",
+    "183670577017236"
+   ],
+   "seen": "Mapillary 2019 (brackone dashcam) and 2020-21 (bccamsurvey) street photos read by eye. This is the heritage Industrial Pavilion brick front of the Royal International Convention Centre (RICC) on the north side of Gregory Terrace: dark red-brown face brick, arched windows in brick reveals, a cream rendered frieze of small panels above them, stepped gable parapet piers, grey roofs behind. Plan: the LiDAR trace of 23616364 (its street line runs exactly along the footpath in the 12.5 cm aerial), cut into street segments 18.4 m deep (the trace's own notch at the loading dock gives that depth); the hall behind is bh_ricc_hall. Cut in steps because Gregory Terrace falls 4.6 m over the 106 m frontage (SW high, NE low): each segment's floor sits on its own high end, as the real facade steps down. Positions along the front from the fitted camera of 874763363073650 (view bh_ricc_rna). Centre: the main arched entry under a tall stepped gable with the cream 'ROYAL NATIONAL ASSOCIATION' panel (s about 41 m from the SW corner), 'INDUSTRIAL' panel on the left (s about 30) and 'PAVILION' on the right (s about 50), each over a wide arched window; the gable peak reaches about 9.7 m, the cornice beside it about 8 m (measured on the fitted camera of 874763363073650); drawn as an 8.6 m parapet (874763363073650, 295838975627137, 2688472018118881). The stepped gable peaks are not drawn (parapet only).",
+   "plan": [
+    [
+     -1.43,
+     1263.78
+    ],
+    [
+     25.06,
+     1275.58
+    ],
+    [
+     17.57,
+     1292.39
+    ],
+    [
+     -8.92,
+     1280.59
+    ]
+   ],
+   "storeys": [
+    4.4,
+    2.6
+   ],
+   "parapet": 1.6,
+   "wall": "74372a",
+   "parapet_wall": "74372a",
+   "cap": "8a8478",
+   "roof": "b9bdbd",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "5a2c22",
+      "frame": "2b2a28",
+      "bays": [
+       {
+        "w": 12.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.0,
+        "kind": "entry",
+        "fill": "3b3a34"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 8.6,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 11.9,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 15.2,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 18.5,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 21.8,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 25.1,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 5.3,
+        "w": 2.6,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 23.0,
+        "w": 2.6,
+        "h": 3.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b2a28",
+      "sill": 0.9
+     },
+     "parapet_signs": [
+      {
+       "at": 3.5,
+       "w": 4.4,
+       "h": 0.9,
+       "text": "INDUSTRIAL",
+       "size": 0.5,
+       "bg": "e4d6a4",
+       "fg": "3a2a20",
+       "dz": -1.9
+      },
+      {
+       "at": 14.0,
+       "w": 5.2,
+       "h": 1.6,
+       "text": "ROYAL NATIONAL ASSOCIATION",
+       "size": 0.32,
+       "bg": "e4d6a4",
+       "fg": "3a2a20",
+       "dz": -0.3
+      },
+      {
+       "at": 23.0,
+       "w": 3.6,
+       "h": 0.9,
+       "text": "PAVILION",
+       "size": 0.5,
+       "bg": "e4d6a4",
+       "fg": "3a2a20",
+       "dz": -0.95
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_industrial_e1",
+   "name": "RICC Industrial Pavilion front, east arcade (top about 7.2 m)",
+   "photos": [
+    "178914117506787",
+    "567032354442848",
+    "1039665503436235",
+    "537441967493717",
+    "876905442926606",
+    "874763363073650"
+   ],
+   "seen": "Mapillary 2019 (brackone dashcam) and 2020-21 (bccamsurvey) street photos read by eye. This is the heritage Industrial Pavilion brick front of the Royal International Convention Centre (RICC) on the north side of Gregory Terrace: dark red-brown face brick, arched windows in brick reveals, a cream rendered frieze of small panels above them, stepped gable parapet piers, grey roofs behind. Plan: the LiDAR trace of 23616364 (its street line runs exactly along the footpath in the 12.5 cm aerial), cut into street segments 18.4 m deep (the trace's own notch at the loading dock gives that depth); the hall behind is bh_ricc_hall. Cut in steps because Gregory Terrace falls 4.6 m over the 106 m frontage (SW high, NE low): each segment's floor sits on its own high end, as the real facade steps down. Positions along the front from the fitted camera of 874763363073650 (view bh_ricc_rna). East arcade: a row of narrower arched windows about 3.3 m apart, cream frieze panels over them, a stepped gable pier near s 68 (874763363073650, 178914117506787, 1039665503436235).",
+   "plan": [
+    [
+     25.06,
+     1275.58
+    ],
+    [
+     46.07,
+     1284.93
+    ],
+    [
+     38.59,
+     1301.74
+    ],
+    [
+     17.57,
+     1292.39
+    ]
+   ],
+   "storeys": [
+    4.2,
+    2.0
+   ],
+   "parapet": 1.0,
+   "wall": "74372a",
+   "parapet_wall": "74372a",
+   "cap": "8a8478",
+   "roof": "b9bdbd",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "5a2c22",
+      "frame": "2b2a28",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 1.8,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 5.1,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 8.4,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 11.7,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 15.0,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 18.3,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 21.6,
+        "w": 1.5,
+        "h": 2.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b2a28",
+      "sill": 0.9
+     },
+     "parapet_signs": [
+      {
+       "at": 1.8,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 5.1,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 8.4,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 11.7,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 15.0,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 18.3,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      },
+      {
+       "at": 21.6,
+       "w": 1.5,
+       "h": 0.7,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": -1.1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_industrial_carpark",
+   "name": "RICC Industrial Pavilion front, car park entrance bay",
+   "photos": [
+    "178914117506787",
+    "567032354442848",
+    "1039665503436235",
+    "537441967493717",
+    "876905442926606"
+   ],
+   "seen": "Mapillary 2019 (brackone dashcam) and 2020-21 (bccamsurvey) street photos read by eye. This is the heritage Industrial Pavilion brick front of the Royal International Convention Centre (RICC) on the north side of Gregory Terrace: dark red-brown face brick, arched windows in brick reveals, a cream rendered frieze of small panels above them, stepped gable parapet piers, grey roofs behind. Plan: the LiDAR trace of 23616364 (its street line runs exactly along the footpath in the 12.5 cm aerial), cut into street segments 18.4 m deep (the trace's own notch at the loading dock gives that depth); the hall behind is bh_ricc_hall. Cut in steps because Gregory Terrace falls 4.6 m over the 106 m frontage (SW high, NE low): each segment's floor sits on its own high end, as the real facade steps down. Positions along the front from the fitted camera of 874763363073650 (view bh_ricc_rna). Car park entrance: a square opening about 5.5 m wide with a blue 'P' sign over it, under a big semicircular arched window; two storeys of arched windows to its SW and NE, cream panels in the parapet, top about 10.4 m, checked on the fitted camera of 874763363073650 (178914117506787, 567032354442848). The 'P' entry driveway shows in the aerial as the crossover at about (50, 1282).",
+   "plan": [
+    [
+     46.07,
+     1284.93
+    ],
+    [
+     57.95,
+     1290.22
+    ],
+    [
+     50.46,
+     1307.03
+    ],
+    [
+     38.59,
+     1301.74
+    ]
+   ],
+   "storeys": [
+    4.2,
+    4.4
+   ],
+   "parapet": 1.8,
+   "wall": "74372a",
+   "parapet_wall": "74372a",
+   "cap": "8a8478",
+   "roof": "b9bdbd",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "5a2c22",
+      "frame": "2b2a28",
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 5.5,
+        "kind": "entry",
+        "fill": "262626",
+        "sign": {
+         "text": "P",
+         "bg": "1d4fa0",
+         "fg": "ffffff",
+         "w": 0.8,
+         "size": 0.4
+        }
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 4.25,
+        "w": 3.6,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 8.6,
+        "w": 1.2,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 10.6,
+        "w": 1.2,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b2a28",
+      "sill": 0.8
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 9.6,
+        "w": 1.3,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b2a28",
+      "sill": 1.0
+     },
+     "parapet_signs": [
+      {
+       "at": 2.5,
+       "w": 1.4,
+       "h": 0.6,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": 0.0
+      },
+      {
+       "at": 6.0,
+       "w": 1.4,
+       "h": 0.6,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": 0.0
+      },
+      {
+       "at": 9.6,
+       "w": 1.4,
+       "h": 0.6,
+       "text": "",
+       "bg": "e4d6a4",
+       "fg": "e4d6a4",
+       "dz": 0.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_industrial_ne",
+   "name": "RICC Industrial Pavilion front, low NE wing at the plaza corner",
+   "photos": [
+    "178914117506787",
+    "567032354442848",
+    "1039665503436235",
+    "537441967493717",
+    "876905442926606"
+   ],
+   "seen": "Mapillary 2019 (brackone dashcam) and 2020-21 (bccamsurvey) street photos read by eye. This is the heritage Industrial Pavilion brick front of the Royal International Convention Centre (RICC) on the north side of Gregory Terrace: dark red-brown face brick, arched windows in brick reveals, a cream rendered frieze of small panels above them, stepped gable parapet piers, grey roofs behind. Plan: the LiDAR trace of 23616364 (its street line runs exactly along the footpath in the 12.5 cm aerial), cut into street segments 18.4 m deep (the trace's own notch at the loading dock gives that depth); the hall behind is bh_ricc_hall. Cut in steps because Gregory Terrace falls 4.6 m over the 106 m frontage (SW high, NE low): each segment's floor sits on its own high end, as the real facade steps down. Positions along the front from the fitted camera of 874763363073650 (view bh_ricc_rna). NE wing: lower, two short storeys: maroon doors and cream-framed rectangular sash windows on the ground floor, a cream rendered band at the first floor line, a row of small rectangular windows above, top about 7.2 m; the taller arched part rises behind (178914117506787, 567032354442848). East end faces the entry plaza and the teal glass shelters (bh_ricc_shelters).",
+   "plan": [
+    [
+     57.95,
+     1290.22
+    ],
+    [
+     70.71,
+     1295.9
+    ],
+    [
+     63.22,
+     1312.71
+    ],
+    [
+     50.46,
+     1307.03
+    ]
+   ],
+   "storeys": [
+    3.6,
+    2.8
+   ],
+   "parapet": 0.8,
+   "wall": "74372a",
+   "parapet_wall": "74372a",
+   "cap": "e4d6a4",
+   "roof": "b9bdbd",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "5a2c22",
+      "frame": "e8dfc0",
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 1.1,
+        "kind": "door",
+        "fill": "6a2626"
+       },
+       {
+        "w": 1.6,
+        "kind": "wall"
+       },
+       {
+        "w": 1.1,
+        "kind": "door",
+        "fill": "6a2626"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "e4d6a4",
+     "lower": {
+      "windows": [
+       {
+        "at": 7.0,
+        "w": 1.2,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 9.0,
+        "w": 1.2,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 11.0,
+        "w": 1.2,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 12.9,
+        "w": 1.2,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ],
+      "frame": "e8dfc0",
+      "sill": 1.1
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.1,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 4.2,
+        "w": 1.1,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 7.0,
+        "w": 1.1,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 9.0,
+        "w": 1.1,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 11.0,
+        "w": 1.1,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 12.9,
+        "w": 1.1,
+        "h": 0.9,
+        "kind": "slider"
+       }
+      ],
+      "frame": "e8dfc0",
+      "sill": 0.9
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "5a2c22",
+      "frame": "e8dfc0",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 1.2,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 8.0,
+        "w": 1.2,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 12.0,
+        "w": 1.2,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ],
+      "frame": "e8dfc0",
+      "sill": 1.1
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_hall",
+   "name": "Royal International Convention Centre, main hall (behind the Industrial Pavilion front)",
+   "clear_osm": [
+    23616364
+   ],
+   "photos": [
+    "2971439633183427",
+    "874763363073650",
+    "2688472018118881",
+    "173134634715221"
+   ],
+   "seen": "Plan: the LiDAR trace of 23616364 less the 18.4 m Gregory Terrace strip rebuilt as the five bh_ricc_industrial_* segments. Height from the LiDAR top (34.5 m AHD) over the plaza-side ground (about 15.5 m): about 19.5 m. The 12.5 cm aerial shows the roof covered in solar panel fields with a raised grey strip; only the grey roof sheets rising behind the brick parapets are seen from Gregory Terrace (2971439633183427, 874763363073650), so wall colour and the plaza (east) and railway (north) faces are not seen in any photo: light grey cladding is a guess. The Inner City Bypass runs in a tunnel under the building (2020 dashcam run 173134634715221, 512642360051664, 838655956736019), nothing to draw above ground.",
+   "plan": [
+    [
+     -39.2,
+     1301.7
+    ],
+    [
+     -26.3,
+     1272.8
+    ],
+    [
+     63.22,
+     1312.71
+    ],
+    [
+     42.2,
+     1359.9
+    ],
+    [
+     47.8,
+     1364.4
+    ],
+    [
+     36.0,
+     1379.1
+    ],
+    [
+     32.9,
+     1377.7
+    ],
+    [
+     30.6,
+     1382.8
+    ],
+    [
+     -85.0,
+     1331.4
+    ],
+    [
+     -66.4,
+     1289.6
+    ]
+   ],
+   "storeys": [
+    6.3,
+    6.3,
+    6.3
+   ],
+   "parapet": 0.6,
+   "wall": "cfd2d0",
+   "parapet_wall": "c4c7c5",
+   "cap": "b0b3b1",
+   "roof": "9fa5a8",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "8c8f8f",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_west_wing",
+   "name": "Brick wing west of the RICC loading dock, Gregory Terrace",
+   "clear_osm": [
+    1507478313
+   ],
+   "photos": [
+    "845276096092510",
+    "2971439633183427",
+    "1675843436137895"
+   ],
+   "seen": "Plan: the LiDAR trace 1507478313 (matches the white roof in the aerial, the loading dock driveway is the 8.5 m gap to its NE). One tall storey of the same dark red-brown face brick as the Industrial Pavilion: big multi-pane windows on corbelled brick sills and arched windows, parapet (845276096092510, 1675843436137895). LiDAR top 25.5 m AHD over ground about 20 m: about 5.4 m.",
+   "plan": [
+    [
+     -44.5,
+     1242.4
+    ],
+    [
+     -35.0,
+     1246.8
+    ],
+    [
+     -43.5,
+     1265.1
+    ],
+    [
+     -53.0,
+     1260.7
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "parapet": 1.0,
+   "wall": "74372a",
+   "parapet_wall": "74372a",
+   "cap": "8a8478",
+   "roof": "b9bdbd",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "5a2c22",
+      "frame": "2b2a28",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.0,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 8.9,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b2a28",
+      "sill": 0.9
+     }
+    },
+    "1": {
+     "lower": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 11.0,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       },
+       {
+        "at": 15.0,
+        "w": 1.6,
+        "h": 2.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b2a28",
+      "sill": 0.9
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_ricc_shelters",
+   "name": "Showgrounds entry plaza shelters (teal glass canopies on dark steel posts), Gregory Terrace",
+   "clear_osm": [
+    1388103229
+   ],
+   "photos": [
+    "1304921329925611",
+    "537441967493717",
+    "876905442926606",
+    "609951233327239"
+   ],
+   "seen": "Plan: the LiDAR trace 1388103229; the aerial shows rows of striped canopy panels. Open shelters: dark brown-black steel posts and beams carrying sloped roofs with a teal glass skylight strip, about 4-5 m high, a white RNA / Brisbane Showgrounds sign pylon and flagpoles at the Gregory Terrace edge (1304921329925611, 537441967493717, 876905442926606). The builder only makes closed boxes, so it is drawn as a low dark glazed box with a teal roof: an approximation.",
+   "plan": [
+    [
+     66.3,
+     1306.6
+    ],
+    [
+     70.9,
+     1308.8
+    ],
+    [
+     72.6,
+     1305.3
+    ],
+    [
+     78.2,
+     1307.9
+    ],
+    [
+     80.4,
+     1303.0
+    ],
+    [
+     91.5,
+     1308.2
+    ],
+    [
+     89.3,
+     1313.0
+    ],
+    [
+     94.7,
+     1315.5
+    ],
+    [
+     89.3,
+     1327.1
+    ],
+    [
+     83.8,
+     1324.6
+    ],
+    [
+     82.8,
+     1326.7
+    ],
+    [
+     72.0,
+     1321.6
+    ],
+    [
+     72.9,
+     1319.6
+    ],
+    [
+     62.5,
+     1314.8
+    ]
+   ],
+   "storeys": [
+    5.2
+   ],
+   "parapet": 0.2,
+   "wall": "2e2b28",
+   "parapet_wall": "2e2b28",
+   "cap": "2e2b28",
+   "roof": "4b9c9e",
+   "faces": {
+    "4": {
+     "ground": {
+      "base": "2e2b28",
+      "frame": "2e2b28",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "2e2b28",
+      "frame": "2e2b28",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "0": {
+     "ground": {
+      "base": "2e2b28",
+      "frame": "2e2b28",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_cancer_council_west",
+   "name": "Cancer Council Queensland, 553 Gregory Terrace (west block, Bowen Bridge Road end)",
+   "clear_osm": [
+    1507996982
+   ],
+   "photos": [
+    "4163214910428986",
+    "4105921386194337",
+    "754064605278055",
+    "123543399988032",
+    "4358054637588992",
+    "176903991172427"
+   ],
+   "seen": "Plan: the LiDAR roof trace (7 corners) checked on the 12.5 cm aerial; the Gregory Terrace face is edge 2, the driveway side edge 1, the lawn and fig tree at the Bowen Bridge Road corner to the west (176903991172427). Mapillary 2019/2021 by eye: three storeys over the street, a dark recessed glazed ground floor behind grey columns with a ramp and rail (4163214910428986), a grey soffit band, then a first floor behind a bank of white angled vertical louvre blades and a set-back top floor of strip windows (4105921386194337, 754064605278055). Grey render walls. The blue chevron 'Cancer Council' entry sign and a lit screen at the NE corner by the driveway (4163214910428986, 4358054637588992); a big Cancer Council lottery banner on the NE corner over the SunSmart Shop parking and booster box (4105921386194337). LiDAR top 13.8 m over the street includes roof plant.",
+   "plan": [
+    [
+     -118.98,
+     1120.47
+    ],
+    [
+     -87.32,
+     1139.49
+    ],
+    [
+     -106.29,
+     1171.06
+    ],
+    [
+     -127.65,
+     1158.23
+    ],
+    [
+     -123.45,
+     1151.24
+    ],
+    [
+     -124.77,
+     1146.0
+    ],
+    [
+     -131.78,
+     1141.78
+    ]
+   ],
+   "storeys": [
+    4.3,
+    3.9,
+    3.9
+   ],
+   "parapet": 1.4,
+   "wall": "b7bbbe",
+   "parapet_wall": "c4c8ca",
+   "cap": "8c9194",
+   "roof": "a9acab",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "6f7377",
+      "frame": "2a2d30",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.0,
+        "kind": "entry"
+       },
+       {
+        "w": 9.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "band": "8e9397",
+     "upper": {
+      "frame": "f1f1ee",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 0.8,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 1.95,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 3.1,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 4.25,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 5.4,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.55,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 7.7,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 8.85,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 11.15,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 12.3,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 13.45,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 14.6,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 15.75,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 16.9,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 18.05,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 19.2,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 20.35,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 21.5,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 22.65,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 23.8,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ]
+     },
+     "banners": [
+      {
+       "at": 1.4,
+       "bg": "1f4f9e",
+       "logo": "f2c200",
+       "text": "Cancer Council"
+      }
+     ]
+    },
+    "1": {
+     "ground": {
+      "base": "6f7377",
+      "frame": "2a2d30",
+      "bays": [
+       {
+        "w": 22.0,
+        "kind": "wall"
+       },
+       {
+        "w": 8.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "8e9397",
+     "upper": {
+      "frame": "f1f1ee",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 14.0,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 15.15,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 16.3,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 17.45,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 18.6,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 19.75,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 20.9,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 22.05,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 23.2,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 24.35,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 25.5,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 26.65,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 27.8,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 28.95,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 30.1,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 31.25,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 32.4,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 33.55,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 34.7,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 35.85,
+        "w": 0.55,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ]
+     },
+     "banners": [
+      {
+       "at": 33.5,
+       "bg": "e6e2da",
+       "logo": "1f4f9e",
+       "text": "Cancer Council Lottery"
+      }
+     ]
+    },
+    "3": {
+     "upper": {
+      "frame": "2a2d30",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 2.2,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 4.5,
+        "w": 2.2,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_cancer_council_east",
+   "name": "Cancer Council Queensland, east wing (Gregory Terrace, beside the driveway)",
+   "clear_osm": [
+    1507996979
+   ],
+   "photos": [
+    "123543399988032",
+    "754064605278055",
+    "383736949618389"
+   ],
+   "seen": "Plan: LiDAR roof trace (9 corners) on the aerial; Gregory Terrace face is edge 7, the long SW face (edge 8) runs down the car park driveway. Photos 123543399988032 (2021, looking SW past the Brisbane Manor sandstone gate pier) and 754064605278055 (2019): two storeys at the street in the same grey render as the west block, a deep cantilevered first floor over a recessed ground floor, the white louvre-blade bank along the first floor. The site falls about 5 m to the back (ground 23.2 m at the street, 17.5 m at the rear corner), so the back has a lower level; the builder takes the walls down to the low ground.",
+   "plan": [
+    [
+     -42.44,
+     1119.0
+    ],
+    [
+     -20.89,
+     1143.78
+    ],
+    [
+     -40.47,
+     1160.81
+    ],
+    [
+     -42.22,
+     1158.79
+    ],
+    [
+     -75.42,
+     1187.66
+    ],
+    [
+     -78.09,
+     1184.58
+    ],
+    [
+     -82.83,
+     1188.7
+    ],
+    [
+     -84.6,
+     1186.66
+    ],
+    [
+     -105.63,
+     1173.93
+    ]
+   ],
+   "storeys": [
+    4.0,
+    3.6
+   ],
+   "parapet": 1.4,
+   "wall": "b7bbbe",
+   "parapet_wall": "c4c8ca",
+   "cap": "8c9194",
+   "roof": "a9acab",
+   "faces": {
+    "7": {
+     "ground": {
+      "base": "6f7377",
+      "frame": "2a2d30",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 12.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "8e9397",
+     "upper": {
+      "frame": "f1f1ee",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 2.65,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 3.8,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 4.95,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 6.1,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 7.25,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 8.4,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 9.55,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 10.7,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 11.85,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 13.0,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 14.15,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 15.3,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 16.45,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 17.6,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 18.75,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 19.9,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 21.05,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 22.2,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 23.35,
+        "w": 0.55,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "8": {
+     "ground": {
+      "base": "6f7377",
+      "frame": "2a2d30",
+      "bays": [
+       {
+        "w": 10.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2a2d30",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 1.7,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 5.1,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 8.5,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 11.9,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 15.3,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 18.7,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 22.1,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 25.5,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 28.9,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 32.3,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 35.7,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 39.1,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 42.5,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 45.9,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 49.3,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 52.7,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 56.1,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 59.5,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 62.9,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 66.3,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 69.7,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 73.1,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 76.5,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 79.9,
+        "w": 2.4,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brisbane_manor_front",
+   "name": "Brisbane Manor Hotel, 555 Gregory Terrace: front gable bay",
+   "clear_osm": [
+    1507996895
+   ],
+   "photos": [
+    "939529236883895",
+    "754064605278055",
+    "1217333975443799",
+    "123543399988032",
+    "4962756873740083"
+   ],
+   "seen": "The street front of a timber Queenslander guesthouse: a gabled front bay with a fretwork-arched entry, cream weatherboards, dark charcoal-green trim and grey corrugated iron (754064605278055, 939529236883895 at 2019; 1217333975443799 2021). Pole sign 'BRISBANE MANOR ... 555 GREGORY TERRACE ... VACANCY 3252 4171' at the front fence (939529236883895). Sandstone gate piers with navy caps and a low timber fence, several tall palms in the front garden (123543399988032, 4962756873740083). Plan from the LiDAR ring, squared at 49 deg: the forward-stepping bay on the street side.",
+   "plan": [
+    [
+     -70.72,
+     1190.79
+    ],
+    [
+     -64.88,
+     1197.5
+    ],
+    [
+     -70.01,
+     1201.96
+    ],
+    [
+     -75.85,
+     1195.25
+    ]
+   ],
+   "storeys": [
+    3.4
+   ],
+   "gable": 2,
+   "gable_rise": 2.6,
+   "wall": "e8e1cf",
+   "roof": "8f9497",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "2f3b35",
+      "frame": "2f3b35",
+      "bays": [
+       {
+        "w": 1.4,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "door"
+       },
+       {
+        "w": 1.4,
+        "kind": "wall"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brisbane_manor_main",
+   "name": "Brisbane Manor Hotel: main house with verandah",
+   "photos": [
+    "754064605278055",
+    "1217333975443799",
+    "939529236883895"
+   ],
+   "seen": "Main hip-roofed house behind the gable bay; a deep verandah with arched timber valances and dark posts across the street front to the east of the bay (754064605278055, 1217333975443799). Grey corrugated hip roof seen in the aerial. Single storey on the street (floor about at footpath level); the lot falls to the back.",
+   "plan": [
+    [
+     -55.9,
+     1176.44
+    ],
+    [
+     -45.6,
+     1188.29
+    ],
+    [
+     -61.14,
+     1201.8
+    ],
+    [
+     -71.44,
+     1189.96
+    ]
+   ],
+   "storeys": [
+    3.4
+   ],
+   "hip": {
+    "over": 0.6,
+    "rise": 2.4,
+    "run": 5.0,
+    "fascia": "2f3b35"
+   },
+   "wall": "e8e1cf",
+   "roof": "8f9497",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "2f3b35",
+      "frame": "2f3b35",
+      "bays": [
+       {
+        "w": 9.5,
+        "kind": "wall"
+       },
+       {
+        "w": 2.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.4,
+      "z": 2.9,
+      "from": 9.6,
+      "to": 15.7,
+      "kind": "skillion",
+      "rise": 0.5,
+      "fascia": "2f3b35",
+      "fascia_h": 0.35,
+      "roof": "8f9497",
+      "posts": 2.0,
+      "post": "2f3b35",
+      "post_r": 0.07
+     }
+    },
+    "1": {
+     "lower": {
+      "frame": "2f3b35",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 1.7,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 5.1,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 11.9,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 15.3,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 18.7,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brisbane_manor_rear",
+   "name": "Brisbane Manor Hotel: rear wing (rooms)",
+   "photos": [
+    "754064605278055"
+   ],
+   "seen": "Rear room wing behind the main house, grey hip roofs with solar panels in the aerial. Not seen face-on in any photo (hidden by the Cancer Council east wing and 557); storeys guessed from the LiDAR top (6.8 m) with the ground falling ~1 m to the back.",
+   "plan": [
+    [
+     -27.54,
+     1155.1
+    ],
+    [
+     -19.08,
+     1164.84
+    ],
+    [
+     -45.79,
+     1188.06
+    ],
+    [
+     -54.26,
+     1178.33
+    ]
+   ],
+   "storeys": [
+    3.2,
+    2.8
+   ],
+   "hip": {
+    "over": 0.5,
+    "rise": 1.6,
+    "run": 4.0,
+    "fascia": "2f3b35"
+   },
+   "wall": "e8e1cf",
+   "roof": "8f9497",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "2f3b35",
+      "frame": "2f3b35",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "wall"
+       },
+       {
+        "w": 1.0,
+        "kind": "door"
+       },
+       {
+        "w": 3.5,
+        "kind": "wall"
+       },
+       {
+        "w": 1.0,
+        "kind": "door"
+       },
+       {
+        "w": 3.5,
+        "kind": "wall"
+       },
+       {
+        "w": 1.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2f3b35",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.25,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 6.75,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 11.25,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 15.75,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 20.25,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 24.75,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 29.25,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 33.75,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_557_gregory",
+   "name": "557 Gregory Terrace (white offices with black fins), corner of Anderson Street",
+   "clear_osm": [
+    1507996894
+   ],
+   "photos": [
+    "966926947423262",
+    "842866916579164",
+    "383736949618389",
+    "939529236883895"
+   ],
+   "seen": "966926947423262 (2021, from the Anderson Street corner): two tall storeys of white render striped by black full-height vertical fins (about every 3 m), dark windows between every other pair, '557' in big black numbers on the rounded corner and again on the Gregory Terrace face; the entry with a ramp, steel rail and dark awning on the Gregory Terrace face; a low white rendered garden wall around the corner. 842866916579164 and 383736949618389 (2019) show the black-and-white fins from Gregory Terrace. Plan: LiDAR rectangle; the short NW face (edge 2) is on Gregory Terrace, the long NE face (edge 1) on Anderson Street; the street falls ~1.5 m down Anderson Street. Fins drawn as narrow black 'tall' windows.",
+   "plan": [
+    [
+     -22.53,
+     1169.56
+    ],
+    [
+     -13.01,
+     1180.5
+    ],
+    [
+     -45.54,
+     1208.78
+    ],
+    [
+     -55.05,
+     1197.84
+    ]
+   ],
+   "storeys": [
+    4.2,
+    3.8
+   ],
+   "parapet": 1.4,
+   "wall": "f1f1ee",
+   "parapet_wall": "f1f1ee",
+   "cap": "1b1b1b",
+   "roof": "b9bbbb",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "f1f1ee",
+      "frame": "151515",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "151515",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 1.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 2.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 4.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 5.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 11.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 13.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 14.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 16.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 17.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 19.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 20.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 22.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 23.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 25.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 26.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 28.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 29.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 31.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 32.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 34.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 35.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 37.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 38.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 40.0,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 41.5,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "151515",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 1.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 2.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 4.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 11.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 13.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 14.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 16.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 17.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 19.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 20.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 22.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 23.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 25.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 26.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 28.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 29.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 31.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 32.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 34.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 35.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 37.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 38.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 40.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 41.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "f1f1ee",
+      "frame": "151515",
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "151515",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 4.6,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 6.1,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 7.6,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 9.1,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 10.6,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 12.1,
+        "w": 1.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 13.6,
+        "w": 0.45,
+        "h": 3.0,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "151515",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 1.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 2.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 4.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       },
+       {
+        "at": 11.5,
+        "w": 1.9,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 13.0,
+        "w": 0.45,
+        "h": 3.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 1.2,
+      "z": 3.0,
+      "from": 1.3,
+      "to": 4.1,
+      "fascia": "1b1b1b",
+      "fascia_h": 0.25,
+      "roof": "1b1b1b"
+     },
+     "planters": [
+      {
+       "at": 9.0,
+       "w": 9.0,
+       "out": 1.2,
+       "box": "f1f1ee"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_969_gregory_wing",
+   "name": "Apartments, Gregory Terrace wing",
+   "clear_osm": [
+    1092800969
+   ],
+   "photos": [
+    "842866916579164",
+    "383736949618389",
+    "169564975141429",
+    "2544053052569131",
+    "1675843436137895",
+    "496463841495646"
+   ],
+   "seen": "Apartment block at the Gregory Terrace / Costin Street corner round a pool courtyard (pool in the aerial). Photos 842866916579164, 383736949618389, 169564975141429, 2544053052569131 (2019, Gregory Terrace) and 1675843436137895 (2021): red-brown face brick on the lower floors, white render frames, balconies with glass and steel rails, a white vertical-fin screen on the curved corner, and a white top floor under a deep curved white roof slab. The LiDAR ring (a 1 m staircase) is split into four wings squared at 49 deg; the courtyard between them is open. Ground falls from ~19.6 m on Gregory Terrace to ~16.2 m at the Anderson Street back.",
+   "plan": [
+    [
+     -3.57,
+     1216.82
+    ],
+    [
+     11.78,
+     1234.48
+    ],
+    [
+     3.33,
+     1241.83
+    ],
+    [
+     -2.77,
+     1234.81
+    ],
+    [
+     -6.4,
+     1237.96
+    ],
+    [
+     -10.73,
+     1232.97
+    ],
+    [
+     -14.35,
+     1236.12
+    ],
+    [
+     -19.27,
+     1230.46
+    ]
+   ],
+   "storeys": [
+    3.0,
+    2.9,
+    2.9,
+    2.9,
+    2.9
+   ],
+   "parapet": 1.0,
+   "parapet_over": 0.7,
+   "wall": "8b4f3a",
+   "parapet_wall": "eeede8",
+   "cap": "eeede8",
+   "roof": "dcdcd6",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "8b4f3a",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "eeede8",
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 4.5,
+        "w": 2.8,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 4.5,
+       "w": 4.0,
+       "floor": 1,
+       "out": 1.6,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 4.5,
+       "w": 4.0,
+       "floor": 2,
+       "out": 1.6,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 4.5,
+       "w": 4.0,
+       "floor": 3,
+       "out": 1.6,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      }
+     ]
+    },
+    "4": {
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 3.2,
+        "w": 2.6,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "6": {
+     "ground": {
+      "base": "8b4f3a",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 1.8,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 3.7,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 3.7,
+       "w": 4.6,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 3.7,
+       "w": 4.6,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 3.7,
+       "w": 4.6,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_969_corner_wing",
+   "name": "Apartments, curved Costin Street corner wing",
+   "photos": [
+    "842866916579164",
+    "383736949618389",
+    "169564975141429",
+    "2544053052569131",
+    "1675843436137895",
+    "496463841495646"
+   ],
+   "seen": "Apartment block at the Gregory Terrace / Costin Street corner round a pool courtyard (pool in the aerial). Photos 842866916579164, 383736949618389, 169564975141429, 2544053052569131 (2019, Gregory Terrace) and 1675843436137895 (2021): red-brown face brick on the lower floors, white render frames, balconies with glass and steel rails, a white vertical-fin screen on the curved corner, and a white top floor under a deep curved white roof slab. The LiDAR ring (a 1 m staircase) is split into four wings squared at 49 deg; the courtyard between them is open. Ground falls from ~19.6 m on Gregory Terrace to ~16.2 m at the Anderson Street back.",
+   "plan": [
+    [
+     31.39,
+     1225.64
+    ],
+    [
+     41.5,
+     1237.26
+    ],
+    [
+     30.33,
+     1246.97
+    ],
+    [
+     25.8,
+     1248.93
+    ],
+    [
+     23.23,
+     1250.09
+    ],
+    [
+     20.51,
+     1250.47
+    ],
+    [
+     18.41,
+     1250.18
+    ],
+    [
+     14.57,
+     1248.35
+    ],
+    [
+     6.5,
+     1239.07
+    ],
+    [
+     19.55,
+     1227.72
+    ],
+    [
+     21.13,
+     1229.53
+    ],
+    [
+     23.32,
+     1227.63
+    ],
+    [
+     25.81,
+     1230.5
+    ]
+   ],
+   "storeys": [
+    3.0,
+    2.9,
+    2.9,
+    2.9,
+    2.9
+   ],
+   "parapet": 1.0,
+   "parapet_over": 0.8,
+   "wall": "eeede8",
+   "parapet_wall": "eeede8",
+   "cap": "eeede8",
+   "roof": "dcdcd6",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "8b4f3a",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "8b4f3a",
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 2.6,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 2.6,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 7.0,
+       "w": 3.6,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 7.0,
+       "w": 3.6,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 7.0,
+       "w": 3.6,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      }
+     ]
+    },
+    "7": {
+     "ground": {
+      "base": "8b4f3a",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 6.0,
+        "w": 6.0,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 4.0,
+       "w": 5.0,
+       "floor": 1,
+       "out": 1.6,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 4.0,
+       "w": 5.0,
+       "floor": 2,
+       "out": 1.6,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_969_west_wing",
+   "name": "Apartments, west wing (Anderson Street side)",
+   "photos": [
+    "842866916579164",
+    "383736949618389",
+    "169564975141429",
+    "2544053052569131",
+    "1675843436137895",
+    "496463841495646"
+   ],
+   "seen": "Apartment block at the Gregory Terrace / Costin Street corner round a pool courtyard (pool in the aerial). Photos 842866916579164, 383736949618389, 169564975141429, 2544053052569131 (2019, Gregory Terrace) and 1675843436137895 (2021): red-brown face brick on the lower floors, white render frames, balconies with glass and steel rails, a white vertical-fin screen on the curved corner, and a white top floor under a deep curved white roof slab. The LiDAR ring (a 1 m staircase) is split into four wings squared at 49 deg; the courtyard between them is open. Ground falls from ~19.6 m on Gregory Terrace to ~16.2 m at the Anderson Street back.",
+   "plan": [
+    [
+     1.67,
+     1191.45
+    ],
+    [
+     11.97,
+     1203.3
+    ],
+    [
+     -19.42,
+     1230.59
+    ],
+    [
+     -29.72,
+     1218.75
+    ]
+   ],
+   "storeys": [
+    3.0,
+    2.9,
+    2.9,
+    2.9,
+    2.9
+   ],
+   "parapet": 1.0,
+   "parapet_over": 0.7,
+   "wall": "8b4f3a",
+   "parapet_wall": "eeede8",
+   "cap": "eeede8",
+   "roof": "dcdcd6",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "8b4f3a",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 2.1,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 6.3,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 10.5,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 14.7,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 18.9,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 23.1,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 27.3,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 31.5,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 35.7,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 39.9,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 10.0,
+       "w": 4.0,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 10.0,
+       "w": 4.0,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 10.0,
+       "w": 4.0,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 26.0,
+       "w": 4.0,
+       "floor": 1,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 26.0,
+       "w": 4.0,
+       "floor": 2,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      },
+      {
+       "at": 26.0,
+       "w": 4.0,
+       "floor": 3,
+       "out": 1.4,
+       "rail": "e8e8e4",
+       "slab": "eeede8"
+      }
+     ]
+    },
+    "2": {
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 7.8,
+        "w": 4.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_969_back_wing",
+   "name": "Apartments, back wing (Anderson Street)",
+   "photos": [
+    "842866916579164",
+    "383736949618389",
+    "169564975141429",
+    "2544053052569131",
+    "1675843436137895",
+    "496463841495646"
+   ],
+   "seen": "Apartment block at the Gregory Terrace / Costin Street corner round a pool courtyard (pool in the aerial). Photos 842866916579164, 383736949618389, 169564975141429, 2544053052569131 (2019, Gregory Terrace) and 1675843436137895 (2021): red-brown face brick on the lower floors, white render frames, balconies with glass and steel rails, a white vertical-fin screen on the curved corner, and a white top floor under a deep curved white roof slab. The LiDAR ring (a 1 m staircase) is split into four wings squared at 49 deg; the courtyard between them is open. Ground falls from ~19.6 m on Gregory Terrace to ~16.2 m at the Anderson Street back. Back wing not seen face-on; drawn like the rest, five storeys off the low back street.",
+   "plan": [
+    [
+     11.79,
+     1182.66
+    ],
+    [
+     51.61,
+     1228.47
+    ],
+    [
+     41.5,
+     1237.26
+    ],
+    [
+     1.67,
+     1191.45
+    ]
+   ],
+   "storeys": [
+    3.4,
+    3.0,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "parapet": 1.0,
+   "parapet_over": 0.7,
+   "wall": "8b4f3a",
+   "parapet_wall": "eeede8",
+   "cap": "eeede8",
+   "roof": "dcdcd6",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "6d6f70",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 20.0,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 6.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 10.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 14.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 18.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 22.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 26.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 30.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 34.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 38.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 42.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 46.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 50.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 54.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 58.0,
+        "w": 2.2,
+        "h": 1.8,
+        "kind": "slider"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "6d6f70",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_exhibition_building",
+   "name": "The Exhibition Building, Brisbane Showgrounds (Gregory Terrace / Costin Street)",
+   "clear_osm": [
+    612612579
+   ],
+   "photos": [
+    "662177178510075",
+    "567032354442848",
+    "612949789667489",
+    "2688472018118881",
+    "496463841495646",
+    "961506837722768",
+    "519379959219006",
+    "157369266358075"
+   ],
+   "seen": "Plan: the LiDAR trace (12 corners) on the aerial: Gregory Terrace face edge 9, Costin Street face edge 6, the rounded west corner (edges 10-11, 0-5) is the white curved entry canopy over the corner drum; edge 8 is the party wall with Rydges. Photos: big plain cream precast-concrete panels with fine horizontal joints, one hall height at Gregory Terrace (662177178510075, 612949789667489 2021): tall narrow barred windows high up near the east end, a huge arched portal with black palisade gates mid-face, the steel-mesh service gate at the west end. Costin Street (2019 dashcam 961506837722768, 519379959219006, 157369266358075): the street falls ~5 m to the SE, so the wall grows to ~12 m; a colonnade of square piers at the low end, a giant curved concrete arch rib at the corner bay, a row of small recessed square windows high up, and the 'BRISBANE SHOWGROUNDS' LED screen hung on the Costin/Gregory corner (2688472018118881). Floor taken from Gregory Terrace (16.7 m); wall top ~23.7 m (LiDAR roof 23.75 m; the corner view 314405796850677 put a 24.8 m top ~1.7 m too high). The LiDAR ring at the west corner follows the big curved entry canopy, which stands ~3 m proud of the real cream walls; kept as traced (the canopy is the outline in the aerial). Two small kiosks under the canopy (a grey ticket box and a green booth, 314405796850677) are not drawn.",
+   "plan": [
+    [
+     54.66,
+     1263.59
+    ],
+    [
+     51.75,
+     1260.24
+    ],
+    [
+     51.13,
+     1258.09
+    ],
+    [
+     51.04,
+     1255.37
+    ],
+    [
+     51.99,
+     1251.62
+    ],
+    [
+     56.39,
+     1247.79
+    ],
+    [
+     54.4,
+     1245.51
+    ],
+    [
+     122.3,
+     1186.48
+    ],
+    [
+     164.59,
+     1235.13
+    ],
+    [
+     103.16,
+     1288.53
+    ],
+    [
+     57.17,
+     1267.58
+    ],
+    [
+     58.39,
+     1264.92
+    ]
+   ],
+   "storeys": [
+    6.2
+   ],
+   "parapet": 0.8,
+   "wall": "ddd5c2",
+   "parapet_wall": "ddd5c2",
+   "cap": "cbc2ad",
+   "roof": "bfc1c0",
+   "faces": {
+    "9": {
+     "ground": {
+      "base": "cfc6b1",
+      "frame": "2a2a28",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "door"
+       },
+       {
+        "w": 14.0,
+        "kind": "wall"
+       },
+       {
+        "w": 7.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "2e2e2c",
+      "sill": 3.6,
+      "windows": [
+       {
+        "at": 34.0,
+        "w": 1.2,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 37.0,
+        "w": 1.2,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 40.0,
+        "w": 1.2,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 43.0,
+        "w": 1.2,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 46.0,
+        "w": 1.2,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "6": {
+     "ground": {
+      "base": "cfc6b1",
+      "frame": "2a2a28",
+      "bays": [
+       {
+        "w": 30.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "entry"
+       },
+       {
+        "w": 4.5,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "entry"
+       },
+       {
+        "w": 4.5,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "4a4842",
+      "sill": 4.8,
+      "windows": [
+       {
+        "at": 32.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 35.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 38.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 41.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 44.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 47.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 50.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 53.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 56.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 59.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 62.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 65.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 68.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 71.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 74.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 77.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 80.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 83.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 86.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 89.0,
+        "w": 1.1,
+        "h": 1.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 3.2,
+       "w": 4.4,
+       "h": 1.9,
+       "text": "BRISBANE SHOWGROUNDS",
+       "size": 0.32,
+       "bg": "16161c",
+       "fg": "ffffff",
+       "dz": -3.8,
+       "logo": "e0007a",
+       "logo_text": "3"
+      }
+     ]
+    },
+    "4": {
+     "ground": {
+      "base": "f0efea",
+      "frame": "2a2a28",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "entry"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_exhibition_entry_vault",
+   "name": "The Exhibition Building: glazed barrel-vault over the corner entry",
+   "photos": [
+    "314405796850677",
+    "2688472018118881"
+   ],
+   "seen": "314405796850677 (2019, from the Gregory Terrace / Costin Street corner): a dark glazed half-round barrel vault with silver ribs rises ~3.5 m over the wall tops at the corner entry, its round end facing the intersection, over a sweeping white curved canopy on thin posts and glass doors. In the aerial it is the white half-cylinder roof at x 56-66. Drawn as a gabled block (gable on the west end) since the builder has no vault.",
+   "plan": [
+    [
+     56.0,
+     1253.4
+    ],
+    [
+     66.0,
+     1253.4
+    ],
+    [
+     66.0,
+     1260.6
+    ],
+    [
+     56.0,
+     1260.6
+    ]
+   ],
+   "storeys": [
+    6.2
+   ],
+   "gable": 3,
+   "gable_rise": 3.6,
+   "wall": "3a4146",
+   "roof": "5d666c",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "3a4146",
+      "frame": "c9ccce",
+      "bays": [
+       {
+        "w": 1.6,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_rydges",
+   "name": "Rydges Fortitude Valley hotel (Gregory Terrace, beside the Exhibition Building)",
+   "clear_osm": [
+    620521381
+   ],
+   "photos": [
+    "1047015029441500",
+    "350302876655168",
+    "221062993238612",
+    "567032354442848",
+    "1304921329925611"
+   ],
+   "seen": "Plan: LiDAR trace (14 corners) on the aerial: Gregory Terrace bends here, so the long NE face (edge 1) and the stepped NW end (edges 2-10) both face it; edge 11 is the SW side above the Exhibition Building roof. Photos 1047015029441500, 350302876655168 (2021, NE footpath): a grey concrete-block base storey with a stair up to the hotel level, white render above with deep black-framed windows set in a staggered pattern, a timber planter/trellis on the footpath. 221062993238612: the NW end has a terrace behind a glass balustrade on a white concrete planter wall. 567032354442848, 1304921329925611: white upper floors with black vertical stripes and the red vertical RYDGES sign at the top of the SW/NW corner. OSM 6 levels; LiDAR top 23.9 m over Gregory Terrace (floor 12.4 m at the NW end; the street falls ~3 m to the SE so the base gets taller there).",
+   "plan": [
+    [
+     165.01,
+     1235.29
+    ],
+    [
+     181.22,
+     1253.94
+    ],
+    [
+     141.17,
+     1288.76
+    ],
+    [
+     139.05,
+     1286.32
+    ],
+    [
+     125.16,
+     1298.4
+    ],
+    [
+     123.07,
+     1296.0
+    ],
+    [
+     122.08,
+     1296.86
+    ],
+    [
+     120.27,
+     1294.79
+    ],
+    [
+     119.31,
+     1295.63
+    ],
+    [
+     117.22,
+     1293.22
+    ],
+    [
+     116.38,
+     1293.95
+    ],
+    [
+     113.24,
+     1290.34
+    ],
+    [
+     159.18,
+     1250.41
+    ],
+    [
+     154.2,
+     1244.68
+    ]
+   ],
+   "storeys": [
+    5.0,
+    3.4,
+    3.4,
+    3.4,
+    3.4,
+    3.4
+   ],
+   "parapet": 2.0,
+   "wall": "f2f2ef",
+   "parapet_wall": "f2f2ef",
+   "cap": "1c1c1c",
+   "roof": "b5b7b6",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "8c8e8e",
+      "frame": "1c1c1c",
+      "bays": [
+       {
+        "w": 30.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "8c8e8e",
+     "upper": {
+      "frame": "1a1a1a",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 1.65,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.95,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 8.25,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 11.55,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 14.85,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 18.15,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 21.45,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 24.75,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 28.05,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 31.35,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 34.65,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 37.95,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 41.25,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 44.55,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 47.85,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 51.15,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ]
+     },
+     "planters": [
+      {
+       "at": 47.0,
+       "w": 5.0,
+       "out": 1.2,
+       "box": "8a5a35"
+      }
+     ]
+    },
+    "3": {
+     "ground": {
+      "base": "e9e9e5",
+      "frame": "1c1c1c",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "1a1a1a",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 1.65,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.95,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 8.25,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 11.55,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 14.85,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "11": {
+     "upper": {
+      "frame": "1a1a1a",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 8.0,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 11.3,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 14.6,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 17.9,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 21.2,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 24.5,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 27.8,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 31.1,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 34.4,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 37.7,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 41.0,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 44.3,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 47.6,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 50.9,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 54.2,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 57.5,
+        "w": 1.5,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ]
+     },
+     "banners": [
+      {
+       "at": 1.8,
+       "bg": "f2f2ef",
+       "logo": "c8102e",
+       "text": "RYDGES"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    178.17,
+    1341.49
+   ],
+   "lit": true,
+   "seen": "162313759324591: galvanised street light just behind the north kerb with an Ekka banner (2021). Spot from the photo; wires not seen."
+  },
+  {
+   "at": [
+    225.17,
+    1361.36
+   ],
+   "lit": true,
+   "seen": "2961604080743051, 341776840826615: street light with an orange 'AUGUST Ekka' banner near the gate. No overhead wires on this side."
+  },
+  {
+   "at": [
+    263.17,
+    1377.41
+   ],
+   "lit": true,
+   "seen": "863623911205309, 416960926314310: street light on the north kerb ahead of the camera."
+  },
+  {
+   "at": [
+    13.0,
+    1267.2
+   ],
+   "lit": true,
+   "seen": "Street light on the Gregory Terrace north footpath just behind the kerb, about 43 m along the Industrial Pavilion front: its foot and arm read in the 12.5 cm aerial at about (12.5, 1268) and it lines up on the fitted camera of 874763363073650 (lamp head about 9.5 m). No overhead wires on this side in 2971439633183427 or 874763363073650."
+  }
+ ],
+ "trees": [
+  {
+   "at": [
+    149.4,
+    1336.9
+   ],
+   "kind": "hoop pine",
+   "seen": "365365464942992, 1487134578297198: tall hoop pine off the NE end of the corner pavilion; aerial a1."
+  },
+  {
+   "at": [
+    200.5,
+    1353.8
+   ],
+   "kind": "smooth-barked gum",
+   "seen": "1201347717000879: leaning pale smooth-barked street tree in a kerb pit, north footpath."
+  },
+  {
+   "at": [
+    217.0,
+    1360.0
+   ],
+   "kind": "broad-leaf street tree",
+   "seen": "aerial h3, 2961604080743051."
+  },
+  {
+   "at": [
+    252.0,
+    1373.5
+   ],
+   "kind": "eucalypt",
+   "seen": "863623911205309: slender eucalypt in the north footpath by the wall; aerial h2 big crown."
+  }
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     148.0,
+     1330.6
+    ],
+    [
+     164.0,
+     1338.76
+    ]
+   ],
+   "h": 1.6,
+   "panel": "9c9b94",
+   "pier": "9c9b94",
+   "every": 4.0,
+   "thick": 0.3,
+   "seen": "Mapillary 2021 (bccamsurvey) footpath photos 560541268436365. Line from the wall's shadow in the 12.5 cm aerial (the dark line along the north kerb, still there in the newer aerial in front of the arena stands). Grey off-form concrete wall with a brown steel railing on top (railing not drawn), ramp up to the stand level behind."
+  },
+  {
+   "pts": [
+    [
+     164.0,
+     1338.76
+    ],
+    [
+     203.0,
+     1355.25
+    ]
+   ],
+   "h": 3.7,
+   "panel": "2a4d3a",
+   "pier": "244434",
+   "every": 2.4,
+   "thick": 0.04,
+   "seen": "Mapillary 2021 (bccamsurvey) footpath photos 162313759324591, 1201347717000879, 560541268436365. Line from the wall's shadow in the 12.5 cm aerial (the dark line along the north kerb, still there in the newer aerial in front of the arena stands). Dark green steel picket fence on the rendered wall: really see-through pickets, drawn as a thin panel."
+  },
+  {
+   "pts": [
+    [
+     164.0,
+     1338.76
+    ],
+    [
+     203.0,
+     1355.25
+    ]
+   ],
+   "h": 2.0,
+   "panel": "6b2420",
+   "pier": "e8dcb8",
+   "every": 3.0,
+   "thick": 0.35,
+   "seen": "Mapillary 2021 (bccamsurvey) footpath photos 162313759324591, 1201347717000879. Line from the wall's shadow in the 12.5 cm aerial (the dark line along the north kerb, still there in the newer aerial in front of the arena stands). Rendered wall: maroon base to about 1.3 m, cream render band above with recessed ochre panels (the cream piers stand for the cream frames)."
+  },
+  {
+   "pts": [
+    [
+     203.0,
+     1355.25
+    ],
+    [
+     290.0,
+     1392.01
+    ]
+   ],
+   "h": 3.6,
+   "panel": "b8703f",
+   "pier": "b06a3c",
+   "every": 6.0,
+   "thick": 0.35,
+   "seen": "Mapillary 2021 (bccamsurvey) footpath photos 2961604080743051, 863623911205309, 416960926314310, 2288994587909960, 341776840826615. Line from the wall's shadow in the 12.5 cm aerial (the dark line along the north kerb, still there in the newer aerial in front of the arena stands). Plain orange-tan face brick wall, about 3.6 m (scaled off parked cars in 341776840826615), running on east past the box (x 290)."
+  },
+  {
+   "pts": [
+    [
+     172.9,
+     1293.51
+    ],
+    [
+     204.17,
+     1263.32
+    ]
+   ],
+   "h": 1.2,
+   "panel": "8a3e2c",
+   "pier": "8a3e2c",
+   "thick": 0.35,
+   "seen": "Red-brick terrace wall with a concrete bench along the King Street footpath in front of the restaurant row (562528791588908, 211105240672262); 3 m out from the shopfronts under the verandah edge."
+  }
+ ],
+ "boxes": [
+  {
+   "at": [
+    -62.7,
+    1210.0
+   ],
+   "size": [
+    1.0,
+    0.9,
+    2.3
+   ],
+   "face": 29,
+   "colour": "9aa0a4",
+   "lid": "e2558f",
+   "seen": "Telstra phone booth (pink roof, steel body) on the Gregory Terrace footpath west of Anderson Street: pink box in the 12.5 cm aerial at -62.7, 1210.0 and in the 2019 dashcam photo 383736949618389 (used as a camera landmark)."
+  }
+ ]
+}
