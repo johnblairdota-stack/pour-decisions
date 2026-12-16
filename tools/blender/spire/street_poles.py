@@ -46,16 +46,22 @@ def _merge(pts, r):
     return [(q[0] / q[2], q[1] / q[2]) for q in out]
 
 
+def _doc():
+    """The hand notes: street_frontage.json plus tools/city/frontage/*.json."""
+    import sys
+    sys.path.insert(0, os.path.join(L.REPO, "tools", "city"))
+    import frontage_doc
+    return frontage_doc.load()
+
+
 def noted():
     """Poles seen by eye in the street photos where Mapillary's detector missed them (tools/city/street_frontage.json)."""
-    p = os.path.join(L.REPO, "tools", "city", "street_frontage.json")
-    return [(q["at"][0], q["at"][1], bool(q.get("lit")), q) for q in json.load(open(p)).get("poles", [])] if os.path.exists(p) else []
+    return [(q["at"][0], q["at"][1], bool(q.get("lit")), q) for q in _doc().get("poles", [])]
 
 
 def not_there():
     """[x, y, radius]: spots where Mapillary's detector put a pole that the street photos show is not there ('no_poles')."""
-    p = os.path.join(L.REPO, "tools", "city", "street_frontage.json")
-    return json.load(open(p)).get("no_poles", []) if os.path.exists(p) else []
+    return _doc().get("no_poles", [])
 
 
 def place(doc, R, G, avoid=(), lamps=(), verge=None):

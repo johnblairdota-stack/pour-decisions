@@ -83,7 +83,9 @@ def camera(view, ground):
 def overlay(view, photo, out, ground):
     from PIL import Image, ImageDraw
     import os
-    spec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "street_frontage.json")))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import frontage_doc
+    spec = frontage_doc.load()
     c = camera(view, ground)
     im = Image.open(photo).convert("RGB")
     W, H = im.size
