@@ -10,7 +10,7 @@
     "331676015018024",
     "840613016802399"
    ],
-   "seen": "2020 panos 3865180143589797 (h100/h125/h240 crops, from Queen St at 36,41) and 147081947395423 (h70/h125, from 29,20) show the Queen St face: a tall glass ground floor (lobby under a long dark canopy lettered '... QUEEN STREET', a cafe 'CULTIVATE' at the south end where the face curves round), then four office floors wrapped in pivoted perforated silver aluminium fins over dark glass, a thin parapet, and a dark grey clad full-height stair/plant panel at the north end. The tower above (white framed boxes and green glass) is the LiDAR tier over 36.5 AHD and stays (clear_top). Plan: LiDAR podium ring (36.5 AHD tier) squared to 8 corners, the gentle bow of the Queen St face kept as three straight runs. 2018 photos 331676015018024 / 840613016802399 show the east end: a low grey loading dock (separate entry cbd_n_queen_dock). Back faces not seen from a street: plain wall.",
+   "seen": "2020 panos 3865180143589797 (h100/h125/h240 crops, from Queen St at 36,41) and 147081947395423 (h70/h125, from 29,20) show the Queen St face: a tall glass ground floor (lobby under a long dark canopy lettered '... QUEEN STREET', a cafe 'CULTIVATE' at the south end where the face curves round), then four office floors wrapped in pivoted perforated silver aluminium fins over dark glass, a thin parapet, and a dark grey clad full-height stair/plant panel at the north end. The tower above (white framed boxes and green glass) is the LiDAR tier over 36.5 AHD and stays (clear_top). Plan: LiDAR podium ring (36.5 AHD tier) squared to 8 corners, the gentle bow of the Queen St face kept as three straight runs. 2018 photos 331676015018024 / 840613016802399 show the east end: a low grey loading dock (separate entry cbd_n_queen_dock). Back faces not seen from a street: plain wall. Round 2: the fins are 'fins' (upright perforated silver panels on pivots, each turned its own way) in place of horizontal slats; the glass behind them dark-framed.",
    "plan": [
     [
      57.0,
@@ -46,7 +46,7 @@
     ]
    ],
    "storeys": [
-    4.4,
+    6.3,
     3.3,
     3.3,
     3.3,
@@ -83,7 +83,7 @@
       ]
      },
      "upper": {
-      "frame": "b9bdc0",
+      "frame": "3a3e42",
       "sill": 0.6,
       "windows": [
        {
@@ -142,6 +142,21 @@
        }
       ]
      },
+     "awning": {
+      "out": 2.2,
+      "z": 4.6,
+      "fascia": "2e3134",
+      "fascia_h": 0.4,
+      "from": 6.0,
+      "to": 21.1
+     },
+     "fins": {
+      "every": 1.6,
+      "w": 1.35,
+      "out": 0.45,
+      "col": "c4c8cb",
+      "from": 6.5
+     },
      "screens": [
       {
        "from": 0.0,
@@ -151,15 +166,7 @@
        "h": 24.0,
        "col": "4c4a49"
       }
-     ],
-     "awning": {
-      "out": 2.2,
-      "z": 4.6,
-      "fascia": "2e3134",
-      "fascia_h": 0.4,
-      "from": 6.0,
-      "to": 21.1
-     }
+     ]
     },
     "6": {
      "ground": {
@@ -192,7 +199,7 @@
       ]
      },
      "upper": {
-      "frame": "b9bdc0",
+      "frame": "3a3e42",
       "sill": 0.6,
       "windows": [
        {
@@ -302,6 +309,12 @@
         "fg": "4a4e52"
        }
       ]
+     },
+     "fins": {
+      "every": 1.6,
+      "w": 1.35,
+      "out": 0.45,
+      "col": "c4c8cb"
      }
     },
     "7": {
@@ -342,7 +355,7 @@
       ]
      },
      "upper": {
-      "frame": "b9bdc0",
+      "frame": "3a3e42",
       "sill": 0.6,
       "windows": [
        {
@@ -444,11 +457,17 @@
       "fascia_h": 0.3,
       "from": 0.0,
       "to": 25.3
+     },
+     "fins": {
+      "every": 1.6,
+      "w": 1.35,
+      "out": 0.45,
+      "col": "c4c8cb"
      }
     },
     "0": {
      "upper": {
-      "frame": "b9bdc0",
+      "frame": "3a3e42",
       "sill": 0.6,
       "windows": [
        {
@@ -494,11 +513,17 @@
         "kind": "tall"
        }
       ]
+     },
+     "fins": {
+      "every": 1.6,
+      "w": 1.35,
+      "out": 0.45,
+      "col": "c4c8cb"
      }
     },
     "1": {
      "upper": {
-      "frame": "b9bdc0",
+      "frame": "3a3e42",
       "sill": 0.6,
       "windows": [
        {
@@ -682,9 +707,16 @@
         "kind": "tall"
        }
       ]
+     },
+     "fins": {
+      "every": 1.6,
+      "w": 1.35,
+      "out": 0.45,
+      "col": "c4c8cb"
      }
     }
-   }
+   },
+   "floor_ahd": 16.9
   },
   {
    "id": "cbd_n_queen_dock",
@@ -717,7 +749,7 @@
     ]
    ],
    "storeys": [
-    5.6
+    7.15
    ],
    "parapet": 0.4,
    "wall": "55595c",
@@ -745,7 +777,8 @@
       ]
      }
     }
-   }
+   },
+   "floor_ahd": 13.36
   },
   {
    "id": "cbd_n_maxam",
@@ -1119,7 +1152,7 @@
     ]
    ],
    "storeys": [
-    4.6,
+    5.28,
     4.2
    ],
    "parapet": 1.0,
@@ -1206,7 +1239,8 @@
       12.0
      ]
     }
-   }
+   },
+   "floor_ahd": 16.93
   },
   {
    "id": "cbd_n_scooterhut",
@@ -1461,7 +1495,28 @@
  ],
  "fences": [],
  "boxes": [],
- "no_trees": [],
+ "no_trees": [
+  [
+   77.5,
+   94.5,
+   3.0
+  ],
+  [
+   80.5,
+   93.5,
+   3.0
+  ],
+  [
+   72.5,
+   85.5,
+   3.0
+  ],
+  [
+   66.5,
+   75.5,
+   3.0
+  ]
+ ],
  "no_poles": [],
  "pylons": []
 }
