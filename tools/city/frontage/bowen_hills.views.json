@@ -226,5 +226,123 @@
    "worst_miss_pct": 3.83,
    "how": "landmarks (photo_pose.py): four short turn-guide dashes across the Gregory Terrace / Costin Street junction (aerial threshold), light pole foot by the corner canopy (weight 0.5, its aerial spot is uncertain, misses 3.8%). 2019 dashcam. Exhibition Building ends line up within ~2%; the corner vault box sits ~1 m east of the real vault."
   }
+ },
+ {
+  "id": "bh_alexandria_edq_from_gregory",
+  "photo": "349542793338962",
+  "pos": [
+   300.62,
+   1380.59
+  ],
+  "z": 9.05,
+  "f35": 18.0,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   264.45,
+   1364.47,
+   3.37
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.36,
+   "heading_deg": 204.0,
+   "worst_miss_pct": 0.99,
+   "points": "road marks and fixed points: street light foot on the Gregory Tce south kerb, kerb return at the Alexandria St crossing, water tank rim silhouettes",
+   "lens": "GoPro wide: fitted with the f35 prior at 18 (photo_pose.py prior is 26, which pushed the camera 10+ m off); outer frame is barrel-distorted"
+  }
+ },
+ {
+  "id": "bh_alexandria_hall_corner_from_gregory",
+  "photo": "587867585549158",
+  "pos": [
+   229.74,
+   1349.49
+  ],
+  "z": 7.95,
+  "f35": 17.9,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   193.74,
+   1332.32,
+   4.87
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.24,
+   "heading_deg": 205.5,
+   "worst_miss_pct": 0.65,
+   "points": "road marks and fixed points: five Gregory Tce centre-line dash ends (aerial 12 px/m)",
+   "lens": "GoPro wide: fitted with the f35 prior at 18 (photo_pose.py prior is 26, which pushed the camera 10+ m off); outer frame is barrel-distorted"
+  }
+ },
+ {
+  "id": "bh_brookes_gregory_corner_south",
+  "photo": "112034911175020",
+  "pos": [
+   455.76,
+   1451.31
+  ],
+  "z": 20.77,
+  "f35": 15.0,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   451.36,
+   1412.11,
+   14.13
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 0.96,
+   "heading_deg": 263.6,
+   "worst_miss_pct": 7.96,
+   "how": "landmarks (photo_pose.py): the signal pole foot on the east kerb at the Gregory Terrace crossing, the signal pole foot on the SW corner by the Victorian, the timber power pole foot on the east kerb (P1), the near signal head top (weight 0.5) and the Victorian's SE wall foot (weight 0.5). GoPro barrel distortion: the lens fit pins at the f35 15 limit and the frame edges drift up to 8%; the Victorian and the east-side fronts land within a few per cent."
+  }
+ },
+ {
+  "id": "bh_brookes_stpauls_office_from_ne",
+  "photo": "461529431802122",
+  "pos": [
+   547.03,
+   1317.08
+  ],
+  "z": 13.75,
+  "f35": 25.4,
+  "size": [
+   1920,
+   1080
+  ],
+  "target": [
+   524.95,
+   1283.77,
+   12.04
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.06,
+   "heading_deg": 236.5,
+   "worst_miss_pct": 5.15,
+   "how": "landmarks (photo_pose.py): the keep-left median island nose and far end on St Pauls Terrace, a lane line dash end, plus the office's SW wall foot and parapet top (weight 0.5 each). The overlay draws each block from the highest ground under its plan (15.2 m on the Brookes side), so the St Pauls Terrace office outline sits about 2 m high in it; the builder floors it from its St Pauls Terrace face (13.4 m), which matches the photo."
+  }
  }
 ]
