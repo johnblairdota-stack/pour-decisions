@@ -717,7 +717,7 @@ func watch_dispatch(delta: float) -> void:
 			print("[trucktest] boom operator moved to the far walkway at %s" % str(bo.position))
 			var st: Vector3 = (game.stations["boom"]["node"] as Node3D).global_position
 			var path: Array = game.bots._bfs(bo.position, Vector3(st.x, game.work_y, st.z), "deck", bo)
-			print("[trucktest]   station %s walkable %s roomy %s, start walkable %s, bounds %s, path %d" % [str(st), game._walkable(st, "deck", bo), game.bots._roomy(Vector3(st.x, game.work_y, st.z), "deck", bo), game._walkable(bo.position, "deck", bo), str(game.walk_bounds("deck")), path.size()])
+			print("[trucktest]   station %s walkable %s roomy %s, start walkable %s, bounds %s, path %d" % [str(st), game.walk_area.walkable(st, "deck", bo), game.bots._roomy(Vector3(st.x, game.work_y, st.z), "deck", bo), game.walk_area.walkable(bo.position, "deck", bo), str(game.walk_area.walk_bounds("deck")), path.size()])
 		if _tt_moved and bo.busy == "boom":
 			print("[trucktest] boom operator back on the remote after %.1fs" % (_tt_t - 3.0))
 			_tt_t = -1.0
