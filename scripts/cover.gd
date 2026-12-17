@@ -68,7 +68,7 @@ func cover(p, delta: float) -> void:
 		p.idle_in += delta
 	# (their job's flagged, whether or not they're near enough to see its
 	# button: someone stood at the wrong end of the site still holds it up)
-	var waiting: bool = m.waiting_on(p) or (int(m.urgent.get(p.role, 0)) >= 1 and m.phase in ["inspect", "pour", "climb", "mastclimb"])
+	var waiting: bool = m.job_plan.waiting_on(p) or (int(m.urgent.get(p.role, 0)) >= 1 and m.phase in ["inspect", "pour", "climb", "mastclimb"])
 	if p.covering and p.role == "pump" and m.phase == "pour" and (m.line.repair_pending() or m.line.tripped or p.zone == "ladder"):
 		waiting = true   # (he sees a repair through, start to finish, and back down off the riser: a pump op
 		# handed back up the ladder had no prompt while the line ran and the next spike hit, 30 Nov critics)
@@ -193,6 +193,6 @@ func nudge_level(p) -> int:
 		return 0
 	if p.covering:
 		return 3
-	if not m.waiting_on(p):
+	if not m.job_plan.waiting_on(p):
 		return 0
 	return 2 if p.idle_in >= NUDGE_CALL else 1

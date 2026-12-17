@@ -326,7 +326,7 @@ func _update_camera_views(delta: float) -> void:
 				climb_frame = true
 		if not climb_frame:
 			for p in main_follow:
-				var dest := game._job_dest(p, 30.0 if p.zone == "deck" else 45.0)
+				var dest := game.job_plan.job_dest(p, 30.0 if p.zone == "deck" else 45.0)
 				if dest.x != INF:
 					pts.append(dest)
 				# (up on the deck, the section coming in stays in the shot too)

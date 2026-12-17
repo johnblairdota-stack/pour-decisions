@@ -148,7 +148,7 @@ func update_band(delta: float, down: Array, mid: Array, split_e: float) -> void:
 			for p in down:
 				band_pts.append(p.position)
 				if game.climb.active:
-					var dest := game._job_dest(p, 40.0)
+					var dest := game.job_plan.job_dest(p, 40.0)
 					if dest.x != INF:
 						band_pts.append(dest)
 			var avg := Vector3.ZERO

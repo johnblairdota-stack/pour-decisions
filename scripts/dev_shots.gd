@@ -93,8 +93,8 @@ func maybe_shot() -> void:
 		key = "sling"
 	elif "layout" in m._shot_only and m.phase == "pour" and m.line != null and m.line.bay_truck != null and m.line.staged != null and m._filled_ratio() > 0.2 and not m._shots_taken.has("layout"):
 		key = "layout"
-	elif m._pump_area_shot() != "":
-		key = m._pump_area_shot()
+	elif m.job_plan.pump_area_shot() != "":
+		key = m.job_plan.pump_area_shot()
 	elif "startup" in m._shot_only and m.ops != null and m.ops.stage == "slurry_out" and m.ops.left < m.ops.SLURRY * 0.6 and not m._shots_taken.has("startup"):
 		key = "startup"
 	elif "spray" in m._shot_only and m.lead_hand.who != null and m.lead_hand.shouting() and not m._shots_taken.has("spray"):
