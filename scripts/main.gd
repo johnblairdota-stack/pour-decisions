@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const SiteBuild := preload("res://scripts/site_build.gd")
+var site_build := SiteBuild.new(self)   # (builds the world, the site, the tower or column, the walkway and the boom: site_build.gd)
 const SlabEnd := preload("res://scripts/slab_end.gd")
 var slab_end := SlabEnd.new(self)   # (the end of each pour: photo, grade, lock the slab, top out: slab_end.gd)
 const SoundPlace := preload("res://scripts/sound_place.gd")
@@ -106,15 +108,8 @@ const BIG_SLAB_LOAD := 1.3      # ...carrying up to this much more each
 const LS := 4.14
 const LW := 2.3   # the boom's Liebherr tower: 21 HC 290 sections, 2.30 m square (climb.LW)
 const LAT_X := 12.0
-const HEAD_TARGET := 9.5
 const SHOULDER := 1.7
 const HOSE := 3.0
-## Riverlight's boom, picked by the reach the job needs (John, 12 Dec: "give it a boom based on reach
-## required"): the east wing's far corner is 39.1 m from the boom's slew centre, past every published
-## four-arm separate boom (Putzmeister MXR 35-4 35 m, Schwing SPB 35 34.7 m), so it's Putzmeister's
-## MX 43/47Z, 42.09 m horizontal reach (putzmeister.com product 254). Its arm lengths aren't published:
-## Spire's MXR arms (zboom.gd) stretched to that reach.
-const RL_MODEL := "MX 43/47Z"
 const RL_STRETCH := 42.09 / 35.11
 const COVERAGE_DONE := 0.985  # share of the slab at full depth that counts as poured
 const BOOM_WIND := 72.0       # km/h gust at which the placing boom has to be parked
@@ -421,15 +416,15 @@ func _ready() -> void:
 	_setup_input()
 	if tutorial or args.has("--oldslab"):
 		# (dev `--oldslab`: the old 16 x 12 slab, to compare against)
-		_use_tut_frame()
+		site_build.use_tut_frame()
 	if bowen:
 		Bowen.frame(self)
 	if spire:
-		_use_spire_frame()
-	_use_street()
+		site_build.use_spire_frame()
+	site_build.use_street()
 	_build_environment()
-	_build_world()
-	_build_site()
+	site_build.build_world()
+	site_build.build_site()
 	hud = HudScript.new()
 	add_child(hud)
 	hud.visible = false   # (the front end comes first)
@@ -1477,69 +1472,6 @@ func _end_fly() -> void:
 	handover.finished.connect(func(): hud.show_topout(_topout_text))
 	handover.start(self)
 
-func _build_world() -> void:
-	# The real place: the river, the park, the neighbours, Bulimba over the
-	# water, the CBD and the Gateway Bridge (scripts/surrounds.gd)
-	if spire:
-		# Spire: the Blender model round the tower (streets, neighbours, the cathedral, the podium on site)
-		_spire_world = SpireSite.build_world(self)
-		_podium_face(0)
-		yard = Node3D.new()
-		yard.name = "Yard"
-		add_child(yard)
-		_build_rain()
-		return
-	var world := Node3D.new()
-	world.name = "Surrounds"
-	world.position = -REAL_ORIGIN
-	add_child(world)
-	_spire_world = world      # (Riverlight's surroundings too: its fly-in film stands in for them, FlyFilm.site)
-	Surrounds.build(world)
-	# The site set-up: sheds, fencing, skips, laydown (scripts/yard.gd)
-	yard = Node3D.new()
-	yard.name = "Yard"
-	add_child(yard)
-	Yard.build(yard)
-	# Site hardstand around the pump and truck bay, north of the west wing,
-	# and into the notch at the boom tower's foot
-	var hard := F.color_mat(Color("8f908c"))
-	# (kept in _hardstand: it turns to lawn at the handover)
-	_hardstand.append(F.box(Vector3(26.5, 0.06, 11.3), hard, Vector3(21.75, 0.03, 7.35), false))
-	_hardstand.append(F.box(Vector3(NOTCH_E - 8.4, 0.06, 2.9), hard, Vector3((NOTCH_E + 8.4) * 0.5, 0.03, 0.25), false))
-	# Tyre tracks where the trucks back in at 45 degrees (the washout runs
-	# under the grates: ops.gd), and a kerb on the street each side of the gate
-	var track := F.color_mat(Color("7c7e7b"))
-	for across in [-2.55, -0.65, 0.65, 2.55]:
-		var tk := F.box(Vector3(3.2, 0.01, 0.45), track, LineScript.pf(8.6, across, 0.065), false)
-		tk.rotation.y = LineScript.PUMP_YAW
-		_hardstand.append(tk)
-	for h in _hardstand:
-		add_child(h)
-	var kerb := F.color_mat(Color("c8c4ba"))
-	add_child(F.box(Vector3(Yard.GATE.x - 8.5, 0.15, 0.3), kerb, Vector3((Yard.GATE.x + 8.5) * 0.5, 0.075, 13.05), false))
-	add_child(F.box(Vector3(35.0 - Yard.GATE.y, 0.15, 0.3), kerb, Vector3((35.0 + Yard.GATE.y) * 0.5, 0.075, 13.05), false))
-
-	_build_rain()
-
-func _build_rain() -> void:
-	rain = CPUParticles3D.new()
-	rain.amount = 700
-	rain.lifetime = 0.9
-	rain.emitting = false
-	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	rain.emission_box_extents = Vector3(30, 0.5, 26)
-	rain.direction = Vector3(0.15, -1, 0)
-	rain.spread = 4.0
-	rain.initial_velocity_min = 18.0
-	rain.initial_velocity_max = 22.0
-	rain.gravity = Vector3(0, -10, 0)
-	var rm := BoxMesh.new()
-	rm.size = Vector3(0.02, 0.5, 0.02)
-	rm.material = F.flat_mat(Color(0.75, 0.82, 0.92, 0.6))
-	rain.mesh = rm
-	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rain)
-	_build_weather_fx()
 
 ## The water tower tutorial: a short, guided job on a round concrete water
 ## tower instead of Riverlight. Its shaft has already been cast in lifts with
@@ -1561,8 +1493,6 @@ const TUT_DECK := {
 	"poker": Vector3(1.5, 0, 4.0), "hoist": Vector3(-5.9, 0, 4.6), "pinsets": Vector3(-2.6, 0, 4.6),
 	"bin": Vector3(3.33, 0, -5.76), "tag": Vector3(8.85, 0, 4.0), "tag2": Vector3(8.85, 0, 1.6),
 }
-## ...and the hoist stands off the tank on the street.
-const TUT_HOIST_Z := 8.4
 
 func deck_pos(key: String) -> Vector3:
 	if tutorial and TUT_DECK.has(key):
@@ -1600,61 +1530,6 @@ func climb_levels() -> Array:
 	# (the water tower's boom stands free on its X base at its full height: no climb)
 	return [] if tutorial else CLIMB_LEVELS
 
-## Spire: the frame. The players' slab is pour A (the Ann St side of the joint): the pour grid is its
-## box in the game's frame, the boom tower stands at its Ann St face, and the deck sits on the podium.
-func _use_spire_frame() -> void:
-	if not SpireSite.setup():
-		spire = false
-		site = "riverlight"
-		return
-	FH = float(SpireSite.d["tower_ftf_m"])
-	base_y = SpireSite.top_y(0) - FH
-	var a := SpireSite.poly("A")
-	var bb := Rect2(a[0], Vector2.ZERO)
-	for p in a:
-		bb = bb.expand(p)
-	BW = bb.size.x + 0.6
-	BD = bb.size.y + 0.6
-	SC = Vector3(bb.get_center().x, 0, bb.get_center().y)
-	# The hoist: where Spire's stood is unknown (John), so it's on the Ann St face along from the
-	# ladder tower, as Riverlight's is: on the footpath outside the podium's edge, with a landing
-	# across to the scaffold
-	hoist_x = HOIST_X
-	var front := SpireSite.front_z(hoist_x)
-	HOIST_Z = maxf(front + 2.4, maxf(SpireSite.face_z(hoist_x - 1.2), SpireSite.face_z(hoist_x + 0.6)) + 1.15)
-	hoist_off = HOIST_Z - front
-	cam_yaw = SpireSite.cam_yaw()
-
-## The street set-up: Riverlight's yard, or Spire's kerbside work zone on Ann St (line.gd use_site).
-## The ground stations that belong to the pump move with it.
-func _use_street() -> void:
-	var rigs: Array[Vector2] = []
-	for i in 4:
-		rigs.append(LineScript.in_pf(GROUND_STATIONS["rig%d" % i]["pos"]))
-	if spire:
-		# (the podium's real face where the riser and the stairs stand: its slabs come out past the boundary line there)
-		var wall := maxf(SpireSite.boundary_z(LAT_X), SpireSite.podium_z(LAT_X - 2.0, LAT_X + 2.4) + 0.05)
-		LineScript.use_site(true, wall, base_y, SpireSite.front_z(LAT_X) + 0.3 - (wall + 0.3), SpireSite.mast_xz())
-	else:
-		LineScript.use_site(false)
-	OpsScript.use_site(spire)
-	if not spire:
-		return
-	for i in 4:
-		GROUND_STATIONS["rig%d" % i]["pos"] = LineScript.pf(rigs[i].x, rigs[i].y)
-	GROUND_STATIONS["bay"]["pos"] = LineScript.pf(3.9, 2.3)
-	GROUND_STATIONS["panel"]["pos"] = LineScript.pf(1.2, 2.0)
-	for key in ["spares", "rack"]:
-		GROUND_STATIONS[key]["pos"] = LineScript.RACKING + Vector3(1.5, 0, 0)
-	GROUND_STATIONS["pins"]["pos"] = LineScript.RACKING + Vector3(-1.5, 0, 0)
-	GROUND_STATIONS["sling"]["pos"] = Vector3(4.6, 0, 4.2)
-	GROUND_STATIONS["ladder_g"]["pos"] = LineScript.LADDER_FOOT
-	GROUND_STATIONS["ladder_g"]["label"] = "STAIRS" if LineScript.STAIRS else "LADDER"
-	GROUND_STATIONS["haul"]["pos"] = LineScript.HAUL + Vector3(-0.8, 0, 0.8)
-	if LineScript.STACK:
-		# (in the passage into the podium, beside the ladder's foot)
-		GROUND_STATIONS["haul"]["pos"] = Vector3(LineScript.LADDER_FOOT.x + 1.25, 0, LineScript.LADDER_FOOT.z - 0.45)
-	GROUND_STATIONS["van"]["pos"] = Vector3(31.5, 0, 0.9)
 
 ## Spire: where the placing boom stands (its mast in the lift core) and how high its head is while
 ## level `lvl` is poured: clear over the jump form, which leads the deck.
@@ -1716,249 +1591,11 @@ func spire_wedge_y(lvl: int) -> float:
 ## boom's pedestal on top, a work platform round them. `deck`: the deck being poured (the rails round
 ## the opening ride on it), `head_y`: the boom's head, `lvl`: which level's feet and wedges to show.
 var _col_len := -1.0
-var _col_bare := false
-var _col_nest := 0
-func _spire_tower(deck: float, head_y: float, lvl := -1) -> void:
-	lattice.visible = false
-	var m := SpireSite.mast_xz()
-	head.position = Vector3(m.x, head_y, m.y)
-	if lvl < 0:
-		lvl = k
-	spire_column(head_y, spire_foot_y(lvl), spire_wedge_y(lvl), true, true, lvl)
 
-## The column alone, its head at `head_y` (the boom may be off it), with its feet on the slab at
-## `foot_y` if `feet` and its wedges and plates in if `wedged`.
-func spire_column(head_y: float, foot_y: float, wedge_y: float, feet := true, wedged := true, lvl := -1) -> void:
-	var m := SpireSite.mast_xz()
-	if lvl < 0:
-		lvl = k
-	var top := head_y - 0.62               # the column's top (the adaptor and the pedestal over it)
-	var length := spire_mast_head(lvl) - 0.62 - spire_foot_y(lvl)
-	if spire_col_force >= 0.0:
-		length = maxf(0.01, spire_col_force)
-	if _spire_mast == null:
-		_spire_mast = Node3D.new()
-		_spire_mast.name = "BoomMast"
-		add_child(_spire_mast)
-		_spire_fixings = Node3D.new()
-		_spire_fixings.name = "MastFixings"
-		add_child(_spire_fixings)
-		_spire_pen_rail = _pen_rail()
-		rig.add_child(_spire_pen_rail)
-	var bare := spire_col_force >= 0.0 and spire_col_bare
-	var nest := spire_col_nest if bare else 0
-	if absf(length - _col_len) > 0.005 or bare != _col_bare or nest != _col_nest:
-		_col_len = length
-		_col_bare = bare
-		_col_nest = nest
-		_build_column(length, bare)
-	_spire_mast.visible = length > 0.05
-	_spire_mast.position = Vector3(m.x, top - _col_len, m.y)
-	_spire_fixings.position = Vector3(m.x, 0, m.y)
-	_set_fixings(foot_y, wedge_y, top - _col_len, feet, wedged and not spire_free(lvl), spire_free(lvl))
-	# (no deck round it yet while it's being stood on the roof)
-	_spire_pen_rail.visible = spire_col_force < 0.0
-
-## The adaptor plate off the column's top, for the crane to lift (mast_climb.gd), and back on it.
-func spire_adaptor() -> Node3D:
-	var a: Node3D = _spire_mast.get_node("Adaptor")
-	var at := a.global_transform
-	_spire_mast.remove_child(a)
-	add_child(a)
-	# (its origin moved up to the plate itself, so the crane carries it by its middle)
-	var off := Vector3(0, _col_len + 0.13, 0)
-	for c in a.get_children():
-		c.position -= off
-	a.global_transform = at
-	a.global_position += off
-	return a
-
-func spire_adaptor_home(a: Node3D) -> void:
-	if a == null:
-		return
-	remove_child(a)
-	_spire_mast.add_child(a)
-	a.transform = Transform3D.IDENTITY
-	for c in a.get_children():
-		c.position += Vector3(0, _col_len + 0.13, 0)
 
 var _spire_fixings: Node3D       # the column's feet, pads, corner plates and wedges (world heights)
 var _spire_pen_rail: Node3D      # the hand rail round the opening on the deck
-var _fix_at := Vector4.INF
 
-## The column, `length` long from its feet to its top: square sections pinned at the joints, the corner
-## angles, the work platform and the adaptor plate at the top (with the boom pin ears, red), the two red
-## lifting lugs under it, and the ladder's cage over the deck. Built along +y from 0.
-func _build_column(length: float, bare := false) -> void:
-	for c in _spire_mast.get_children():
-		# (out of the tree now: a queued "Adaptor" would still hold the name, and a second build in the
-		# same frame would get an auto-renamed one that spire_adaptor() can't find)
-		_spire_mast.remove_child(c)
-		c.queue_free()
-	if schwing_kit():
-		SchwingMast.dress(_spire_mast, length, bare)
-		return
-	if bare:
-		# (a section or two stood, nothing on top yet: mast_erect.gd)
-		_spire_mast.add_child(F.box(Vector3(SpireSite.COLUMN, length, SpireSite.COLUMN), F.color_mat(Color("eceeed")), Vector3(0, length * 0.5, 0)))
-		for sx in [-0.16, 0.16]:
-			_spire_mast.add_child(F.box(Vector3(0.05, 0.3, 0.22), F.color_mat(Color("d3202f")), Vector3(sx, length + 0.15, 0)))
-		ZBoom.dress_column(_spire_mast, length, SpireSite.COLUMN * 0.5, 1.0, 1.0, "532", -100.0, 0.12, true, _col_nest > 0)
-		if _col_nest > 0:
-			_nest_platform(length - 1.15, _col_nest > 1)
-		return
-	var cream := F.color_mat(Color("eceeed"))       # (SCP white, as unit 531: John's photos, 24 Nov)
-	var red := F.color_mat(Color("d3202f"))
-	var grate := F.color_mat(Color("e3e5e2"))
-	var galv := F.color_mat(Color("b4bcc1"))
-	var rail := F.color_mat(Color("e3e5e2"))
-	var h := SpireSite.COLUMN * 0.5
-	_spire_mast.add_child(F.box(Vector3(SpireSite.COLUMN, length, SpireSite.COLUMN), cream, Vector3(0, length * 0.5, 0)))
-	# (a smooth box, pinned at the joints: no corner angles or bands on the real one)
-	# The top: the two lifting lugs (under the adaptor), the adaptor plate with its red pin ears
-	var lugs := Node3D.new()
-	lugs.name = "Lugs"
-	for i in 2:
-		var sx: float = [-0.16, 0.16][i]
-		lugs.add_child(F.box(Vector3(0.05, 0.3, 0.22), red, Vector3(sx, length + 0.15, 0)))
-		# (numbered, not just red: "shackle lifting lugs 1 and 2")
-		var num := F.label3d(str(i + 1), 40, Color.WHITE)
-		num.no_depth_test = false
-		num.position = Vector3(sx * 2.2, length + 0.45, 0)
-		lugs.add_child(num)
-	_spire_mast.add_child(lugs)
-	var adaptor := Node3D.new()
-	adaptor.name = "Adaptor"
-	adaptor.add_child(F.box(Vector3(1.2, 0.26, 1.2), cream, Vector3(0, length + 0.13, 0)))
-	for sx in [-0.42, 0.42]:
-		for sz in [-0.42, 0.42]:
-			adaptor.add_child(F.box(Vector3(0.1, 0.32, 0.24), red, Vector3(sx, length + 0.42, sz)))
-	_spire_mast.add_child(adaptor)
-	# The work platform round the top, a body's height under it: chequer plate, hand rails, kick boards
-	var py := length - 1.15
-	var w := 2.5
-	_spire_mast.add_child(F.box(Vector3(w, 0.08, w), grate, Vector3(0.25, py, 0)))
-	for side in 4:
-		var along := Vector3(w, 0.06, 0.06) if side < 2 else Vector3(0.06, 0.06, w)
-		var at := Vector3(0.25, 0, (w * 0.5) * (1.0 if side == 0 else -1.0)) if side < 2 else Vector3(0.25 + (w * 0.5) * (1.0 if side == 2 else -1.0), 0, 0)
-		for hy in [0.55, 1.1]:
-			_spire_mast.add_child(F.box(along, rail, at + Vector3(0, py + hy, 0)))
-		_spire_mast.add_child(F.box(Vector3(along.x, 0.15, along.z), F.color_mat(Color("c3c7c6")), at + Vector3(0, py + 0.08, 0)))
-	for cx in [-1.0, 1.0]:
-		for cz in [-1.0, 1.0]:
-			_spire_mast.add_child(F.box(Vector3(0.06, 1.1, 0.06), rail, Vector3(0.25 + cx * w * 0.5, py + 0.55, cz * w * 0.5)))
-	# The ladder's cage: hoops round the climber from a man's height over the wedged deck to the platform
-	# (line.gd draws the ladder itself, up the whole stack). The column's base is 3 floors under that deck.
-	var lx := LineScript.LADDER.x + 0.15 - SpireSite.mast_xz().x
-	var lz := LineScript.LADDER.z - SpireSite.mast_xz().y
-	var hy := 2.0 * FH + 2.4
-	while hy < py - 0.3:
-		_spire_mast.add_child(F.box(Vector3(0.05, 0.05, 0.84), galv, Vector3(lx + 0.72, hy, lz)))
-		for sz in [-0.42, 0.42]:
-			_spire_mast.add_child(F.box(Vector3(0.72, 0.05, 0.05), galv, Vector3(lx + 0.36, hy, lz + sz)))
-		hy += 0.9
-	for sz in [-0.42, 0.0, 0.42]:
-		var run := py - (2.0 * FH + 2.4)
-		if run > 0.5:
-			_spire_mast.add_child(F.box(Vector3(0.04, run, 0.04), galv, Vector3(lx + 0.72 if sz == 0.0 else lx + 0.36, 2.0 * FH + 2.4 + run * 0.5, lz + sz)))
-	# The name down its street face, the pin holes, the red rail on the line's side
-	ZBoom.dress_column(_spire_mast, length, h, 1.0, 1.0, "532", py, 0.12, true)
-
-## The crow's nest's platform on the bare column (the erection day): its U, three sides round the column
-## with the ladder's side open (that flat side is what it lay on), and with `whole` the last side clicked in.
-func _nest_platform(py: float, whole: bool) -> void:
-	for n in ZBoom.nest_parts(py, whole):
-		_spire_mast.add_child(n)
-
-## The feet on their pads, and the corner plates and wedges in the opening at the foot slab and at the
-## deck above, where it's held. Only rebuilt when the climb's moved them.
-func _set_fixings(foot_y: float, wedge_y: float, col_y: float, feet := true, wedged := true, free := false) -> void:
-	var seated := absf(col_y - foot_y) < 0.3 and feet
-	var want := Vector4(foot_y, wedge_y, (2.0 if free else 1.0) if seated else 0.0, 1.0 if wedged else 0.0)
-	if want.is_equal_approx(_fix_at):
-		return
-	_fix_at = want
-	for c in _spire_fixings.get_children():
-		c.queue_free()
-	var steel := F.color_mat(Color("6d7178"))
-	var wedge := F.mat("yellow")
-	var leg_red := F.color_mat(Color("d3202f"))
-	var h := SpireSite.COLUMN * 0.5
-	if schwing_kit():
-		# (the octagonal mast: on its cross frame while it free-stands, then held in floor frames, wedged
-		# at the top and bottom frames only, its supporting pins on the bottom one. The frames stay in the
-		# slabs while the crane has it, their guide rollers round it: mast_climb.gd + schwing_climb.gd)
-		if free:
-			_spire_fixings.add_child(SchwingMast.cross_frame())
-			_spire_fixings.get_child(-1).position.y = foot_y
-		else:
-			SchwingMast.floor_frame(_spire_fixings, foot_y, wedged, seated)
-			if wedge_y - foot_y > FH * 1.5:
-				SchwingMast.floor_frame(_spire_fixings, foot_y + FH, false)
-			SchwingMast.floor_frame(_spire_fixings, wedge_y, wedged)
-		return
-	if seated and free:
-		# (free-standing: bolted down on its X base, no feet out and no wedges)
-		var xb := ZBoom.xbase()
-		xb.position.y = foot_y
-		_spire_fixings.add_child(xb)
-		var hold := ZBoom.xbase_hold(4)
-		hold.position.y = foot_y
-		_spire_fixings.add_child(hold)
-		return
-	# (the feet come out of the column only where its base is on the foot slab)
-	if seated:
-		for d in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-			var at := Vector3(d.x * (h + 0.5), foot_y, d.y * (h + 0.5))
-			# (a red leg pushed out of each corner, its foot plate down on a round rubber pad: John, 25 Nov)
-			_spire_fixings.add_child(F.cylinder(0.42, 0.09, F.color_mat(Color("1d1f22")), at + Vector3(0, 0.045, 0), 16))
-			_spire_fixings.add_child(F.box(Vector3(0.4, 0.06, 0.4), leg_red, at + Vector3(0, 0.12, 0)))
-			_spire_fixings.add_child(F.box(Vector3(0.16, 0.42, 0.16), leg_red, at + Vector3(0, 0.33, 0)))
-			var arm := F.beam(Vector3(d.x * (h - 0.05), foot_y + 0.48, d.y * (h - 0.05)), at + Vector3(0, 0.48, 0), 0.1, leg_red)
-			_spire_fixings.add_child(arm)
-	for y in ([foot_y, wedge_y] if wedged else []):
-		for d in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-			# (an L of plate round each corner, a wedge driven in down each side of it)
-			var c := Vector3(d.x * (h + 0.07), y + 0.05, d.y * (h + 0.07))
-			_spire_fixings.add_child(F.box(Vector3(0.34, 0.1, 0.06), steel, c + Vector3(-d.x * 0.14, 0, 0)))
-			_spire_fixings.add_child(F.box(Vector3(0.06, 0.1, 0.34), steel, c + Vector3(0, 0, -d.y * 0.14)))
-			_spire_fixings.add_child(F.box(Vector3(0.24, 0.34, 0.09), wedge, c + Vector3(-d.x * 0.18, 0.2, 0.06 * d.y)))
-			_spire_fixings.add_child(F.box(Vector3(0.09, 0.34, 0.24), wedge, c + Vector3(0.06 * d.x, 0.2, -d.y * 0.18)))
-
-## The hand rail round the column's opening on the deck, with a gap where the ladder comes up.
-func _pen_rail() -> Node3D:
-	var n := Node3D.new()
-	n.name = "PenetrationRail"
-	var op := SpireSite.opening()
-	var x0 := op[0].x - 0.2
-	var x1 := op[2].x + 0.2
-	var z0 := op[0].y - 0.2
-	var z1 := op[2].y + 0.2
-	var rail := F.mat("yellow")
-	var ladder_x := LineScript.LADDER_FOOT.x
-	for hy in [0.5, 1.0]:
-		n.add_child(F.box(Vector3(x1 - x0, 0.05, 0.05), rail, Vector3((x0 + x1) * 0.5, hy, z0)))
-		n.add_child(F.box(Vector3(0.05, 0.05, z1 - z0), rail, Vector3(x0, hy, (z0 + z1) * 0.5)))
-		n.add_child(F.box(Vector3(0.05, 0.05, z1 - z0), rail, Vector3(x1, hy, (z0 + z1) * 0.5)))
-		# (the street side, open over the ladder's top)
-		n.add_child(F.box(Vector3(ladder_x - 0.45 - x0, 0.05, 0.05), rail, Vector3((x0 + ladder_x - 0.45) * 0.5, hy, z1)))
-	for p in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x0, z1), Vector2(x1, z1), Vector2(ladder_x - 0.45, z1)]:
-		n.add_child(F.box(Vector3(0.06, 1.05, 0.06), rail, Vector3(p.x, 0.52, p.y)))
-	for e in [[Vector3(x0, 0.08, z0), Vector3(x1, 0.08, z0)], [Vector3(x0, 0.08, z0), Vector3(x0, 0.08, z1)], [Vector3(x1, 0.08, z0), Vector3(x1, 0.08, z1)]]:
-		var a: Vector3 = e[0]
-		var b: Vector3 = e[1]
-		n.add_child(F.box(Vector3(maxf(0.04, absf(b.x - a.x)), 0.15, maxf(0.04, absf(b.z - a.z))), F.mat("yellow_dark"), (a + b) * 0.5))
-	n.add_child(SpireBoxOut.build(op, PourScript.SLAB))
-	var sign := F.label3d("PENETRATION · NO POUR", 24, Color("d3202f"))
-	sign.position = Vector3((x0 + x1) * 0.5, 1.2, z0)
-	sign.pixel_size = 0.006
-	n.add_child(sign)
-	return n
-
-func _pipe_between(node: Node3D, a: Vector3, b: Vector3) -> void:
-	var d := b - a
-	node.position = (a + b) * 0.5
-	node.basis = Basis(Quaternion(Vector3.UP, d.normalized())) * Basis.from_scale(Vector3(1, maxf(0.01, d.length()), 1))
 
 ## The top of the riser: at the boom's head.
 func riser_top_y(_deck := INF) -> float:
@@ -1982,368 +1619,6 @@ func spire_title(i: int) -> String:
 func sections_per_climb() -> int:
 	return 1 if tutorial else SECTIONS_PER_CLIMB
 
-## The water tower keeps the old frame: a 16 x 12 grid round the origin, the
-## hoist out on the street.
-func _use_tut_frame() -> void:
-	BW = 16.0
-	BD = 12.0
-	SC = Vector3.ZERO
-	HOIST_Z = TUT_HOIST_Z
-	if pour == null:
-		return
-	# (the site's already up for Riverlight: move it across)
-	remove_child(pour)
-	pour.queue_free()
-	_make_pour()
-	podium.position = Vector3(0, -0.49, 0)
-	if west_podium != null:
-		west_podium.visible = false
-	hoist_mast.position.z = HOIST_Z
-	hoist_cage.position.z = HOIST_Z
-	(stations["hoist_g"]["node"] as Node3D).position.z = HOIST_Z + 1.4
-	(stations["hoist_g"]["node"] as Node3D).position.x = hoist_x + 1.6
-
-## Turns the site into the water tower: round rails, the walkway run in to
-## the round deck, a round slab.
-func _tut_site() -> void:
-	yard.visible = false
-	for r in _rect_rails:
-		r.visible = false
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = Color("ff7a1a")
-	ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var rr := TUT_R + WALK_GAP + WALK_W
-	# The scaffold ring: grating round the slab, rails on its outside
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ri := TUT_R + WALK_GAP
-	for k in 64:
-		var a0 := TAU * k / 64.0
-		var a1 := TAU * (k + 1) / 64.0
-		var v := [Vector3(cos(a0) * ri, 0, sin(a0) * ri), Vector3(cos(a0) * rr, 0, sin(a0) * rr), Vector3(cos(a1) * rr, 0, sin(a1) * rr), Vector3(cos(a1) * ri, 0, sin(a1) * ri)]
-		for q in [v[0], v[1], v[2], v[0], v[2], v[3]]:
-			st.set_normal(Vector3.UP)
-			st.add_vertex(q)
-	var deck_ring := MeshInstance3D.new()
-	deck_ring.mesh = st.commit()
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color("8d969e")
-	gm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	deck_ring.material_override = gm
-	deck_ring.position.y = 0.005
-	rig.add_child(deck_ring)
-	for y in [0.55, 1.08]:
-		var ring := MeshInstance3D.new()
-		var rm := CylinderMesh.new()
-		rm.top_radius = rr
-		rm.bottom_radius = rr
-		rm.height = 0.08
-		rm.radial_segments = 56
-		rm.cap_top = false
-		rm.cap_bottom = false
-		ring.mesh = rm
-		ring.material_override = ring_mat
-		ring.position.y = y
-		rig.add_child(ring)
-	for a in 20:
-		var ang := TAU * a / 20.0
-		rig.add_child(F.box(Vector3(0.08, 1.1, 0.08), F.mat("orange"), Vector3(cos(ang) * rr, 0.55, sin(ang) * rr)))
-		rig.add_child(F.box(Vector3(0.06, FH, 0.06), F.mat("steel"), Vector3(cos(ang) * rr, -FH * 0.5, sin(ang) * rr)))
-	# The walkway out to the boom tower starts at the deck's edge
-	rig.add_child(F.box(Vector3(1.8, 0.12, 2.2), F.mat("steel"), Vector3(6.6, -0.06, 0)))
-	# A landing from the hoist onto the deck
-	rig.add_child(F.box(Vector3(3.7, 0.12, 4.2), F.mat("steel"), Vector3(-5.25, -0.06, 5.5)))
-	pour.set_round(TUT_R)
-	screed.rack_local = Vector3(-4.0, 0, -3.4)
-
-func _build_site() -> void:
-	podium = F.box(Vector3(BW + 10, 1.0, BD + 10), F.mat("podium"), Vector3(SC.x, -0.49, SC.z))
-	add_child(podium)
-	# The other wing stands on its own ground slab, with a 3 m apron (inside
-	# the map's site cut) where ours doesn't already reach: their first deck
-	# goes up off it, not off the grass
-	var pr := Rect2(SC.x - BW * 0.5 - 5.0, SC.z - BD * 0.5 - 5.0, BW + 10.0, BD + 10.0)
-	var ours := PackedVector2Array([pr.position, Vector2(pr.end.x, pr.position.y), pr.end, Vector2(pr.position.x, pr.end.y)])
-	var apron: Array = Geometry2D.offset_polygon(PackedVector2Array(OTHER_WING), 3.0, Geometry2D.JOIN_MITER)
-	if spire:
-		podium.visible = false      # (Spire's podium is in the site model)
-		apron = []
-	if not apron.is_empty():
-		west_podium = Node3D.new()
-		west_podium.name = "WestPodium"
-		for part in Geometry2D.clip_polygons(apron[0], ours):
-			west_podium.add_child(F.prism(part, -0.99, 1.0, F.mat("podium")))
-		add_child(west_podium)
-	building = Node3D.new()
-	add_child(building)
-
-	rig = Node3D.new()
-	add_child(rig)
-	_build_walkway()
-	var grate := F.mat("steel")
-	if spire:
-		# the ladder tower's platform, from the scaffold out over the footpath to the ladder, and
-		# the hoist's landing
-		# (no platform out to a pipe tower any more: the stairs come up through the scaffold)
-		var hz := SpireSite.front_z(hoist_x) + WALK_GAP + WALK_W
-		rig.add_child(F.box(Vector3(2.2, 0.12, HOIST_Z - 0.7 - hz), grate, Vector3(hoist_x, -0.06, (HOIST_Z - 0.7 + hz) * 0.5)))
-		for sx in [hoist_x - 1.1, hoist_x + 1.1]:
-			for y in [0.55, 1.08]:
-				rig.add_child(F.box(Vector3(0.06, 0.06, HOIST_Z - 0.7 - hz), F.mat("orange"), Vector3(sx, y, (HOIST_Z - 0.7 + hz) * 0.5)))
-	else:
-		rig.add_child(F.box(Vector3(3.6, 0.12, 2.2), grate, Vector3(9.3, -0.06, 0)))
-		rig.add_child(F.box(Vector3(3.7, 0.12, 4.8), grate, Vector3(12.45, -0.06, 0)))
-	ground_st = Node3D.new()
-	add_child(ground_st)
-	for key in DECK_STATIONS:
-		var def: Dictionary = DECK_STATIONS[key].duplicate()
-		def["pos"] = deck_pos(key)
-		if spire and key == "ladder" and LineScript.STAIRS:
-			def["label"] = "STAIRS"
-		_make_station(key, def, rig, "deck")
-	for key in GROUND_STATIONS:
-		_make_station(key, GROUND_STATIONS[key], ground_st, "ground")
-	(stations["hoist_g"]["node"] as Node3D).position.z = HOIST_Z + 1.4
-
-	# Formwork deck, rebar and the concrete heightfield
-	_make_pour()
-
-	lattice = Node3D.new()
-	lattice.position = Vector3(LAT_X, 0, 0)
-	add_child(lattice)
-
-	head = Node3D.new()
-	head.position.x = LAT_X
-	add_child(head)
-	# The collar and work deck at the tower head, and the slewing turret
-	# (tools/blender/towers.py)
-	if not spire:
-		head_deco.append(F.prop("BoomCollar", {}, F.TOWERS))
-	for d in head_deco:
-		head.add_child(d)
-	yaw_node = Node3D.new()
-	head.add_child(yaw_node)
-	# (Spire's is the Tannery's boom: white, not yellow)
-	ZBoom.paint_turret(yaw_node, spire)
-	for side in [1.0, -1.0]:
-		var scp := Label3D.new()
-		scp.text = Settings.brand("pumper")
-		scp.add_to_group("brand_pumper")
-		scp.font_size = 96
-		scp.pixel_size = 0.009
-		scp.modulate = Color("0f1b2d")
-		scp.outline_size = 0
-		scp.position = Vector3(0, 0.85, 1.12 * side)
-		if side < 0:
-			scp.rotation.y = PI
-		yaw_node.add_child(scp)
-
-	stream = F.cylinder(0.2, 1.0, F.color_mat(Color("6c6f73")), Vector3.ZERO, 10)
-	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(stream)
-
-	# Concreters on the deck, each with a poker vibrator
-	for i in 2:
-		var n := F.chibi(Color("ff7a1a"), Color("f4f7fa"))
-		F.kit(n, "poker")
-		var poker := Node3D.new()
-		poker.add_child(F.beam(Vector3(0, 0, 0), Vector3(0, -0.6, 0.9), 0.05, F.mat("hose")))
-		poker.add_child(F.cylinder(0.05, 0.5, F.mat("steel"), Vector3(0, -0.85, 1.0), 6))
-		poker.position = Vector3(0.36, 0.55, 0.2)
-		n.add_child(poker)
-		n.scale = Vector3.ONE * 1.05
-		n.set_meta("goal", Vector3.ZERO)
-		add_child(n)
-		npcs.append(n)
-	engineer = F.chibi(Color("f4f7fa"), Color("4fa3ff"))
-	engineer.add_child(F.box(Vector3(0.3, 0.4, 0.04), F.mat("navy"), Vector3(0.2, 0.75, 0.32)))
-	engineer.visible = false
-	add_child(engineer)
-	defect = Node3D.new()
-	var red := F.mat("red", true)
-	var x1 := F.box(Vector3(1.2, 0.08, 0.16), red)
-	x1.rotation.y = PI * 0.25
-	var x2 := F.box(Vector3(1.2, 0.08, 0.16), red)
-	x2.rotation.y = -PI * 0.25
-	defect.add_child(x1)
-	defect.add_child(x2)
-	var dl := F.label3d("MISSING BAR CHAIR", 38, Color("ff4d4d"))
-	dl.position.y = 1.2
-	defect.add_child(dl)
-	defect.visible = false
-	add_child(defect)
-	call_marker = F.label3d("▼ BOOM HERE", 44, Color("c49bff"))
-	call_marker.visible = false
-	add_child(call_marker)
-
-	# Builder's hoist on the south face: the quick way between deck and ground
-	# (its mast gets a 1.5 m section at a time, to just above the deck as the
-	# building climbs: _update_see_through)
-	hoist_mast = Node3D.new()
-	hoist_mast.position = Vector3(hoist_x - 1.25, 0, HOIST_Z)
-	add_child(hoist_mast)
-	hoist_cage = F.prop("HoistCage", {}, F.TOWERS)
-	hoist_cage.position = Vector3(hoist_x, 0, HOIST_Z)
-	add_child(hoist_cage)
-
-	confetti = CPUParticles3D.new()
-	confetti.emitting = false
-	confetti.one_shot = true
-	confetti.amount = 400
-	confetti.lifetime = 5.0
-	confetti.explosiveness = 0.85
-	confetti.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	confetti.emission_sphere_radius = 2.0
-	confetti.direction = Vector3(0, 1, 0)
-	confetti.spread = 55.0
-	confetti.initial_velocity_min = 9.0
-	confetti.initial_velocity_max = 17.0
-	confetti.gravity = Vector3(0, -5, 0)
-	var cmesh := BoxMesh.new()
-	cmesh.size = Vector3(0.22, 0.04, 0.3)
-	var cmat := StandardMaterial3D.new()
-	cmat.vertex_color_use_as_albedo = true
-	cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cmesh.material = cmat
-	confetti.mesh = cmesh
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.33, 0.66, 1.0])
-	grad.colors = PackedColorArray([Color("ffc72c"), Color("ff7a1a"), Color("ffffff"), Color("4fa3ff")])
-	confetti.color_initial_ramp = grad
-	add_child(confetti)
-
-	flag = Node3D.new()
-	flag.add_child(F.cylinder(0.07, 4.5, F.mat("white"), Vector3(0, 2.25, 0), 8))
-	flag.add_child(F.box(Vector3(0.05, 1.2, 2.0), F.mat("orange", true), Vector3(0, 3.9, 1.0)))
-	flag.visible = false
-	add_child(flag)
-
-	# Starting tower: enough sections to clear level 1
-	section_count = 0
-	if spire:
-		_spire_tower(level_y(1) - 0.3, spire_mast_head(0))
-	else:
-		while section_count * LS < level_y(1) + HEAD_TARGET:
-			_add_section()
-		head.position.y = section_count * LS
-
-	climb = ClimbScript.new()
-	add_child(climb)
-	climb.build(self)
-	if spire:
-		_spire_crane(level_y(1))
-	climb.finished.connect(_on_climb_done)
-
-## Which job works at each station: its spot and name are in that job's colour.
-const STATION_ROLE := {"boom": "boom", "dogman": "boom", "screed": "screed", "poker": "poker", "tag": "poker", "tag2": "hose",
-	"rigger": "pump", "ladder": "pump", "ladder_g": "pump", "pinsets": "line", "bay": "line", "panel": "pump",
-	"spares": "pump", "haul": "line", "rack": "pump", "rig0": "pump", "rig1": "pump", "rig2": "pump",
-	"rig3": "pump", "pins": "line", "sling": "line", "bin": "boom", "hose": "hose", "van": "screed"}
-
-func _make_station(key: String, def: Dictionary, parent: Node3D, zone: String) -> void:
-	if STATION_ROLE.has(key):
-		def = def.duplicate()
-		def["color"] = UI.ROLE.get(STATION_ROLE[key], def["color"])
-	var node := Node3D.new()
-	node.position = def["pos"]
-	var ring := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.95
-	cm.bottom_radius = 0.95
-	cm.height = 0.04
-	ring.mesh = cm
-	var rm := StandardMaterial3D.new()
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var dcol: Color = def["color"]
-	rm.albedo_color = Color(dcol, 0.55)
-	ring.material_override = rm
-	# On the deck the spot sits just over the concrete, so the slab and the
-	# rebar never hide it; on the street it's on the ground
-	ring.position.y = 0.5 if zone == "deck" else 0.06
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.layers = 4   # (left out of the close-up cameras)
-	node.add_child(ring)
-	# ...and a faint copy that shows through whatever's in front of it (a
-	# truck, a crowd), so it's never lost, while people still stand on it
-	var xray := MeshInstance3D.new()
-	xray.mesh = cm
-	var xm := StandardMaterial3D.new()
-	xm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	xm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	xm.no_depth_test = true
-	xm.render_priority = -1
-	xm.albedo_color = Color(dcol, 0.2)
-	xray.material_override = xm
-	xray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	xray.layers = 4
-	ring.add_child(xray)
-	var lbl := F.label3d(def["label"], 34, def["color"])
-	lbl.position.y = 0.45
-	lbl.layers = 2
-	lbl.no_depth_test = true
-	lbl.render_priority = 9
-	node.add_child(lbl)
-	if key == "bin":
-		# The bin itself is the target: just a ring round its foot, the name above it
-		ring.mesh = null
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.95
-		tm.outer_radius = 1.1
-		ring.mesh = tm
-		xray.mesh = tm
-		lbl.position.y = 1.7
-	parent.add_child(node)
-	stations[key] = {"node": node, "ring": ring, "mat": rm, "xmat": xm, "color": def["color"], "label": lbl, "zone": zone}
-
-## The scaffold walkway round the square slab: grating, a handrail on the
-## outside (open where the walkway to the boom and the hoist meet it), and
-## standards down to the floor below. It's all on the rig, so it climbs.
-func _build_walkway() -> void:
-	if spire:
-		# (round the plate's real edge, open at the hoist's landing and the ladder tower's platform)
-		_rect_rails = SpireScaffold.build(rig, WALK_GAP, WALK_W, FH, [[hoist_x - 1.1, hoist_x + 1.1], [12.5, 15.6]])
-		for sm in SpireScaffold.mesh_mats:   # (its mesh takes the see-through circle as it is, and the section cut)
-			_cut_mats[sm] = sm
-			_cut_made[sm] = true
-			(sm as ShaderMaterial).set_shader_parameter("near_on", true)
-		return
-	var ox := BW * 0.5 + WALK_GAP + WALK_W     # outer edge
-	var oz := BD * 0.5 + WALK_GAP + WALK_W
-	# The walkway runs right round both wings, and the boom tower's notch is decked over at
-	# deck height, so there's a lap round the tower and the building (riverlight_deck.gd)
-	RiverlightDeck.setup(SC, BW, BD, WALK_GAP + WALK_W, PackedVector2Array(OTHER_WING), NOTCH_E,
-		Vector2(LAT_X, 0.0), Vector2(LineScript.RISER.x, LineScript.RISER.z), WestWing.CORE_C, WestWing.CORE_S)
-	RiverlightDeck.crane = Vector2(ClimbScript.RIVERLIGHT_CRANE.x, ClimbScript.RIVERLIGHT_CRANE.z)
-	# Two stair towers from the street up to the walkway (stair_tower.gd): A beside the hoist, B at the
-	# pump end against the other wing, the code's two ways up on a building this long
-	for old in stair_towers:
-		old.queue_free()
-	stair_towers = []
-	var gaps := [[hoist_x - 1.0, hoist_x + 1.0]]
-	for at in [STAIRS_AT, STAIRS_B_AT]:
-		var st := StairTower.new()
-		st.setup(at, Vector2(at.x + StairTower.LAND * 0.5, RiverlightDeck.street_mid(at.x + StairTower.LAND * 0.5, WALK_W)))
-		st.letter = "A" if at == STAIRS_AT else "B"
-		st.name = "StairTower" + st.letter
-		add_child(st)
-		stair_towers.append(st)
-		gaps.append([at.x - 0.05, at.x + StairTower.LAND + 0.05])
-	# The painted walking route from the sheds to stair A, and B's keep-clear box (ground_route.gd)
-	if yard != null and yard.get_node_or_null("GroundRoute") == null:
-		GroundRoute.build(yard, stair_towers[0].foot(), stair_towers[1].foot())
-	_rect_rails.append(RiverlightDeck.build(rig, gaps, SC.z + oz, WALK_W, FH))
-	# The boom tower ladder's cage and rest platforms (tower_ladder.gd)
-	if _tower_ladder != null:
-		_tower_ladder.queue_free()
-	_tower_ladder = TowerLadder.new()
-	_tower_ladder.setup(Vector3(LineScript.LADDER.x + 0.15, 0, LineScript.LADDER.z), LAT_X + LW * 0.5)
-	add_child(_tower_ladder)
-	# Blue edge screens right round both wings, as the 2017 aerial of the real job shows, open at the
-	# hoist's landing and across the boom tower's notch (riverlight_wrap.gd)
-	_screens = RiverlightWrap.build(rig, RiverlightDeck.outline, SC.z + oz,
-		[[hoist_x - 1.9, hoist_x + 1.2], [SC.x + ox + 0.25, NOTCH_E - 1.8]] + gaps.slice(1))
-	_rect_rails.append(_screens)
 
 ## The walkway's centreline as a loop: a point `s` metres round it.
 func walkway_point(s: float) -> Vector2:
@@ -2402,58 +1677,6 @@ func on_pad(p: Vector3) -> bool:
 		return Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), SpireSite.poly("A"))
 	return absf(p.x - SC.x) < BW * 0.5 - 0.2 and absf(p.z - SC.z) < BD * 0.5 - 0.2
 
-## Builds the placing boom's two arms for the chosen kit.
-func _build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
-	l1 = a
-	l2 = b
-	ZBoom.paint_turret(yaw_node, z_fold or spire)
-	if zboom != null:
-		zboom.queue_free()
-		zboom = null
-		arm1 = null
-	if arm1:
-		arm1.queue_free()
-	if z_fold:
-		# Spire: a four-arm Z-fold boom (zboom.gd). For the rest of the game it's still two halves:
-		# arms 1 + 2 and arms 3 + 4.
-		_slew_mid = NAN
-		_slew_unwind = 0.0
-		zboom = SchwingBoom.new() if schwing_kit() else ZBoom.new()
-		zboom.name = "ZBoom"
-		yaw_node.add_child(zboom)
-		zboom.build(SHOULDER, HOSE, stretch)
-		if not is_equal_approx(stretch, 1.0):
-			zboom.model = RL_MODEL
-		l1 = zboom.lens[0] + zboom.lens[1]
-		l2 = zboom.lens[2] + zboom.lens[3]
-		arm1 = zboom.arms[0]
-		arm2 = zboom.arms[1]
-		tip = zboom.tip
-		hose_end = zboom.hose_end
-		return
-	# (the arms are modelled 20 m long and stretched to the kit's length)
-	arm1 = Node3D.new()
-	arm1.position.y = SHOULDER
-	yaw_node.add_child(arm1)
-	var a1 := F.prop("BoomArm1", {}, F.TOWERS)
-	a1.scale.x = l1 / 20.0
-	arm1.add_child(a1)
-	arm2 = Node3D.new()
-	arm2.position.x = l1
-	arm1.add_child(arm2)
-	var a2 := F.prop("BoomArm2", {}, F.TOWERS)
-	a2.scale.x = l2 / 20.0
-	arm2.add_child(a2)
-	tip = Node3D.new()
-	tip.position.x = l2
-	arm2.add_child(tip)
-	tip.add_child(F.prop("BoomTip", {}, F.TOWERS))
-	var hang := F.cylinder(0.17, HOSE, F.mat("hose"), Vector3(0, -HOSE * 0.5, 0), 8)
-	hang.name = "Hose"
-	tip.add_child(hang)
-	hose_end = Node3D.new()
-	hose_end.position.y = -HOSE
-	tip.add_child(hose_end)
 
 ## The site page, out on the real site and seen side on: the storeys under
 ## the floor picked are built (clad a few floors behind the deck, as in the
@@ -2516,6 +1739,24 @@ func _menu_frame_crew(delta: float) -> void:
 			want = clampf(-px / ppm, -6.0, 0.0)
 	_menu_h = lerpf(_menu_h, want, minf(1.0, delta * 3.0))
 	camera.h_offset = _menu_h
+
+
+# (the site is built in site_build.gd: these are kept for the scripts that ask the game)
+func spire_column(head_y: float, foot_y: float, wedge_y: float, feet := true, wedged := true, lvl := -1) -> void:
+	site_build.spire_column(head_y, foot_y, wedge_y, feet, wedged, lvl)
+
+
+func spire_adaptor() -> Node3D:
+	return site_build.spire_adaptor()
+
+
+func spire_adaptor_home(a: Node3D) -> void:
+	site_build.spire_adaptor_home(a)
+
+
+func _use_tut_frame() -> void:
+	site_build.use_tut_frame()
+
 
 ## Dev: `--only=coldopen` holds the cold open for its screenshot.
 # ------------------------------------------------------------------ the pick's river flights
@@ -3205,9 +2446,9 @@ func _spire_level() -> void:
 	_mast_due = k in spire_climb_levels() and k >= SPIRE_CLIMB
 	if _mast_due:
 		# (it stands where it's been for the last three levels till the crane lifts it: mast_climb.gd)
-		_spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k - 1), k - 1)
+		site_build.spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k - 1), k - 1)
 	else:
-		_spire_tower(level_y(k + 1) - 0.3, want)
+		site_build.spire_tower(level_y(k + 1) - 0.3, want)
 	if mast == null:
 		mast = MastClimb.new()
 		mast.game = self
@@ -3367,7 +2608,7 @@ func _menu_build() -> void:
 		var sec := F.lattice_section(LS, LW)
 		sec.position.y = n * LS
 		_menu_mast.add_child(sec)
-	_build_boom(18.0, 18.0, true, 1.0 if spire else RL_STRETCH)
+	site_build.build_boom(18.0, 18.0, true, 1.0 if spire else RL_STRETCH)
 
 func _update_menu_floors(delta: float) -> void:
 	# (it stays up behind the hat rack if they go back to the crew page)
@@ -3415,7 +2656,7 @@ func _update_menu_floors(delta: float) -> void:
 	# tower's head at the height it's climbed to
 	rig.position.y = lerpf(rig.position.y, deck_y, minf(1.0, delta * 6.0))
 	if spire:
-		_spire_tower(rig.position.y, lerpf(head.position.y, spire_mast_head(maxi(fp, 0)), minf(1.0, delta * 6.0)), maxi(fp, 0))
+		site_build.spire_tower(rig.position.y, lerpf(head.position.y, spire_mast_head(maxi(fp, 0)), minf(1.0, delta * 6.0)), maxi(fp, 0))
 		if _spire_core.is_empty():
 			_spire_core = SpireSite.build_core(_menu_floors)
 		var lead := int(SpireSite.d["jump_form"]["lead_levels"])
@@ -3604,7 +2845,7 @@ func _apply_kit(which: String) -> void:
 			p.set_arms(0.0, 0.0)
 	if which == "tutorial":
 		tutorial = true
-		_use_tut_frame()
+		site_build.use_tut_frame()
 		which = "tower"
 		LineScript.use_column(Vector2(LAT_X, 0))
 	if which == "bowen":
@@ -3628,25 +2869,25 @@ func _apply_kit(which: String) -> void:
 		# (on the truck's pedestal, behind the cab: boom_truck.gd)
 		head.position = LineScript.pf(-1.6, 0.0, 3.25)
 		if bowen:
-			_build_boom(18.0, 18.0, true)    # (SCP's white Putzmeister, folded in a Z)
+			site_build.build_boom(18.0, 18.0, true)    # (SCP's white Putzmeister, folded in a Z)
 		else:
-			_build_boom(19.0, 19.0)
+			site_build.build_boom(19.0, 19.0)
 			hud.toast("Truck boom it is. Mind the reach up top.", 2.4)
 	elif tutorial:
 		# The water tower's is SCP's free-standing set-up (John, 25 Nov): the square column on its X base,
 		# the four-arm boom on top
-		_build_boom(18.0, 18.0, true)
+		site_build.build_boom(18.0, 18.0, true)
 		_tut_free_mast()
 	elif spire:
 		# Spire ran separate placing booms, one per pour area. Ours stands on a square column up through
 		# the slabs' openings (the Tannery's set-up, John 21 Nov: an MXR 36-4 T, about 36 m), climbed every
 		# third level, so its head stands up to five floors over the deck: 36 m reaches both ends of pour A
-		_build_boom(18.0, 18.0, true)
+		site_build.build_boom(18.0, 18.0, true)
 		hud.toast("Spire: your crew pours the Ann St side. The other crew's on pour B round the core with their own boom.", 3.0)
 	else:
 		# SCP's white four-arm Z boom (Spire's) on the Liebherr jacking tower (John, 2 Dec), its arms
 		# run out to the MX 43/47Z's 42 m (RL_MODEL) so it reaches the east wing's far corner from the notch
-		_build_boom(18.0, 18.0, true, RL_STRETCH)
+		site_build.build_boom(18.0, 18.0, true, RL_STRETCH)
 		hud.toast(Settings.branded("Good call: that's the kit SCP ran on Riverlight."), 2.4)
 	line.build(self, kit)
 	if spire:
@@ -3679,7 +2920,7 @@ func _apply_kit(which: String) -> void:
 	if is_instance_valid(selector):
 		selector.queue_free()
 	if tutorial:
-		_tut_site()
+		site_build.tut_site()
 		for key in DECK_STATIONS:
 			(stations[key]["node"] as Node3D).position = deck_pos(key)
 		ops.place()
@@ -5095,10 +4336,6 @@ var west: WestWing          # the other crew building their next deck as we pour
 var _screens: Node3D        # our deck's edge screens (on the rig)
 var _tower_ladder: TowerLadder   # the boom tower ladder's cage and rest platforms on Riverlight (tower_ladder.gd)
 var stair_towers: Array = []   # Riverlight's scaffold stair towers (stair_tower.gd); bots.gd walks them
-## Their near ends, building side: A beside the hoist, clear of its gate and the climb day's laydown;
-## B at the pump end of the pad against the other wing, clear of the trucks' lane
-const STAIRS_AT := Vector2(-3.6, 3.95)
-const STAIRS_B_AT := Vector2(29.0, 3.65)
 const OTHER_WING := [Vector2(8.3, -12.1), Vector2(10.7, -12.1), Vector2(10.6, -19.7), Vector2(59.0, -20.0),
 	Vector2(55.0, -10.1), Vector2(49.6, -10.2), Vector2(47.1, -3.5), Vector2(47.7, 1.6), Vector2(NOTCH_E, 1.8),
 	Vector2(NOTCH_E, -1.15), Vector2(8.3, -1.15)]
@@ -6061,7 +5298,7 @@ func _on_erect_done() -> void:
 	spire_col_bare = false
 	spire_col_nest = 0
 	spire_col_fix = 2
-	_spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k))
+	site_build.spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k))
 	line.rebuild_riser()
 	_set_phase("columns")
 
@@ -6087,7 +5324,7 @@ func erect_column(stood: float, bare: bool) -> void:
 	var f := spire_foot_y(0)
 	spire_col_force = stood
 	spire_col_bare = bare
-	spire_column(f + stood + 0.62, f, spire_wedge_y(0), spire_col_fix >= 1, spire_col_fix >= 2)
+	site_build.spire_column(f + stood + 0.62, f, spire_wedge_y(0), spire_col_fix >= 1, spire_col_fix >= 2)
 
 ## ...and the deck the day's worked from (Spire: the podium's roof; the column's foot is a floor under it).
 func erect_deck_y() -> float:
@@ -6159,7 +5396,7 @@ func _tut_column(length: float, bare: bool, base: bool) -> void:
 	ZBoom.dress_column(_tut_col, length, 0.5, 1.0, 1.0, "531", py, 0.12, false, not bare or length > TUT_COL - 0.1)
 
 func _on_mast_done() -> void:
-	_spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k))
+	site_build.spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k))
 	line.rebuild_riser()
 	_start_inspect()
 
