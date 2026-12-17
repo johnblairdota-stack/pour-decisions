@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const HudFeed := preload("res://scripts/hud_feed.gd")
+var hud_feed := HudFeed.new(self)   # (what the TV HUD shows each frame: hud_feed.gd)
 const Jobs := preload("res://scripts/jobs.gd")
 var job_plan := Jobs.new(self)   # (each person's job right now and where it is: jobs.gd)
 const Skill := preload("res://scripts/skill.gd")
@@ -2134,7 +2136,7 @@ func _process(delta: float) -> void:
 	perf.mark("stations")
 	_update_signs(delta)
 	perf.mark("signs")
-	_update_hud()
+	hud_feed.update_hud()
 	perf.mark("hud text")
 	daylight.update_daylight(delta)
 	perf.mark("daylight")
@@ -3693,201 +3695,12 @@ func _update_stream() -> void:
 
 # ------------------------------------------------------------------ HUD and camera
 
-const MAX_TICKETS := 3
-
-## The job tickets: what needs doing right now, most urgent first.
-func _tickets() -> Array:
-	var out: Array = []
-	if phase == "inspect" and not defect_fixed:
-		out.append({"icon": "!", "text": "Fit the missing bar chair", "frac": 1.0, "color": UI.ROLE["screed"], "role": "screed", "urgent": true})
-	if phase != "pour":
-		return out
-	# (the start-up or washout step is on the task bar, and its place has a
-	# hand sign: no ticket as well)
-	# The line
-	if line.burst:
-		out.append({"icon": "!", "text": "C%d burst · line down" % (line.fail_i + 1), "frac": 1.0 - float(line.fix_step) / maxf(1.0, line.job_steps.size()), "color": Color("ff5a5f"), "urgent": true})
-	elif line.job_kind != "":
-		var what := "Swap pipe section" if line.job_kind == "block" else "Swap clamp C%d" % (line.job_steps[0][1] + 1)
-		out.append({"icon": "C", "text": "%s · %s" % [what, line.STEP_INFO.get(line._step_name(), "")], "frac": 1.0 - float(line.fix_step) / maxf(1.0, line.job_steps.size()), "color": UI.ROLE["pump"], "role": "pump", "urgent": line._step_name() in ["kit", "pipe"]})
-	elif line.fail_i >= 0:
-		out.append({"icon": "C", "text": "C%d %s · %d m up" % [line.fail_i + 1, "spitting: swap it now" if line.wear >= line.SPIT_WEAR else ("weeping: swap it now" if line.swap_due() else "weeping: swap at the changeover"), int(line.clamps[line.fail_i]["pos"].y)], "frac": 1.0 - line.wear, "color": UI.ROLE["pump"], "role": "pump", "urgent": line.swap_due()})
-	if line.blocked and not line.block_found:
-		out.append({"icon": "?", "text": "Blocked: tap the riser", "frac": 0.2, "color": Color("ff5a5f"), "urgent": true})
-	# The boom's progress: the bay being poured filling up. (How fresh the
-	# wet edge is, is on the concrete itself now: glossy, then dull and crazed.)
-	if _filled_ratio() < 1.0:
-		var left: float = clampf(pour.edge_left / pour.open_time, 0.0, 1.0) if pour.poured > 2.0 else 1.0
-		var b: int = pour.cur_bay
-		var cov: float = clampf(pour.bay_cov[b], 0.0, 1.0)
-		# (the boom across the top already reads "Bay 2 of 4" with its bar:
-		# the ticket only comes back when the wet edge is about to go off)
-		if not hud.assembly_on or left < 0.15:
-			out.append({"icon": "E", "text": "Bay %d of %d · %d%%" % [b + 1, pour.BAYS, int(cov * 100.0)], "frac": cov, "bar": UI.GREEN, "color": UI.ROLE["boom"], "role": "boom", "urgent": left < 0.15})
-	if pour.at_risk > 0.01:
-		out.append({"icon": "V", "text": "Going off unvibrated", "frac": 1.0 - minf(1.0, pour.at_risk * 8.0), "color": UI.ROLE["poker"], "role": "poker", "urgent": true})
-	# Pump and trucks
-	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
-		out.append({"icon": "H", "text": "Hopper running dry", "frac": line.hopper / line.HOPPER_CAP, "color": UI.ROLE["pump"], "role": "pump", "urgent": true})
-	# (no ticket for a spike: the gauge close-up has it)
-	if line.tripped and not line.spike_on:
-		out.append({"icon": "P", "text": "Pump off · fix the line, then restart" if line.repair_pending() else "Pump off · restart at the panel", "frac": 0.5, "color": UI.ROLE["pump"], "role": "pump", "urgent": false})
-	if line.live and line.idle_t > line.SET_TIME * 0.4:
-		out.append({"icon": "P", "text": "Line standing still", "frac": 1.0 - line.idle_t / line.SET_TIME, "color": UI.ROLE["pump"], "role": "pump", "urgent": true})
-	var chk = line.needs_check() if _filled_ratio() < 1.0 else null   # (the slab's full: no load left to test. Round 5, 8 Dec)
-	if chk != null:
-		var what := "Too old: send it back" if chk.get("too_old", false) else "Check the docket against the order" if chk["state"] == "docket" else ("Slump test the truck" if not chk["checked"] else "Make the call: use, water or send back?")
-		out.append({"icon": "T", "text": what, "frac": 1.0 - float(chk["age"]) / line.MAX_AGE, "color": UI.ROLE["line"], "role": "line", "urgent": true})
-	elif line.too_old_queued() != null:
-		out.append({"icon": "T", "text": "Too old: send it back", "frac": 0.0, "color": UI.ROLE["line"], "role": "line", "urgent": true})
-	elif line.can_wave_in():
-		var nq = line._next_queued()
-		var standby: bool = line.bay_truck != null   # one's already discharging: not urgent
-		out.append({"icon": "T", "text": "Wave the next truck in", "frac": 1.0 - float(nq["age"]) / line.MAX_AGE, "color": UI.ROLE["line"], "role": "line", "urgent": not standby})
-	# (trucks waiting in the queue are on the pump panel's count: a ticket is
-	# only for something someone has to do)
-	if pour.raining:
-		out.append({"icon": "R", "text": "Heavy rain: slow going, double pay", "frac": 1.0, "color": Color("4fa3ff"), "urgent": false})
-	if climb.wind_gust >= BOOM_WIND:
-		out.append({"icon": "W", "text": "Boom parked in the wind", "frac": 0.3, "color": Color("9fb3c8"), "urgent": true})
-	# Most urgent first, and never more than three: a to-do list, not a log
-	out.sort_custom(func(a, b): return (1 if a.get("urgent", false) else 0) > (1 if b.get("urgent", false) else 0))
-	return out.slice(0, MAX_TICKETS)
 
 ## H hides the HUD and the close-ups (for a clean look at the site, or a
 ## photo) and brings them back. The key's read by the pause menu, which runs
 ## when the game's paused too (pause.gd), so it works on every screen.
 var hud_off := false
 
-func toggle_hud() -> void:
-	hud_off = not hud_off
-	# (straight away, not next frame: the game may be paused. Knocked off,
-	# the wander's hidden them already and puts them back on the way out)
-	if explore == null or not explore.active:
-		_update_hud_shown()
-
-func _update_hud_shown() -> void:
-	hud.visible = phase != "roles" and phase != "select" and not EXT_SHOTS.has(_shot_key_now) and not hud_off
-	if _inset_layer != null:
-		_inset_layer.visible = not hud_off
-
-func _update_hud() -> void:
-	_update_hud_shown()
-	hud.set_tickets(_tickets(), phase_t)
-	# (no docket card: the slump test and its reading are in the close-up)
-	hud.show_docket({})
-	if bowen:
-		hud.level_label.text = Bowen.LABEL
-	elif tutorial:
-		hud.level_label.text = "WATER TOWER · " + ("TANK FLOOR" if k <= TUT_FIRST else "ROOF")
-	else:
-		hud.set_floor(k if phase != "topout" else floors() - 1, floors())
-		if spire:
-			# (the level's real number, then which pour of the job it is: "L36 of 34" read as if the
-			# job had run past its end)
-			hud.level_label.text = "%s · POUR %d/%d" % [level_label(mini(k, floors() - 1)), mini(k + 1, floors()), floors()]
-	hud.set_score(score.total, score.rank_name(), score.next_rank(), score.rank_frac(), score.bump)
-	# (a climb day's stages in a strip: Spire's column, the install and erection days, and Riverlight's lattice)
-	var day = mast if phase == "mastclimb" and mast != null and mast.active else (climb if phase == "climb" and climb != null and climb.active else null)
-	hud.set_steps(day.stages() if day != null else [], day.stage_i() if day != null else 0, day != null)
-	var crew_rows: Array = []
-	for p in players:
-		crew_rows.append({"role": p.role, "p": p.index, "name": p.char_name, "bot": p.bot, "nudge": cover.nudge_level(p)})
-	hud.set_crew(crew_rows, phase in ["columns", "deck", "setup", "climb", "mastclimb", "inspect", "pour", "screed"] and not hud.brief.visible)
-	hud.tick_pause_hint(get_process_delta_time(), phase in ["climb", "mastclimb", "inspect", "pour"] and not hud.brief.visible and not get_tree().paused)
-	match phase:
-		"columns":
-			var cyc: float = SpireFloorCycle.TIME if spire else 1.8
-			hud.set_task(SpireFloorCycle.task(phase_t / cyc) if spire else ("Build · dig and blinding" if bowen else "Build · columns and core"))
-			hud.set_progress(phase_t / cyc)
-		"deck":
-			hud.set_task("Build · reo and forms" if bowen else "Build · formwork deck")
-			hud.set_progress(1.0)
-		"setup":
-			var n := 0
-			for v in outriggers:
-				if v >= 1.0:
-					n += 1
-			hud.set_task("Set up · outriggers %d of 4" % n)
-			hud.set_progress(n / 4.0)
-		"climb":
-			var t: Array = climb.hud_task()
-			hud.set_task(t[0], t[1])
-			hud.set_progress(t[2])
-		"mastclimb":
-			var mt: Array = mast.hud_task()
-			hud.set_task(mt[0], mt[1], mt[3])
-			hud.set_progress(mt[2])
-		"inspect":
-			hud.set_task("Hold point · engineer's inspection")
-			hud.set_progress(clampf(phase_t / 3.0, 0.0, 1.0) if defect_fixed else 0.0)
-		"pour":
-			var sub := ""
-			if _boom_operator() == null and not (line.tripped or line.repair_pending()):
-				# (and the pump waits for them. While the line's down, the fault's the news)
-				# (the boom op's there but away from the remote, say after fixing a clamp: round 5, 8 Dec)
-				var bo = crew.crew.get("boom") if crew != null else null
-				sub = "Pump's waiting: nobody on the boom remote" if bo == null else "Pump's waiting for %s to get back on the boom remote" % assembly.who(bo)
-			if _filled_ratio() >= 1.0:
-				var parts := []
-				if _left.x > 0.01:
-					parts.append("vibrate %d%%" % int(ceil(_left.x * 100.0)))
-				if _left.y > 0.02:
-					parts.append("screed %d%%" % int(ceil(_left.y * 100.0)))
-				# (the bull float and the broom: the crew carries on with them after the last load)
-				var fl: float = float(pour.float_ready_n) / maxf(1.0, pour.mask_n)
-				var br: float = float(pour.broom_ready_n) / maxf(1.0, pour.mask_n)
-				if fl > 0.01:
-					parts.append("bull float %d%%" % int(ceil(fl * 100.0)))
-				if br > 0.01:
-					parts.append("broom %d%%" % int(ceil(br * 100.0)))
-				var tk: Array = ops.ticket()
-				if not tk.is_empty():
-					parts.append("washout")
-				# ("Left:" first: with "to go" at the end, cut off on a TV, the list read as done. Round 5, 8 Dec)
-				hud.set_task(("Finish · left: " + ", ".join(parts)) if not parts.is_empty() else "Finish", "" if tk.is_empty() else "%s · %s" % [tk[0], tk[1]], "" if tk.is_empty() else String(tk[2]))
-				hud.set_progress(1.0 - clampf(maxf(_left.x * 4.0, _left.y * 4.0), 0.0, 1.0))
-			elif not ops.primed:
-				var tk2: Array = ops.ticket()
-				hud.set_task("Start-up · prime the line", ("%s · %s" % [String(tk2[0]).replace("Start-up ", "Step "), tk2[1]]) if not tk2.is_empty() else "", "" if tk2.is_empty() else String(tk2[2]))
-				hud.set_progress(float(tk2[3]) if not tk2.is_empty() else 0.0)
-			else:
-				hud.set_task(("%s · " % dawn_clock() if is_dawn() else "") + "Pour · " + (Bowen.task(self) if bowen else "bay %d of %d" % [pour.cur_bay + 1, pour.BAYS]), sub)
-				# (with the boom reading "Bay 2 of 4", its bar is that bay filling)
-				hud.set_progress(clampf(pour.bay_cov[pour.cur_bay], 0.0, 1.0) if hud.assembly_on else _filled_ratio())
-		"screed", "cure":
-			hud.set_task("")   # (the slab report's up)
-		"sign":
-			var left := 0
-			for p in humans():
-				if not _ink_done.get(p, false):
-					left += 1
-			if _ink_sealed >= 0.0:
-				hud.set_task("Signed", "")
-			else:
-				hud.set_task("Sign the slab · %ds" % int(ceil(slab_sign.ink_left())), "Draw on your phone. Keyboard or pad: stick and A to draw, X when done." if left > 0 else "Pressing it in...")
-			hud.set_progress(1.0 - slab_sign.ink_left() / INK_TIME)
-		"topout":
-			hud.set_task("Topped out")
-			hud.set_progress(1.0)
-	var in_pour := phase == "pour"
-	hud.set_pump(in_pour, line.hud_info() if in_pour else {})
-	if in_pour:
-		hud.set_gauge(line.spike_on, line.tripped)
-	if in_pour:
-		hud.set_stats("%d:%02d" % [int(pour_clock) / 60, int(pour_clock) % 60], line.pressure, line.fail_i >= 0 or line.blocked)
-	else:
-		hud.set_stats("", line.pressure if line else 0.0, false)
-	var alert := ""
-	if climb.active and climb.wind_gust >= climb.WIND_STOP and climb.stage in ["fly", "guide"]:
-		alert = "Over the crane's wind limit: dog everything and wait"
-	hud.set_alert(alert)
-	climb.hud_meter()
-	if not (climb.active and climb.stage == "guide"):
-		hud.set_signal("")
-	hud.set_wind(climb.wind_gust, climb.wind_gust / 1.25, climb.WIND_STOP, climb.active or (in_pour and climb.wind_gust >= BOOM_WIND * 0.8))
-	if hud.assembly_on:
-		hud.set_assembly(assembly.assembly_state())
 
 # ------------------------------------------------------------------ the assembly HUD
 
@@ -4091,6 +3904,11 @@ func slipped(p, amount: float) -> void:
 # (the jobs are in jobs.gd: these are kept for the scripts that ask the game)
 func where_to(p) -> String:
 	return job_plan.where_to(p)
+
+
+# (the HUD's feed is in hud_feed.gd: these are kept for the scripts that ask the game)
+func toggle_hud() -> void:
+	hud_feed.toggle_hud()
 
 
 # ------------------------------------------------------------------ autotest
