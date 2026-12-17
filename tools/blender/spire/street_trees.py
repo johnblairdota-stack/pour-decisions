@@ -8,6 +8,8 @@ own height and spread, so 8,000 trees cost the memory of a dozen. The shape foll
   round   a full dome
   tall    narrow, with the crown in separate clumps high on bare limbs (gums)
   palm    a clean pole with a head of arched fronds
+  pine    a Norfolk Island pine: one straight trunk to the top, tiers of level branches with drooping tufts, a narrow
+          spire (only where a street photo names it: 'trees' kind "pine" in the frontage notes)
 """
 import math
 import random
@@ -73,6 +75,32 @@ def proto(kind, seed):
                           (cur[0] + px * w, cur[1] + py * w, cur[2] - w * 0.4), (cur[0], cur[1], cur[2]), (cur[0] - px * w, cur[1] - py * w, cur[2] - w * 0.4)],
                          [[0, 1, 4, 3], [1, 2, 5, 4]])
                 prev, pw = cur, w
+        return wood, leaf
+    if kind == "pine":
+        T.tube(wood, (0, 0, -0.02), (0, 0, 0.55), 0.03, 0.022, 8)
+        T.tube(wood, (0, 0, 0.55), (rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 1.0), 0.022, 0.004, 6)
+        z = 0.2
+        tier = 0
+        while z < 0.97:
+            reach = 1.0 * (1.0 - z) ** 0.55 + 0.05                     # long low branches, a short spire at the top
+            if rnd.random() < 0.12 and z < 0.8:                          # a missing tier: the gaps that make the outline ragged
+                z += 0.045
+                continue
+            n = 5 + (tier % 2)
+            a0 = rnd.uniform(0, 6.28)
+            for i in range(n):
+                a = a0 + i * 6.2832 / n + rnd.uniform(-0.25, 0.25)
+                rr = reach * rnd.uniform(0.75, 1.05)
+                tip = (math.cos(a) * rr, math.sin(a) * rr, z + rnd.uniform(0.0, 0.04))          # level, the tips turned a little up
+                T.tube(wood, (0, 0, z), tip, 0.006, 0.002, 4)
+                nt = max(2, int(rr / 0.12))
+                for q in range(nt):                                     # tufts on the outer part of the branch, sky between tiers
+                    t = 0.35 + 0.65 * (q + 1) / nt
+                    c = (tip[0] * t, tip[1] * t, tip[2] - 0.01 - 0.012 * (1 - t))
+                    _puff(leaf, c, rnd.uniform(0.055, 0.08), 0.32, rnd)
+            z += rnd.uniform(0.06, 0.085)
+            tier += 1
+        _puff(leaf, (0, 0, 0.985), 0.03, 1.4, rnd)
         return wood, leaf
     fork = {"spread": 0.3, "round": 0.36, "tall": 0.5}[kind]
     lean = (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05))
@@ -203,7 +231,7 @@ def build(trees, G, col, bpy, R=None):
         return {}
     wood_m, leaf_m, palm_m = wood_material(bpy), leaf_material(bpy), leaf_material(bpy, True)
     meshes = {}
-    for kind in ("spread", "round", "tall", "palm"):
+    for kind in ("spread", "round", "tall", "palm", "pine"):
         for v in range(VARIANTS):
             w, lf = proto(kind, v)
             pair = []

@@ -271,6 +271,77 @@ def parapet(K, T, E, f, z0, z1, b):
                 T.append((s["logo_text"], (tx, ty, zz), E.a, size * 0.7, (0.9, 0.9, 0.9)))
 
 
+def verandah(K, E, v, zb, wall):
+    """A Queenslander's front verandah on face E: a timber deck raised on stumps with lattice under it, turned posts,
+    a top and bottom rail with close balusters, front stairs, and a corrugated roof (bullnose curve or a straight
+    skillion). v: {"depth", "floor" (deck height above the house floor level zb), "from", "to", "roof", "post",
+    "rail", "deck", "lattice", "posts" (spacing), "rail_h", "kind": "bullnose"|"skillion", "stairs": u, "top"
+    (roof height above the deck at the wall)}."""
+    u0, u1 = v.get("from", 0.0), v.get("to", E.len)
+    d, zf = v.get("depth", 2.4), zb + v.get("floor", 0.0)
+    w, c = u1 - u0, (u0 + u1) / 2
+    post, rail = K(v.get("post", "f2f1ec")), K(v.get("rail", "f2f1ec"))
+    E.box(K(v.get("deck", "8a7560")), c, 0.0, zf - 0.18, w, d, 0.18)                 # the deck and its joist edge
+    E.box(K(v.get("fascia", v.get("rail", "f2f1ec"))), c, d - 0.04, zf - 0.3, w, 0.05, 0.3)
+    if zf - zb > 0.35:                                                   # stumps and the lattice screen under the deck
+        st = K((0.45, 0.44, 0.42))
+        for k in range(int(w / 2.0) + 1):
+            E.box(st, min(u0 + 0.15 + k * (w - 0.3) / max(1, int(w / 2.0)), u1 - 0.15), d - 0.3, zb - 0.3, 0.15, 0.15, zf - zb + 0.1)
+        lat, hh = K(v.get("lattice", v.get("rail", "f2f1ec"))), zf - 0.32 - zb + 0.2
+        if v.get("lattice", True) is not False:
+            step = 0.22
+            n = int((w + hh) / step) + 1
+            for k in range(n):                                           # two crossing runs of diagonal battens
+                for sgn in (1, -1):
+                    a = u0 - hh + k * step
+                    ua, ub = a, a + hh
+                    za, zb2 = zb - 0.2, zb - 0.2 + hh
+                    if sgn < 0:
+                        za, zb2 = zb2, za
+                    if ub < u0 or ua > u1:
+                        continue
+                    t0, t1 = max(0.0, (u0 - ua) / hh), min(1.0, (u1 - ua) / hh)  # clipped to the verandah's ends
+                    pa, pb = E.p(ua + hh * t0, d - 0.08), E.p(ua + hh * t1, d - 0.08)
+                    lat.beam((pa[0], pa[1], za + (zb2 - za) * t0), (pb[0], pb[1], za + (zb2 - za) * t1), 0.04, 0.012)
+    top = zf + v.get("top", 2.9)
+    npost = max(1, int(round(w / v.get("posts", 2.4))))
+    us = [min(max(u0 + w * k / npost, u0 + 0.06), u1 - 0.06) for k in range(npost + 1)]
+    eave = top - (0.55 if v.get("kind", "bullnose") == "bullnose" else 0.45)
+    for uk in us:
+        E.box(post, uk, d - 0.12, zf, 0.11, 0.11, eave - zf)
+    E.box(post, c, d - 0.12, eave - 0.18, w, 0.12, 0.18)                  # the beam over the posts
+    rh, su = v.get("rail_h", 1.0), v.get("stairs")
+    gaps = [(su - 0.6, su + 0.6)] if su is not None else []
+    for a, b in zip(us, us[1:]):                                         # rails and balusters between the posts
+        if any(a < g1 and b > g0 for g0, g1 in gaps):
+            continue
+        E.box(rail, (a + b) / 2, d - 0.12, zf + rh - 0.06, b - a, 0.08, 0.06)
+        E.box(rail, (a + b) / 2, d - 0.12, zf + 0.06, b - a, 0.06, 0.05)
+        nb = int((b - a) / 0.11)
+        for k in range(1, nb):
+            E.box(rail, a + (b - a) * k / nb, d - 0.12, zf + 0.06, 0.025, 0.025, rh - 0.1)
+    for sd, uk in ((-1, u0 + 0.03), (1, u1 - 0.03)):                     # the end rails back to the wall
+        E.box(rail, uk, d / 2, zf + rh - 0.06, 0.06, d - 0.2, 0.06)
+    roof = K(v.get("roof", "9aa0a2"))
+    if v.get("kind", "bullnose") == "bullnose":                          # flat from the wall, then curling down over the posts
+        prof = [(0.0, top)] + [(d - 0.7 + 0.8 * math.sin(t * math.pi / 2), eave + 0.55 * math.cos(t * math.pi / 2)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+    else:
+        prof = [(0.0, top), (d + 0.15, eave)]
+    for (o0, z0), (o1, z1) in zip(prof, prof[1:]):
+        for k in range(max(1, int(w / 0.76))):                           # sheet by sheet, so the laps read
+            n = max(1, int(w / 0.76))
+            uk = u0 + w * (k + 0.5) / n
+            p, q = E.p(uk, o0), E.p(uk, o1)
+            roof.beam((p[0], p[1], z0), (q[0], q[1], z1), w / n - 0.02, 0.03)
+    if su is not None:                                                   # front stairs down to the path
+        nst = max(1, int(round((zf - zb + 0.1) / 0.18)))
+        for k in range(nst):
+            E.box(K(v.get("deck", "8a7560")), su, d + 0.28 * k, zf - (k + 1) * (zf - zb + 0.1) / nst, 1.1, 0.3, 0.05)
+        for sd in (-1, 1):
+            p, q = E.p(su + sd * 0.6, d), E.p(su + sd * 0.6, d + 0.28 * nst)
+            rail.beam((p[0], p[1], zf + rh), (q[0], q[1], zb + rh - 0.1), 0.05, 0.06)
+
+
 def one(K, T, b, G):
     ring = [tuple(p) for p in b["plan"]]
     faces = {int(k): v for k, v in b.get("faces", {}).items()}
@@ -349,6 +420,8 @@ def one(K, T, b, G):
                     x, y = E.p(u, out)
                     col.box(x, y, z + 0.15, pw, 0.03, hz - 0.3, E.h + math.radians(angs[(j + 3 * k) % len(angs)]))
                 E.box(col, (u0 + u1) / 2, out - 0.05, z + 0.05, u1 - u0, 0.1, 0.1)          # the rail the fins pivot on
+        if "verandah" in f:
+            verandah(K, E, f["verandah"], zb, wall)
         for sc in f.get("screens", []):                                  # a band of horizontal slats standing on the awning's edge
             u0, u1, out = sc.get("from", 0.0), sc.get("to", E.len), sc.get("out", 2.6)
             z0, hh, col = zb + sc.get("z", 3.6), sc.get("h", 1.2), K(sc.get("col", "1c1c1c"))
@@ -495,7 +568,21 @@ def fences(K, T, G):
                 if j < m:
                     cx, cy = ax + (bx - ax) * (j + 0.5) / m, ay + (by - ay) * (j + 0.5) / m
                     z = G.z(cx, cy) - 0.2
-                    panel.box(cx, cy, z, ln / m - 0.3, f.get("thick", 0.1), h - (0.15 if f.get("arched") else 0.0), hd)
+                    if f.get("pickets"):                               # a low wall and white pickets on a rail above it
+                        pk = f["pickets"]
+                        wh = pk.get("wall_h", 0.0)
+                        if wh:
+                            panel.box(cx, cy, z, ln / m - 0.3, f.get("thick", 0.25), wh, hd)
+                        pc = K(pk.get("col", "f2f1ec"))
+                        span = ln / m - 0.36
+                        for kk in range(int(span / 0.13) + 1):
+                            t = (j + 0.5) / m + (kk * 0.13 - span / 2) / ln
+                            px, py = ax + (bx - ax) * t, ay + (by - ay) * t
+                            pc.box(px, py, z + wh, 0.07, 0.025, h - wh - 0.05, hd)
+                        for rz in (z + wh + 0.15, z + h - 0.3):
+                            pc.box(cx, cy - 0.0, rz, ln / m - 0.3, 0.05, 0.07, hd)
+                    else:
+                        panel.box(cx, cy, z, ln / m - 0.3, f.get("thick", 0.1), h - (0.15 if f.get("arched") else 0.0), hd)
                     if f.get("arched"):                                  # the panel's top steps up to a rounded middle
                         for wd, up in ((0.7, 0.2), (0.4, 0.33)):
                             panel.box(cx, cy, z + h - 0.15, (ln / m - 0.3) * wd, f.get("thick", 0.1), up, hd)

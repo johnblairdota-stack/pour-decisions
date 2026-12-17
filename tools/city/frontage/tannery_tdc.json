@@ -691,5 +691,28 @@
    ],
    "seen": "timber pole with cross-arms on the east footpath of Montague Rd opposite the carpark bend (photos 203298111608155 and 157817346300970; its crossarm shadow is in the aerial)"
   }
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     -2869.2,
+     -2532.0
+    ],
+    [
+     -2907.6,
+     -2598.5
+    ]
+   ],
+   "h": 1.65,
+   "every": 3.0,
+   "pier": "9c5b4a",
+   "panel": "a8634f",
+   "pickets": {
+    "wall_h": 0.62,
+    "col": "f1efe8"
+   },
+   "seen": "Thomas Dixon Centre front fence on Montague Rd: red brick piers with caps, a low brick wall and white timber pickets between, behind a grass strip (photo 191686589467458, 2017); line from the 2022 aerial, about 6 m in front of the building"
+  }
  ]
 }
