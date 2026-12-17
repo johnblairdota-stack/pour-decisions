@@ -119,7 +119,7 @@ func _build_rain() -> void:
 	game.rain.mesh = rm
 	game.rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	game.add_child(game.rain)
-	game._build_weather_fx()
+	game.daylight.build_weather_fx()
 
 
 ## Spire: the frame. The players' slab is pour A (the Ann St side of the joint): the pour grid is its
