@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const WorldLabels := preload("res://scripts/world_labels.gd")
+var world_labels := WorldLabels.new(self)   # (the words over the world: pops, tags and keeping them apart: world_labels.gd)
 const Hose := preload("res://scripts/hose.gd")
 var hose := Hose.new(self)   # (the end hose: who holds it, its whip and how it's drawn: hose.gd)
 const AssemblyState := preload("res://scripts/assembly_state.gd")
@@ -340,7 +342,6 @@ var flag: Node3D
 var camera: Camera3D
 var insets: Array = []           # {box, view, cam, label}
 var call_marker: Label3D
-var _pops: Array[Label3D] = []
 var call_t := 0.0
 var outriggers := [0.0, 0.0, 0.0, 0.0]
 var _rig_npc_t := 0.0
@@ -425,7 +426,7 @@ func _ready() -> void:
 	randomize()
 	# World labels get untangled just before each frame's drawn, when
 	# everything's where it's going to be
-	RenderingServer.frame_pre_draw.connect(_declutter_labels)
+	RenderingServer.frame_pre_draw.connect(world_labels.declutter_labels)
 	if not autotest:
 		Settings.apply_window()
 	_setup_input()
@@ -2084,7 +2085,7 @@ func _process(delta: float) -> void:
 		else:
 			p.show_cues(cam_right, phase_t, camera.global_position)
 	perf.mark("button cues")
-	_scale_world_labels()
+	world_labels.scale_world_labels()
 	perf.mark("world labels")
 	if shot_dir != "":
 		dev_shots.maybe_shot()
@@ -2248,7 +2249,7 @@ func _process(delta: float) -> void:
 	perf.mark("boom")
 	_update_hoist(delta)
 	perf.mark("hoist")
-	_update_pops(delta)
+	world_labels.update_pops(delta)
 	perf.mark("close-ups")
 	_update_npcs(delta)
 	perf.mark("npcs")
@@ -3038,7 +3039,7 @@ func _in_sync(op, delta: float) -> void:
 			var pay := 4 + 2 * mini(_sync_run, 5)
 			score.award(op, pay, "In sync on the hose")
 			score.award(hose_holder, pay, "In sync on the hose")
-			pop("IN SYNC" + (" x%d" % _sync_run if _sync_run > 1 else ""), hp + Vector3(0, 2.4, 0), Color("2fd3e8"))
+			world_labels.pop("IN SYNC" + (" x%d" % _sync_run if _sync_run > 1 else ""), hp + Vector3(0, 2.4, 0), Color("2fd3e8"))
 	else:
 		_sync_t = 0.0
 		_sync_run = 0
@@ -3109,101 +3110,12 @@ func _speed_advice() -> Dictionary:
 		return {"want": "high", "level": 0, "why": ""}
 	return none
 
-## Name tags and station labels grow with the camera's distance, so they stay
-## readable on a TV across the room when the camera pulls back for a big crew,
-## times the "Names & labels" setting. Street labels go by the street band's
-## camera while the screen is split.
-func _scale_world_labels() -> void:
-	var wt := float(Settings.value("world_text"))
-	for p in players:
-		if p.tag:
-			p.tag.scale = Vector3.ONE * _label_k(p.tag.global_position) * wt
-	for key in stations:
-		var l: Label3D = stations[key]["label"]
-		if l and l.is_inside_tree():
-			l.scale = Vector3.ONE * _label_k(l.global_position) * wt
-	if ops and ops.tank_label:
-		ops.tank_label.scale = Vector3.ONE * _label_k(ops.tank_label.global_position) * wt
-	# The pressure reading over the pump's gauge: by the street band's camera
-	# while the screen is split, a touch bigger than a station name
-	if line and line.gauge_label:
-		var gc: Camera3D = band_cam if _split > 0.5 and band_cam else camera
-		line.gauge_label.scale = Vector3.ONE * clampf(gc.global_position.distance_to(line.gauge_label.global_position) / 20.0, 1.0, 2.8) * wt
-
-func _label_k(at: Vector3) -> float:
-	var cam: Camera3D = camera
-	if _split > 0.5 and at.y < 2.5 and band_cam:
-		cam = band_cam
-	return clampf(cam.global_position.distance_to(at) / 24.0, 1.0, 2.2)
 
 ## The camera a floating word down here is seen through (the street band's,
 ## when the screen's split and it's on the street), for sizing it.
 func view_cam(at: Vector3) -> Camera3D:
-	return band_cam if _split > 0.5 and band_cam != null and _street_label(at) else camera
+	return band_cam if _split > 0.5 and band_cam != null and world_labels.street_label(at) else camera
 
-## A word that pops up where something just got done, rises and fades.
-func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
-	var l: Label3D = null
-	for c in _pops:
-		if not c.visible:
-			l = c
-			break
-	if l == null:
-		l = F.label3d("", 48, Color.WHITE)
-		l.layers = 2
-		add_child(l)
-		_pops.append(l)
-	l.text = text
-	l.modulate = col
-	l.position = at + Vector3(0, 0.6, 0)
-	# (not on top of a pop that's still up: the same words again just restart it, others stack above
-	# it. Round 6, 10 Dec: five pops piled over the pump truck couldn't be read)
-	# (judged on screen, not in the world: pops a few metres apart still piled up from the camera.
-	# Round 6 check)
-	var cam := view_cam(l.position)
-	var vs: Vector2 = get_viewport().get_visible_rect().size
-	var px := vs.y / 720.0
-	for _pass in 5:
-		var moved := false
-		for c in _pops:
-			if c == l or not c.visible:
-				continue
-			var cl := c as Label3D
-			var close: bool = cl.position.distance_to(l.position) < 1.2
-			if not close and not cam.is_position_behind(cl.position) and not cam.is_position_behind(l.position):
-				var d := cam.unproject_position(cl.position) - cam.unproject_position(l.position)
-				close = absf(d.x) < 170.0 * px and absf(d.y) < 34.0 * px
-			if not close:
-				continue
-			if cl.text == text:
-				l.visible = false
-				c.set_meta("t", 0.0)
-				return
-			# (stack it above: a step that's about a line of text at this distance)
-			var step := 0.9 * clampf(cam.global_position.distance_to(cl.position) / 15.0, 0.5, 3.0)
-			if l.position.y >= cl.position.y + step - 0.01:
-				continue    # (already stacked above this one)
-			l.position.y = cl.position.y + step
-			moved = true
-		if not moved:
-			break
-	l.visible = true
-	l.scale = Vector3.ONE * 0.3
-	l.set_meta("t", 0.0)
-
-func _update_pops(delta: float) -> void:
-	for l in _pops:
-		if not l.visible:
-			continue
-		var t: float = l.get_meta("t") + delta
-		l.set_meta("t", t)
-		l.position.y += delta * 0.9
-		var cam := view_cam(l.global_position)
-		var k := clampf(cam.global_position.distance_to(l.global_position) / 15.0 * (BAND_CUE_K if cam == band_cam else 1.0), 0.5, 3.0)
-		l.scale = Vector3.ONE * k * (0.3 + 0.9 * minf(1.0, t * 6.0) - 0.2 * minf(1.0, t * 3.0))
-		l.modulate.a = clampf(1.6 - t, 0.0, 1.0)
-		if t > 1.6:
-			l.visible = false
 
 ## A concreter's signal: "boom over here".
 func call_boom(at: Vector3) -> void:
@@ -3402,7 +3314,7 @@ func _handle_player(p, delta: float) -> void:
 					defect_fixed = true
 					defect.visible = false
 					Motion.slide_reset(p)
-					pop("Bar chair in!", defect.position + Vector3(0, 0.6, 0))
+					world_labels.pop("Bar chair in!", defect.position + Vector3(0, 0.6, 0))
 					score.award(p, 30, "Defects fixed")
 					sfx.hit("ding")
 					p.bounce()
@@ -4071,129 +3983,6 @@ func pipe_calls() -> bool:
 var _advice_t := 0.0             # how long the output advice has been showing
 var _output_paid_at := -99.0     # pour clock at the last "good call" payout
 
-## Screen-space tidy-up of the floating labels, so nothing prints over
-## anything else: the hand signs win, people's name tags step up out of each
-## other's way, and station and truck labels give way (they come back when
-## there's room).
-func _declutter_labels() -> void:
-	if camera == null or not is_inside_tree():
-		return
-	var items: Array = []   # [Label3D, priority, "fixed"/"nudge"/"hide"]
-	if signs:
-		for k in signs._signs:
-			var e: Dictionary = signs._signs[k]
-			if (e["root"] as Node3D).visible:
-				items.append([e["cap"], 100, "fixed"])
-	for p in players:
-		if p.tag and p.tag.visible:
-			p.tag.offset.y = 0.0
-			items.append([p.tag, 80 if not p.bot else 70, "nudge"])
-		if p.prompt:
-			p.prompt.visible = true   # (back again whenever there's room)
-			if p.prompt.text != "":
-				items.append([p.prompt, 60, "hide"])
-	for key in stations:
-		var l: Label3D = stations[key]["label"]
-		if l.visible and l.is_inside_tree() and (stations[key]["node"] as Node3D).visible:
-			items.append([l, 50, "hide"])
-	if line:
-		for t in line.trucks:
-			var dl: Label3D = (t["node"] as Node3D).get_node_or_null("Docket")
-			if dl:
-				dl.visible = true
-				if dl.text != "":
-					items.append([dl, 40, "hide"])
-	# The quick "Good load" pop-ups say what just happened: they win over
-	# the docket and the station names
-	for pl in _pops:
-		if pl.visible:
-			pl.offset.y = 0.0
-			items.append([pl, 85, "nudge"])
-	items.sort_custom(func(a, b): return a[1] > b[1])
-	var placed: Array = []
-	for it in items:
-		var l: Label3D = it[0]
-		# (behind whichever camera shows it: _label_rect checks the right one)
-		var r := _label_rect(l)
-		if r.size.x <= 0.0:
-			continue
-		if it[2] == "fixed":
-			# (a hand sign is its caption plus the hand and icon above it)
-			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
-		if _hits(r, placed):
-			if it[2] == "hide":
-				l.visible = false
-			elif it[2] == "nudge":
-				# Step a name tag up a line or two (or down, if up would put it
-				# behind the HUD along the top), whichever's clear first
-				var r0 := r
-				var done := false
-				for dir in [1.0, -1.0]:
-					for k in range(1, 3):
-						var rr := Rect2(r0.position - Vector2(0, r0.size.y * 1.05 * k * dir), r0.size)
-						if rr.position.y < 110.0 or _hits(rr, placed):
-							continue
-						l.offset.y = l.font_size * 1.05 * k * dir
-						r = rr
-						done = true
-						break
-					if done:
-						break
-		if l.visible:
-			placed.append(r)
-
-func _hits(r: Rect2, placed: Array) -> bool:
-	for q in placed:
-		if r.intersects(q):
-			return true
-	return false
-
-## Roughly where a floating label lands on screen (in the street band, when
-## it's open and the label's down on the street).
-func _label_rect(l: Label3D) -> Rect2:
-	var at := l.global_position
-	var cam: Camera3D = camera
-	var dy := 0.0
-	var ky := 1.0
-	var kx := 1.0
-	# (which view it's in goes by what it hangs over, not the label's own height: a truck's docket
-	# floats 4 m up, over the deck on the low floors, so two dockets piled up in the street band)
-	var par := l.get_parent()
-	var base: Vector3 = (par as Node3D).global_position if par is Node3D and par != self else at
-	if _split > 0.5 and band_cam and _street_label(base):
-		cam = band_cam
-		var vs: Vector2 = get_viewport().get_visible_rect().size
-		var bv := Vector2(band_view.size)
-		dy = vs.y - _band_h
-		kx = vs.x / maxf(1.0, bv.x)
-		ky = _band_h / maxf(1.0, bv.y)
-	if cam.is_position_behind(at):
-		return Rect2()
-	var c := cam.unproject_position(at)
-	var hw := l.font_size * l.pixel_size * l.global_transform.basis.get_scale().y
-	var up := cam.global_transform.basis.y * hw
-	var h := absf(cam.unproject_position(at + up).y - c.y) * ky
-	c = Vector2(c.x * kx, c.y * ky + dy)
-	if h < 1.0:
-		return Rect2()
-	# (a docket's two lines: as wide as the longer, as tall as both)
-	var lines := l.text.split("\n")
-	var longest := 1
-	for ln in lines:
-		longest = maxi(longest, ln.length())
-	var w := h * 0.56 * float(longest)
-	h *= lines.size()
-	c.y -= l.offset.y / maxf(l.font_size, 1.0) * h / lines.size()
-	return Rect2(c.x - w * 0.5, c.y - h * 0.5, w, h)
-
-## A label down on the street (the truck bay, the pump), which the street
-## band shows when the screen's split, rather than the deck view. (On the low
-## floors the deck's barely above the street: it's how far out from the slab
-## it is that tells them apart.)
-func _street_label(at: Vector3) -> bool:
-	if at.y < work_y * 0.5 + 1.0:
-		return true
-	return at.y < work_y - 1.0 and Vector2(at.x - SC.x, at.z - SC.z).length() > 17.0
 
 var _sign_count := 0
 var _full_at := -1.0   # pour clock when the last of the concrete went in
@@ -5035,6 +4824,11 @@ func hose_anchor() -> Vector3:
 
 func drop_hose() -> void:
 	hose.drop_hose()
+
+
+# (the world's labels are in world_labels.gd: these are kept for the scripts that ask the game)
+func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
+	world_labels.pop(text, at, col)
 
 
 # ------------------------------------------------------------------ autotest
