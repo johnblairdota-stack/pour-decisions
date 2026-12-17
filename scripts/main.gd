@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const SlabEnd := preload("res://scripts/slab_end.gd")
+var slab_end := SlabEnd.new(self)   # (the end of each pour: photo, grade, lock the slab, top out: slab_end.gd)
 const SoundPlace := preload("res://scripts/sound_place.gd")
 const FlyFilm := preload("res://scripts/fly_film.gd")
 const FlySites := preload("res://scripts/fly_sites.gd")
@@ -115,7 +117,6 @@ const HOSE := 3.0
 const RL_MODEL := "MX 43/47Z"
 const RL_STRETCH := 42.09 / 35.11
 const COVERAGE_DONE := 0.985  # share of the slab at full depth that counts as poured
-const DAY_LIMIT := 220.0      # s on the pour clock before you're past the noise curfew
 const BOOM_WIND := 72.0       # km/h gust at which the placing boom has to be parked
 const CLIMB_LEVELS := [3, 6, 9]   # climb before pouring levels 4, 7 and 10
 const SECTIONS_PER_CLIMB := 2      # 4 starting + 3 climbs x 2 = Riverlight's 10 sections
@@ -1392,7 +1393,7 @@ func _end_sign() -> void:
 
 ## The screed's done: the slab goes off and the report comes up.
 func _finish_screed() -> void:
-	_lock_slab(k)
+	slab_end.lock_slab(k)
 	pour.visible = false
 	sfx.hit("ding")
 	_set_phase("cure")
@@ -5079,292 +5080,17 @@ func _finish_pour() -> void:
 	for p in players:
 		if p.busy == "boom":
 			p.busy = ""
-	_grade()
-	_take_photo()
+	slab_end.grade()
+	slab_end.take_photo()
 	_set_phase("screed")
 
-# ------------------------------------------------------------------ the photo of the pour
-
-## Someone on the street gets a photo as the last load goes in: the crew
-## where they stood, the slab still wet. It goes on the slab report, and
-## it's kept for that floor on the floor pick page.
-var _photo_vp: SubViewport
-var _photo_cam: Camera3D
-var _photo_wait := -1      # frames till the picture can be read back
-var _photo_k := -1
-var _photos := {}           # level -> this run's photo of its pour
-
-## Every floor's photo for the top-out album: this run's, or the last one
-## saved for that floor.
-func _album() -> Array:
-	var out: Array = []
-	for i in floors():
-		var tex: Texture2D = _photos.get(i)
-		if tex == null and FileAccess.file_exists(Settings.photo_path(i, photo_tower())):
-			var img := Image.load_from_file(Settings.photo_path(i, photo_tower()))
-			if img != null and not img.is_empty():
-				tex = ImageTexture.create_from_image(img)
-		if tex != null:
-			out.append({"tex": tex, "caption": "L%d · %s" % [i + 1, Story.title(i)]})
-	return out
-
-func _take_photo() -> void:
-	if tutorial or DisplayServer.get_name() == "headless":
-		return
-	if _photo_vp == null:
-		_photo_vp = SubViewport.new()
-		_photo_vp.size = Vector2i(720, 480)
-		_photo_vp.world_3d = get_viewport().world_3d
-		_photo_vp.msaa_3d = Viewport.MSAA_2X
-		_photo_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		add_child(_photo_vp)
-		_photo_cam = Camera3D.new()
-		_photo_cam.fov = 52.0
-		_photo_cam.far = 900.0
-		_photo_cam.cull_mask = 1
-		_photo_vp.add_child(_photo_cam)
-		_photo_cam.current = true
-	var deck := deck_top()
-	_photo_cam.look_at_from_position(Vector3(SC.x + 5.0, deck + 12.0, SC.z + BD * 0.5 + 10.0), Vector3(SC.x, deck + 0.4, SC.z - 1.0))
-	_photo_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_photo_wait = 2
-	_photo_k = k
-
-func _update_photo() -> void:
-	if _photo_wait < 0:
-		return
-	_photo_wait -= 1
-	if _photo_wait >= 0:
-		return
-	var img: Image = _photo_vp.get_texture().get_image()
-	if img == null or img.is_empty():
-		return
-	var tex := ImageTexture.create_from_image(img)
-	_photos[_photo_k] = tex
-	hud.set_slab_photo(tex, "Bowen Hills · the footing" if bowen else "Level %d · %s" % [_photo_k + 1, Story.title(_photo_k)])
-	# (test runs leave the crew's own photos alone, as they do its medals)
-	if not autotest:
-		var path := Settings.photo_path(_photo_k, photo_tower())
-		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		img.save_png(path)
-
-## The end-of-slab report: what an engineer, the builder and the safety
-## officer would pick up on, as a quality score out of 100 that pays a bonus
-## on top of the points the crew earned doing the work.
-func _grade() -> void:
-	var d: Dictionary = pour.defects()
-	var st: Dictionary = line.stats
-	var ratio: float = pour.poured / pour.needed()
-	var rows := []
-	var acc := {"score": 100.0}
-	var pen := func(label: String, pts: float) -> void:
-		if pts > 0.5:
-			acc["score"] -= pts
-			rows.append("%s   -%d%%" % [label, int(round(pts))])
-	pen.call("Cold joints: %.1f%% of the slab" % (d["cold"] * 100.0), minf(30.0, d["cold"] * 300.0))
-	pen.call("Not vibrated (honeycomb): %d%%" % int(d["voids"] * 100.0), minf(20.0, maxf(0.0, d["voids"] * 100.0 - 10.0) * 0.8))
-	if d["bleed"] > 0.0:
-		pen.call("Bleed water (over-vibrated or a wet load): %.1f%%" % (d["bleed"] * 100.0), minf(10.0, d["bleed"] * 200.0))
-	var rough: float = pour.rough_share()
-	pen.call("Went off before it was screeded: %d%%" % int(rough * 100.0), minf(15.0, maxf(0.0, rough * 100.0 - 10.0) * 0.5))
-	for row in Overpour.rows(pour):   # (overpour's quality cost: overpour.gd)
-		pen.call(row[0], row[1])
-	pen.call("Line: %d burst, %d hose whip, %d blockage" % [st["bursts"], st["whips"], st["blocks"]], st["bursts"] * 15.0 + st["whips"] * 8.0 + st["blocks"] * 6.0)
-	pen.call("%d bad load accepted" % st["bad_loads"], st["bad_loads"] * 10.0)
-	if pour.out_of_seq > 0.5:
-		pen.call("Poured out of sequence: %.0f m³" % pour.out_of_seq, minf(15.0, maxf(0.0, pour.out_of_seq - 4.0) * 1.5))
-	var safety := []
-	var spts := 0.0
-	if st["unpinned"] > 0:
-		safety.append("%d clamp without safety pin" % st["unpinned"])
-		spts += st["unpinned"] * 10.0
-	if climb_notes["unclipped"] > 0:
-		safety.append("%d tower bolt left without its paint mark till the walk-round" % climb_notes["unclipped"])
-		spts += climb_notes["unclipped"] * 8.0
-	if climb_notes["wind"] > 0:
-		safety.append("no dog-everything call in the wind")
-		spts += climb_notes["wind"] * 8.0
-	climb_notes = {"unclipped": 0, "wind": 0}
-	if safety.size() > 0:
-		pen.call("Safety: " + ", ".join(safety), spts)
-	if pour.hand_placed > 0:
-		var m2: float = pour.hand_placed * pour.dx * pour.dx
-		pen.call("Placed by hand beyond the boom's reach: %.0f m²" % m2, minf(45.0, m2 * 0.8))
-	# (the finish: concrete that went too hard before anyone got the bull float or the broom on it)
-	pen.call("Went too hard for the bull float: %d%%" % int(finish.missed.x * 100.0), minf(4.0, finish.missed.x * 15.0))
-	pen.call("Went too hard for the broom: %d%%" % int(finish.missed.y * 100.0), minf(2.0, finish.missed.y * 10.0))
-	if pour_clock > DAY_LIMIT:
-		pen.call("Ran past the noise curfew", 15.0)
-	var quality: float = clampf(acc["score"], 0.0, 100.0)
-	var bonus := int(round(quality * 6.0))
-	score.award(null, bonus, "Slab quality bonus (%d%%)" % int(quality))
-	# A quick, clean pour earns a little extra
-	if pour_clock < DAY_LIMIT * 0.6:
-		score.award(null, int((DAY_LIMIT * 0.6 - pour_clock) * 2.0), "Finished early")
-	var body := []
-	body.append_array(score.report_rows())
-	if rows.size() > 0:
-		body.append("")
-		body.append("Quality knocked back by:")
-		body.append_array(rows)
-	var fin: Vector2 = pour.finish_shares()
-	if fin.x > 0.01:
-		body.append("Bull floated %d%% of the slab, broomed %d%%%s" % [int(fin.x * 100.0), int(fin.y * 100.0), " (the crew did the last of it after the pour)" if finish.crew_done > 0 else ""])
-	var verdict := "Engineer's happy." if quality >= 85.0 else ("Passable." if quality >= 60.0 else "The builder's not impressed.")
-	var was_tier: int = score.bot_tier
-	var kit_key := "tutorial" if tutorial or bowen else ("truck" if kit == "truck" else "tower")
-	var medal: int = score.finish_slab(kit_key, k, score.active_people(), quality, pour_clock, _fault_slack)
-	var tg: Vector2 = score.targets(kit_key, k, score.active_people(), _fault_slack)
-	var note := "poured in %s  ·  silver: %d%% in %s  ·  gold: %d%% in %s" % [_mmss(pour_clock), int(score.SILVER_Q), _mmss(tg.x), int(score.GOLD_Q), _mmss(tg.y)]
-	if medal < 2:
-		# (why not the next one up: one run missed silver by 0.2 s and never said so. Round 5, 8 Dec)
-		var want_q: float = score.SILVER_Q if medal == 0 else score.GOLD_Q
-		var want_t: float = tg.x if medal == 0 else tg.y
-		var miss := []
-		if quality < want_q:
-			miss.append("quality %d%% short of %d%%" % [int(quality), int(want_q)])
-		if pour_clock > want_t:
-			miss.append("%.1f s over the time" % (pour_clock - want_t))
-		if not miss.is_empty():
-			note += "\n%s missed: %s" % [score.MEDALS[medal + 1], " and ".join(miss)]
-	if score.bot_tier != was_tier:
-		note += "\nThe bots are working at %s pace now" % score.MEDALS[score.bot_tier].to_lower()
-	if not tutorial:
-		var nr: String = score.next_rank_line(score.level)
-		if nr != "":
-			note += "\n" + nr
-	if tutorial:
-		# (the coach keeps it short during the pour; the facts are here)
-		note += "\nDid you know? " + ("The shaft below was cast in 3 m lifts with jump forms, and the cone up top flares out to carry the tank." if k == TUT_FIRST else "Before any concrete goes in, slurry coats the inside of the line so the concrete slides, and the washout pushes the last of it out with water.")
-	hud.show_slab(_slab_report(quality, verdict, medal, note, rows), -1.0 if not crew.humans().is_empty() and not autotest or "report" in _shot_only or "lastreport" in _shot_only else 6.0)
-	_save_medal(medal)
-	Wallet.save()
-	if autotest:
-		print("[autotest]   footprints in the finish: %d blamed, %d forgiven" % [prints_n[0], prints_n[1]])
-		prints_n = [0, 0]
-		print("[autotest]   trades: %s" % str(score.by_trade))
-		print("[stakes] level %d: used %.2fx, off-spec share %.2f, botches %d, rain %s" % [k + 1, ratio, FloorCurve.offspec(self), WorkPace.botches(), str(cfg["rain"])])
-		print("[autotest]   level %d: +%d pts (total %d, %s), quality %.0f, medal %s in %.1fs (silver %.0f, gold %.0f, fault slack %.0f) (bots %s) | %s | %s" % [k + 1, score.level, score.total, score.rank_name(), quality, score.MEDALS[medal], pour_clock, tg.x, tg.y, _fault_slack, score.MEDALS[was_tier], " | ".join(score.report_rows()), " | ".join(rows)])
-
-## The slab report's contents: the medal, each hard hat's points and what
-## earned them most, the crew star (the person with the most), and what's next.
-func _slab_report(quality: float, verdict: String, medal: int, note: String, losses: Array) -> Dictionary:
-	var crew_rows: Array = []
-	var star := ""
-	# (the star's earned: at least the crew's average take. A lone person used to be the
-	# star every pour, even after the worst one: round 4 critics, 2 Dec)
-	var avg := 0.0
-	for role in UI.PICK_ORDER:
-		avg += float(score.by_role.get(role, 0)) / UI.PICK_ORDER.size()
-	var star_pts := maxi(0, int(ceil(avg)) - 1)
-	for role in UI.PICK_ORDER:
-		var p = crew.crew[role]
-		var pts := int(score.by_role.get(role, 0))
-		var why: String = score.top_reason(role)
-		var cov := int(round(float(covered_t.get(role, 0.0))))
-		crew_rows.append({"role": role, "trade": Trades.of_role(role), "p": p.index, "bot": p.bot, "name": p.char_name, "pts": pts, "why": why if why != "" else "Kept out of trouble",
-			"covered": cov, "lh": lead_hand.lh_name()})
-		if role == "line" and line.wash.clean:
-			crew_rows[-1]["good"] = "Hopper hosed clean"
-		if role == "hose" and ops.ball_caught:
-			crew_rows[-1]["good"] = "Stood clear, ball in the bin"
-		if not p.bot:
-			crew_rows[-1]["wallet"] = int(score.wallet_pour.get(p.char_id, 0))
-			# (and what cost them most, so a person sees their own slip)
-			crew_rows[-1]["bad"] = score.worst_reason(role)
-		# (never the star if the leading hand had to do their job for them)
-		if (not p.bot or _cam_roles.has(role)) and pts > star_pts and cov < 10:
-			star_pts = pts
-			star = role
-	var nxt := ""
-	if bowen:
-		nxt = "Pack up: legs in, off to the next job"    # (a footing, not a tower: round 6)
-	elif k + 1 >= floors():
-		nxt = "Top out"
-	elif tutorial:
-		nxt = "The roof slab"
-	else:
-		nxt = ("Level %s" % level_label(k + 1).trim_prefix("L") if spire else "Level %d" % (k + 2)) + (" · climb day first" if (k + 1) in climb_levels() else "")
-	var lvl_title := ("%s · POUR %d OF %d" % [level_label(k), k + 1, floors()]) if spire else "LEVEL %d" % (k + 1)
-	return {"title": (Bowen.LABEL if bowen else ("WATER TOWER" if tutorial else lvl_title)) + " · SLAB REPORT", "points": score.level,
-		"quality": quality, "verdict": verdict, "medal": medal, "medal_note": note, "crew": crew_rows,
-		"trades": _trade_totals(crew_rows),
-		"star": star, "losses": losses, "wrong": score.worst(3), "next": nxt, "last": k + 1 >= floors()}
-
-## Each trade's take on the slab report, in pick order: [{id, name, pts}].
-## (A trade's points are its people's and bots' jobs added up.)
-func _trade_totals(crew_rows: Array) -> Array:
-	var out: Array = []
-	for t in Trades.POUR_TRADES:
-		var pts := 0
-		for r in crew_rows:
-			if r["trade"] == t:
-				pts += int(r["pts"])
-		out.append({"id": t, "name": Trades.plural(t), "pts": pts})
-	return out
-
-## Keeps the best medal for each of the building's floors, for the site page.
-## Till this save's finished a slab on the building, nothing moves on by
-## itself (the site page, the toolbox talk, the slab report): first-timers
-## read at their own pace and press A when they're ready.
-func first_day() -> bool:
-	if autotest:
-		return false
-	var m = Settings.value(medal_key())
-	return not (m is Array and not (m as Array).is_empty())
-
-func _save_medal(medal: int) -> void:
-	if tutorial and not autotest and not bool(Settings.value("tut_done")):
-		Settings.put("tut_done", true)
-	if bowen and not autotest:
-		Settings.put("bowen_done", true)
-	if tutorial or bowen or autotest:
-		return
-	var m = Settings.value(medal_key())
-	var arr: Array = (m as Array).duplicate() if m is Array else []
-	while arr.size() <= k:
-		arr.append(-1)
-	arr[k] = maxi(int(arr[k]), medal)
-	Settings.put(medal_key(), arr)
-
-func _mmss(t: float) -> String:
-	return "%d:%02d" % [int(t) / 60, int(t) % 60]
-
-func _lock_slab(level: int, instant := false) -> void:
-	if tutorial:
-		var disc := MeshInstance3D.new()
-		var dm := CylinderMesh.new()
-		dm.top_radius = TUT_R + 0.3
-		dm.bottom_radius = TUT_R + 0.3
-		dm.height = 0.3
-		dm.radial_segments = 48
-		disc.mesh = dm
-		disc.material_override = F.color_mat(Color("b5b6b3"))
-		disc.position.y = FH - 0.15
-		floor_nodes[level].add_child(disc)
-		return
-	if bowen:
-		Bowen.lock(self, floor_nodes[level])
-		return
-	if spire:
-		var lv: Dictionary = SpireSite.levels()[clampi(level, 0, SpireSite.levels().size() - 1)]
-		SpireSite.floor_slab(floor_nodes[level], FH, float(lv["slab_m"]), FH)
-		return
-	var slab := F.box(Vector3(BW + 0.6, 0.3, BD + 0.6), F.color_mat(Color("b5b6b3")), Vector3(SC.x, FH - 0.15, SC.z))
-	floor_nodes[level].add_child(slab)
-	_other_crew_floor(level, instant)
-	# The storeys under the deck are open frame (dark, no skin yet); the
-	# cladding and glass follow a few floors behind, like on the real job
-	floor_nodes[level].add_child(F.box(Vector3(BW - 3.0, FH - 0.3, BD - 3.0), F.color_mat(Color("3a3f45")), Vector3(SC.x, (FH - 0.3) * 0.5, SC.z)))
-	if level >= FACADE_LAG:
-		_glaze(level - FACADE_LAG, instant)
+# ------------------------------------------------------------------ the other wing
 
 ## Riverlight's floor plan east of this slab (game x/z, from the map data's
 ## footprint): the narrow link the boom tower stands against, and the west
 ## wing out to its rounded end. Another crew pours it, a level at a time,
 ## alongside ours.
 const FACADE_LAG := 3   # storeys of open frame under the deck before the skin
-var _other_stacks: Node3D
 var west: WestWing          # the other crew building their next deck as we pour ours
 var _screens: Node3D        # our deck's edge screens (on the rig)
 var _tower_ladder: TowerLadder   # the boom tower ladder's cage and rest platforms on Riverlight (tower_ladder.gd)
@@ -5380,134 +5106,15 @@ const OTHER_WING := [Vector2(8.3, -12.1), Vector2(10.7, -12.1), Vector2(10.6, -1
 ## the ladder and the pipe step-over, so nothing of it stands over them
 const NOTCH_E := 17.3
 
-## The other crew's slab for `level`, and the storey of facade under it.
-func _other_crew_floor(level: int, instant: bool) -> void:
-	if tutorial:
-		return
-	# (round the tower crane's slot: it stands inside this wing, riverlight_deck.gd)
-	var plan := RiverlightDeck.crane_cut(PackedVector2Array(OTHER_WING))
-	var plate := F.prism(plan, FH - 0.3, 0.3, F.color_mat(Color("b5b6b3")))
-	floor_nodes[level].add_child(plate)
-	var core: Array = Geometry2D.offset_polygon(plan, -1.5)
-	if not core.is_empty():
-		floor_nodes[level].add_child(F.prism(core[0], 0.0, FH - 0.3, F.color_mat(Color("3a3f45")), false))
-	# Their concrete's in as ours is: the deck they built during our pour
-	# (west_wing.gd) goes under it
-	if west != null and level == k:
-		west.pour_done()
-	if _other_stacks == null:
-		_other_stacks = Node3D.new()
-		building.add_child(_other_stacks)
-		# (their edge screens are part of the wrap round both wings on the rig: riverlight_wrap.gd)
-	_other_stacks.position.y = level_y(level + 1)
-	_other_stacks.visible = phase != "topout"
 
-## Clad storey `level` of both wings, a few floors behind the deck, with
-## the dark recessed slot where the two wings meet
-func _glaze(level: int, instant: bool) -> void:
-	if tutorial or level < 0 or level >= floor_nodes.size() or floor_nodes[level].has_node("Facade"):
-		return
-	var fac := F.box(Vector3(BW - 0.4, FH - 0.3, BD - 0.4), F.riverlight_mat(), Vector3(SC.x, (FH - 0.3) * 0.5, SC.z))
-	fac.name = "Facade"
-	fac.scale.y = 1.0 if instant else 0.01
-	floor_nodes[level].add_child(fac)
-	# (the other wing's skin starts past the link, which stays a dark slot)
-	var wall := PackedVector2Array(OTHER_WING).slice(1)
-	wall.append(Vector2(10.7, -1.15))
-	var inset: Array = Geometry2D.offset_polygon(wall, -0.2)
-	if not inset.is_empty():
-		var ofac := F.prism(RiverlightDeck.crane_cut(inset[0]), 0.0, FH - 0.3, F.riverlight_mat(), false)
-		ofac.name = "OtherFacade"
-		ofac.scale.y = 1.0 if instant else 0.01
-		floor_nodes[level].add_child(ofac)
-	var slot := F.box(Vector3(3.0, FH - 0.3, 8.0), F.color_mat(Color("2f3538")), Vector3(9.25, (FH - 0.3) * 0.5, -6.6))
-	floor_nodes[level].add_child(slot)
+# (the end of each pour is in slab_end.gd: these two are kept for the scripts that ask the game)
+func first_day() -> bool:
+	return slab_end.first_day()
 
-func _top_out() -> void:
-	_set_phase("topout")
-	hud.card.visible = false
-	hud._card_t = 0.0
-	skyline = true
-	flag.visible = true
-	flag.position = SC + Vector3(-BW * 0.5 + 2.0, level_y(floors()), -BD * 0.5 + 2.0)
-	confetti.position = SC + Vector3(0, level_y(floors()) + 2.0, 0)
-	confetti.restart()
-	confetti.emitting = true
-	if not tutorial and not bowen:
-		for i in floor_nodes.size():
-			_glaze(i, true)
-		if _other_stacks != null:
-			_other_stacks.visible = false
-		if _screens != null:
-			_screens.visible = false
-		_build_roof()
-	var tally := [0, 0, 0]
-	for m in score.medals:
-		tally[m] += 1
-	var medal_line := "Medals: %d gold · %d silver · %d bronze\n" % [tally[2], tally[1], tally[0]]
-	if bowen:
-		hud.show_topout(Bowen.done_text(self, medal_line), "FOOTING POURED!")
-		return
-	if tutorial:
-		flag.position = Vector3(0, level_y(floors()), 0)
-		hud.show_topout(
-			"Water tower · tutorial done\n" +
-			"Shafts like this are cast in lifts a couple of metres high with jump forms (or slipformed day and night).\n" +
-			"On top, the tank floor and the roof are pumped onto forms, and the boom climbs to keep up.\n\n" +
-			"Your crew: $%s · %s\n%s%s" % [hud._thousands(score.total), score.rank_name(), medal_line, _people_line()] +
-			Settings.branded("Start again from the pause menu, and pick Riverlight for the real job"))
-		return
-	var kit_line := Settings.branded("SCP kit: Putzmeister MX42 placing boom on a free-standing lattice tower, 10 sections to a 41.4 m free-stand, with SCP's self-climbing frame")
-	if kit == "truck":
-		kit_line = Settings.branded("You ran a truck boom. SCP actually used a Putzmeister MX42 placing boom on a 41.4 m free-standing lattice tower here.")
-	_topout_text = (
-		Settings.branded("Riverlight, Hamilton Reach Stage 7 · completed 2018\n") +
-		"11 levels · 10,000 m³ pumped · 57 m vertical pumping\n" +
-		kit_line + "\n" +
-		Settings.branded("Main contractor: Watpac Construction\n\n") +
-		"Your crew: $%s · %s\n%s%s" % [hud._thousands(score.total), score.rank_name(), medal_line, _people_line()] +
-		"Pour it again from the pause menu · Tab to zoom further out")
-	if _ink_node != null:
-		# (the signed square's bare concrete, left clear of the membrane)
-		_ink_node.add_child(F.box(Vector3(INK_SIZE.x + 0.3, 0.012, INK_SIZE.y + 0.3), F.color_mat(Color("a8a49b")), Vector3(0, -0.008, 0), false))
-	skyline = false
-	hud.show_album(_album())
-	_start_fly()
-
-## The finished roof of both wings: grey membrane, a white parapet, plant
-## rooms, the lift overrun and rows of solar panels
-func _build_roof() -> void:
-	var top := level_y(floors())
-	var roof := Node3D.new()
-	roof.position.y = top
-	building.add_child(roof)
-	var membrane := F.color_mat(Color("a9adb1"))
-	var white := F.color_mat(Color("ecebe8"))
-	var plant := F.color_mat(Color("c4c9cc"))
-	var solar := F.color_mat(Color("2c3e5c"))
-	roof.add_child(F.box(Vector3(BW, 0.06, BD), membrane, Vector3(SC.x, 0.03, SC.z), false))
-	roof.add_child(F.prism(PackedVector2Array(OTHER_WING), 0.0, 0.06, membrane))
-	for side in [-1.0, 1.0]:
-		roof.add_child(F.box(Vector3(BW + 0.6, 1.1, 0.25), white, Vector3(SC.x, 0.55, SC.z + side * (BD * 0.5 + 0.2))))
-		roof.add_child(F.box(Vector3(0.25, 1.1, BD + 0.6), white, Vector3(SC.x + side * (BW * 0.5 + 0.2), 0.55, SC.z)))
-	roof.add_child(F.prism(PackedVector2Array(OTHER_WING), 0.0, 1.1, white, false))
-	var core := _core_xz()
-	roof.add_child(F.box(Vector3(3.0, 3.5, 3.0), plant, Vector3(SC.x + core.x, 1.75, SC.z + core.y)))
-	# (the first sits back from the front corner, clear of the signatures)
-	for at in [Vector3(SC.x - 8.0, 0, SC.z - 4.0), Vector3(31.0, 0, -9.0), Vector3(44.0, 0, -13.0)]:
-		roof.add_child(F.box(Vector3(6.0, 2.5, 4.0), plant, at + Vector3(0, 1.25, 0)))
-	for row in 3:
-		for x0 in [SC.x + 2.0, 20.0]:
-			for i in 8:
-				var p := F.box(Vector3(1.0, 0.05, 1.7), solar, Vector3(x0 + i * 1.1, 0.45, (SC.z - 8.0 if x0 < 15.0 else -15.0) + row * 2.4), false)
-				p.rotation.x = deg_to_rad(10.0)
-				roof.add_child(p)
 
 func _people_line() -> String:
-	var parts := []
-	for key in score.by_person:
-		parts.append("%s %s" % [key, hud._thousands(score.by_person[key])])
-	return ("Earned by you: " + " · ".join(parts) + "\n") if parts.size() > 0 else ""
+	return slab_end.people_line()
+
 
 # ------------------------------------------------------------------ main loop
 
@@ -5647,9 +5254,9 @@ func _process(delta: float) -> void:
 	# (dev `--topout`: every floor poured, straight to the top-out)
 	if autotest and phase == "columns" and k == 0 and OS.get_cmdline_user_args().has("--topout") and kit == "tower":
 		_dev_skip(floors() - 1)
-		_lock_slab(k, true)
+		slab_end.lock_slab(k, true)
 		k += 1
-		_top_out()
+		slab_end.top_out()
 		return
 	# (`--startlevel=N`, or a later floor picked on the site page)
 	if phase == "columns" and k == 0 and _start_level > 1:
@@ -5796,7 +5403,7 @@ func _process(delta: float) -> void:
 						fac.scale.y = maxf(0.01, clampf(phase_t / 0.8, 0.0, 1.0))
 			# The slab report stays up till someone presses A
 			if hud.card_waiting():
-				var patient := first_day()
+				var patient := slab_end.first_day()
 				hud.set_report_left(1.0 if patient else 1.0 - hud.card_age() / REPORT_AUTO, REPORT_AUTO - hud.card_age())
 				var swap_by := -1
 				for p in players:
@@ -5809,7 +5416,7 @@ func _process(delta: float) -> void:
 			if phase_t > 1.4 and not hud.card_waiting():
 				k += 1
 				if k >= floors():
-					_top_out()
+					slab_end.top_out()
 				else:
 					_start_floor()
 		"topout":
@@ -6027,7 +5634,7 @@ func _update_inspect(delta: float) -> void:
 			if not p.bot and p.action_held():
 				holding = true
 		_brief_hold = (_brief_hold + delta) if holding and phase_t > 0.5 else maxf(0.0, _brief_hold - delta * 2.0)
-		var patient := first_day()
+		var patient := slab_end.first_day()
 		hud.set_toolbox(_brief_hold / BRIEF_HOLD, 1.0 if patient else 1.0 - phase_t / BRIEF_AUTO, -1.0 if patient else maxf(0.0, BRIEF_AUTO - phase_t))
 		if _brief_hold >= BRIEF_HOLD or (phase_t > BRIEF_AUTO and not patient):
 			_brief_ok = true
@@ -6422,7 +6029,7 @@ func _dev_skip(target: int) -> void:
 			for i in SECTIONS_PER_CLIMB:
 				_add_section()
 			head.position.y = section_count * LS
-		_lock_slab(k, true)
+		slab_end.lock_slab(k, true)
 		k += 1
 		_start_floor()
 	line.rebuild_riser()
@@ -9834,7 +9441,7 @@ func _update_camera_views(delta: float) -> void:
 	camera.h_offset = 0.0
 	_menu_frame_crew(delta)
 	_update_menu_floors(delta)
-	_update_photo()
+	slab_end.update_photo()
 	_update_band(delta, down, mid, split_e)
 	# Shake is a smooth low wobble, capped, and can be turned off with F2
 	var w: float = line.wear if line and line.fail_i >= 0 and line.pumping else 0.0
