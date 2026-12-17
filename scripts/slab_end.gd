@@ -402,7 +402,7 @@ func top_out() -> void:
 		m._ink_node.add_child(F.box(Vector3(Main.INK_SIZE.x + 0.3, 0.012, Main.INK_SIZE.y + 0.3), F.color_mat(Color("a8a49b")), Vector3(0, -0.008, 0), false))
 	m.skyline = false
 	m.hud.show_album(_album())
-	m._start_fly()
+	m.flights.start_fly()
 
 
 ## The finished roof of both wings: grey membrane, a white parapet, plant

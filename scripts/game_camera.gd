@@ -507,21 +507,21 @@ func _update_camera_views(delta: float) -> void:
 		game.camera.position = game.cam_focus + off.normalized() * float(game._shot_cam[1])
 	game.camera.look_at(game.cam_focus, Vector3.UP)
 	if game._fly_on and game._shot_cam.is_empty():
-		game._fly_camera()
+		game.flights.fly_camera()
 	if not game._tour.is_empty() and game._shot_cam.is_empty():
 		if game.phase == "inspect":
 			game._tour_camera(delta, want)
 		else:
 			game._tour_end()
-	game._film_stay(delta, game.phase == "select" and game._shot_cam.is_empty())
+	game.flights.film_stay(delta, game.phase == "select" and game._shot_cam.is_empty())
 	if game._shot_cam.is_empty() and (game.phase == "roles" or game.phase == "select") and is_instance_valid(game.selector):
 		if not TowerHand.arrival.is_empty() and (game.selector.page == "arrive" or game.selector.arriving):
-			game._hand_veil_set(0.0)
-			game._arrive_camera(delta, want)
+			game.flights.hand_veil_set(0.0)
+			game.flights.arrive_camera(delta, want)
 		elif game.selector.page == "tower" or (game.selector.page == "crew" and game.selector.wants_tower_page()):
-			game._hand_camera(delta)      # (the join, the jobs and the hand: up the river, no site yet)
+			game.flights.hand_camera(delta)      # (the join, the jobs and the hand: up the river, no site yet)
 		else:
-			game._hand_veil_set(0.0)
+			game.flights.hand_veil_set(0.0)
 		# (the Brisbane fly-over behind the crew page, from when the high open's still eases off)
 		var film_on: bool = game.selector.page == "crew" and game.selector.wants_tower_page() and TowerHand.arrival.is_empty() and game._high_done and (game._high == null or game._high_t >= game._high_hold)
 		if (film_on or _open_film != null) and OpenFilm.available():
@@ -530,7 +530,7 @@ func _update_camera_views(delta: float) -> void:
 			if not _open_film.update(game, delta, film_on):
 				_open_film = null
 	else:
-		game._hand_veil_set(0.0)
+		game.flights.hand_veil_set(0.0)
 	# The deck view shifts up into the top part of the screen as the band opens
 	# (on the equipment tour, by how far off the thing it's looking at is)
 	game.camera.v_offset = -0.34 * split_e * float(game._tour.get("look_d", game.camera.position.distance_to(game.cam_focus))) * tan(deg_to_rad(game.camera.fov * 0.5))
