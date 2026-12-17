@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const SiteStations := preload("res://scripts/stations.gd")
+var site_stations := SiteStations.new(self)   # (the job stations, their signs and the people round the site: stations.gd)
 const WalkArea := preload("res://scripts/walk_area.gd")
 var walk_area := WalkArea.new(self)   # (where people can walk: walk_area.gd)
 const ErectDays := preload("res://scripts/erect_days.gd")
@@ -1879,11 +1881,11 @@ func _process(delta: float) -> void:
 	perf.mark("hoist")
 	world_labels.update_pops(delta)
 	perf.mark("close-ups")
-	_update_npcs(delta)
+	site_stations.update_npcs(delta)
 	perf.mark("npcs")
-	_update_stations()
+	site_stations.update_stations()
 	perf.mark("stations")
-	_update_signs(delta)
+	site_stations.update_signs(delta)
 	perf.mark("signs")
 	hud_feed.update_hud()
 	perf.mark("hud text")
@@ -2438,57 +2440,6 @@ var _tut_col_len := -1.0
 
 # ------------------------------------------------------------------ players and stations
 
-func _station_visible(key: String) -> bool:
-	if handover != null:
-		return false
-	if phase == "mastclimb" and not key in ["ladder", "ladder_g"]:
-		return false   # (the climb day's jobs are mast_climb.gd's)
-	match key:
-		"tag", "tag2":
-			return climb.active and climb.stage in ["fly", "guide"]
-		"boom":
-			return not climb.active   # (the same spot's the dogman's on a climb day)
-		"dogman":
-			return kit == "tower" and climb.active
-		"rigger":
-			return kit == "tower"
-		"ladder", "ladder_g":
-			return kit == "tower"
-		"rig0", "rig1", "rig2", "rig3":
-			return phase == "setup" and outriggers[int(key.substr(3))] < 1.0
-		"poker":
-			return phase == "pour"
-		"screed":
-			return false   # (the screeder always has the board)
-		"haul":
-			return kit == "tower" and (phase == "pour" or climb.active)
-		"sling", "pins":
-			return kit == "tower" and climb.active
-		"pinsets":
-			return false
-		"hose":
-			return phase == "pour" and hose_holder == null
-		"bin":
-			return phase == "pour" and ops.wants_bin()
-		"rack":
-			return false   # (one spot on the racking's pump side: "spares")
-		"van":
-			return climb.active and climb.smoko.stage == "run"
-	return true
-
-func _station_near(p) -> String:
-	var best := ""
-	var best_d := 1.25
-	for key in stations:
-		var st: Dictionary = stations[key]
-		if st["zone"] != p.zone or not _station_visible(key):
-			continue
-		var n: Node3D = st["node"]
-		var d := Vector3(p.position.x, 0, p.position.z).distance_to(Vector3(n.global_position.x, 0, n.global_position.z))
-		if d < best_d:
-			best_d = d
-			best = key
-	return best
 
 func _boom_operator():
 	for p in players:
@@ -2743,7 +2694,7 @@ func _handle_player(p, delta: float) -> void:
 
 	if phase == "mastclimb" and mast != null and mast.handle_player(p, delta):
 		return
-	var near := _station_near(p)
+	var near := site_stations.station_near(p)
 	for st in stair_towers:
 		if st.visible and st.handle(p, near):
 			return
@@ -3021,171 +2972,6 @@ const FINISH_MAX_PERSON := 150.0
 var _sign_red := false
 var _sign_focus := Vector3.ZERO
 
-func _update_signs(delta: float) -> void:
-	var jobs := job_plan.jobs()
-	_jobs_now = jobs
-	urgent = {}
-	go_to = {}
-	_sign_count = jobs.size()
-	_sign_red = false
-	for j in jobs:
-		urgent[j["role"]] = maxi(int(urgent.get(j["role"], 0)), int(j["level"]))
-		var g: Array = go_to.get(j["role"], [])
-		if g.is_empty() or int(j["level"]) > int(g[2]):
-			var pl := job_plan.place_name(j)
-			go_to[j["role"]] = [pl[0], j["pos"], int(j["level"]), pl[1]]
-		if int(j["level"]) >= 1:
-			if not _sign_red:
-				_sign_focus = j["pos"]
-			_sign_red = true
-	# (the hand signs over the jobs are off, John 1 Nov: the button cues, the
-	# phone tickets and the crew bar say where the work is. The job list
-	# still steers the bots, the cover and the tickets)
-	signs.show_jobs([], delta)
-
-func _update_stations() -> void:
-	var needed: Array = climb.needed()
-	if phase == "pour":
-		if _boom_operator() == null:
-			needed.append("boom")
-		if line.fail_i >= 0 or line.fix_i >= 0 or line.blocked:
-			needed.append("ladder")
-			needed.append("ladder_g")
-		var step: String = line._step_name()
-		if step == "kit" or (line.fail_i >= 0 and line.job_kind == ""):
-			needed.append("spares")
-		if step == "pipe" or (line.blocked and line.block_found and step in ["", "open", "lower"]):
-			needed.append("spares")
-		if line.bay_truck == null and line._next_queued() != null or line.bay_truck != null and line.bay_truck["state"] in ["bay", "check", "docket"]:
-			needed.append("bay")
-		if pour.at_risk > 0.01:
-			needed.append("poker")
-	if phase == "setup":
-		for i in 4:
-			needed.append("rig%d" % i)
-	if climb.needs_sling():
-		needed.append("sling")
-	if climb.needs_pins():
-		needed.append("pins" if not climb.pins_coming() else "haul")
-	if climb.needs_gear():
-		needed.append("pins")
-	# The poker pick-up spot follows its drive unit around the deck
-	(stations["poker"]["node"] as Node3D).position = poker.station_local() + Vector3(0, 0, 0)
-	(stations["screed"]["node"] as Node3D).position = screed.station_local()
-	# The end hose hangs under the boom tip, wherever it is
-	var ha := hose.hose_anchor() - rig.position
-	(stations["hose"]["node"] as Node3D).position = Vector3(ha.x, 0, ha.z)
-	# The tag lines are picked up where their ends hang, which moves with the load
-	if climb.active:
-		for n in 2:
-			var ts: Vector3 = climb.tag_spot(n) - rig.position
-			(stations[climb.TAG_KEYS[n]]["node"] as Node3D).position = Vector3(ts.x, 0, ts.z)
-	if ops.wants_bin():
-		needed.append("bin")
-	if ops.stage == "valve":
-		needed.append("panel")
-	if phase == "pour" and hose_holder == null:
-		needed.append("hose")
-	var pulse := 1.0 + 0.18 * sin(phase_t * 6.0)
-	var hs := humans()   # (once, not once per station)
-	for key in stations:
-		var st: Dictionary = stations[key]
-		var n: Node3D = st["node"]
-		n.visible = _station_visible(key)
-		var ring: MeshInstance3D = st["ring"]
-		var m: StandardMaterial3D = st["mat"]
-		var col: Color = st["color"]
-		if key.begins_with("ladder") and (line.fail_i >= 0 or line.burst):
-			col = Color("ff4d4d")
-		var on: bool = key in needed
-		# The station's name only shows when it's wanted or someone's close
-		# by: the hand signs say where the work is, so the site stays clean
-		var near := false
-		for h in hs:
-			if h.zone == st["zone"] and Vector2(h.global_position.x - n.global_position.x, h.global_position.z - n.global_position.z).length() < 5.0:
-				near = true
-		(st["label"] as Node3D).visible = n.visible and (on or near)
-		ring.scale = Vector3.ONE * (pulse if on else 1.0)
-		# A spot right under the camera (the deck view zooms in on the bin for
-		# the start-up, with the poker's spot beside it) fades out rather than
-		# filling the screen; and the poker's spot is off till there's
-		# concrete to vibrate
-		var fade := clampf((camera.global_position.distance_to(ring.global_position) - 4.0) / 6.0, 0.0, 1.0)
-		if key == "poker" and phase == "pour" and ops.busy():
-			fade = 0.0
-		ring.visible = fade > 0.01
-		# (only when it changes: each set is a call into the renderer)
-		var c := Color(col, (0.9 if on else 0.4) * fade)
-		if m.albedo_color != c:
-			m.albedo_color = c
-		var xm: StandardMaterial3D = st["xmat"]
-		var xc := Color(col, (0.35 if on else 0.15) * fade)
-		if xm.albedo_color != xc:
-			xm.albedo_color = xc
-	# The same for the plant's own name tags and readings, now the kit round
-	# the screen carries them: there for whoever's standing at it, or when
-	# it's the thing that needs someone
-	if hud.assembly_on:
-		ops.tank_label.visible = ops.tank.visible and (ops.stage == "valve" or ops.wants_bin() or _human_near(ops.tank_label.global_position, 6.0, hs))
-		line.gauge_label.visible = not phase in ["changeover", "climb", "mastclimb"] and (line.spike_on or line.spike_warn or line.tripped or _human_near(line.gauge_label.global_position, 7.0, hs))
-
-func _human_near(at: Vector3, r: float, hs: Array) -> bool:
-	for h in hs:
-		if Vector2(h.global_position.x - at.x, h.global_position.z - at.z).length() < r:
-			return true
-	return false
-
-func _update_npcs(delta: float) -> void:
-	var on := phase == "pour"
-	# The crew's own concreters stand by between pours; on the pour the poker
-	# hand does all the vibrating
-	var helpers := 0   # (the poker hand does all of it now, person or bot)
-	for i in npcs.size():
-		var n := npcs[i]
-		n.visible = (on and i < helpers) or phase in ["columns", "deck", "inspect", "screed"]
-		if not n.visible:
-			poker.npc_idle(n)
-			continue
-		if not on:
-			# (standing by at the Ann St edge of the deck; on Spire that edge is further back)
-			n.position = Vector3(-4.0 + i * 3.0, work_y, SpireSite.front_z(-4.0 + i * 3.0) - 2.5 if spire else 3.5)
-			poker.npc_idle(n)
-			continue
-		var goal: Vector3 = n.get_meta("goal")
-		var local := _pour_local(n.position)
-		local.y = 0.0
-		var working: bool = n.get_meta("working", false)
-		if not working and (goal.x == INF or local.distance_to(goal) < 0.3 or fmod(phase_t + i, 1.0) < delta):
-			var g: Vector3 = pour.needs_vibrating(local + Vector3(i * 2.0 - 1.0, 0, 0))
-			if g.x != INF:
-				goal = g
-				n.set_meta("goal", goal)
-		var target: Vector3 = pour.position + goal
-		target.y = work_y
-		if goal.x == INF:
-			target = Vector3(-6.0 + i * 2.0, work_y, -5.0)
-		var d := target - n.position
-		d.y = 0.0
-		var moving: bool = d.length() > 0.35 and not working
-		if moving:
-			n.position += d.normalized() * minf(d.length(), 3.0 * delta)
-			n.rotation.y = atan2(d.x, d.z)
-		n.position.y = work_y
-		n.get_node("LegL").rotation.x = sin(phase_t * 8.0 + i) * (0.5 if moving else 0.0)
-		n.get_node("LegR").rotation.x = -sin(phase_t * 8.0 + i) * (0.5 if moving else 0.0)
-		if _dbg and fmod(phase_t, 3.0) < delta:
-			print("[dbg] npc%d pos=%s goal=%s moving=%s working=%s st=%s raw=%d h=%.2f" % [i, str(local), str(goal), moving, working, poker._state(n)["state"], pour.raw_count(local, 1.2), pour.height_at(local)])
-		if not moving and goal.x != INF:
-			var busy_now: bool = poker.npc_work(n, local, delta)
-			n.set_meta("working", busy_now)
-		else:
-			n.set_meta("working", false)
-	if call_t > 0.0:
-		call_t -= delta
-		call_marker.visible = call_t > 0.0 and phase == "pour"
-		if Vector2(tip_pos.x - call_marker.position.x, tip_pos.z - call_marker.position.z).length() < 1.2:
-			call_t = 0.0
-			call_marker.visible = false
 
 ## Where a close-up view should look for this player's hands, or INF.
 ## Dev: which slump test screenshot this moment makes, if any.
