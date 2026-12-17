@@ -3,8 +3,8 @@
   "id": "spire_ann_manh_sw",
   "photo": "403768657253378_h318",
   "pos": [
-   -42.17,
-   11.65
+   -36.67,
+   5.85
   ],
   "z": 24.9,
   "f35": 18.0,
@@ -22,7 +22,7 @@
    0.5
   ],
   "fit": {
-   "how": "facade distance from the wall-base/kerb in the crop (~9.5 m), along-street from The Manhattan SW corner bearing, then nudged till the SW corner, footpath line and the street-light pole sat on the photo; GPS was ~8 m off (on the footpath); eye 2.6; round 2: moved 3.5 m forward off the paved plaza (2022 aerial) onto the Ann St kerb lane the photo was taken from",
+   "how": "facade distance from the wall-base/kerb in the crop (~9.5 m), along-street from The Manhattan SW corner bearing, then nudged till the SW corner, footpath line and the street-light pole sat on the photo; GPS was ~8 m off (on the footpath); eye 2.6; round 2: moved 8 m back (SE) along the view line onto the Ann St lane; checked by overlay (cream building box and church wall sit on the photo)",
    "eye_m": 2.6
   }
  },

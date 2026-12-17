@@ -683,18 +683,53 @@ def _inside(ring, x, y, tol=0.15):
 TREE_WORDS = ("tree", "palm", "frond", "leaf", "leaves", "crown", "trunk")
 
 
+def _in_ring(x, y, ring):
+    hit = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            hit = not hit
+    return hit
+
+
+def _clear_mangroves(bpy):
+    """'no_mangroves' [[x, y], ...] rings: dry land that the Howard Smith Wharves mangrove rule (low ground inside its
+    box) wrongly grew mangroves on, e.g. the low CBD streets by Eagle St. Their faces go."""
+    import bmesh
+    rings = doc().get("no_mangroves", [])
+    cut = 0
+    for ob in bpy.data.objects if rings else []:
+        if ob.type != "MESH" or "mangrove" not in ob.name.lower():
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        mw = ob.matrix_world
+        gone = []
+        for f in bm.faces:
+            c = mw @ f.calc_center_median()
+            if any(_in_ring(c.x, c.y, r) for r in rings):
+                gone.append(f)
+        if gone:
+            cut += len(gone)
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(ob.data)
+        bm.free()
+    return cut
+
+
 def _clear_trees(bpy):
-    """'no_trees' [x, y, r] also takes out the trees baked into the loaded tiles (in the city centre they come from the
-    LiDAR tree points, which read balconies and eaves as tall trees right against a facade)."""
+    """'no_trees' [x, y, r] also takes out the trees baked into the loaded tiles and the Spire area scene (in the city
+    centre they come from the LiDAR tree points, which read balconies and eaves as tall trees right against a facade)."""
     import bmesh
     import mathutils
     spots = doc().get("no_trees", [])
+    cut = _clear_mangroves(bpy)
     if not spots:
-        return 0
-    cut = 0
+        return cut
     for ob in bpy.data.objects:
-        if ob.type != "MESH" or "@" not in ob.name or not any(w in ob.name.lower() for w in TREE_WORDS):
-            continue
+        if ob.type != "MESH" or ob.name.startswith("street_tree") or not any(w in ob.name.lower() for w in TREE_WORDS):
+            continue                                                   # tile trees (name@tile) and the Spire area's own (cbd_ext_tree_crowns, bg_tree_*)
         bb = [ob.matrix_world @ mathutils.Vector(c) for c in ob.bound_box]
         mx0, mx1, my0, my1 = min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb)
         hit = [q for q in spots if mx0 - q[2] < q[0] < mx1 + q[2] and my0 - q[2] < q[1] < my1 + q[2]]
