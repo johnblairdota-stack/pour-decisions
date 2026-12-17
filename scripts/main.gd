@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const ErectDays := preload("res://scripts/erect_days.gd")
+var erect_days := ErectDays.new(self)   # (the erect, mast and climb days' ends and the water tower's column: erect_days.gd)
 const PourDay := preload("res://scripts/pour_day.gd")
 var pour_day := PourDay.new(self)   # (starting and finishing a pour, and its planned troubles: pour_day.gd)
 const HudFeed := preload("res://scripts/hud_feed.gd")
@@ -1833,7 +1835,7 @@ func _process(delta: float) -> void:
 			# 2.5 min as the dogger. John, 10 Dec)
 			if tutorial and k == TUT_FIRST and not _erected and phase_t > 0.3:
 				_erected = true
-				_tut_column(TUT_COL, false, true)    # (as _on_erect_done leaves it)
+				erect_days.tut_column(TUT_COL, false, true)    # (as _on_erect_done leaves it)
 				head.position = Vector3(LAT_X, TUT_COL + 0.62, 0)
 				line.rebuild_riser()
 				hud.toast("Erection day was yesterday: the boom went up on the crane. Today, the pour.", 4.0)
@@ -1845,7 +1847,7 @@ func _process(delta: float) -> void:
 					erect = MastErect.new()
 					erect.game = self
 					add_child(erect)
-					erect.finished.connect(_on_erect_done)
+					erect.finished.connect(erect_days.on_erect_done)
 				_mast_keep = mast
 				mast = erect
 				_change_over("pen" if spire else "erect", func():
@@ -1873,7 +1875,7 @@ func _process(delta: float) -> void:
 				elif kit == "tower" and k in climb_levels():
 					_change_over("lattice", func():
 						_set_phase("climb")
-						_climb_kit(true)
+						erect_days.climb_kit(true)
 						climb.start(sections_per_climb()))
 				elif kit == "truck":
 					outriggers = [0.0, 0.0, 0.0, 0.0]
@@ -2538,136 +2540,12 @@ func _dev_skip(target: int) -> void:
 			p.position.y = work_y
 	hud.toast("%s: the floors below are poured" % (level_label(k) if spire else "Level %d" % (k + 1)), 2.0)
 
-## Climb day: the truck hand (slinging, dogging) and the pump operator
-## (rigging up the tower) harness up.
-func _climb_kit(on: bool) -> void:
-	F.kit(crew.crew["line"].model, "dogman", on)
-	F.kit(crew.crew["pump"].model, "rigger", on)
-	if not on:
-		for role in ["line", "pump"]:
-			F.kit(crew.crew[role].model, role)
-
-func _on_erect_done() -> void:
-	mast = _mast_keep
-	if tutorial:
-		_tut_column(TUT_COL, false, true)
-		head.position = Vector3(LAT_X, TUT_COL + 0.62, 0)
-		line.rebuild_riser()
-		_set_phase("columns")
-		return
-	spire_col_force = -1.0
-	spire_col_bare = false
-	spire_col_nest = 0
-	spire_col_fix = 2
-	site_build.spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k))
-	line.rebuild_riser()
-	_set_phase("columns")
-
-## The erection day's site (mast_erect.gd): where the column stands, and the head's height once it's up.
-func erect_foot() -> Vector3:
-	if tutorial:
-		return Vector3(LAT_X, 0, 0)
-	var m := SpireSite.mast_xz()
-	return Vector3(m.x, spire_foot_y(0), m.y)
-
-func erect_head_y() -> float:
-	return TUT_COL + 0.62 if tutorial else spire_mast_head(0)
-
-## ...how high the crane carries a load to clear everything.
-func erect_clear_y() -> float:
-	return (TUT_COL + 0.62 if tutorial else maxf(spire_head_y(k), spire_mast_head(0))) + 6.0
-
-## ...and this much of the column stood so far (`bare`: nothing on its top yet).
-func erect_column(stood: float, bare: bool) -> void:
-	if tutorial:
-		_tut_column(stood, bare, false)
-		return
-	var f := spire_foot_y(0)
-	spire_col_force = stood
-	spire_col_bare = bare
-	site_build.spire_column(f + stood + 0.62, f, spire_wedge_y(0), spire_col_fix >= 1, spire_col_fix >= 2)
-
-## ...and the deck the day's worked from (Spire: the podium's roof; the column's foot is a floor under it).
-func erect_deck_y() -> float:
-	return 0.0 if tutorial else level_y(0)
 
 ## The water tower: the boom's free-standing column, 11 m + 9 m on the X base (unit 531's set-up).
 const TUT_COL := 20.0
 var _tut_col: Node3D
 var _tut_col_len := -1.0
 
-func _tut_free_mast() -> void:
-	lattice.visible = false
-	for d in head_deco:
-		d.visible = false
-	ZBoom.paint_turret(yaw_node, true)   # (SCP's white, not the tower kit's yellow)
-	_tut_column(TUT_COL, false, true)
-	head.position = Vector3(LAT_X, TUT_COL + 0.62, 0)
-
-## `length` of it stood (0: none yet); `bare`: no platform or adaptor on top; `base`: on its X base, held down.
-func _tut_column(length: float, bare: bool, base: bool) -> void:
-	if _tut_col == null:
-		_tut_col = Node3D.new()
-		_tut_col.name = "TutColumn"
-		_tut_col.position = Vector3(LAT_X, 0, 0)
-		add_child(_tut_col)
-	for c in _tut_col.get_children():
-		c.queue_free()
-	_tut_col_len = length
-	if base:
-		_tut_col.add_child(ZBoom.xbase())
-		_tut_col.add_child(ZBoom.xbase_hold(4))
-	if length < 0.05:
-		return
-	var white := F.color_mat(Color("eceeed"))
-	var red := F.color_mat(Color("d3202f"))
-	var rail := F.color_mat(Color("e3e5e2"))
-	var galv := F.color_mat(Color("b4bcc1"))
-	_tut_col.add_child(F.box(Vector3(1.0, length, 1.0), white, Vector3(0, length * 0.5, 0)))
-	for sx in [-0.16, 0.16]:
-		_tut_col.add_child(F.box(Vector3(0.05, 0.3, 0.22), red, Vector3(sx, length + 0.15, 0)))
-	var py := -100.0
-	if not bare:
-		_tut_col.add_child(F.box(Vector3(1.2, 0.26, 1.2), white, Vector3(0, length + 0.13, 0)))
-		for sx in [-0.42, 0.42]:
-			for sz in [-0.42, 0.42]:
-				_tut_col.add_child(F.box(Vector3(0.1, 0.32, 0.24), red, Vector3(sx, length + 0.42, sz)))
-		# (the work platform round the top, flush with it as on unit 531)
-		py = length - 1.15
-		var w := 2.5
-		_tut_col.add_child(F.box(Vector3(w, 0.08, w), rail, Vector3(0.25, py, 0)))
-		for side in 4:
-			var along := Vector3(w, 0.06, 0.06) if side < 2 else Vector3(0.06, 0.06, w)
-			var at := Vector3(0.25, 0, (w * 0.5) * (1.0 if side == 0 else -1.0)) if side < 2 else Vector3(0.25 + (w * 0.5) * (1.0 if side == 2 else -1.0), 0, 0)
-			for hy in [0.55, 1.1]:
-				_tut_col.add_child(F.box(along, rail, at + Vector3(0, py + hy, 0)))
-		for cx in [-1.0, 1.0]:
-			for cz in [-1.0, 1.0]:
-				_tut_col.add_child(F.box(Vector3(0.06, 1.1, 0.06), rail, Vector3(0.25 + cx * w * 0.5, py + 0.55, cz * w * 0.5)))
-		# (the ladder's cage, from 2.5 m up to the platform)
-		var lx := 0.5 + 0.27
-		var hy2 := 2.5
-		while hy2 < py - 0.3:
-			_tut_col.add_child(F.box(Vector3(0.05, 0.05, 0.84), galv, Vector3(lx + 0.72, hy2, 0.12)))
-			for sz in [-0.42, 0.42]:
-				_tut_col.add_child(F.box(Vector3(0.72, 0.05, 0.05), galv, Vector3(lx + 0.36, hy2, 0.12 + sz)))
-			hy2 += 0.9
-		for sz in [-0.42, 0.0, 0.42]:
-			_tut_col.add_child(F.box(Vector3(0.04, py - 2.5, 0.04), galv, Vector3(lx + 0.72 if sz == 0.0 else lx + 0.36, 2.5 + (py - 2.5) * 0.5, 0.12 + sz)))
-	ZBoom.dress_column(_tut_col, length, 0.5, 1.0, 1.0, "531", py, 0.12, false, not bare or length > TUT_COL - 0.1)
-
-func _on_mast_done() -> void:
-	site_build.spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k))
-	line.rebuild_riser()
-	_start_inspect()
-
-func _on_climb_done() -> void:
-	_climb_kit(false)
-	climb_notes["unclipped"] += climb.unclipped
-	climb_notes["wind"] += climb.wind_misses
-	line.rebuild_riser()
-	hud.toast("Boom's up %d section%s. Riser extended." % [sections_per_climb(), "" if sections_per_climb() == 1 else "s"], 2.0)
-	_start_inspect()
 
 # ------------------------------------------------------------------ players and stations
 
@@ -3776,6 +3654,27 @@ func brief_hold() -> float:
 
 func incident_level() -> int:
 	return pour_day.incident_level()
+
+
+# (the erect and climb days' ends are in erect_days.gd: these are kept for the scripts that ask the game)
+func erect_foot() -> Vector3:
+	return erect_days.erect_foot()
+
+
+func erect_head_y() -> float:
+	return erect_days.erect_head_y()
+
+
+func erect_clear_y() -> float:
+	return erect_days.erect_clear_y()
+
+
+func erect_column(stood: float, bare: bool) -> void:
+	erect_days.erect_column(stood, bare)
+
+
+func erect_deck_y() -> float:
+	return erect_days.erect_deck_y()
 
 
 # ------------------------------------------------------------------ autotest

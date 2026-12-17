@@ -74,7 +74,7 @@ func spire_level() -> void:
 		m.mast = MastClimb.new()
 		m.mast.game = m
 		m.add_child(m.mast)
-		m.mast.finished.connect(m._on_mast_done)
+		m.mast.finished.connect(m.erect_days.on_mast_done)
 	spire_crane(m.level_y(m.k + 1))
 	if LineScript.STACK:
 		if _spire_in == null:
@@ -183,7 +183,7 @@ func apply_kit(which: String) -> void:
 		# The water tower's is SCP's free-standing set-up (John, 25 Nov): the square column on its X base,
 		# the four-arm boom on top
 		m.site_build.build_boom(18.0, 18.0, true)
-		m._tut_free_mast()
+		m.erect_days.tut_free_mast()
 	elif m.spire:
 		# Spire ran separate placing booms, one per pour area. Ours stands on a square column up through
 		# the slabs' openings (the Tannery's set-up, John 21 Nov: an MXR 36-4 T, about 36 m), climbed every

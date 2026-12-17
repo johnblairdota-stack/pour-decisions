@@ -679,7 +679,7 @@ func build_site() -> void:
 	game.climb.build(game)
 	if game.spire:
 		game.level_kit.spire_crane(game.level_y(1))
-	game.climb.finished.connect(game._on_climb_done)
+	game.climb.finished.connect(game.erect_days.on_climb_done)
 
 
 func _make_station(key: String, def: Dictionary, parent: Node3D, zone: String) -> void:
