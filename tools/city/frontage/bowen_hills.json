@@ -7602,6 +7602,7048 @@
      ]
     }
    }
+  },
+  {
+   "id": "bh_john_reid_hall",
+   "name": "John Reid Pavilion (Showgrounds hall), SW side of Alexandria Street at Gregory Terrace",
+   "clear_osm": [
+    624554727
+   ],
+   "photos": [
+    "199097148834503",
+    "587867585549158",
+    "1074552346414288",
+    "2067217446773950",
+    "225749592793864"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. Plan: the LiDAR trace (it sits on the aerial roof edge, checked at 6 px/m), checked at 6-12 px/m: the tall cream hall's roof ends ~16 m along Gregory Terrace at a step (x 208), and the LiDAR corner beyond it is a lower entry wing (bh_john_reid_entry). The north corner is square in the aerial; the curve in 587867585549158 is the GoPro's barrel distortion. One tall storey of cream/butter painted horizontal weatherboards over a painted brick dado in purple-grey (~1.0 m, drawn as a 'fence' strip, see fences), dark grey fascia, low roof hidden behind it (199097148834503, 1074552346414288). High windows with green louvres/blinds along Alexandria Street (199097148834503: one near the Gregory end; spacing of the rest is a guess), and one long green-boarded opening on the Gregory Terrace wall (587867585549158). Cream downpipes. Floor from the Alexandria Street face (~6.9 m); Gregory Terrace climbs ~1.5 m towards King Street, so the far end of that face sits into the footpath, as the dado band does in the photo. A taller set-back tier with windows and roof air-con units shows over the eave from the corner (587867585549158): that is drawn as bh_john_reid_rear (624554728). Height raised from 4.7 to 5.3 m (alexandria worker, round 2): the overlay on 587867585549158 (view bh_alexandria_hall_corner_from_gregory) drew the wall short, and the LiDAR top (12.7 m AHD over a 6.8 m floor) agrees with ~5.3 m plus the parapet.",
+   "plan": [
+    [
+     261.61,
+     1305.65
+    ],
+    [
+     223.5,
+     1344.1
+    ],
+    [
+     208.3,
+     1339.5
+    ],
+    [
+     197.6,
+     1322.6
+    ],
+    [
+     238.1,
+     1282.13
+    ]
+   ],
+   "storeys": [
+    5.3
+   ],
+   "parapet": 0.45,
+   "wall": "e6d7a6",
+   "parapet_wall": "3d4045",
+   "cap": "2e3034",
+   "roof": "c6c9c7",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "6c6a86",
+      "frame": "2f5a3c",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "2f5a3c",
+      "sill": 2.3,
+      "windows": [
+       {
+        "at": 6.0,
+        "w": 1.8,
+        "h": 1.2,
+        "kind": "slider"
+       },
+       {
+        "at": 18.0,
+        "w": 1.8,
+        "h": 1.2,
+        "kind": "slider"
+       },
+       {
+        "at": 30.0,
+        "w": 1.8,
+        "h": 1.2,
+        "kind": "slider"
+       },
+       {
+        "at": 42.0,
+        "w": 1.8,
+        "h": 1.2,
+        "kind": "slider"
+       }
+      ]
+     },
+     "downpipes": [
+      3.0,
+      24.0,
+      45.0
+     ]
+    },
+    "1": {
+     "lower": {
+      "frame": "2f5a3c",
+      "sill": 2.0,
+      "windows": [
+       {
+        "at": 8.0,
+        "w": 4.6,
+        "h": 1.3,
+        "kind": "slider"
+       }
+      ]
+     },
+     "downpipes": [
+      1.5
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_john_reid_entry",
+   "name": "John Reid Pavilion, low entry wing on Gregory Terrace (King Street end of the hall)",
+   "photos": [
+    "587867585549158",
+    "2067217446773950"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. The west end of the 624554727 trace is lower than the hall in the aerial (12 px/m: grey flat roof, a round roof unit, a small pergola). From Gregory Terrace (587867585549158, distant) a low white entry with a yellow handrail and a green panel/awning beside the hall's end. Shape and height read loosely; cleared with the hall.",
+   "plan": [
+    [
+     208.3,
+     1339.5
+    ],
+    [
+     191.48,
+     1328.75
+    ],
+    [
+     197.6,
+     1322.6
+    ]
+   ],
+   "storeys": [
+    3.3
+   ],
+   "parapet": 0.3,
+   "wall": "e9e6da",
+   "parapet_wall": "e9e6da",
+   "cap": "9a988f",
+   "roof": "b5b8b6",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "6c6a86",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 1.4,
+      "z": 2.9,
+      "from": 3.5,
+      "to": 8.5,
+      "fascia": "2f6a43",
+      "fascia_h": 0.3,
+      "soffit": "e9e6da",
+      "roof": "2f6a43"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_john_reid_rear",
+   "name": "John Reid Pavilion, two-storey rear tier towards King Street",
+   "clear_osm": [
+    624554728
+   ],
+   "photos": [
+    "587867585549158",
+    "2067217446773950"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. Plan: the LiDAR trace (matches the aerial's flat white roof strip with rows of roof units). Seen only over the eave of the single-storey hall from Gregory Terrace (587867585549158, 2067217446773950): cream wall, a row of small dark windows, box air-con units on the roof edge. Two storeys taken from the LiDAR top (16.6 m AHD) over a ~9.2 m floor. The Gregory Terrace end and the King Street side were not seen square-on: window spacing is a guess.",
+   "plan": [
+    [
+     227.38,
+     1271.4
+    ],
+    [
+     238.1,
+     1282.13
+    ],
+    [
+     191.41,
+     1328.82
+    ],
+    [
+     180.69,
+     1318.1
+    ]
+   ],
+   "storeys": [
+    3.9,
+    3.3
+   ],
+   "parapet": 0.5,
+   "wall": "e2d3a2",
+   "parapet_wall": "e2d3a2",
+   "cap": "8f8a7a",
+   "roof": "d4d6d3",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "6c6a86",
+      "frame": "2f5a3c",
+      "bays": [
+       {
+        "w": 5.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "3a3c3e",
+      "sill": 1.0,
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 7.5,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 12.0,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       }
+      ]
+     },
+     "aircon": [
+      {
+       "at": 4.0,
+       "z": 7.6
+      },
+      {
+       "at": 10.0,
+       "z": 7.6
+      }
+     ]
+    },
+    "1": {
+     "upper": {
+      "frame": "3a3c3e",
+      "sill": 1.0,
+      "windows": [
+       {
+        "at": 4,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 10,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 16,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 22,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 28,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 34,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 40,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 46,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 52,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 58,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       },
+       {
+        "at": 64,
+        "w": 1.1,
+        "h": 1.0,
+        "kind": "slider"
+       }
+      ]
+     },
+     "aircon": [
+      {
+       "at": 6,
+       "z": 7.6
+      },
+      {
+       "at": 18,
+       "z": 7.6
+      },
+      {
+       "at": 30,
+       "z": 7.6
+      },
+      {
+       "at": 42,
+       "z": 7.6
+      },
+      {
+       "at": 54,
+       "z": 7.6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_edq_shed",
+   "name": "EDQ / Showgrounds shed on Alexandria Street at Gregory Terrace, with the brick-pier pavilion along its street side",
+   "clear_osm": [
+    624552292
+   ],
+   "photos": [
+    "349542793338962",
+    "3134154410238145",
+    "339173337821200",
+    "1074552346414288",
+    "524609575477745"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. Plan: the LiDAR trace, which sits on the aerial roof edge (checked at 8 px/m). A plain two-storey-high (~8 m) steel-clad shed, flat-topped with a dark cap: grey vertical corrugated cladding with two small square windows high on the Gregory Terrace end (349542793338962), the SE end light grey-white with a big dark geometric logo graphic (3134154410238145, 524609575477745; logo not drawn). Along the Alexandria Street side runs an open pavilion: red-brown brick piers ~4.3 m apart, dark brown-grey roof and fascia at ~3.8 m, open to the street (339173337821200, 1074552346414288) - drawn as a skillion awning on piers off this wall (-47698 strip, 12 m deep); its closed brick room at the SE end is bh_edq_pavilion_room. Round corrugated water tanks at the north corner: bh_edq_tanks.",
+   "plan": [
+    [
+     291.3,
+     1320.8
+    ],
+    [
+     310.0,
+     1340.2
+    ],
+    [
+     282.2,
+     1367.0
+    ],
+    [
+     263.5,
+     1347.6
+    ]
+   ],
+   "storeys": [
+    4.2,
+    3.9
+   ],
+   "parapet": 0.4,
+   "wall": "c3c8c8",
+   "parapet_wall": "c3c8c8",
+   "cap": "45484b",
+   "roof": "cfd2d0",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "8e8f8c",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 12.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 11.8,
+      "z": 3.8,
+      "from": 0.4,
+      "to": 30.2,
+      "kind": "skillion",
+      "rise": 0.7,
+      "fascia": "3e3a36",
+      "fascia_h": 0.35,
+      "soffit": "6a645d",
+      "roof": "5a5650",
+      "posts": 4.3,
+      "post": "a4553a",
+      "post_r": 0.25
+     }
+    },
+    "0": {
+     "ground": {
+      "base": "8e8f8c",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "upper": {
+      "frame": "3a3c3e",
+      "sill": 1.6,
+      "windows": [
+       {
+        "at": 10.0,
+        "w": 1.1,
+        "h": 1.1,
+        "kind": "slider"
+       },
+       {
+        "at": 14.0,
+        "w": 1.1,
+        "h": 1.1,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_edq_pavilion_room",
+   "name": "Brick room at the SE end of the brick-pier pavilion, Alexandria Street",
+   "clear_osm": [
+    -47698
+   ],
+   "photos": [
+    "1176663522810408",
+    "1074552346414288"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. -47698 is the open brick-pier pavilion (LiDAR box, mostly under the fig canopy in the aerial; its roof is drawn as the awning of bh_edq_shed). Its SE end is closed: red-brown face brick to ~1.3 m with a band of dark-framed windows above, under the same dark roof (1176663522810408). Length of the room along the street (~8 m) is read from the photo, not measured.",
+   "plan": [
+    [
+     285.18,
+     1326.29
+    ],
+    [
+     291.09,
+     1320.58
+    ],
+    [
+     282.76,
+     1311.94
+    ],
+    [
+     276.85,
+     1317.65
+    ]
+   ],
+   "storeys": [
+    3.9
+   ],
+   "parapet": 0.3,
+   "wall": "9c4f37",
+   "parapet_wall": "3e3a36",
+   "cap": "2e2b28",
+   "roof": "5a5650",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "8c4631",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "2a2a2a",
+      "sill": 1.3,
+      "windows": [
+       {
+        "at": 1.3,
+        "w": 1.5,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 3.1500000000000004,
+        "w": 1.5,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 5.0,
+        "w": 1.5,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.8500000000000005,
+        "w": 1.5,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "3": {
+     "lower": {
+      "frame": "2a2a2a",
+      "sill": 1.3,
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 3.3,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 5.1,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.9,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 8.7,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 10.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_edq_tanks",
+   "name": "Two round corrugated water tanks at the north corner of the EDQ shed (Gregory Terrace)",
+   "clear_osm": [
+    -47690
+   ],
+   "photos": [
+    "349542793338962"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. Two round tanks read in the aerial at 14 px/m (centres ~3 m off the shed's NE wall, ~3.5 m across); in 349542793338962 a big galvanised corrugated tank with a white pipe beside the shed, about half its height. Drawn as 10-sided plans. The second tank is a separate entry: bh_edq_tank_2.",
+   "plan": [
+    [
+     287.5,
+     1368.7
+    ],
+    [
+     287.16,
+     1369.76
+    ],
+    [
+     286.26,
+     1370.41
+    ],
+    [
+     285.14,
+     1370.41
+    ],
+    [
+     284.24,
+     1369.76
+    ],
+    [
+     283.9,
+     1368.7
+    ],
+    [
+     284.24,
+     1367.64
+    ],
+    [
+     285.14,
+     1366.99
+    ],
+    [
+     286.26,
+     1366.99
+    ],
+    [
+     287.16,
+     1367.64
+    ]
+   ],
+   "storeys": [
+    3.9
+   ],
+   "parapet": 0.0,
+   "wall": "b9bebf",
+   "roof": "a8adae",
+   "faces": {}
+  },
+  {
+   "id": "bh_edq_tank_2",
+   "name": "Second water tank, EDQ shed north corner",
+   "photos": [
+    "349542793338962"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. Second tank beside bh_edq_tanks (aerial, 14 px/m); mostly hidden behind the first in 349542793338962. Same footprint -47690, cleared by bh_edq_tanks.",
+   "plan": [
+    [
+     290.3,
+     1366.3
+    ],
+    [
+     289.98,
+     1367.3
+    ],
+    [
+     289.13,
+     1367.92
+    ],
+    [
+     288.07,
+     1367.92
+    ],
+    [
+     287.22,
+     1367.3
+    ],
+    [
+     286.9,
+     1366.3
+    ],
+    [
+     287.22,
+     1365.3
+    ],
+    [
+     288.07,
+     1364.68
+    ],
+    [
+     289.13,
+     1364.68
+    ],
+    [
+     289.98,
+     1365.3
+    ]
+   ],
+   "storeys": [
+    3.9
+   ],
+   "parapet": 0.0,
+   "wall": "b9bebf",
+   "roof": "a8adae",
+   "faces": {}
+  },
+  {
+   "id": "bh_rna_shed_east",
+   "name": "Showgrounds shed complex: tall east shed (lane side)",
+   "clear_osm": [
+    -47681
+   ],
+   "photos": [
+    "1972942532881812",
+    "1178464892635372"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. -47681 was one LiDAR box (70 x 110 m) over the whole complex and its open yard; the aerial (6-7 px/m) shows five roofs, traced here. Seen from the street only through the fig canopy and a tall green weld-mesh fence on Gregory Terrace (1178464892635372: open-sided shed, dark shaded interior under the roof) and through a chain-wire fence from the lane on the east (1972942532881812: open-sided shed, low-pitch roof with a rolled edge). The lane is ~8 m above the yard (ground model), so the east block shows only its top storey there. Heights are estimates from the LiDAR box top (20.8 m AHD) and the roof shadows; walls drawn dark as open sides in shade. East shed: the long tall roof (26.7 x 78 m) with three roof vents; west wall from the shadow edge, east wall from the aerial roof edge.",
+   "plan": [
+    [
+     356.33,
+     1399.02
+    ],
+    [
+     372.14,
+     1320.71
+    ],
+    [
+     398.31,
+     1325.99
+    ],
+    [
+     382.17,
+     1405.95
+    ]
+   ],
+   "storeys": [
+    6.0,
+    5.2
+   ],
+   "parapet": 0.3,
+   "wall": "5a5d5f",
+   "parapet_wall": "c9ccca",
+   "cap": "b5b8b6",
+   "roof": "dfe1df",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "6b6e70",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_rna_shed_west",
+   "name": "Showgrounds shed complex: west shed (Gregory Terrace side)",
+   "photos": [
+    "1178464892635372",
+    "385608529405387"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. -47681 was one LiDAR box (70 x 110 m) over the whole complex and its open yard; the aerial (6-7 px/m) shows five roofs, traced here. Seen from the street only through the fig canopy and a tall green weld-mesh fence on Gregory Terrace (1178464892635372: open-sided shed, dark shaded interior under the roof) and through a chain-wire fence from the lane on the east (1972942532881812: open-sided shed, low-pitch roof with a rolled edge). The lane is ~8 m above the yard (ground model), so the east block shows only its top storey there. Heights are estimates from the LiDAR box top (20.8 m AHD) and the roof shadows; walls drawn dark as open sides in shade. West shed: roof NW of the east shed with a cut SW corner following Alexandria Street; the east shed's shadow lies on it, so it is lower. Its north end runs under the fig canopy to the LiDAR edge on the Gregory Terrace footpath: from the footpath (573280940366758) a navy-blue painted wall with a white-framed window, corrugated zincalume lower down (graffiti), right behind the green weld-mesh fence. A 2019 photo across Alexandria Park (385608529405387, ~120 m off) shows the Gregory-side sheds as open-sided roofs on white steel columns with tall masts and tension cables above the roof line; the masts are not drawn.",
+   "plan": [
+    [
+     319.0,
+     1389.0
+    ],
+    [
+     356.33,
+     1399.02
+    ],
+    [
+     365.0,
+     1356.1
+    ],
+    [
+     339.4,
+     1350.6
+    ],
+    [
+     320.0,
+     1358.6
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.5
+   ],
+   "parapet": 0.3,
+   "wall": "2e3b5a",
+   "parapet_wall": "c9ccca",
+   "cap": "b5b8b6",
+   "roof": "dcdedc",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "6b6e70",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_rna_shed_mid",
+   "name": "Showgrounds shed complex: low middle shed",
+   "photos": [
+    "1178464892635372"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. -47681 was one LiDAR box (70 x 110 m) over the whole complex and its open yard; the aerial (6-7 px/m) shows five roofs, traced here. Seen from the street only through the fig canopy and a tall green weld-mesh fence on Gregory Terrace (1178464892635372: open-sided shed, dark shaded interior under the roof) and through a chain-wire fence from the lane on the east (1972942532881812: open-sided shed, low-pitch roof with a rolled edge). The lane is ~8 m above the yard (ground model), so the east block shows only its top storey there. Heights are estimates from the LiDAR box top (20.8 m AHD) and the roof shadows; walls drawn dark as open sides in shade. Middle shed: the lower roof south of the west shed (shadow line along its north edge).",
+   "plan": [
+    [
+     339.4,
+     1350.6
+    ],
+    [
+     365.0,
+     1356.1
+    ],
+    [
+     369.5,
+     1333.8
+    ],
+    [
+     345.0,
+     1329.7
+    ]
+   ],
+   "storeys": [
+    6.2
+   ],
+   "parapet": 0.3,
+   "wall": "4d5052",
+   "parapet_wall": "c9ccca",
+   "cap": "b5b8b6",
+   "roof": "d8dad8",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "6b6e70",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_rna_shed_south",
+   "name": "Showgrounds shed complex: grey multi-gable south shed",
+   "photos": [
+    "1457347691301234"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. -47681 was one LiDAR box (70 x 110 m) over the whole complex and its open yard; the aerial (6-7 px/m) shows five roofs, traced here. Seen from the street only through the fig canopy and a tall green weld-mesh fence on Gregory Terrace (1178464892635372: open-sided shed, dark shaded interior under the roof) and through a chain-wire fence from the lane on the east (1972942532881812: open-sided shed, low-pitch roof with a rolled edge). The lane is ~8 m above the yard (ground model), so the east block shows only its top storey there. Heights are estimates from the LiDAR box top (20.8 m AHD) and the roof shadows; walls drawn dark as open sides in shade. South shed: the darker grey roof of four short gables across the south end of the east shed; behind the yard fence from Alexandria Street (1457347691301234).",
+   "plan": [
+    [
+     360.0,
+     1319.3
+    ],
+    [
+     398.31,
+     1325.99
+    ],
+    [
+     402.0,
+     1305.5
+    ],
+    [
+     377.9,
+     1300.0
+    ],
+    [
+     362.1,
+     1312.9
+    ]
+   ],
+   "storeys": [
+    5.8
+   ],
+   "parapet": 0.3,
+   "wall": "6a6d6f",
+   "parapet_wall": "9fa4a6",
+   "cap": "8a8f91",
+   "roof": "9fa4a6",
+   "faces": {
+    "4": {
+     "ground": {
+      "base": "6b6e70",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_rna_yard_shed_n",
+   "name": "Narrow yard shed, west edge of the shed yard (north)",
+   "photos": [],
+   "seen": "Aerial only (7 px/m): a narrow white-roofed shed beside stacks of coloured bins/crates at the yard's west fence; not seen from the street (behind the fence and trees). Inside -47681, so rebuilt plainly.",
+   "plan": [
+    [
+     340.1,
+     1311.4
+    ],
+    [
+     345.7,
+     1311.4
+    ],
+    [
+     346.9,
+     1298.6
+    ],
+    [
+     341.3,
+     1298.6
+    ]
+   ],
+   "storeys": [
+    3.2
+   ],
+   "parapet": 0.2,
+   "wall": "c9ccca",
+   "roof": "e2e4e2",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "8e8f8c",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_rna_yard_shed_s",
+   "name": "Narrow yard shed, west edge of the shed yard (south)",
+   "photos": [],
+   "seen": "Aerial only (7 px/m), as bh_rna_yard_shed_n.",
+   "plan": [
+    [
+     341.4,
+     1297.1
+    ],
+    [
+     348.1,
+     1297.9
+    ],
+    [
+     349.6,
+     1285.7
+    ],
+    [
+     342.9,
+     1285.0
+    ]
+   ],
+   "storeys": [
+    3.2
+   ],
+   "parapet": 0.2,
+   "wall": "c9ccca",
+   "roof": "e2e4e2",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "8e8f8c",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_lane_cottage",
+   "name": "White weatherboard cottage on the lane east of the shed complex",
+   "clear_osm": [
+    624552283
+   ],
+   "photos": [
+    "1963445777149988",
+    "1972942532881812"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey street photos read by eye; plan from the 12.5 cm aerial. Plan from the aerial at 16 px/m (white hipped roof, a narrow lower skillion strip on the lane side). Close-up side wall (1963445777149988): wide white/pale grey weatherboards, white timber battens closing the low stumps, white lattice window hood, white downpipe. Single storey on short stumps.",
+   "plan": [
+    [
+     403.75,
+     1342.2
+    ],
+    [
+     405.0,
+     1333.6
+    ],
+    [
+     416.9,
+     1336.4
+    ],
+    [
+     414.9,
+     1345.1
+    ]
+   ],
+   "storeys": [
+    3.4
+   ],
+   "wall": "e6e6e1",
+   "roof": "eceeec",
+   "hip": {
+    "over": 0.5,
+    "rise": 1.8,
+    "run": 3.0,
+    "fascia": "f2f2ee"
+   },
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "f0f0ec",
+      "frame": "f0f0ec",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "f0f0ec",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 1.6,
+        "w": 1.2,
+        "h": 1.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.5,
+        "w": 1.2,
+        "h": 1.3,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "1": {
+     "lower": {
+      "frame": "f0f0ec",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 1.6,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 1.6,
+        "h": 1.2,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_alexandria_park_shelter",
+   "name": "Alexandria Park picnic shelter, NE side of Alexandria Street",
+   "clear_osm": [
+    -47711
+   ],
+   "photos": [
+    "245007874046301",
+    "385608529405387"
+   ],
+   "seen": "Mapillary 2019 dashcam photos across Alexandria Park read by eye (245007874046301, 385608529405387), 2021 lane photos (1001266427081616, 349910940011657); plan from the 12.5 cm aerial. Plan: the LiDAR trace, which sits on the aerial roof (10 px/m: a gable roof, ridge NW-SE, lit NE slope and shaded SW slope). Open-sided timber pavilion: dark-stained timber posts (four along each long side), exposed timber trusses, grey-green corrugated gable roof with a green fascia, orange benches inside, yellow ALEXANDRIA PARK wayfinding pylon on the path to its west (245007874046301). The builder draws solid walls, so the walls are the dark shade under the roof. Eave from the LiDAR (eave 10.9, ridge 13.1 m AHD over 6.8 m ground) read down a little against the posts in the photo.",
+   "plan": [
+    [
+     338.4,
+     1264.2
+    ],
+    [
+     345.6,
+     1271.5
+    ],
+    [
+     338.9,
+     1278.2
+    ],
+    [
+     331.7,
+     1271.0
+    ]
+   ],
+   "storeys": [
+    3.6
+   ],
+   "gable": 0,
+   "gable_rise": 2.1,
+   "wall": "3a3128",
+   "roof": "7f8c86",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "3a3128",
+      "frame": "2a2520",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_alexandria_park_cottage",
+   "name": "Small cream weatherboard cottage with a red roof, south end of the Showgrounds shed yard (lane side)",
+   "clear_osm": [
+    -47710
+   ],
+   "photos": [
+    "245007874046301"
+   ],
+   "seen": "Mapillary 2019 dashcam photos across Alexandria Park read by eye (245007874046301, 385608529405387), 2021 lane photos (1001266427081616, 349910940011657); plan from the 12.5 cm aerial. Plan: the red-brown roof in the aerial (10 px/m, in the shadow of the tower to the south-east). From across the park (245007874046301, 2019, ~95 m): cream painted weatherboards, Indian-red corrugated gable roof with the gable end facing west, a door and a red fire hose reel sign on that end. Single storey on low stumps; the LiDAR box top (13.8 m AHD) caught the tree beside it. Window spacing is a guess.",
+   "plan": [
+    [
+     395.6,
+     1272.0
+    ],
+    [
+     402.6,
+     1272.0
+    ],
+    [
+     402.6,
+     1278.2
+    ],
+    [
+     395.6,
+     1278.2
+    ]
+   ],
+   "storeys": [
+    3.3
+   ],
+   "gable": 3,
+   "gable_rise": 1.6,
+   "wall": "ece3c8",
+   "roof": "8e3b2c",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "d9cfb3",
+      "frame": "f2eee2",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 1.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "f2eee2",
+      "sill": 1.0,
+      "windows": [
+       {
+        "at": 4.6,
+        "w": 1.0,
+        "h": 1.2,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "lower": {
+      "frame": "f2eee2",
+      "sill": 1.0,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.2,
+        "h": 1.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.0,
+        "w": 1.2,
+        "h": 1.2,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_yard_shed_lane",
+   "name": "Grey shed at the south end of the Showgrounds shed yard, beside the lane",
+   "clear_osm": [
+    -47679,
+    -47680
+   ],
+   "photos": [
+    "349910940011657",
+    "245007874046301"
+   ],
+   "seen": "Mapillary 2019 dashcam photos across Alexandria Park read by eye (245007874046301, 385608529405387), 2021 lane photos (1001266427081616, 349910940011657); plan from the 12.5 cm aerial. -47679 and -47680 overlap; one shed drawn over both. Aerial (10 px/m): light grey metal roof south of the multi-gable south shed. From the lane (349910940011657) only a pale wall behind trees and a chain-wire fence; from the park (245007874046301) a pale wall behind the cottage. Height a guess between the LiDAR top (15.3-15.9 m AHD over ~7 m) and the neighbouring south shed (5.8 m). Floor from the yard side (west face, ~7.1 m): the lane on its east is up an embankment ~5-6 m higher (ground model), so the east wall stands into the bank and only its top ~2.5 m shows from the lane, as in 349910940011657. Total height 8.4 m from the LiDAR top.",
+   "plan": [
+    [
+     390.5,
+     1277.5
+    ],
+    [
+     408.3,
+     1281.3
+    ],
+    [
+     406.6,
+     1289.5
+    ],
+    [
+     404.2,
+     1299.1
+    ],
+    [
+     382.6,
+     1293.3
+    ],
+    [
+     385.4,
+     1283.2
+    ]
+   ],
+   "storeys": [
+    5.0,
+    3.4
+   ],
+   "parapet": 0.3,
+   "wall": "a3a8a9",
+   "parapet_wall": "b4b8b9",
+   "cap": "8a8f91",
+   "roof": "aeb2b3",
+   "faces": {
+    "4": {
+     "ground": {
+      "base": "8e9294",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_yard_site_sheds",
+   "name": "Stacked site sheds behind the corrugated hoarding, west side of the lane (south of the shed yard)",
+   "clear_osm": [
+    -47709
+   ],
+   "photos": [
+    "1001266427081616",
+    "245007874046301"
+   ],
+   "seen": "Mapillary 2019 dashcam photos across Alexandria Park read by eye (245007874046301, 385608529405387), 2021 lane photos (1001266427081616, 349910940011657); plan from the 12.5 cm aerial. Plan: the LiDAR trace; the aerial (newest, 10 px/m, mostly in the tower's shadow) shows a strip of dark container-like site sheds with a white box at the south end, so it is drawn as two stacked site-shed storeys (LiDAR top 13.6 m AHD over 7.2 m ground). In 2021 a tall grey corrugated site hoarding ran along the lane's west kerb in front of it (1001266427081616; see fences). The 2019 photo across the park (245007874046301) may show a highset cream weatherboard house with stairs about here; the newer aerial does not, so the aerial is followed. Floor from the yard side (west face, ~7.4 m); the lane side is ~3 m higher (embankment), so from the lane only the upper shed shows over the hoarding.",
+   "plan": [
+    [
+     407.1,
+     1243.5
+    ],
+    [
+     416.7,
+     1245.0
+    ],
+    [
+     412.2,
+     1273.5
+    ],
+    [
+     402.5,
+     1271.9
+    ]
+   ],
+   "storeys": [
+    2.8,
+    2.8
+   ],
+   "parapet": 0.15,
+   "wall": "c9ccc6",
+   "parapet_wall": "c9ccc6",
+   "cap": "8a8d88",
+   "roof": "dfe1dd",
+   "faces": {
+    "3": {
+     "lower": {
+      "frame": "3a3c3e",
+      "sill": 1.0,
+      "windows": [
+       {
+        "at": 4,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 10,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 16,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 22,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "3a3c3e",
+      "sill": 1.0,
+      "windows": [
+       {
+        "at": 4,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 10,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 16,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 22,
+        "w": 1.0,
+        "h": 0.9,
+        "kind": "slider"
+       }
+      ]
+     },
+     "ground": {
+      "base": "9a9d98",
+      "frame": "3a3c3e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_beige_north",
+   "name": "Beige rendered two-storey block, Brookes Street east side, just south of the Pavilion tower",
+   "clear_osm": [
+    570552710,
+    1585096048
+   ],
+   "photos": [
+    "112034911175020",
+    "4361135057242928"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 112034911175020 (from the Gregory Terrace corner looking south; the block is on the left, a pale beige rendered wall with a roller door and a low beige front wall to the parking) and 4361135057242928. Plan: the aerial roof between the dark '6' roof and the white roof of the Pavilion & Governor podium; its north wall follows the tower ring (570552708, not cleared). Two storeys from the camera fit of 112034911175020 and the LiDAR (8.3 m). clear_osm takes the two overlapping OSM traces 570552710 and 1585096048 that cover this block and the '6' building; both are rebuilt (this entry and bh_brookes_6).",
+   "plan": [
+    [
+     462.67,
+     1453.0
+    ],
+    [
+     485.31,
+     1457.05
+    ],
+    [
+     481.3,
+     1464.7
+    ],
+    [
+     459.4,
+     1459.6
+    ]
+   ],
+   "storeys": [
+    4.2,
+    3.6
+   ],
+   "wall": "cfc3a8",
+   "parapet": 0.8,
+   "parapet_wall": "cfc3a8",
+   "cap": "bdb29a",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "b7ab92",
+      "frame": "3a3a3a",
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 4.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 4.2,
+        "w": 2.4,
+        "h": 1.3,
+        "kind": "slider"
+       }
+      ],
+      "frame": "3a3a3a"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_6",
+   "name": "The '6' building: charcoal two-storey showroom with a black roller door, Brookes Street east side",
+   "clear_osm": [
+    570552710,
+    1585096048
+   ],
+   "photos": [
+    "4361135057242928",
+    "112034911175020",
+    "557682768705688"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 4361135057242928 (right beside the camera on the left: charcoal painted walls, a full-height black roller door, a big yellow '6' street number on the corner, a black security light) and 112034911175020 (from the north). Plan: the dark roof in the 12.5 cm aerial between the beige block and the big white roof; front on the OSM wall line, perpendicular-parked cars on a 5 m concrete forecourt in front (not modelled, the aerial shows them). Height: the roller door reads about 4.5 m, total about 8 m (LiDAR 8.3 m).",
+   "plan": [
+    [
+     462.67,
+     1453.0
+    ],
+    [
+     464.28,
+     1444.0
+    ],
+    [
+     487.91,
+     1448.23
+    ],
+    [
+     485.31,
+     1457.05
+    ]
+   ],
+   "storeys": [
+    4.6,
+    3.4
+   ],
+   "wall": "2c2f34",
+   "parapet": 0.6,
+   "parapet_wall": "2c2f34",
+   "cap": "1f2124",
+   "roof": "6d7176",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "23262a",
+      "frame": "151618",
+      "bays": [
+       {
+        "w": 1.2,
+        "kind": "wall"
+       },
+       {
+        "w": 5.6,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 8.2,
+       "w": 0.8,
+       "h": 1.1,
+       "text": "6",
+       "size": 0.9,
+       "bg": "none",
+       "fg": "f2c418",
+       "dz": -2.6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_louvre",
+   "name": "Grey two-storey signage-firm office with a louvred upper floor, Brookes Street east side",
+   "clear_osm": [
+    570552706,
+    1585096049
+   ],
+   "photos": [
+    "4361135057242928",
+    "557682768705688"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 4361135057242928: slate-grey painted render, the upper floor behind a deep projecting box of horizontal grey louvres, ground floor a long shopfront whose glass carries green/white/orange window graphics (DIGITAL, MARKETING SERVICES, SIGNAGE & DISPLAYS, PROMOTIONAL PRODUCTS); 557682768705688 shows the louvre box from the south. Plan: the north two thirds of the big white roof (aerial), split where a roof step shows at y 1430. Two storeys (LiDAR 7.8 m). clear_osm: the overlapping OSM traces 570552706 and 1585096049 (both rebuilt with bh_brookes_endure).",
+   "plan": [
+    [
+     466.79,
+     1430.0
+    ],
+    [
+     490.42,
+     1434.23
+    ],
+    [
+     487.91,
+     1448.23
+    ],
+    [
+     464.28,
+     1444.0
+    ]
+   ],
+   "storeys": [
+    3.8,
+    3.7
+   ],
+   "wall": "5d6670",
+   "parapet": 0.5,
+   "parapet_wall": "5d6670",
+   "cap": "4a5159",
+   "roof": "c3c6c6",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "4a5159",
+      "frame": "2b2f33",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "2f8f57"
+       },
+       {
+        "w": 4.0,
+        "kind": "shop",
+        "fill": "e9eee9"
+       },
+       {
+        "w": 3.5,
+        "kind": "glass",
+        "fill": "e98a2c"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "screens": [
+      {
+       "from": 0.6,
+       "to": 13.4,
+       "out": 1.0,
+       "z": 4.0,
+       "h": 3.0,
+       "col": "8c939a"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_endure",
+   "name": "Endure Performance: beige single-height shop with a dark sign band, Brookes Street east side",
+   "clear_osm": [
+    570552706,
+    1585096049
+   ],
+   "photos": [
+    "557682768705688",
+    "4361135057242928"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 557682768705688: beige/sand render front, a deep dark sign band with the white-on-black ENDURE PERFORMANCE logo, dark glass under it, a slightly taller beige parapet on the south part; a small street tree in the forecourt (4361135057242928). Plan: south third of the big white roof (aerial). Tall ground floor plus upper (LiDAR 7.8 m).",
+   "plan": [
+    [
+     468.58,
+     1420.0
+    ],
+    [
+     491.22,
+     1424.05
+    ],
+    [
+     490.42,
+     1434.23
+    ],
+    [
+     466.79,
+     1430.0
+    ]
+   ],
+   "storeys": [
+    4.2,
+    3.4
+   ],
+   "wall": "c8bca3",
+   "parapet": 0.8,
+   "parapet_wall": "c8bca3",
+   "cap": "b3a78e",
+   "roof": "c3c6c6",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "8e8471",
+      "frame": "262626",
+      "bays": [
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "shop"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "band": "25282b",
+     "parapet_signs": [
+      {
+       "at": 3.2,
+       "w": 3.4,
+       "h": 1.1,
+       "text": "ENDURE PERFORMANCE",
+       "size": 0.28,
+       "bg": "1d1f22",
+       "fg": "e8f1f2",
+       "dz": -3.0,
+       "logo": "5ec4c9"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_direct",
+   "name": "Direct Insurance Brokers: warm grey two-storey office with a steel canopy and a red fin, Brookes Street east side",
+   "clear_osm": [
+    570552705,
+    1585096050
+   ],
+   "photos": [
+    "294224915828520",
+    "557682768705688"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 294224915828520 (beside the camera): warm grey render, DIRECT INSURANCE BROKERS in raised white letters high on the north part of the front, big dark-framed windows upstairs and down, a flat steel-frame canopy with a perforated grey soffit over the entry, a tall red vertical fin and a charcoal strip at the south end; a curved grey rendered blade wall at the forecourt edge and perpendicular parking in front. Plan: the white roof from y 1400 to 1420 (aerial). Two tall storeys (LiDAR 8.4 m).",
+   "plan": [
+    [
+     472.17,
+     1400.0
+    ],
+    [
+     495.3,
+     1404.14
+    ],
+    [
+     491.22,
+     1424.05
+    ],
+    [
+     468.58,
+     1420.0
+    ]
+   ],
+   "storeys": [
+    4.2,
+    4.2
+   ],
+   "wall": "8f897e",
+   "parapet": 0.9,
+   "parapet_wall": "8f897e",
+   "cap": "7a746a",
+   "roof": "c3c6c6",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "6f6a62",
+      "frame": "1e1f21",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 3.0,
+        "kind": "entry"
+       },
+       {
+        "w": 5.0,
+        "kind": "glass"
+       },
+       {
+        "w": 5.5,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 3.2,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 3.2,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 11.0,
+        "w": 3.2,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 15.0,
+        "w": 3.2,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1e1f21"
+     },
+     "awning": {
+      "out": 2.4,
+      "z": 3.6,
+      "from": 4.0,
+      "to": 10.0,
+      "fascia": "3d4043",
+      "fascia_h": 0.25,
+      "soffit": "6d7276",
+      "posts": 0
+     },
+     "parapet_signs": [
+      {
+       "at": 15.0,
+       "w": 5.0,
+       "h": 1.0,
+       "text": "DIRECT INSURANCE BROKERS",
+       "size": 0.4,
+       "bg": "none",
+       "fg": "f4f4f2",
+       "dz": -0.4
+      }
+     ],
+     "banners": [
+      {
+       "at": 19.4,
+       "bg": "c8282a",
+       "text": ""
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_mallon_glass",
+   "name": "Curved blue-glass two-storey office on the Brookes Street / Mallon Street corner (NE corner)",
+   "clear_osm": [
+    -47684,
+    570552703
+   ],
+   "photos": [
+    "182320857156658",
+    "294224915828520",
+    "198841732204907"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 182320857156658 (from the corner: a curved wall of blue-green reflective curtain glass with dark mullions above a low rendered planter wall along the footpath), 294224915828520 (its glass seen past the Direct building). Plan: the lower roof with skylight strips on the corner in the aerial (y 1385-1400), 22 m deep along Mallon Street; the curve is not drawn (square corner). Two storeys (LiDAR 7.9 m). clear_osm: -47684 (a small trace on the corner) and 570552703 (the big trace behind it, rebuilt as bh_brookes_mallon_rear).",
+   "plan": [
+    [
+     472.17,
+     1400.0
+    ],
+    [
+     474.86,
+     1385.0
+    ],
+    [
+     496.51,
+     1388.88
+    ],
+    [
+     493.82,
+     1403.88
+    ]
+   ],
+   "storeys": [
+    4.0,
+    3.8
+   ],
+   "wall": "4f7486",
+   "parapet": 0.6,
+   "parapet_wall": "cfd2d2",
+   "cap": "bfc3c3",
+   "roof": "c3c6c6",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "d4d6d4",
+      "frame": "2b3238",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass",
+        "fill": "3e6170"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 9.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 12.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b3238"
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "d4d6d4",
+      "frame": "2b3238",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass",
+        "fill": "3e6170"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 8.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 12.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 16.0,
+        "w": 2.6,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2b3238"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_mallon_rear",
+   "name": "Pale grey office block behind the Brookes Street shops, fronting Mallon Street",
+   "clear_osm": [
+    570552703
+   ],
+   "photos": [
+    "198841732204907"
+   ],
+   "seen": "Light entry. The rest of OSM trace 570552703 after the corner glass building and the Direct building are cut out of it: the aerial shows one flat pale roof with plant on it. Mapillary 2021 198841732204907 sees it only far off down Mallon Street (pale render, three storeys). Height from the LiDAR (10.6 m). Its Mallon Street front was not seen close.",
+   "plan": [
+    [
+     496.51,
+     1388.88
+    ],
+    [
+     525.6,
+     1397.0
+    ],
+    [
+     520.0,
+     1421.6
+    ],
+    [
+     494.7,
+     1416.1
+    ],
+    [
+     493.82,
+     1403.88
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.5,
+    3.4
+   ],
+   "wall": "c9c9c4",
+   "parapet": 0.8,
+   "roof": "bfc2c2",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "9a9a95",
+      "frame": "3a3d40",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "glass"
+       },
+       {
+        "w": 3.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 5.0,
+        "w": 4.0,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 12.0,
+        "w": 4.0,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 19.0,
+        "w": 4.0,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 26.0,
+        "w": 4.0,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ],
+      "frame": "3a3d40"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_tower_podium_n",
+   "name": "Apartment tower podium, Brookes Street / Mallon Street SE corner (charcoal two-storey base), north half",
+   "clear_osm": [
+    624556917
+   ],
+   "photos": [
+    "607292077327613",
+    "198841732204907",
+    "182320857156658"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 607292077327613 (beside it: full-height grey-framed glass bifold shopfronts with frosted film and FOR LEASE / 1 BEDROOM UNITS posters, a timber-look dado, charcoal batten band above, a raised garden bed with cordylines and a small tree at the kerb) and 198841732204907 (from the Mallon corner: charcoal two-storey podium with roller doors and a dark entry on Mallon Street, small trees in front). Plan: the OSM / LiDAR podium ring. The tower above is bh_brookes_tower (one cleared trace, rebuilt as two entries because the builder stacks no tiers). Split in two along Brookes Street because the street falls about 2.7 m along the podium (the south half sits about 1.3 m lower). Mallon Street climbs about 1.5 m east along the podium; the floor follows the Brookes Street front, so the Mallon Street side (charcoal, roller doors) is left plain and dug into the slope at its east end.",
+   "plan": [
+    [
+     475.1,
+     1359.3
+    ],
+    [
+     477.6,
+     1348.35
+    ],
+    [
+     508.25,
+     1355.4
+    ],
+    [
+     505.7,
+     1366.4
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.8
+   ],
+   "wall": "2d3035",
+   "parapet": 0.4,
+   "parapet_wall": "2d3035",
+   "cap": "25282c",
+   "roof": "8f9396",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "8a6a48",
+      "frame": "6b6f73",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "entry"
+       },
+       {
+        "w": 4.5,
+        "kind": "glass",
+        "fill": "d6e6e4"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 5.0,
+        "w": 5.0,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1b1d20"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_tower_podium_s",
+   "name": "Apartment tower podium, Brookes Street / Mallon Street SE corner (charcoal two-storey base), south half",
+   "clear_osm": [
+    624556917
+   ],
+   "photos": [
+    "607292077327613",
+    "198841732204907",
+    "182320857156658"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 607292077327613 (beside it: full-height grey-framed glass bifold shopfronts with frosted film and FOR LEASE / 1 BEDROOM UNITS posters, a timber-look dado, charcoal batten band above, a raised garden bed with cordylines and a small tree at the kerb) and 198841732204907 (from the Mallon corner: charcoal two-storey podium with roller doors and a dark entry on Mallon Street, small trees in front). Plan: the OSM / LiDAR podium ring. The tower above is bh_brookes_tower (one cleared trace, rebuilt as two entries because the builder stacks no tiers). Split in two along Brookes Street because the street falls about 2.7 m along the podium (the south half sits about 1.3 m lower).",
+   "plan": [
+    [
+     477.6,
+     1348.35
+    ],
+    [
+     480.1,
+     1337.4
+    ],
+    [
+     510.8,
+     1344.4
+    ],
+    [
+     508.25,
+     1355.4
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.8
+   ],
+   "wall": "2d3035",
+   "parapet": 0.4,
+   "parapet_wall": "2d3035",
+   "cap": "25282c",
+   "roof": "8f9396",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "8a6a48",
+      "frame": "6b6f73",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "fill": "d6e6e4"
+       },
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "fill": "d6e6e4"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 5.5,
+        "w": 5.0,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1b1d20"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_tower",
+   "name": "Apartment tower over the podium, Brookes Street / Mallon Street SE corner (cream with charcoal balcony bands)",
+   "clear_osm": [
+    624556917
+   ],
+   "photos": [
+    "198841732204907",
+    "182320857156658",
+    "4361135057242928"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 198841732204907 and 182320857156658: about eleven storeys over all, cream/white render with deep charcoal horizontal balcony slabs, glass balustrades and planters at the podium top; seen from the north in 4361135057242928 behind the Brookes Street shops. Plan: the LiDAR upper tier (squared). Height from the LiDAR top (35.5 m over the street).",
+   "plan": [
+    [
+     478.4,
+     1360.0
+    ],
+    [
+     481.9,
+     1343.5
+    ],
+    [
+     506.9,
+     1348.5
+    ],
+    [
+     505.9,
+     1365.0
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.8,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "wall": "e6e2d8",
+   "parapet": 1.0,
+   "parapet_wall": "2d3035",
+   "cap": "25282c",
+   "roof": "9a9d9f",
+   "faces": {
+    "0": {
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 14.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2d3035"
+     },
+     "balconies": [
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 2,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 3,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 4,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 5,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 6,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 7,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 8,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 9,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 8.5,
+       "w": 15.0,
+       "floor": 10,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      }
+     ]
+    },
+    "3": {
+     "upper": {
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 16.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 22.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2d3035"
+     },
+     "balconies": [
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 2,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 3,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 4,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 5,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 6,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 7,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 8,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 9,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      },
+      {
+       "at": 13.0,
+       "w": 24.0,
+       "floor": 10,
+       "out": 1.6,
+       "rail": "bcc8cc",
+       "slab": "34373b"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_awning_shops",
+   "name": "1960s single-storey shops under a deep concrete awning, with a yellow-brick arched gate, Brookes Street east side",
+   "clear_osm": [
+    624556926
+   ],
+   "photos": [
+    "368981077955820",
+    "3019861638238746"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 368981077955820 (beside it: a deep flat concrete awning with a dark grey fascia on slim round columns, terracotta pots with succulents along the awning top, dark empty shopfronts, a red LEASE sign, a stone-look panel) and 3019861638238746 (south end: a yellow face-brick wall with an arched black steel gate to a covered drive, glass-block window). Plan: the north part of OSM 624556926 (aerial: white roof with a brown strip along the street). One tall storey plus parapet; the LiDAR 8.2 m includes the taller rendered part behind (not seen close).",
+   "plan": [
+    [
+     501.4,
+     1337.4
+    ],
+    [
+     485.5,
+     1332.8
+    ],
+    [
+     487.8,
+     1324.8
+    ],
+    [
+     504.14,
+     1327.72
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "wall": "e7e4dc",
+   "parapet": 1.4,
+   "parapet_wall": "e7e4dc",
+   "cap": "cfcac0",
+   "roof": "c3c6c6",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "3d3b38",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 0.3,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "shop",
+        "sign": {
+         "text": "LEASE",
+         "bg": "c62828",
+         "fg": "ffffff",
+         "w": 0.9,
+         "size": 0.14
+        }
+       },
+       {
+        "w": 2.4,
+        "kind": "shop"
+       },
+       {
+        "w": 0,
+        "kind": "door",
+        "fill": "1a1a1a"
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.0,
+      "z": 3.0,
+      "from": 0.0,
+      "to": 6.0,
+      "fascia": "3b3d3f",
+      "fascia_h": 0.55,
+      "soffit": "5a5754",
+      "posts": 3.0,
+      "post": "bdb8ae",
+      "post_r": 0.12
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_weatherboard",
+   "name": "White weatherboard cottage shop with a rusty hipped iron roof, set back behind Plant Vibes, Brookes Street east side",
+   "clear_osm": [
+    624556926
+   ],
+   "photos": [
+    "3019861638238746",
+    "785300878814248"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 3019861638238746: a tall white-painted weatherboard wall with a chimney and an air-con unit, set back behind the Plant Vibes awning. Aerial: rusty red-brown hipped corrugated iron roof (y 1317-1324). Plan: the south part of OSM 624556926. Height a guess from the photo (one high storey).",
+   "plan": [
+    [
+     487.8,
+     1324.8
+    ],
+    [
+     490.8,
+     1314.3
+    ],
+    [
+     511.6,
+     1320.3
+    ],
+    [
+     509.5,
+     1327.5
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "wall": "eeeeea",
+   "roof": "8a5a3c",
+   "hip": {
+    "over": 0.5,
+    "rise": 2.4,
+    "run": 4.0,
+    "fascia": "e8e8e4"
+   },
+   "faces": {
+    "0": {
+     "lower": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ],
+      "frame": "e8e8e4"
+     },
+     "aircon": [
+      {
+       "at": 5.0,
+       "z": 2.0
+      }
+     ],
+     "ground": {
+      "base": "e0e0dc",
+      "frame": "e8e8e4",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_plant_vibes",
+   "name": "Plant Vibes cafe: small pink-and-white timber shop with a skillion footpath awning, Brookes Street east side",
+   "clear_osm": [
+    -47703
+   ],
+   "photos": [
+    "785300878814248",
+    "3019861638238746"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 785300878814248 (beside it: white-painted timber with a pale pink band, a white roller shutter, a servery window with stools, a round PLANT VIBES sign hung under the awning, a corrugated skillion awning out to the kerb on slim posts, A-frame sign CAFE PLANTS COFFEE BRUNCH) and 3019861638238746 (from the north). Plan: the LiDAR trace. One storey.",
+   "plan": [
+    [
+     482.9,
+     1310.3
+    ],
+    [
+     489.1,
+     1311.6
+    ],
+    [
+     486.8,
+     1322.0
+    ],
+    [
+     480.7,
+     1320.7
+    ]
+   ],
+   "storeys": [
+    3.4
+   ],
+   "wall": "f1ece9",
+   "parapet": 0.5,
+   "parapet_wall": "f1ece9",
+   "cap": "e3c9c9",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "e8c8c8",
+      "frame": "d9d9d9",
+      "bays": [
+       {
+        "w": 0.5,
+        "kind": "wall"
+       },
+       {
+        "w": 3.6,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "f0d5d0"
+       },
+       {
+        "w": 0,
+        "kind": "door"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.8,
+      "z": 2.9,
+      "kind": "skillion",
+      "rise": 0.3,
+      "from": 0.0,
+      "to": 10.6,
+      "fascia": "dedede",
+      "posts": 3.5,
+      "post": "e9e9e9",
+      "post_r": 0.05,
+      "signs": [
+       {
+        "at": 2.0,
+        "text": "PLANT VIBES",
+        "size": 0.12,
+        "fg": "3c5a50",
+        "logo": "f3c6c8"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_stpauls_office",
+   "name": "Three-storey beige office on the Brookes Street / St Pauls Terrace corner (green glass ribbons, pilotis)",
+   "clear_osm": [
+    557204373
+   ],
+   "photos": [
+    "548604649510460",
+    "461529431802122",
+    "916679845558828"
+   ],
+   "seen": "Mapillary 2019 (hamish) 461529431802122 and 916679845558828 from St Pauls Terrace: warm grey-beige render, three storeys, the upper two with long ribbons of green-tinted glass in white frames, a vertical louvred/fin bay near the corner, the ground floor open on round columns (parking) behind a dark wall; 2021 (bccamsurvey) 548604649510460 on Brookes Street: a curved beige rendered stair tower with a tiled terrace and a steel-frame canopy, hedges along the footpath. Plan: the OSM trace (matches the aerial roof). LiDAR 10.1 m. The site falls about 3 m from Brookes Street down to St Pauls Terrace; the floor is set from the St Pauls Terrace face, the Brookes Street entry terrace sits up a few steps (548604649510460).",
+   "plan": [
+    [
+     496.2,
+     1293.9
+    ],
+    [
+     494.3,
+     1285.2
+    ],
+    [
+     496.8,
+     1276.6
+    ],
+    [
+     505.1,
+     1279.0
+    ],
+    [
+     524.8,
+     1306.9
+    ],
+    [
+     521.1,
+     1319.5
+    ],
+    [
+     491.3,
+     1311.0
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.3,
+    3.2
+   ],
+   "wall": "b9b2a4",
+   "parapet": 0.8,
+   "parapet_wall": "b9b2a4",
+   "cap": "a59e90",
+   "roof": "c3c6c6",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "3a3a3a",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 0,
+        "kind": "glass",
+        "fill": "2b2d2f"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 6.0,
+        "w": 8.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 16.0,
+        "w": 8.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 26.0,
+        "w": 8.0,
+        "h": 1.8,
+        "kind": "slider"
+       }
+      ],
+      "frame": "f0f0ee"
+     }
+    },
+    "6": {
+     "upper": {
+      "windows": [
+       {
+        "at": 5.0,
+        "w": 5.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 12.0,
+        "w": 5.0,
+        "h": 1.8,
+        "kind": "slider"
+       }
+      ],
+      "frame": "f0f0ee"
+     },
+     "awning": {
+      "out": 2.2,
+      "z": 3.0,
+      "from": 3.5,
+      "to": 7.0,
+      "fascia": "8c8f92",
+      "soffit": "c9cccc",
+      "posts": 3.5,
+      "post": "8c8f92",
+      "post_r": 0.05
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_yellow_victorian",
+   "name": "Ochre-yellow two-storey Victorian with an iron-lace verandah, Brookes Street / Gregory Terrace SW corner",
+   "clear_osm": [
+    624552291
+   ],
+   "photos": [
+    "112034911175020",
+    "873929719874847",
+    "1030883367744344"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 112034911175020 (across the road from the NE corner): ochre-yellow render with cream and red trims, arched ground-floor windows and door, a full-width first-floor verandah with a cast-iron lace balustrade and a red-and-cream striped bullnose verandah roof, an ornate parapet with small pediments above. 873929719874847 and 1030883367744344 (along Gregory Terrace) show the arched side windows. Plan: the OSM trace (matches the hipped roof in the aerial). Two storeys; the LiDAR top (13.8 m) is the parapet ornaments and roof.",
+   "plan": [
+    [
+     427.4,
+     1433.1
+    ],
+    [
+     431.5,
+     1434.1
+    ],
+    [
+     434.2,
+     1423.5
+    ],
+    [
+     441.2,
+     1425.3
+    ],
+    [
+     437.8,
+     1439.0
+    ],
+    [
+     436.7,
+     1439.9
+    ],
+    [
+     426.4,
+     1437.3
+    ]
+   ],
+   "storeys": [
+    4.2,
+    3.8
+   ],
+   "wall": "d9a02e",
+   "parapet": 1.4,
+   "parapet_wall": "d9a02e",
+   "cap": "efe2c0",
+   "roof": "9a9d9f",
+   "faces": {
+    "3": {
+     "band": "efe2c0",
+     "lower": {
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.1,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.8,
+        "w": 1.1,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 10.6,
+        "w": 1.1,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7a2a1e"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.2,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.0,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.8,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 10.6,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7a2a1e"
+     },
+     "balconies": [
+      {
+       "at": 6.9,
+       "w": 13.6,
+       "floor": 1,
+       "out": 1.8,
+       "rail": "2a2a2a",
+       "slab": "efe2c0"
+      }
+     ],
+     "awning": {
+      "out": 1.9,
+      "z": 7.3,
+      "from": 0.2,
+      "to": 13.6,
+      "stripes": [
+       "b5322a",
+       "efe2c0"
+      ],
+      "fascia": "b5322a",
+      "posts": 2.3,
+      "post": "2a2a2a",
+      "post_r": 0.05
+     },
+     "ground": {
+      "base": "b8862a",
+      "frame": "7a2a1e",
+      "bays": [
+       {
+        "w": 4.3,
+        "kind": "wall"
+       },
+       {
+        "w": 1.4,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "5": {
+     "lower": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.1,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.5,
+        "w": 1.1,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 1.1,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7a2a1e"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.0,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 5.5,
+        "w": 1.0,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 8.5,
+        "w": 1.0,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7a2a1e"
+     },
+     "band": "efe2c0",
+     "ground": {
+      "base": "b8862a",
+      "frame": "7a2a1e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_white_queenslander",
+   "name": "White two-storey Queenslander with double verandahs (flags, blue hoarding), Brookes Street west side",
+   "clear_osm": [
+    624552069
+   ],
+   "photos": [
+    "607292077327613",
+    "368981077955820",
+    "198841732204907"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 607292077327613 and 368981077955820 from across the road: white-painted timber, two storeys, full-width verandahs on both floors with white timber balustrades and posts, a broad pale hipped iron roof, a central timber stair with white balustrades up to the front, two Australian flags on poles at the upper verandah, a blue construction hoarding along the front in 2021; at its south end a small cream gabled bay with a red door next to the Omega tower podium. Plan: the OSM trace (matches the big hipped roof in the aerial). Two storeys (LiDAR 8.6 m).",
+   "plan": [
+    [
+     429.6,
+     1330.2
+    ],
+    [
+     434.0,
+     1310.9
+    ],
+    [
+     458.4,
+     1316.5
+    ],
+    [
+     454.0,
+     1335.8
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.4
+   ],
+   "wall": "f3f1ea",
+   "roof": "cfd2d0",
+   "hip": {
+    "over": 0.7,
+    "rise": 3.2,
+    "run": 7.0,
+    "fascia": "f3f1ea"
+   },
+   "faces": {
+    "2": {
+     "lower": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 13.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 17.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2c4a3a"
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 1.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 13.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 17.0,
+        "w": 1.2,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2c4a3a"
+     },
+     "awning": {
+      "out": 2.6,
+      "z": 3.3,
+      "kind": "skillion",
+      "rise": 0.25,
+      "from": 0.5,
+      "to": 19.3,
+      "fascia": "f3f1ea",
+      "posts": 2.4,
+      "post": "f3f1ea",
+      "post_r": 0.07
+     },
+     "balconies": [
+      {
+       "at": 9.9,
+       "w": 18.8,
+       "floor": 1,
+       "out": 2.6,
+       "rail": "f3f1ea",
+       "slab": "f3f1ea"
+      }
+     ],
+     "ground": {
+      "base": "e6e4dc",
+      "frame": "2c4a3a",
+      "bays": [
+       {
+        "w": 9.1,
+        "kind": "wall"
+       },
+       {
+        "w": 1.6,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_cream_cottage",
+   "name": "Cream timber cottage (hipped roof), Brookes Street west side",
+   "clear_osm": [
+    624552285
+   ],
+   "photos": [
+    "198841732204907"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey) 198841732204907 (from the Mallon corner, across the road): cream painted timber, high-set, pale hipped iron roof with a small gablet, a front verandah; a red-and-white agent sign on a pole in front. Seen only at a distance; plan the OSM trace (aerial: small pale hipped roof). One high-set storey (LiDAR 5.3 m).",
+   "plan": [
+    [
+     442.1,
+     1350.2
+    ],
+    [
+     443.9,
+     1342.3
+    ],
+    [
+     458.2,
+     1345.6
+    ],
+    [
+     456.4,
+     1353.5
+    ]
+   ],
+   "storeys": [
+    3.6
+   ],
+   "wall": "eadfbf",
+   "roof": "cfd2d0",
+   "hip": {
+    "over": 0.6,
+    "rise": 2.4,
+    "run": 3.5,
+    "fascia": "f2ecd8"
+   },
+   "faces": {
+    "2": {
+     "lower": {
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.0,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ],
+      "frame": "3c3c3c"
+     },
+     "awning": {
+      "out": 2.0,
+      "z": 3.0,
+      "kind": "skillion",
+      "rise": 0.3,
+      "from": 0.3,
+      "to": 7.8,
+      "fascia": "f2ecd8",
+      "posts": 2.5,
+      "post": "f2ecd8",
+      "post_r": 0.06
+     },
+     "ground": {
+      "base": "d9cfb0",
+      "frame": "3c3c3c",
+      "bays": [
+       {
+        "w": 3.4,
+        "kind": "wall"
+       },
+       {
+        "w": 1.2,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_oconnell_row_w_end",
+   "name": "O'Connell Terrace north side, west end unit (sand render, canvas awning over the upper window)",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "627921818193560",
+    "1572904196403980",
+    "939655296602839",
+    "846674266277687"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey GoPro) footpath photos read by eye. Plan: the traced roof of the row (OSM 549661727 matches the 12.5 cm aerial roof edges) cut into six equal units of 6.4 m along O'Connell Terrace (the aerial shows the party-wall parapets); each unit is its own entry so the floors step up with the street (O'Connell climbs 1.3 m from west to east along the row). Two storeys plus a parapet, LiDAR top 29.1 m AHD (8.5 m over the footpath). beige/sand end unit with a beige canvas awning over its first-floor window and a glazed ground floor; 1572904196403980, 627921818193560 (crop), 846674266277687",
+   "plan": [
+    [
+     358.7,
+     1606.0
+    ],
+    [
+     365.0,
+     1605.12
+    ],
+    [
+     367.72,
+     1624.53
+    ],
+    [
+     361.48,
+     1625.81
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.3
+   ],
+   "parapet": 1.5,
+   "wall": "d6c29c",
+   "cap": "d8d8d4",
+   "roof": "b9bcbc",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "4a4d50",
+      "frame": "1f2124",
+      "bays": [
+       {
+        "w": 2.8,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "door"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 1.9084876211283113,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.4531377826327265,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1f2124",
+      "sill": 0.6
+     },
+     "awning": {
+      "out": 1.0,
+      "z": 6.0,
+      "from": 0.4,
+      "to": 5.961625403761038,
+      "fascia": "c9b48c",
+      "fascia_h": 0.25,
+      "roof": "c9b48c",
+      "soffit": "b8a47c"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_oconnell_row_carport",
+   "name": "O'Connell Terrace north side, white and charcoal unit with the drive-through carport",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "627921818193560",
+    "1572904196403980",
+    "939655296602839",
+    "846674266277687"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey GoPro) footpath photos read by eye. Plan: the traced roof of the row (OSM 549661727 matches the 12.5 cm aerial roof edges) cut into six equal units of 6.4 m along O'Connell Terrace (the aerial shows the party-wall parapets); each unit is its own entry so the floors step up with the street (O'Connell climbs 1.3 m from west to east along the row). Two storeys plus a parapet, LiDAR top 29.1 m AHD (8.5 m over the footpath). white render with charcoal panels, a glass-rail balcony on the first floor and a recessed drive-in bay with a sand-coloured soffit; 1572904196403980, 627921818193560",
+   "plan": [
+    [
+     365.0,
+     1605.12
+    ],
+    [
+     371.3,
+     1604.23
+    ],
+    [
+     373.44,
+     1619.48
+    ],
+    [
+     367.14,
+     1620.37
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.3
+   ],
+   "parapet": 1.5,
+   "wall": "e4e4df",
+   "cap": "d8d8d4",
+   "roof": "b9bcbc",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "4a4d50",
+      "frame": "1f2124",
+      "bays": [
+       {
+        "w": 3.4,
+        "kind": "entry",
+        "fill": "c9b27c"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 1.9084876211283113,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.4531377826327265,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1f2124",
+      "sill": 0.6
+     },
+     "balconies": [
+      {
+       "at": 3.180812701880519,
+       "w": 5.161625403761038,
+       "floor": 1,
+       "out": 1.0,
+       "rail": "9fb4b8",
+       "frame": "2a2c2e"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_oconnell_row_dental",
+   "name": "O'Connell Terrace north side, charcoal unit (dental surgery, navy frame)",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "627921818193560",
+    "1572904196403980",
+    "939655296602839",
+    "846674266277687"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey GoPro) footpath photos read by eye. Plan: the traced roof of the row (OSM 549661727 matches the 12.5 cm aerial roof edges) cut into six equal units of 6.4 m along O'Connell Terrace (the aerial shows the party-wall parapets); each unit is its own entry so the floors step up with the street (O'Connell climbs 1.3 m from west to east along the row). Two storeys plus a parapet, LiDAR top 29.1 m AHD (8.5 m over the footpath). the darkest unit with the tallest parapet; the ground floor is a navy-framed shopfront with frosted graphic film (tooth, drop) and 'Dental' lettering, a lamp over the door; 939655296602839, 627921818193560",
+   "plan": [
+    [
+     371.3,
+     1604.23
+    ],
+    [
+     377.6,
+     1603.35
+    ],
+    [
+     379.74,
+     1618.6
+    ],
+    [
+     373.44,
+     1619.48
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.3
+   ],
+   "parapet": 2.0,
+   "wall": "3a3e44",
+   "cap": "d8d8d4",
+   "roof": "b9bcbc",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "4a4d50",
+      "frame": "1f2124",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop",
+        "fill": "b9d6cf",
+        "sign": {
+         "text": "DENTAL",
+         "bg": "2c3e57",
+         "fg": "f2efe6",
+         "w": 1.6,
+         "size": 0.15
+        }
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 1.9084876211283113,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.4531377826327265,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1f2124",
+      "sill": 0.6
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_oconnell_row_physio",
+   "name": "O'Connell Terrace north side, light grey unit (Bowen Hills Physiotherapy)",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "627921818193560",
+    "1572904196403980",
+    "939655296602839",
+    "846674266277687"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey GoPro) footpath photos read by eye. Plan: the traced roof of the row (OSM 549661727 matches the 12.5 cm aerial roof edges) cut into six equal units of 6.4 m along O'Connell Terrace (the aerial shows the party-wall parapets); each unit is its own entry so the floors step up with the street (O'Connell climbs 1.3 m from west to east along the row). Two storeys plus a parapet, LiDAR top 29.1 m AHD (8.5 m over the footpath). pale grey render; a small hanging blade sign 'Bowen Hills Physiotherapy' at the door; 939655296602839, 627921818193560",
+   "plan": [
+    [
+     377.6,
+     1603.35
+    ],
+    [
+     383.9,
+     1602.47
+    ],
+    [
+     386.04,
+     1617.72
+    ],
+    [
+     379.74,
+     1618.6
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.3
+   ],
+   "parapet": 1.5,
+   "wall": "b7bbbf",
+   "cap": "d8d8d4",
+   "roof": "b9bcbc",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "4a4d50",
+      "frame": "1f2124",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop",
+        "sign": {
+         "text": "PHYSIOTHERAPY",
+         "bg": "f4f4f2",
+         "fg": "2b4c7e",
+         "w": 2.2,
+         "size": 0.12
+        }
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 1.9084876211283113,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.4531377826327265,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1f2124",
+      "sill": 0.6
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_oconnell_row_bluegrey",
+   "name": "O'Connell Terrace north side, blue-grey unit",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "627921818193560",
+    "1572904196403980",
+    "939655296602839",
+    "846674266277687"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey GoPro) footpath photos read by eye. Plan: the traced roof of the row (OSM 549661727 matches the 12.5 cm aerial roof edges) cut into six equal units of 6.4 m along O'Connell Terrace (the aerial shows the party-wall parapets); each unit is its own entry so the floors step up with the street (O'Connell climbs 1.3 m from west to east along the row). Two storeys plus a parapet, LiDAR top 29.1 m AHD (8.5 m over the footpath). blue-grey render, paired upper windows and an air-con unit high on the front; 627921818193560 (crop)",
+   "plan": [
+    [
+     383.9,
+     1602.47
+    ],
+    [
+     390.2,
+     1601.58
+    ],
+    [
+     392.34,
+     1616.83
+    ],
+    [
+     386.04,
+     1617.72
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.3
+   ],
+   "parapet": 1.5,
+   "wall": "9fadc2",
+   "cap": "d8d8d4",
+   "roof": "b9bcbc",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "4a4d50",
+      "frame": "1f2124",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 1.9084876211283113,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.4531377826327265,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1f2124",
+      "sill": 0.6
+     },
+     "aircon": [
+      {
+       "at": 3.180812701880519,
+       "z": 6.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_oconnell_row_comfort",
+   "name": "O'Connell Terrace north side, mint green unit (Comfort Care, corner of the row)",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "627921818193560",
+    "1572904196403980",
+    "939655296602839",
+    "846674266277687"
+   ],
+   "seen": "Mapillary 2021 (bccamsurvey GoPro) footpath photos read by eye. Plan: the traced roof of the row (OSM 549661727 matches the 12.5 cm aerial roof edges) cut into six equal units of 6.4 m along O'Connell Terrace (the aerial shows the party-wall parapets); each unit is its own entry so the floors step up with the street (O'Connell climbs 1.3 m from west to east along the row). Two storeys plus a parapet, LiDAR top 29.1 m AHD (8.5 m over the footpath). mint green with a white parapet sign 'Comfort Care' (blue lettering), a beige canvas awning over the upper windows on black arms; 627921818193560 (crop)",
+   "plan": [
+    [
+     390.2,
+     1601.58
+    ],
+    [
+     396.5,
+     1600.7
+    ],
+    [
+     398.64,
+     1615.95
+    ],
+    [
+     392.34,
+     1616.83
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.3
+   ],
+   "parapet": 1.5,
+   "wall": "8fcca6",
+   "cap": "d8d8d4",
+   "roof": "b9bcbc",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "4a4d50",
+      "frame": "1f2124",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop",
+        "fill": "dfe9f2"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 1.9084876211283113,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 4.4531377826327265,
+        "w": 1.6,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1f2124",
+      "sill": 0.6
+     },
+     "awning": {
+      "out": 1.0,
+      "z": 6.0,
+      "from": 0.4,
+      "to": 5.961625403761038,
+      "fascia": "c9b48c",
+      "fascia_h": 0.25,
+      "roof": "c9b48c",
+      "soffit": "b8a47c"
+     },
+     "parapet_signs": [
+      {
+       "at": 3.2,
+       "w": 5.4,
+       "h": 0.7,
+       "text": "Comfort Care  MAGNETIC",
+       "size": 0.32,
+       "bg": "ffffff",
+       "fg": "1d4f9c"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_oconnell_corner_red",
+   "name": "Corner unit, O'Connell Terrace and Hamilton Place (red cladding, medical centre)",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "779065809455826",
+    "362587662035866",
+    "416412269774811",
+    "182593820596072"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey. Plan: the chamfered corner of OSM 549661727 (the aerial shows a separate lower roof on it). Red-brown (rust red) cladding on a box that oversails a glazed, recessed ground floor; frosted window film with the medical centre's name ('... N HILLS ...' readable) and a purple 'Doctors' feather flag on the footpath; a traffic-signal mast and a 'Train Station' finger sign at its kerb (779065809455826). From across the junction it reads as the red box at the end of the dark grey Hamilton Place row (416412269774811, 182593820596072). Two storeys, parapet top as the row.",
+   "plan": [
+    [
+     396.5,
+     1600.7
+    ],
+    [
+     399.2,
+     1600.3
+    ],
+    [
+     402.1,
+     1601.6
+    ],
+    [
+     409.0,
+     1611.5
+    ],
+    [
+     409.1,
+     1612.4
+    ],
+    [
+     398.4,
+     1613.9
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.4
+   ],
+   "parapet": 1.3,
+   "wall": "9c3f2c",
+   "cap": "7e3022",
+   "roof": "b9bcbc",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 3.0,
+        "kind": "entry",
+        "fill": "e9eef2"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.6,
+        "h": 1.9,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 2.6,
+        "h": 1.9,
+        "kind": "tall"
+       },
+       {
+        "at": 10.5,
+        "w": 1.8,
+        "h": 1.9,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1c1d1f",
+      "sill": 0.5
+     },
+     "awning": {
+      "out": 1.6,
+      "z": 3.4,
+      "fascia": "9c3f2c",
+      "fascia_h": 0.5,
+      "soffit": "3a3b3d",
+      "roof": "9c3f2c"
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "0": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_hamilton_place_row",
+   "name": "Hamilton Place stepped row of two-storey units (west side, O'Connell corner to the car park)",
+   "clear_osm": [
+    549661727
+   ],
+   "photos": [
+    "1435422810165351",
+    "2935399640057277",
+    "362587662035866",
+    "416412269774811"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey. Plan: the saw-tooth east part of OSM 549661727, which matches the 12.5 cm aerial roof: five units squared to the O'Connell grid, each stepped 3 m back so the row follows the diagonal of Hamilton Place. Each unit is two storeys with a thin projecting roof slab and a cantilevered canopy on tie rods over the shopfront (2935399640057277 shows the whole row from the NE, 1435422810165351 the footpath). Colours unit by unit, south to north: charcoal unit with a glass-rail balcony over its canopy (362587662035866); salmon-pink unit with a navy blue curved column, bike shop (JotBikes, number 12) (1435422810165351); white/pale grey unit with a vertical 'IH Capital' blade sign (1435422810165351); charcoal unit, black vertical 'Cosmetique' blade (1435422810165351); grey unit with a purple sign panel over the upper window (2935399640057277). The short south-facing step walls are blank render with high windows.",
+   "plan": [
+    [
+     409.1,
+     1612.4
+    ],
+    [
+     413.0,
+     1611.9
+    ],
+    [
+     413.9,
+     1617.9
+    ],
+    [
+     416.9,
+     1617.5
+    ],
+    [
+     417.7,
+     1623.5
+    ],
+    [
+     420.7,
+     1623.1
+    ],
+    [
+     421.6,
+     1629.4
+    ],
+    [
+     424.5,
+     1629.0
+    ],
+    [
+     425.3,
+     1635.0
+    ],
+    [
+     428.2,
+     1634.6
+    ],
+    [
+     429.1,
+     1641.0
+    ],
+    [
+     406.0,
+     1644.2
+    ],
+    [
+     405.1,
+     1638.1
+    ],
+    [
+     409.6,
+     1637.5
+    ],
+    [
+     408.8,
+     1631.6
+    ],
+    [
+     406.0,
+     1632.0
+    ],
+    [
+     405.2,
+     1625.9
+    ],
+    [
+     402.0,
+     1626.3
+    ],
+    [
+     401.1,
+     1620.2
+    ],
+    [
+     398.6,
+     1620.6
+    ],
+    [
+     398.4,
+     1613.9
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.4
+   ],
+   "parapet": 1.3,
+   "wall": "3a3c40",
+   "cap": "2a2c2e",
+   "roof": "b9bcbc",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.033562262423501,
+        "w": 4.4671245248470015,
+        "h": 1.9,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1c1d1f",
+      "sill": 0.5
+     },
+     "awning": {
+      "out": 1.8,
+      "z": 3.3,
+      "fascia": "2a2c2e",
+      "fascia_h": 0.2,
+      "soffit": "3a3b3d",
+      "roof": "4a4c4e"
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop",
+        "sign": {
+         "text": "JOTBIKES",
+         "bg": "1d2b4a",
+         "fg": "ffffff",
+         "w": 1.8,
+         "size": 0.13
+        }
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.026549190084312,
+        "w": 4.453098380168624,
+        "h": 1.9,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1c1d1f",
+      "sill": 0.5
+     },
+     "awning": {
+      "out": 1.8,
+      "z": 3.3,
+      "fascia": "2a2c2e",
+      "fascia_h": 0.2,
+      "soffit": "3a3b3d",
+      "roof": "4a4c4e"
+     }
+    },
+    "5": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop",
+        "sign": {
+         "text": "IH CAPITAL",
+         "bg": "f2f2ee",
+         "fg": "b0703a",
+         "w": 1.8,
+         "size": 0.13
+        }
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.181980515339556,
+        "w": 4.763961030679113,
+        "h": 1.9,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1c1d1f",
+      "sill": 0.5
+     },
+     "awning": {
+      "out": 1.8,
+      "z": 3.3,
+      "fascia": "2a2c2e",
+      "fascia_h": 0.2,
+      "soffit": "3a3b3d",
+      "roof": "4a4c4e"
+     }
+    },
+    "7": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop",
+        "sign": {
+         "text": "COSMETIQUE",
+         "bg": "121212",
+         "fg": "f2f2f2",
+         "w": 1.8,
+         "size": 0.12
+        }
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.026549190084312,
+        "w": 4.453098380168624,
+        "h": 1.9,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1c1d1f",
+      "sill": 0.5
+     },
+     "awning": {
+      "out": 1.8,
+      "z": 3.3,
+      "fascia": "2a2c2e",
+      "fascia_h": 0.2,
+      "soffit": "3a3b3d",
+      "roof": "4a4c4e"
+     }
+    },
+    "9": {
+     "ground": {
+      "base": "2a2c2e",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "shop"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.2314857264113526,
+        "w": 4.8629714528227055,
+        "h": 1.9,
+        "kind": "tall"
+       }
+      ],
+      "frame": "1c1d1f",
+      "sill": 0.5
+     },
+     "awning": {
+      "out": 1.8,
+      "z": 3.3,
+      "fascia": "2a2c2e",
+      "fascia_h": 0.2,
+      "soffit": "3a3b3d",
+      "roof": "4a4c4e"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_hamilton_white_office",
+   "name": "Hamilton Place east, white office on the O'Connell corner (south half of 550514203)",
+   "clear_osm": [
+    550514203
+   ],
+   "photos": [
+    "512490606650381",
+    "182593820596072",
+    "362587662035866"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey. Plan: the south-west half of OSM 550514203; the aerial shows this half as a white flat roof with solar panel rows, the north-east half as a terracotta hip roof (rebuilt below). 512490606650381: two storeys, the white upper storey oversails a dark charcoal recessed ground floor with glazing and a roller door, horizontal louvre screen across the upper front; yellow-hatched driveway in front; a timber paling fence, palm and a green electrical cabinet on the corner lot to its south-west (182593820596072). From the O'Connell corner (362587662035866) its side reads blue-clad.",
+   "plan": [
+    [
+     435.8,
+     1604.1
+    ],
+    [
+     456.3,
+     1590.8
+    ],
+    [
+     462.8,
+     1600.9
+    ],
+    [
+     442.3,
+     1614.2
+    ]
+   ],
+   "storeys": [
+    3.4,
+    3.3
+   ],
+   "parapet": 0.7,
+   "wall": "e9eae6",
+   "cap": "f2f2ef",
+   "roof": "c9cbc9",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "2b2d30",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "door"
+       }
+      ]
+     },
+     "awning": {
+      "out": 1.2,
+      "z": 3.3,
+      "fascia": "e9eae6",
+      "fascia_h": 0.5,
+      "soffit": "dcdcd8",
+      "roof": "e9eae6"
+     },
+     "screens": [
+      {
+       "from": 1.0,
+       "to": 11.0,
+       "out": 0.15,
+       "z": 4.2,
+       "h": 1.6,
+       "col": "e2e3e0"
+      }
+     ]
+    },
+    "0": {
+     "lower": {
+      "windows": [
+       {
+        "at": 6.0,
+        "w": 2.0,
+        "h": 1.4
+       }
+      ],
+      "frame": "2b2d30"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_hamilton_tiled_house",
+   "name": "Hamilton Place east, tiled-roof house behind the white office (north half of 550514203)",
+   "clear_osm": [
+    550514203
+   ],
+   "photos": [
+    "362587662035866",
+    "2935399640057277"
+   ],
+   "seen": "Aerial: terracotta tiled hip roof on the north-east half of OSM 550514203. Only its roof and white walls glimpsed in 362587662035866 and 2935399640057277 (behind the house next door); walls white, one storey high-set.",
+   "plan": [
+    [
+     442.3,
+     1614.2
+    ],
+    [
+     462.8,
+     1600.9
+    ],
+    [
+     466.4,
+     1611.4
+    ],
+    [
+     448.6,
+     1623.9
+    ]
+   ],
+   "storeys": [
+    3.8
+   ],
+   "wall": "ecebe5",
+   "roof": "b4583b",
+   "hip": {
+    "over": 0.6,
+    "rise": 2.2,
+    "run": 4.0,
+    "fascia": "f0efe9"
+   },
+   "faces": {
+    "3": {
+     "lower": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.4,
+        "h": 1.5,
+        "kind": "tall"
+       },
+       {
+        "at": 7.5,
+        "w": 1.4,
+        "h": 1.5,
+        "kind": "tall"
+       }
+      ],
+      "frame": "f4f4f0",
+      "sill": 1.4
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_hamilton_weatherboard",
+   "name": "Hamilton Place east, white weatherboard cottage with a picket fence (550514202)",
+   "clear_osm": [
+    550514202
+   ],
+   "photos": [
+    "2935399640057277"
+   ],
+   "seen": "Mapillary 2021 2935399640057277: white chamferboard cottage, low-set on a rendered base, timber casement windows in white frames, corrugated grey hip roof (the aerial roof is grey corrugated); white picket fence on a sand-coloured rendered plinth with square piers along the footpath (fences below); the next house north has a lattice verandah. Plan: OSM ring trimmed of the 1 m entry notch.",
+   "plan": [
+    [
+     447.2,
+     1627.4
+    ],
+    [
+     463.6,
+     1616.3
+    ],
+    [
+     469.0,
+     1624.3
+    ],
+    [
+     452.6,
+     1635.4
+    ]
+   ],
+   "storeys": [
+    3.6
+   ],
+   "wall": "efefe9",
+   "roof": "8f9599",
+   "hip": {
+    "over": 0.6,
+    "rise": 2.6,
+    "run": 4.0,
+    "fascia": "f4f4f0"
+   },
+   "faces": {
+    "3": {
+     "lower": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.8,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ],
+      "frame": "f7f7f3",
+      "sill": 1.3
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_hamilton_tiled_cottage",
+   "name": "Hamilton Place east, white house with a terracotta roof (550514201)",
+   "clear_osm": [
+    550514201
+   ],
+   "photos": [
+    "1435422810165351",
+    "2935399640057277"
+   ],
+   "seen": "Aerial: terracotta tile hip roof; 1435422810165351 shows it across Hamilton Place as a white house with a red tile roof behind a grey fence. LiDAR top 6.3 m over the slab. Plan: the OSM wedge squared to the street line.",
+   "plan": [
+    [
+     453.6,
+     1636.9
+    ],
+    [
+     471.0,
+     1625.2
+    ],
+    [
+     476.5,
+     1633.4
+    ],
+    [
+     459.1,
+     1645.1
+    ]
+   ],
+   "storeys": [
+    3.6
+   ],
+   "wall": "f0efea",
+   "roof": "b5603f",
+   "hip": {
+    "over": 0.6,
+    "rise": 2.4,
+    "run": 4.0,
+    "fascia": "f4f4f0"
+   },
+   "faces": {
+    "3": {
+     "lower": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.6,
+        "h": 1.5
+       },
+       {
+        "at": 7.0,
+        "w": 1.6,
+        "h": 1.5
+       }
+      ],
+      "frame": "f7f7f3",
+      "sill": 1.3
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_teal_corner",
+   "name": "Brookes Street east, white three-storey office with teal glass at the O'Connell junction",
+   "clear_osm": [
+    570554967
+   ],
+   "photos": [
+    "1906684932825344",
+    "790941991578723",
+    "779065809455826"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey footpath photos. Plan: the OSM footprint, which sits on the aerial roof (the aerial roofs lean a metre west). 1906684932825344: white render, three storeys, teal-tinted glass ground floor, two stacked glass-rail balconies on the north-west corner with teal glass panels, a louvred plant screen on the roof; the left edge of 790941991578723 is its teal glass ground floor. The aerial roof is white with a round feature.",
+   "plan": [
+    [
+     432.7,
+     1558.7
+    ],
+    [
+     461.0,
+     1564.7
+    ],
+    [
+     458.1,
+     1578.3
+    ],
+    [
+     429.8,
+     1572.2
+    ]
+   ],
+   "storeys": [
+    3.8,
+    3.3,
+    3.3
+   ],
+   "parapet": 1.4,
+   "wall": "eef0ee",
+   "cap": "d0d0cc",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "4f8f8c",
+      "frame": "2b2d30",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass",
+        "fill": "7fc6bf"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 3.2,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 9.5,
+        "w": 3.2,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "3a3c40",
+      "sill": 0.6
+     },
+     "balconies": [
+      {
+       "at": 12.0,
+       "w": 2.6,
+       "floor": 1,
+       "out": 1.2,
+       "rail": "9fb4b8",
+       "frame": "4f8f8c"
+      }
+     ]
+    },
+    "2": {
+     "ground": {
+      "base": "4f8f8c",
+      "frame": "2b2d30",
+      "bays": [
+       {
+        "w": 8.0,
+        "kind": "glass",
+        "fill": "7fc6bf"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 3.0,
+        "h": 1.8,
+        "kind": "tall"
+       },
+       {
+        "at": 12.0,
+        "w": 3.0,
+        "h": 1.8,
+        "kind": "tall"
+       }
+      ],
+      "frame": "3a3c40",
+      "sill": 0.6
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_10",
+   "name": "Brookes Street east, 10 Brookes Street, charcoal two-storey office",
+   "clear_osm": [
+    570554966
+   ],
+   "photos": [
+    "790941991578723",
+    "1906684932825344"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey footpath photos. Plan: the OSM footprint, which sits on the aerial roof (the aerial roofs lean a metre west). 790941991578723: dark charcoal render, the number '10' on the pier, ground floor a glass entry and a grey roller door, upper floor tall windows between deep render fins; cars park on the forecourt (the aerial shows the 4 m parking apron in front).",
+   "plan": [
+    [
+     441.4,
+     1547.6
+    ],
+    [
+     463.8,
+     1552.4
+    ],
+    [
+     461.1,
+     1564.7
+    ],
+    [
+     438.7,
+     1560.0
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.2
+   ],
+   "parapet": 0.8,
+   "wall": "2f3236",
+   "cap": "d0d0cc",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "222426",
+      "frame": "151617",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "entry"
+       },
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.5,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.5,
+        "w": 1.5,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 9.0,
+        "w": 1.5,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "151617",
+      "sill": 0.4
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_12",
+   "name": "Brookes Street east, 12 Brookes Street, red face-brick warehouse",
+   "clear_osm": [
+    1585096046
+   ],
+   "photos": [
+    "790941991578723"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey footpath photos. Plan: the OSM footprint, which sits on the aerial roof (the aerial roofs lean a metre west). 790941991578723: orange-red face brick, a tall roller door and a glass door, black vertical '12' number blades; rusty corrugated roof behind a brick parapet in the aerial. LiDAR top only 5.9 m over the slab: one tall storey.",
+   "plan": [
+    [
+     444.2,
+     1534.9
+    ],
+    [
+     466.6,
+     1539.6
+    ],
+    [
+     463.9,
+     1552.4
+    ],
+    [
+     441.5,
+     1547.7
+    ]
+   ],
+   "storeys": [
+    5.0
+   ],
+   "parapet": 0.9,
+   "wall": "a9563b",
+   "cap": "d0d0cc",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "8e4630",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 4.2,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "banners": [
+      {
+       "at": 6.2,
+       "bg": "121212",
+       "logo": "121212",
+       "text": "12"
+      },
+      {
+       "at": 11.5,
+       "bg": "121212",
+       "logo": "121212",
+       "text": "12"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_white",
+   "name": "Brookes Street east, white two-storey office with ribbon windows",
+   "clear_osm": [
+    1585096047
+   ],
+   "photos": [
+    "978720262905971",
+    "790941991578723"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey footpath photos. Plan: the OSM footprint, which sits on the aerial roof (the aerial roofs lean a metre west). 978720262905971: white render, a long ribbon of dark first-floor windows, ground floor a glazed office front and a roller door, rusty corrugated roof in the aerial.",
+   "plan": [
+    [
+     446.3,
+     1522.2
+    ],
+    [
+     469.4,
+     1527.1
+    ],
+    [
+     466.7,
+     1539.7
+    ],
+    [
+     443.6,
+     1534.7
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.4
+   ],
+   "parapet": 0.8,
+   "wall": "e8e8e3",
+   "cap": "d0d0cc",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "5a5c5e",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 4.5,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 3.0,
+        "h": 1.3
+       },
+       {
+        "at": 6.0,
+        "w": 3.0,
+        "h": 1.3
+       },
+       {
+        "at": 9.5,
+        "w": 3.0,
+        "h": 1.3
+       }
+      ],
+      "frame": "2a2c2e",
+      "sill": 1.0
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_brookes_charcoal_south",
+   "name": "Brookes Street east, charcoal two-storey office with a green-arrow sign",
+   "clear_osm": [
+    570554965
+   ],
+   "photos": [
+    "978720262905971",
+    "129239436067253"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey footpath photos. Plan: the OSM footprint, which sits on the aerial roof (the aerial roofs lean a metre west). 129239436067253, 978720262905971: charcoal render, the first floor glazed full width behind a projecting frame with a white sign panel carrying a green arrow logo, ground floor glass and a roller door; grey roof with plant in the aerial.",
+   "plan": [
+    [
+     449.1,
+     1509.4
+    ],
+    [
+     472.2,
+     1514.3
+    ],
+    [
+     469.5,
+     1527.1
+    ],
+    [
+     446.4,
+     1522.2
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.4
+   ],
+   "parapet": 0.8,
+   "wall": "2e3135",
+   "cap": "d0d0cc",
+   "roof": "b9bcbc",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "1f2124",
+      "frame": "151617",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 6.5,
+        "w": 10.0,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "151617",
+      "sill": 0.4
+     },
+     "parapet_signs": [
+      {
+       "at": 8.0,
+       "w": 2.6,
+       "h": 0.6,
+       "text": "",
+       "bg": "f2f2f0",
+       "fg": "3aa64a",
+       "logo": "3aa64a"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_showgrounds_oconnell_shed",
+   "name": "Showgrounds pavilion shed along O'Connell Terrace (the long cream and ochre wall, rusty saw roofs)",
+   "clear_osm": [
+    624554745
+   ],
+   "photos": [
+    "801019503926908",
+    "256737202643100",
+    "534181257924453",
+    "1572904196403980"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey from the north footpath (801019503926908, 256737202643100, 534181257924453). A long plain shed wall on O'Connell Terrace: cream upper wall, an ochre lower band about 2.4 m high (drawn as a thin skin, see fences), a dark louvred vent strip right under the maroon roof edge, a few maroon double doors with small signs; rusty corrugated roofs in several east-west bays in the aerial (the builder draws the roof flat at the LiDAR top, 24.1 m AHD). Plan: the OSM/LiDAR ring kept whole (its south notches match the aerial). The floor sits at the east end of the footpath; the ground falls 2.3 m to the west end, so the wall is taller there, as the photos show.",
+   "plan": [
+    [
+     268.3,
+     1554.0
+    ],
+    [
+     292.1,
+     1550.2
+    ],
+    [
+     292.7,
+     1554.1
+    ],
+    [
+     300.4,
+     1552.9
+    ],
+    [
+     299.8,
+     1549.0
+    ],
+    [
+     320.0,
+     1545.8
+    ],
+    [
+     320.7,
+     1549.7
+    ],
+    [
+     328.6,
+     1548.4
+    ],
+    [
+     327.9,
+     1544.5
+    ],
+    [
+     349.5,
+     1541.1
+    ],
+    [
+     354.9,
+     1578.6
+    ],
+    [
+     355.2,
+     1580.5
+    ],
+    [
+     345.7,
+     1582.0
+    ],
+    [
+     346.6,
+     1587.6
+    ],
+    [
+     275.4,
+     1598.8
+    ]
+   ],
+   "storeys": [
+    3.9
+   ],
+   "parapet": 0.35,
+   "wall": "e6dfcd",
+   "parapet_wall": "6e2f2a",
+   "cap": "6e2f2a",
+   "roof": "8a5b3e",
+   "faces": {
+    "13": {
+     "screens": [
+      {
+       "from": 1.0,
+       "to": 71.0,
+       "out": 0.08,
+       "z": 3.0,
+       "h": 0.65,
+       "col": "6a5c4c"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_symes_tower",
+   "name": "Copper-podium office tower, St Pauls Terrace / Symes Street / King Street / Brewers Street block",
+   "clear_osm": [
+    557204369
+   ],
+   "photos": [
+    "936193420528202",
+    "1163499720760634",
+    "1266077883849600",
+    "511044990157495",
+    "3063012583955779",
+    "1191714717973189"
+   ],
+   "seen": "Mapillary 2019 dashcam (hamish 936193420528202, 1163499720760634, 1266077883849600) and 2021 GoPro (bccamsurvey 511044990157495, 3063012583955779, 1191714717973189). Plan: the LiDAR roof ring (rounded-rectangle tower filling the block; the aerial roof leans about 10 m north so the ring sets the walls). Eleven storeys: a double-height podium with a copper/terracotta-clad soffit band and raked concrete V columns at the St Pauls/Symes corner (936193420528202, 1266077883849600), then ten office floors (counted in 3063012583955779) of dark blue-grey glass with continuous horizontal sunshade blades and rounded corners (1163499720760634), solar panels and plant on the roof (aerial). King Street face (511044990157495): shops under a deep timber-edged awning, brick-red tile piers with yellow/black/red mosaic stripes, timber-framed windows, the Xin Chao cafe with teal tiles. Symes Street is paved with copper ring pavers in front of the corner. 2019 had a FOR LEASE sign at the corner (not modelled). Brewers Street side only seen at a distance: treated as glazed lobby.",
+   "plan": [
+    [
+     313.11,
+     1135.91
+    ],
+    [
+     310.0,
+     1134.79
+    ],
+    [
+     290.0,
+     1111.78
+    ],
+    [
+     289.2,
+     1109.41
+    ],
+    [
+     289.51,
+     1107.73
+    ],
+    [
+     291.97,
+     1104.2
+    ],
+    [
+     323.19,
+     1077.07
+    ],
+    [
+     324.82,
+     1076.35
+    ],
+    [
+     326.46,
+     1076.34
+    ],
+    [
+     328.7,
+     1077.27
+    ],
+    [
+     348.34,
+     1099.86
+    ],
+    [
+     349.57,
+     1102.35
+    ],
+    [
+     349.54,
+     1104.98
+    ],
+    [
+     348.08,
+     1107.43
+    ],
+    [
+     315.74,
+     1135.54
+    ]
+   ],
+   "storeys": [
+    6.0,
+    3.8,
+    3.8,
+    3.8,
+    3.8,
+    3.8,
+    3.8,
+    3.8,
+    3.8,
+    3.8,
+    3.8
+   ],
+   "parapet": 0.8,
+   "wall": "26323c",
+   "parapet_wall": "2a3640",
+   "cap": "9ea4a8",
+   "roof": "8c9196",
+   "faces": {
+    "1": {
+     "upper": {
+      "frame": "151b20",
+      "sill": 0.25,
+      "windows": [
+       {
+        "at": 3.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 6.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 9.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 12.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 15.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 18.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 21.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 24.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 27.25,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "a8603a",
+     "lower": {
+      "windows": [
+       {
+        "at": 3.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 6.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 9.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 12.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 15.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 18.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 21.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 24.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 27.25,
+        "w": 2.8,
+        "h": 4.5,
+        "kind": "tall"
+       }
+      ],
+      "frame": "20262b",
+      "sill": 0.3
+     }
+    },
+    "5": {
+     "upper": {
+      "frame": "151b20",
+      "sill": 0.25,
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 5.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 8.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 11.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 14.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 17.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 20.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 23.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 26.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 29.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 32.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 35.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 38.7,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "a8603a",
+     "ground": {
+      "base": "5a4a40",
+      "frame": "20262b",
+      "bays": [
+       {
+        "w": 12.0,
+        "kind": "glass"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry"
+       },
+       {
+        "w": 10.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.5,
+      "z": 5.2,
+      "from": 20,
+      "to": 41.4,
+      "fascia": "a8603a",
+      "fascia_h": 0.9,
+      "soffit": "b5703f"
+     }
+    },
+    "9": {
+     "upper": {
+      "frame": "151b20",
+      "sill": 0.25,
+      "windows": [
+       {
+        "at": 2.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 5.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 8.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 11.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 14.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 17.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 20.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 23.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 26.95,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "a8603a",
+     "ground": {
+      "base": "5a4a40",
+      "frame": "20262b",
+      "bays": [
+       {
+        "w": 9.0,
+        "kind": "glass"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.5,
+      "z": 5.2,
+      "from": 0,
+      "to": 29.9,
+      "fascia": "a8603a",
+      "fascia_h": 0.9,
+      "soffit": "b5703f"
+     }
+    },
+    "13": {
+     "upper": {
+      "frame": "151b20",
+      "sill": 0.25,
+      "windows": [
+       {
+        "at": 3.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 6.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 9.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 12.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 15.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 18.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 21.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 24.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 27.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 30.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 33.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 36.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 39.4,
+        "w": 2.85,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "a8603a",
+     "ground": {
+      "base": "8a8c88",
+      "frame": "8a5a2e",
+      "bays": [
+       {
+        "w": 6.0,
+        "kind": "wall"
+       },
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "fill": "d9b98a",
+        "sign": {
+         "text": "Xin Chao",
+         "bg": "1e1e1e",
+         "fg": "f2efe6",
+         "w": 1.4,
+         "size": 0.14
+        }
+       },
+       {
+        "w": 1.2,
+        "kind": "wall"
+       },
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "fill": "c9a472"
+       },
+       {
+        "w": 1.2,
+        "kind": "wall"
+       },
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "fill": "2f8f88"
+       },
+       {
+        "w": 0,
+        "kind": "shop",
+        "fill": "cfc6b0"
+       }
+      ]
+     },
+     "awning": {
+      "out": 4.0,
+      "z": 4.2,
+      "from": 1.0,
+      "to": 41.8,
+      "fascia": "8a6a48",
+      "fascia_h": 0.5,
+      "soffit": "2a2a2a"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_515_stpauls_north_tower",
+   "name": "North Tower, 515 St Pauls Terrace (Cardno), SE side of St Pauls Tce between King Street and the 505 building",
+   "clear_osm": [
+    222437999
+   ],
+   "photos": [
+    "1013925672686117",
+    "364629515127055",
+    "3063012583955779",
+    "936193420528202",
+    "1163499720760634",
+    "854849905400506"
+   ],
+   "seen": "Mapillary 2021 GoPro (bccamsurvey 1013925672686117 shows the entry sign 'North Tower 515 St Paul's Tce, Cardno' and the carved 515 column; 364629515127055 the whole NW face from the King St corner) and 2019 dashcam (936193420528202, 1163499720760634). Plan: LiDAR ring, which matches the aerial roof corners within a metre. About fifteen storeys over 60 m: a tall granite-grey colonnade ground floor up a run of steps with a glass canopy; in 2021 most ground tenancies were boarded with white panels. Above, reflective blue-green glass with staggered angled vertical fins and dark spandrel bands, a rounded glass NE end toward King St, and an exposed concrete frame core with a timber-batten recess at the SW end next to the 505 building (936193420528202). Roof: white membrane with plant and a cooling tower (aerial). In 2021 the fence on its NE side carried Stage 2 Fortitude Valley State Secondary College and GATE 1 / DELIVERIES signs (3063012583955779): the building was being fitted out for the school then.",
+   "plan": [
+    [
+     371.0,
+     1081.92
+    ],
+    [
+     412.83,
+     1044.25
+    ],
+    [
+     440.44,
+     1074.91
+    ],
+    [
+     398.61,
+     1112.58
+    ]
+   ],
+   "storeys": [
+    6.6,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7,
+    3.7
+   ],
+   "parapet": 0.6,
+   "wall": "4f6f7a",
+   "parapet_wall": "55747e",
+   "cap": "c9cdcc",
+   "roof": "d6d8d6",
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "2b3438",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 1.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 3.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 4.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 6.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 8.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 9.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 11.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 12.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 14.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 16.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 17.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 19.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 20.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 22.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 24.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 25.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 27.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 28.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 30.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 32.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 33.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 35.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 36.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 38.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 40.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 41.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 43.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 44.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 46.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 48.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 49.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 51.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 52.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 54.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 4.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 8.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 12.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 16.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 20.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 24.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 28.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 32.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 36.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 40.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 44.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 48.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       },
+       {
+        "at": 52.15,
+        "w": 3.0,
+        "h": 4.5,
+        "kind": "tall"
+       }
+      ],
+      "frame": "2a2c2e",
+      "sill": 0.4
+     }
+    },
+    "1": {
+     "upper": {
+      "frame": "2b3438",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 2.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 3.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 5.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 7.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 8.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 10.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 11.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 13.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 15.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 16.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 18.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 19.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 21.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 23.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 24.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 26.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 27.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 29.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 31.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 32.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 34.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 35.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 37.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 39.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "upper": {
+      "frame": "2b3438",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 1.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 3.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 4.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 6.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 8.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 9.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 11.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 12.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 14.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 16.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 17.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 19.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 20.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 22.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 24.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 25.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 27.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 28.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 30.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 32.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 33.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 35.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 36.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 38.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 40.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 41.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 43.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 44.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 46.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 48.15,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 49.75,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 51.35,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 52.95,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 54.55,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "3": {
+     "upper": {
+      "frame": "2b3438",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 2.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 3.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 5.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 7.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 8.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 10.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 11.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 13.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 15.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 16.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 18.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 19.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 21.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 23.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 24.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 26.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 27.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 29.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 31.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 32.65,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 34.25,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 35.85,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 37.45,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       },
+       {
+        "at": 39.05,
+        "w": 1.45,
+        "h": 2.9,
+        "kind": "tall"
+       }
+      ]
+     },
+     "ground": {
+      "base": "6f706c",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 5.0,
+        "kind": "wall"
+       },
+       {
+        "w": 8.0,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry",
+        "sign": {
+         "text": "515 St Pauls Tce",
+         "bg": "9a9b97",
+         "fg": "3a3c3e",
+         "w": 2.2,
+         "size": 0.14
+        }
+       },
+       {
+        "w": 12.0,
+        "kind": "wall"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.2,
+      "z": 4.5,
+      "from": 12,
+      "to": 26,
+      "fascia": "8c9294",
+      "fascia_h": 0.2,
+      "soffit": "a9b2b5"
+     },
+     "band": "3a3f42"
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_gold_fins_west",
+   "name": "Seven-storey building with gold perforated fins, St Pauls Terrace SE side north of the 515 tower (west wing)",
+   "clear_osm": [
+    -47742
+   ],
+   "photos": [
+    "583075462684367",
+    "2888374191425907",
+    "154683746745122"
+   ],
+   "seen": "Mapillary 2021 GoPro (bccamsurvey 583075462684367, 2888374191425907, 154683746745122, 868810347082290) looking NE up St Pauls Terrace. Plan traced from the 12.5 cm aerial roof (dark grey frame round a white roof; the LiDAR ring -47742 is a loose box and its 73 m tier is a stray crane). Seven storeys: a recessed ground floor of dark glazing behind grey concrete columns and a black palisade fence, then six floors. In 2019 (dashcam 1705795116275594, 208705860816597) this was a construction site behind a colourful hoarding; the aerial and the 2021 photos show it finished. Split in two entries for the two claddings. This west wing faces St Pauls Tce: gold/ochre perforated vertical fin panels in staggered pairs on every floor, thin projecting floor slabs, and a corner stack of dark glass bay windows with projecting slab edges at the SW corner (2888374191425907).",
+   "plan": [
+    [
+     413.6,
+     1130.0
+    ],
+    [
+     438.6,
+     1160.3
+    ],
+    [
+     463.14,
+     1141.2
+    ],
+    [
+     438.6,
+     1111.45
+    ]
+   ],
+   "storeys": [
+    4.0,
+    2.75,
+    2.75,
+    2.75,
+    2.75,
+    2.75,
+    2.75
+   ],
+   "parapet": 0.3,
+   "wall": "b38a3e",
+   "parapet_wall": "4a4c4e",
+   "cap": "5a5c5e",
+   "roof": "d9dbd9",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "55585a",
+      "frame": "1c1e20",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2a2c2e",
+      "sill": 0.4,
+      "windows": [
+       {
+        "at": 2.84,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 5.24,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 7.64,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 10.04,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 12.44,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 14.84,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 17.24,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 19.64,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 22.04,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 24.44,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 26.84,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 29.24,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 31.64,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 34.04,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 36.44,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "3": {
+     "upper": {
+      "frame": "2a2c2e",
+      "sill": 0.4,
+      "windows": [
+       {
+        "at": 2.37,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 4.77,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 7.17,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 9.57,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 11.97,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 14.37,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 16.77,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 19.17,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 21.57,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 23.97,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 26.37,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 28.77,
+        "w": 1.1,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 28.13041117621157,
+       "w": 5.0,
+       "floor": 1,
+       "out": 0.8,
+       "rail": "2a2c2e",
+       "slab": "8a8c8a"
+      },
+      {
+       "at": 28.13041117621157,
+       "w": 5.0,
+       "floor": 2,
+       "out": 0.8,
+       "rail": "2a2c2e",
+       "slab": "8a8c8a"
+      },
+      {
+       "at": 28.13041117621157,
+       "w": 5.0,
+       "floor": 3,
+       "out": 0.8,
+       "rail": "2a2c2e",
+       "slab": "8a8c8a"
+      },
+      {
+       "at": 28.13041117621157,
+       "w": 5.0,
+       "floor": 4,
+       "out": 0.8,
+       "rail": "2a2c2e",
+       "slab": "8a8c8a"
+      },
+      {
+       "at": 28.13041117621157,
+       "w": 5.0,
+       "floor": 5,
+       "out": 0.8,
+       "rail": "2a2c2e",
+       "slab": "8a8c8a"
+      },
+      {
+       "at": 28.13041117621157,
+       "w": 5.0,
+       "floor": 6,
+       "out": 0.8,
+       "rail": "2a2c2e",
+       "slab": "8a8c8a"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_gold_fins_east",
+   "name": "Seven-storey building, charcoal glazed east wing behind the gold-fin west wing, St Pauls Terrace",
+   "photos": [
+    "583075462684367",
+    "154683746745122"
+   ],
+   "seen": "Mapillary 2021 GoPro (bccamsurvey 583075462684367, 2888374191425907, 154683746745122, 868810347082290) looking NE up St Pauls Terrace. Plan traced from the 12.5 cm aerial roof (dark grey frame round a white roof; the LiDAR ring -47742 is a loose box and its 73 m tier is a stray crane). Seven storeys: a recessed ground floor of dark glazing behind grey concrete columns and a black palisade fence, then six floors. In 2019 (dashcam 1705795116275594, 208705860816597) this was a construction site behind a colourful hoarding; the aerial and the 2021 photos show it finished. Split in two entries for the two claddings. This east wing is charcoal: dark grey glass with horizontal spandrel bands and a grey concrete frame, solar panels and plant on its roof (583075462684367, aerial). Its south side steps down to a landscaped garden and stair beside the 515 tower; it was not seen close up.",
+   "plan": [
+    [
+     438.6,
+     1111.45
+    ],
+    [
+     463.14,
+     1141.2
+    ],
+    [
+     460.7,
+     1143.1
+    ],
+    [
+     475.7,
+     1137.4
+    ],
+    [
+     477.9,
+     1135.0
+    ],
+    [
+     470.0,
+     1120.0
+    ],
+    [
+     471.4,
+     1102.9
+    ],
+    [
+     463.6,
+     1092.9
+    ]
+   ],
+   "storeys": [
+    4.0,
+    2.75,
+    2.75,
+    2.75,
+    2.75,
+    2.75,
+    2.75
+   ],
+   "parapet": 0.3,
+   "wall": "34383c",
+   "parapet_wall": "4a4c4e",
+   "cap": "5a5c5e",
+   "roof": "d9dbd9",
+   "faces": {
+    "7": {
+     "ground": {
+      "base": "55585a",
+      "frame": "1c1e20",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "1a1c1e",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 2.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 4.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 6.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 8.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 10.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 12.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 14.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 16.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 18.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 20.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 22.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 24.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 26.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 28.57,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       }
+      ]
+     }
+    },
+    "2": {
+     "upper": {
+      "frame": "1a1c1e",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 2.02,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 4.02,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 6.02,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 8.02,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 10.02,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 12.02,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       },
+       {
+        "at": 14.02,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
   }
  ],
  "poles": [
@@ -7636,6 +14678,42 @@
    ],
    "lit": true,
    "seen": "Street light on the Gregory Terrace north footpath just behind the kerb, about 43 m along the Industrial Pavilion front: its foot and arm read in the 12.5 cm aerial at about (12.5, 1268) and it lines up on the fitted camera of 874763363073650 (lamp head about 9.5 m). No overhead wires on this side in 2971439633183427 or 874763363073650."
+  },
+  {
+   "at": [
+    461.3,
+    1406.5
+   ],
+   "lit": false,
+   "head": 100,
+   "seen": "Mapillary 2021 557682768705688, 4361135057242928, 294224915828520: tall timber power pole with a pole-top transformer and cross-arms just behind the east kerb in front of the Direct building; wires run on along the east side both ways (no 'to': the auto spans follow the kerb)."
+  },
+  {
+   "at": [
+    477.6,
+    1323.5
+   ],
+   "lit": true,
+   "head": 100,
+   "seen": "Mapillary 2021 3019861638238746, 368981077955820: green-painted pole with a street light arm just behind the east kerb opposite the arched gate; low-voltage wires along the east side."
+  },
+  {
+   "at": [
+    481.2,
+    1294.5
+   ],
+   "lit": true,
+   "head": 100,
+   "seen": "Mapillary 2021 548604649510460: timber pole with a street light arm behind the east kerb by the St Pauls Terrace office hedges."
+  },
+  {
+   "at": [
+    365.4,
+    1123.2
+   ],
+   "lit": false,
+   "head": 215,
+   "seen": "traffic signal pole on the King St / St Pauls Tce NW corner, right by the King Street hoarding (364629515127055), placed from the aerial shadow"
   }
  ],
  "trees": [
@@ -7670,6 +14748,62 @@
    ],
    "kind": "tall",
    "seen": "863623911205309: slender eucalypt in the north footpath by the wall; aerial h2 big crown. (eucalypt)"
+  },
+  {
+   "at": [
+    252.0,
+    1325.0
+   ],
+   "kind": "spread",
+   "seen": "1074552346414288, 199097148834503: big spreading fig on the NE footpath of Alexandria Street opposite the hall; aerial canopy. (Moreton Bay fig: drawn as spread)"
+  },
+  {
+   "at": [
+    300.5,
+    1372.0
+   ],
+   "kind": "spread",
+   "seen": "349542793338962, 1178464892635372: fig canopy along the Gregory Terrace south footpath past the EDQ shed and the sheds; aerial. (Moreton Bay fig: drawn as spread)"
+  },
+  {
+   "at": [
+    483.5,
+    1305.5
+   ],
+   "kind": "round",
+   "seen": "Aerial: big round crown at the east kerb south of Plant Vibes; 785300878814248 shows a broad-leaf street tree over the footpath."
+  },
+  {
+   "at": [
+    441.5,
+    1352.0
+   ],
+   "kind": "round",
+   "seen": "Aerial crown by the cream cottage, west side; 198841732204907."
+  },
+  {
+   "at": [
+    474.0,
+    1350.0
+   ],
+   "kind": "round",
+   "seen": "607292077327613: small street tree in the raised garden bed at the east kerb in front of the tower podium."
+  },
+  {
+   "at": [
+    338,
+    1122
+   ],
+   "kind": "round",
+   "seen": "King Street street trees in front of the tower's NE face (511044990157495, aerial)"
+  },
+  {
+   "at": [
+    327,
+    1132
+   ],
+   "kind": "round",
+   "seen": "King Street street tree (511044990157495, aerial)"
   }
  ],
  "fences": [
@@ -7761,6 +14895,164 @@
    "pier": "8a3e2c",
    "thick": 0.35,
    "seen": "Red-brick terrace wall with a concrete bench along the King Street footpath in front of the restaurant row (562528791588908, 211105240672262); 3 m out from the shopfronts under the verandah edge."
+  },
+  {
+   "pts": [
+    [
+     261.67,
+     1305.71
+    ],
+    [
+     223.54,
+     1344.17
+    ],
+    [
+     208.28,
+     1339.58
+    ]
+   ],
+   "h": 1.0,
+   "panel": "6c6a86",
+   "pier": "6c6a86",
+   "every": 60.0,
+   "thick": 0.12,
+   "seen": "199097148834503, 587867585549158, 1074552346414288: John Reid Pavilion's purple-grey painted brick dado (~1.0 m) along Alexandria Street and Gregory Terrace, drawn as a thin strip against the weatherboard wall."
+  },
+  {
+   "pts": [
+    [
+     313.0,
+     1388.3
+    ],
+    [
+     335.0,
+     1394.2
+    ],
+    [
+     380.0,
+     1413.3
+    ]
+   ],
+   "h": 3.4,
+   "panel": "4e6a55",
+   "pier": "3f5a46",
+   "every": 3.0,
+   "thick": 0.05,
+   "seen": "1178464892635372: tall green weld-mesh fence on posts along the Gregory Terrace footpath in front of the Showgrounds sheds (see-through in reality; the builder draws a thin panel). Line ~3 m inside the south kerb (parked cars on the right in the photo), parallel to the road; the sheds sit 5-12 m back under the fig canopy."
+  },
+  {
+   "pts": [
+    [
+     417.0,
+     1241.0
+    ],
+    [
+     414.8,
+     1276.0
+    ]
+   ],
+   "h": 2.4,
+   "panel": "a3a7a4",
+   "pier": "8d918e",
+   "every": 2.4,
+   "thick": 0.06,
+   "seen": "1001266427081616 (2021): tall grey corrugated site hoarding on posts right behind the lane's west kerb, south of the shed yard, with parked cars along it; line from the aerial kerb (10 px/m), kept 0.5 m inside it. Construction hoarding: may have changed since."
+  },
+  {
+   "pts": [
+    [
+     457.5,
+     1646.4
+    ],
+    [
+     444.9,
+     1627.6
+    ]
+   ],
+   "h": 1.3,
+   "pier": "c2ab85",
+   "panel": "f4f4f0",
+   "every": 3.0,
+   "thick": 0.2,
+   "seen": "2935399640057277: white timber pickets on a ~0.6 m sand-coloured rendered plinth with square rendered piers, along the Hamilton Place east footpath in front of the two cottages (street on the right going SSW)."
+  },
+  {
+   "pts": [
+    [
+     346.62,
+     1587.75
+    ],
+    [
+     275.42,
+     1598.95
+    ]
+   ],
+   "h": 2.4,
+   "panel": "c49f5e",
+   "pier": "c49f5e",
+   "every": 60.0,
+   "thick": 0.12,
+   "seen": "801019503926908, 256737202643100: the ochre lower band of the Showgrounds shed wall along O'Connell Terrace, drawn as a thin skin against the cream wall (as alexandria.json does the John Reid dado)."
+  },
+  {
+   "pts": [
+    [
+     412.1,
+     1552.9
+    ],
+    [
+     411.4,
+     1562.9
+    ],
+    [
+     409.3,
+     1571.4
+    ],
+    [
+     406.4,
+     1577.1
+    ],
+    [
+     402.1,
+     1580.7
+    ],
+    [
+     390.7,
+     1584.3
+    ],
+    [
+     374.0,
+     1585.0
+    ]
+   ],
+   "h": 4.5,
+   "panel": "c19d62",
+   "pier": "d1b07a",
+   "every": 9.0,
+   "thick": 0.4,
+   "seen": "416412269774811, 1906684932825344, 627921818193560, 1572904196403980: the Showgrounds arena wall round the sand ring at the O'Connell/Brookes corner, ochre textured (bagged, stippled) render about 4.5 m high with a smooth coping and shallow pilasters with sunken arch panels; line from the 12.5 cm aerial (the inner edge of the footpath). Street on the right going north then west."
+  },
+  {
+   "pts": [
+    [
+     320.0,
+     1650.0
+    ],
+    [
+     320.0,
+     1612.6
+    ],
+    [
+     358.6,
+     1607.1
+    ]
+   ],
+   "h": 2.1,
+   "panel": "2f6b3a",
+   "pier": "2f6b3a",
+   "every": 60.0,
+   "thick": 0.06,
+   "seen": "846674266277687, 410806027039333, 256737202643100, 825524104831552: green corrugated Colorbond fence (graffiti) round the yard on the Tufton Street / O'Connell Terrace corner, up to the west wall of the strata row. In 2021 an old house with a sunburst gable stood behind it (410806027039333, 256737202643100); the newer aerial shows only small huts and three sheds, so the LiDAR boxes -47613 and -47605 are left as they are."
   }
  ],
  "boxes": [
