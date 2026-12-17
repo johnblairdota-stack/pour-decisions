@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const LevelKit := preload("res://scripts/level_kit.gd")
+var level_kit := LevelKit.new(self)   # (the picked kit, Spire's new levels and the water tower's lifts: level_kit.gd)
 const MenuTower := preload("res://scripts/menu_tower.gd")
 var menu_tower := MenuTower.new(self)   # (the tower standing behind the menu and floor pick: menu_tower.gd)
 const OpenFlights := preload("res://scripts/open_flights.gd")
@@ -185,7 +187,6 @@ var _spire_core := {}
 var _spire_b: SpireB
 var _spire_street: SpireStreet
 var _spire_mast: Node3D      # the placing boom's square column, up through the slabs' openings
-var _spire_jack := 0.0       # (unused since the crane climb day: mast_climb.gd)
 var mast: Node3D             # Spire's climb day: the crane lifts the boom's column (scripts/mast_climb.gd)
 var _mast_due := false       # this level opens with one
 
@@ -524,7 +525,7 @@ func _ready() -> void:
 	selector = SelectScript.new()
 	selector.game = self
 	add_child(selector)
-	selector.chosen.connect(_apply_kit)
+	selector.chosen.connect(level_kit.apply_kit)
 	selector.roles_done.connect(func(): _set_phase("select"))
 	selector.back_to_crew.connect(func(): _set_phase("roles"))
 	if autotest:
@@ -1416,7 +1417,6 @@ var bowen := OS.get_cmdline_user_args().has("--boomtruck")
 const TUT_FIRST := 2          # the shaft's first lifts are already up; this level's the cone and tank floor
 const TUT_LAST := 3           # the tank wall and its roof slab
 const TUT_R := 5.8            # radius of the tank floor and roof slabs
-const SHAFT_R := 3.0
 var _rect_rails: Array = []
 
 ## Deck stations sit a little further in on the round slab.
@@ -1666,298 +1666,6 @@ var _high_a := 0.0            # how much of the picture's still up (the place's 
 
 var _truck_test := false
 
-
-## Spire: the podium's brick and its scaffold as they stand at pour `at` (rebuilt only on a change).
-var _spire_in: Node3D          # what's inside round the boom's column (spire_inside.gd)
-var _pod_stage := [-1, false]
-func _podium_face(at: int) -> void:
-	var stg: Array = SpireSite.podium_stage(at)
-	if stg == _pod_stage:
-		return
-	_pod_stage = stg
-	# (the scaffold's clear at the hoist, and where the line and the crew go in to the column's ladder)
-	var way := [LineScript.PIPE_IN.x - 1.0, LineScript.LADDER_FOOT.x + 2.2] if LineScript.STACK else [10.6, 16.6]
-	SpireSite.build_podium_face(self, stg[0], stg[1], [[HOIST_X - 2.0, HOIST_X + 2.0], way])
-
-## Spire: a new level. The core's jump form jumps to stay LEAD levels ahead of the deck, the bot
-## crew's pour B is reset, and the camera swings round to look across pour A at the core.
-func _spire_level() -> void:
-	if _spire_core.is_empty():
-		_spire_core = SpireSite.build_core(building)
-	if _spire_b == null:
-		_spire_b = SpireB.new()
-		add_child(_spire_b)
-		_spire_b.build(self)
-	else:
-		_spire_b.start_level()
-	var lead := int(SpireSite.d["jump_form"]["lead_levels"])
-	SpireSite.set_core(_spire_core, level_y(0) - 0.3, level_y(mini(k + 1 + lead, floors() + 1)), FH)
-	_podium_face(k)
-	cam_yaw = lerp_angle(cam_yaw, SpireSite.cam_yaw(), 1.0)
-	# Climb day (every third level): the tower crane lifts the boom's whole column up through the
-	# openings, a storey and more at a time, and it's wedged at its new height (_process). Between
-	# climbs it stands where it is.
-	var want := spire_mast_head(k)
-	_spire_jack = 0.0
-	_mast_due = k in spire_climb_levels() and k >= SPIRE_CLIMB
-	if _mast_due:
-		# (it stands where it's been for the last three levels till the crane lifts it: mast_climb.gd)
-		site_build.spire_tower(level_y(k + 1) - 0.3, spire_mast_head(k - 1), k - 1)
-	else:
-		site_build.spire_tower(level_y(k + 1) - 0.3, want)
-	if mast == null:
-		mast = MastClimb.new()
-		mast.game = self
-		add_child(mast)
-		mast.finished.connect(_on_mast_done)
-	_spire_crane(level_y(k + 1))
-	if LineScript.STACK:
-		if _spire_in == null:
-			_spire_in = SpireInside.new()
-			_spire_in.game = self
-			add_child(_spire_in)
-		_spire_in.build(k)
-	if line != null:
-		line.rebuild_riser()
-
-## The height of the other crew's boom head. Theirs is its own rig: it never follows ours while ours
-## is on the crane's hook or lying on the deck on a climb day (it steps up once the day's done).
-func _spire_b_head() -> float:
-	if erect != null and erect.active:
-		return spire_mast_head(k)
-	if mast != null and mast.active and mast.get("from_head") != null:
-		return mast.from_head
-	return spire_mast_head(k - 1) if _mast_due else spire_mast_head(k)
-
-## Spire's tower crane stood outside the tower on the Ann St side, tied to the building (John's
-## fly-by photos, about the middle of that face): here it's on the footpath clear of the podium, along
-## at the Clark Lane end so it isn't between the camera and the slab, its mast a few sections over the deck.
-func _spire_crane(deck: float) -> void:
-	if climb == null or climb.crane == null:
-		return
-	var cx := 23.0       # (west of the ladder tower: out of the way of the view in over Ann St)
-	climb.MAST = Vector3(cx, 0, SpireSite.boundary_z(cx) + 1.35)
-	climb.crane.position = climb.MAST
-	# (well over the placing booms at full stretch: head 3 floors up, a 15 m arm standing, and clear air)
-	var want := deck + 3.0 * FH + 3.2 + 32.0
-	var n := 0
-	for c in climb.crane.get_children():
-		if c != climb.crane_slew and not c.has_meta("baked"):
-			n += 1
-	var added := false
-	while n * LS < want:
-		var sec := F.lattice_section(LS, 2.2)
-		sec.position.y = n * LS
-		climb.crane.add_child(sec)
-		n += 1
-		added = true
-	if added:
-		# (the mast's sections never move: one mesh a material for the lot, made again as it grows; the
-		# slewing part on top turns, so it's left out)
-		climb.crane_slew.set_meta("nobake", true)
-		F.bake(climb.crane)
-	climb.CRANE_H = n * LS
-	climb.crane_slew.position.y = climb.CRANE_H
-
-
-func _apply_kit(which: String) -> void:
-	_tour_due = true
-	if _menu_yaw != INF:
-		cam_yaw = _menu_yaw
-	if _menu_floors != null:
-		_menu_floors.queue_free()
-		_menu_floors = null
-		_menu_storeys.clear()
-		_spire_core = {}       # (the menu's core went with its floors: the level builds its own)
-		_menu_hop.clear()
-		_menu_pour = null
-		_menu_fall = null
-		_menu_run.clear()
-		_menu_over = 0.0
-		# (the site page lifted the rig and the tower's head, and had the
-		# crew's arms up)
-		rig.position.y = 0.0
-		if not spire:
-			head.position.y = section_count * LS
-		sfx.set_loop("concrete_pour", 0.0)
-		for p in players:
-			p.set_arms(0.0, 0.0)
-	if which == "tutorial":
-		tutorial = true
-		site_build.use_tut_frame()
-		which = "tower"
-		LineScript.use_column(Vector2(LAT_X, 0))
-	if which == "bowen":
-		bowen = true
-		Bowen.frame(self)
-		which = "truck"
-	kit = which
-	if is_instance_valid(selector) and not tutorial and _start_level <= 1:
-		_start_level = selector.start_level
-	line = LineScript.new()
-	add_child(line)
-	# (the site's wear on the ground round the pump and the truck bay)
-	if not tutorial:
-		LookFx.grime(self, LineScript, OpsScript)
-	if kit == "truck":
-		# The boom rides on the pump truck itself; no tower, no riser, no climbs
-		lattice.visible = false
-		for d in head_deco:
-			d.visible = false
-		climb.visible = false
-		# (on the truck's pedestal, behind the cab: boom_truck.gd)
-		head.position = LineScript.pf(-1.6, 0.0, 3.25)
-		if bowen:
-			site_build.build_boom(18.0, 18.0, true)    # (SCP's white Putzmeister, folded in a Z)
-		else:
-			site_build.build_boom(19.0, 19.0)
-			hud.toast("Truck boom it is. Mind the reach up top.", 2.4)
-	elif tutorial:
-		# The water tower's is SCP's free-standing set-up (John, 25 Nov): the square column on its X base,
-		# the four-arm boom on top
-		site_build.build_boom(18.0, 18.0, true)
-		_tut_free_mast()
-	elif spire:
-		# Spire ran separate placing booms, one per pour area. Ours stands on a square column up through
-		# the slabs' openings (the Tannery's set-up, John 21 Nov: an MXR 36-4 T, about 36 m), climbed every
-		# third level, so its head stands up to five floors over the deck: 36 m reaches both ends of pour A
-		site_build.build_boom(18.0, 18.0, true)
-		hud.toast("Spire: your crew pours the Ann St side. The other crew's on pour B round the core with their own boom.", 3.0)
-	else:
-		# SCP's white four-arm Z boom (Spire's) on the Liebherr jacking tower (John, 2 Dec), its arms
-		# run out to the MX 43/47Z's 42 m (RL_MODEL) so it reaches the east wing's far corner from the notch
-		site_build.build_boom(18.0, 18.0, true, RL_STRETCH)
-		hud.toast(Settings.branded("Good call: that's the kit SCP ran on Riverlight."), 2.4)
-	line.build(self, kit)
-	if spire:
-		# (Ann St's kerbside work zone: barriers, the gantry, the traffic controllers and the spotter)
-		_spire_street = SpireStreet.new()
-		add_child(_spire_street)
-		_spire_street.build(self)
-	line.whip.connect(_on_whip)
-	poker = PokerScript.new()
-	add_child(poker)
-	poker.build(self)
-	screed = ScreedScript.new()
-	add_child(screed)
-	screed.build(self)
-	screed.rack_local = deck_pos("screed")
-	finish = FinishCrew.new()
-	add_child(finish)
-	finish.build(self)
-	shovel = ShovelCrew.new()
-	add_child(shovel)
-	shovel.build(self)
-	ops = OpsScript.new()
-	add_child(ops)
-	ops.setup(self)
-	if kit == "truck":
-		line.add_truck_boom_body()
-	if bowen:
-		Bowen.site(self)
-	crew.place_start()
-	if is_instance_valid(selector):
-		selector.queue_free()
-	if tutorial:
-		site_build.tut_site()
-		for key in DECK_STATIONS:
-			(stations[key]["node"] as Node3D).position = deck_pos(key)
-		ops.place()
-		for p in players:
-			if p.zone == "deck":
-				p.position.x = clampf(p.position.x, -3.5, 3.5)
-				p.position.z = clampf(p.position.z, -3.5, 3.5)
-		_tut_prebuild()
-		return
-	_start_floor()
-
-## One lift of the water tower: the shaft (cast with jump forms, so each lift
-## shows its construction joint), then at the top the cone that flares out
-## under the tank floor, and above that the tank's own wall.
-func _tut_frame(frame: Node3D) -> void:
-	var conc := F.mat("core")
-	if k < TUT_FIRST:
-		var sh := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = SHAFT_R
-		cm.bottom_radius = SHAFT_R
-		cm.height = FH
-		cm.radial_segments = 40
-		sh.mesh = cm
-		sh.material_override = conc
-		sh.position.y = FH * 0.5
-		frame.add_child(sh)
-		# The lift joint and the tie holes from the jump form
-		var joint := MeshInstance3D.new()
-		var jm := CylinderMesh.new()
-		jm.top_radius = SHAFT_R + 0.02
-		jm.bottom_radius = SHAFT_R + 0.02
-		jm.height = 0.05
-		jm.radial_segments = 40
-		joint.mesh = jm
-		joint.material_override = F.mat("column")
-		joint.position.y = FH - 0.03
-		frame.add_child(joint)
-	elif k == TUT_FIRST:
-		# The cone: from the shaft out to the tank floor's edge
-		var cone := MeshInstance3D.new()
-		var cn := CylinderMesh.new()
-		cn.top_radius = TUT_R + 0.3
-		cn.bottom_radius = SHAFT_R
-		cn.height = FH - 0.42
-		cn.radial_segments = 48
-		cone.mesh = cn
-		cone.material_override = conc
-		cone.position.y = (FH - 0.42) * 0.5
-		frame.add_child(cone)
-	else:
-		# The tank wall, up to the roof
-		var wall := MeshInstance3D.new()
-		var wm := CylinderMesh.new()
-		wm.top_radius = TUT_R + 0.3
-		wm.bottom_radius = TUT_R + 0.3
-		wm.height = FH - 0.3
-		wm.radial_segments = 48
-		wm.cap_top = false
-		wm.cap_bottom = false
-		wall.mesh = wm
-		var wmat := StandardMaterial3D.new()
-		wmat.albedo_color = Color("b7bcc3")
-		wmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		wall.material_override = wmat
-		wall.position.y = (FH - 0.3) * 0.5
-		frame.add_child(wall)
-		# A painted band round the tank
-		var band := MeshInstance3D.new()
-		var bm := CylinderMesh.new()
-		bm.top_radius = TUT_R + 0.32
-		bm.bottom_radius = TUT_R + 0.32
-		bm.height = 0.5
-		bm.radial_segments = 48
-		bm.cap_top = false
-		bm.cap_bottom = false
-		band.mesh = bm
-		var bmat := StandardMaterial3D.new()
-		bmat.albedo_color = Color("4fa3ff")
-		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		band.material_override = bmat
-		band.position.y = FH * 0.55
-		frame.add_child(band)
-
-## The shaft's first lifts are already cast when the tutorial starts.
-func _tut_prebuild() -> void:
-	for i in TUT_FIRST:
-		_start_floor()
-		(floor_nodes[k].get_node("Frame") as Node3D).scale.y = 1.0
-		k += 1
-	_start_floor()
-	line.rebuild_riser()
-	work_y = level_y(k)
-	work_target = level_y(k)
-	for p in players:
-		if p.zone == "deck":
-			p.position.y = work_y
-	coach.start()
 
 ## Which height a person is working at: "deck", "street" or "mid" (partway
 ## up the ladder, or riding the hoist).
@@ -2913,7 +2621,7 @@ func _start_floor() -> void:
 	f.add_child(frame)
 	var col := F.mat("column")
 	if tutorial:
-		_tut_frame(frame)
+		level_kit.tut_frame(frame)
 	elif spire:
 		# (Spire: the core and the slabs are spire_site.gd's; the columns and the deck's props go up
 		# stage by stage, spire_floor_cycle.gd)
@@ -2931,7 +2639,7 @@ func _start_floor() -> void:
 	cfg = _level_cfg(k)
 	if spire:
 		hud.toast(spire_title(k), 3.5)
-		_spire_level()
+		level_kit.spire_level()
 	elif bowen:
 		hud.toast(Bowen.TITLE, 3.5)
 	elif not tutorial:
@@ -3450,7 +3158,7 @@ func _process(delta: float) -> void:
 			fb = _filled_ratio()
 		elif phase in ["screed", "cure", "sign", "report"]:
 			fb = 1.0
-		_spire_b.update(delta, fb, phase, level_y(k) if phase == "columns" else deck_top(), _spire_b_head())
+		_spire_b.update(delta, fb, phase, level_y(k) if phase == "columns" else deck_top(), level_kit.spire_b_head())
 	perf.mark("climb")
 	line.update(delta, phase == "pour")
 	if spire:

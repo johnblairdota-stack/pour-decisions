@@ -62,7 +62,7 @@ func build_world() -> void:
 	if game.spire:
 		# Spire: the Blender model round the tower (streets, neighbours, the cathedral, the podium on site)
 		game._spire_world = SpireSite.build_world(game)
-		game._podium_face(0)
+		game.level_kit.podium_face(0)
 		game.yard = Node3D.new()
 		game.yard.name = "Yard"
 		game.add_child(game.yard)
@@ -678,7 +678,7 @@ func build_site() -> void:
 	game.add_child(game.climb)
 	game.climb.build(game)
 	if game.spire:
-		game._spire_crane(game.level_y(1))
+		game.level_kit.spire_crane(game.level_y(1))
 	game.climb.finished.connect(game._on_climb_done)
 
 
