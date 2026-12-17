@@ -1,0 +1,878 @@
+{
+ "about": "Racecourse Road north gaps (Hamilton/Ascot), y 3030-3310: Racecourse Rd Pharmacy, west-side houses and flats opposite Ascot Plaza incl. the Domain flats, cream brick flats south of the NAB corner. Read by eye from Mapillary 2018 photos (CC BY-SA 4.0, Mapillary and its contributors) and the 12.5 cm aerial.",
+ "buildings": [
+  {
+   "id": "rc_pharmacy",
+   "name": "Racecourse Rd Pharmacy (Chemsave), Racecourse Road east side, south corner of Beatrice Tce",
+   "clear_osm": [
+    -55925
+   ],
+   "photos": [
+    "517256582958578",
+    "504923534021136",
+    "295446485494312"
+   ],
+   "seen": "Mapillary street photos 2018 (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan off the 12.5 cm aerial (517256582958578 looking south from the zebra). The shop front is the WEST face to Racecourse Rd, behind a sandstone-edged garden and a big poinciana: two glass door bays under blue 'RACECOURSE RD PHARMACY' / Chemsave fascia signs, a white wall panel with blue posters and OPEN 7 DAYS, a deep flat white awning with a white soffit, and a teal glass-panel upper band with a blue CHEMIST blade. North face to the Beatrice Tce corner garden: render wall, teal band carried round (not seen square). LiDAR 6.7 m.",
+   "plan": [
+    [
+     3411.1,
+     3261.1
+    ],
+    [
+     3440.8,
+     3259.9
+    ],
+    [
+     3441.7,
+     3275.4
+    ],
+    [
+     3410.3,
+     3276.8
+    ]
+   ],
+   "storeys": [
+    3.4,
+    2.8
+   ],
+   "parapet": 1.1,
+   "wall": "e8e7e1",
+   "parapet_wall": "e8e7e1",
+   "cap": "d8d8d4",
+   "roof": "c9ccc8",
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "e8e8e4",
+      "frame": "d8d8d4",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.6,
+        "kind": "shop",
+        "fill": "c9d3da",
+        "sign": {
+         "text": "RACECOURSE RD PHARMACY",
+         "w": 4.4,
+         "bg": "1f5fae",
+         "fg": "ffffff",
+         "size": 0.26
+        }
+       },
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "fill": "c9d3da",
+        "sign": {
+         "text": "Chemsave",
+         "w": 2.8,
+         "bg": "1f5fae",
+         "fg": "ffffff",
+         "size": 0.26
+        }
+       },
+       {
+        "w": 2.6,
+        "kind": "wall",
+        "fill": "2a62b0"
+       },
+       {
+        "w": 4.5,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2b6f78",
+      "sill": 0.2,
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 4.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.6,
+        "w": 4.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 12.2,
+        "w": 4.4,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.4,
+      "z": 3.2,
+      "from": 0.0,
+      "to": 15.7,
+      "fascia": "e6e6e2",
+      "fascia_h": 0.3
+     },
+     "parapet_signs": [
+      {
+       "at": 5.6,
+       "w": 0.9,
+       "h": 2.3,
+       "text": "CHEMIST",
+       "size": 0.15,
+       "bg": "1f5fae",
+       "fg": "ffffff"
+      }
+     ]
+    },
+    "2": {
+     "ground": {
+      "base": "e6e5e0",
+      "frame": "d8d8d4",
+      "bays": [
+       {
+        "w": 31.4,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2b6f78",
+      "sill": 0.2,
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 4.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.6,
+        "w": 4.4,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "downpipes": [
+      12.0,
+      30.8
+     ]
+    }
+   }
+  },
+  {
+   "id": "rc_brick_gable",
+   "name": "two-storey red brick house with a gable to the street, Racecourse Road west side (opposite Ascot Plaza)",
+   "clear_osm": [
+    -55954
+   ],
+   "photos": [
+    "4095590440506781",
+    "295446485494312"
+   ],
+   "seen": "Mapillary street photos 2018 (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan off the 12.5 cm aerial. Orange-red brick both floors, white sash/casement windows, front gable with white trim, rust corrugated iron roof; the white weatherboard wing beside it to the north. clear_osm -55954 covers this, the weatherboard wing and rc_white_flats.",
+   "plan": [
+    [
+     3349.0,
+     3225.0
+    ],
+    [
+     3377.6,
+     3221.3
+    ],
+    [
+     3378.6,
+     3229.8
+    ],
+    [
+     3350.0,
+     3233.0
+    ]
+   ],
+   "storeys": [
+    3.0,
+    2.8
+   ],
+   "wall": "b0603e",
+   "roof": "8b5d47",
+   "gable": 1,
+   "gable_rise": 2.6,
+   "faces": {
+    "1": {
+     "lower": {
+      "frame": "f2f2ee",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.5,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 6.2,
+        "w": 1.5,
+        "h": 1.4,
+        "kind": "slider"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f2f2ee",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.4,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "tall"
+       },
+       {
+        "at": 6.2,
+        "w": 1.2,
+        "h": 1.4,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "rc_weatherboard",
+   "name": "white weatherboard two-storey wing north of the brick gable house, Racecourse Road west side",
+   "photos": [
+    "4095590440506781",
+    "295446485494312"
+   ],
+   "seen": "Mapillary street photos 2018 (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan off the 12.5 cm aerial. White weatherboard, white-framed windows, rust iron hip roof; set back behind a driveway at the north end.",
+   "plan": [
+    [
+     3350.0,
+     3233.0
+    ],
+    [
+     3378.6,
+     3229.8
+    ],
+    [
+     3379.4,
+     3236.7
+    ],
+    [
+     3351.0,
+     3240.3
+    ]
+   ],
+   "storeys": [
+    3.0,
+    2.8
+   ],
+   "wall": "eeeeea",
+   "roof": "8b5d47",
+   "hip": {
+    "rise": 2.0,
+    "over": 0.5,
+    "fascia": "f4f4f0"
+   },
+   "faces": {
+    "1": {
+     "lower": {
+      "frame": "f4f4f0",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.4,
+        "h": 1.4,
+        "kind": "slider"
+       },
+       {
+        "at": 5.0,
+        "w": 1.4,
+        "h": 1.4,
+        "kind": "slider"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f4f4f0",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.4,
+        "h": 1.3,
+        "kind": "slider"
+       },
+       {
+        "at": 5.0,
+        "w": 1.4,
+        "h": 1.3,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "rc_white_flats",
+   "name": "white three-storey flats over a garage level, deep balconies on white columns, Racecourse Road west side opposite Ascot Plaza's south half",
+   "photos": [
+    "790412178344701",
+    "4095590440506781",
+    "308161454093794"
+   ],
+   "seen": "Mapillary street photos 2018 (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan off the 12.5 cm aerial. 790412178344701 (northbound, 2018): white render, a full-width balcony on each of three floors with black rails and square white columns, dark charcoal soffits under a wide-eaved hip roof, a dark garage opening at street level behind a white masonry fence with square piers and black bar panels. Roof brown tile from above (308161454093794). LiDAR 12.6 m with the roof. Wall line set ~3 m back from the aerial eave line.",
+   "plan": [
+    [
+     3343.5,
+     3203.0
+    ],
+    [
+     3375.6,
+     3199.6
+    ],
+    [
+     3378.2,
+     3220.9
+    ],
+    [
+     3346.5,
+     3224.3
+    ]
+   ],
+   "storeys": [
+    2.4,
+    2.9,
+    2.9,
+    2.8
+   ],
+   "wall": "f2f1ec",
+   "roof": "6d5a4e",
+   "hip": {
+    "rise": 1.5,
+    "over": 1.2,
+    "fascia": "3a3c3e"
+   },
+   "faces": {
+    "1": {
+     "lower": {
+      "frame": "2a2c2e",
+      "sill": 0.0,
+      "windows": [
+       {
+        "at": 5.0,
+        "w": 4.5,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 15.0,
+        "w": 4.5,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f4f4f0",
+      "sill": 0.0,
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.8,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.0,
+        "w": 1.8,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 13.5,
+        "w": 1.8,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 18.5,
+        "w": 1.8,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 10.7,
+       "w": 20.6,
+       "out": 1.9,
+       "floor": 1,
+       "rail": "1e1f21",
+       "slab": "f4f4f0"
+      },
+      {
+       "at": 10.7,
+       "w": 20.6,
+       "out": 1.9,
+       "floor": 2,
+       "rail": "1e1f21",
+       "slab": "f4f4f0"
+      },
+      {
+       "at": 10.7,
+       "w": 20.6,
+       "out": 1.9,
+       "floor": 3,
+       "rail": "1e1f21",
+       "slab": "f4f4f0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "rc_domain_flats",
+   "name": "'Domain' white three-storey flats, about 110 Racecourse Road, west side opposite Ascot Plaza's north end",
+   "clear_osm": [
+    -55916
+   ],
+   "photos": [
+    "295446485494312",
+    "308161454093794"
+   ],
+   "seen": "Aerial only: every Mapillary photo here is 2018 and shows the building site behind white hoarding. Plan from the finished white roof in the 12.5 cm aerial, moved back for the lean; the 2019 LiDAR trace still holds the tower crane (38 m tier), which clear_osm removes. Faces are generic (white render, dark glass, balconies) until a newer photo turns up.",
+   "plan": [
+    [
+     3354.5,
+     3248.0
+    ],
+    [
+     3384.5,
+     3243.5
+    ],
+    [
+     3390.0,
+     3279.5
+    ],
+    [
+     3359.5,
+     3283.5
+    ]
+   ],
+   "storeys": [
+    3.2,
+    3.0,
+    3.0
+   ],
+   "parapet": 1.0,
+   "wall": "f1f1ee",
+   "parapet_wall": "f1f1ee",
+   "cap": "e2e2de",
+   "roof": "d6d8d6",
+   "faces": {
+    "1": {
+     "lower": {
+      "frame": "3a3d40",
+      "sill": 0.4,
+      "windows": [
+       {
+        "at": 4,
+        "w": 2.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 10,
+        "w": 2.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 16,
+        "w": 2.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 22,
+        "w": 2.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 28,
+        "w": 2.4,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 33,
+        "w": 2.4,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "3a3d40",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 4,
+        "w": 2.4,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 10,
+        "w": 2.4,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 16,
+        "w": 2.4,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 22,
+        "w": 2.4,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 28,
+        "w": 2.4,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 33,
+        "w": 2.4,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 7,
+       "w": 4.0,
+       "out": 1.4,
+       "floor": 1,
+       "rail": "6f7579"
+      },
+      {
+       "at": 19,
+       "w": 4.0,
+       "out": 1.4,
+       "floor": 1,
+       "rail": "6f7579"
+      },
+      {
+       "at": 31,
+       "w": 4.0,
+       "out": 1.4,
+       "floor": 1,
+       "rail": "6f7579"
+      },
+      {
+       "at": 7,
+       "w": 4.0,
+       "out": 1.4,
+       "floor": 2,
+       "rail": "6f7579"
+      },
+      {
+       "at": 19,
+       "w": 4.0,
+       "out": 1.4,
+       "floor": 2,
+       "rail": "6f7579"
+      },
+      {
+       "at": 31,
+       "w": 4.0,
+       "out": 1.4,
+       "floor": 2,
+       "rail": "6f7579"
+      }
+     ]
+    },
+    "0": {
+     "upper": {
+      "frame": "3a3d40",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 5,
+        "w": 1.8,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 12,
+        "w": 1.8,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 19,
+        "w": 1.8,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 26,
+        "w": 1.8,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "rc_cream_flats",
+   "name": "cream brick three-storey walk-up flats, Racecourse Road east side south of the NAB row",
+   "clear_osm": [
+    -56092
+   ],
+   "photos": [
+    "197324495560528",
+    "298292281917458"
+   ],
+   "seen": "Mapillary street photos 2018 (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan off the 12.5 cm aerial. Yellow-cream face brick, three floors, white eaves under a low grey hip roof, a full-height glass stairwell at the south end of the street face, small green canvas hood over a first-floor window, hedge and potted plants along the driveway in front. LiDAR 8.3 m.",
+   "plan": [
+    [
+     3393.5,
+     3115.5
+    ],
+    [
+     3423.0,
+     3111.0
+    ],
+    [
+     3425.0,
+     3125.5
+    ],
+    [
+     3395.5,
+     3130.0
+    ]
+   ],
+   "storeys": [
+    2.8,
+    2.7,
+    2.7
+   ],
+   "wall": "d8bf8a",
+   "roof": "a3a39d",
+   "hip": {
+    "rise": 1.2,
+    "over": 0.8,
+    "fascia": "f4f4f0"
+   },
+   "faces": {
+    "3": {
+     "lower": {
+      "frame": "f2f2ee",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.6,
+        "h": 1.2,
+        "kind": "slider"
+       },
+       {
+        "at": 7.0,
+        "w": 1.6,
+        "h": 1.2,
+        "kind": "slider"
+       },
+       {
+        "at": 12.8,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f2f2ee",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.0,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 7.0,
+        "w": 1.8,
+        "h": 1.3,
+        "kind": "slider"
+       },
+       {
+        "at": 12.8,
+        "w": 2.4,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "rc_redtile_offices",
+   "name": "two-storey white rendered building with a terracotta tile roof and street gables, Racecourse Road east side south of the cream flats",
+   "clear_osm": [
+    -56118
+   ],
+   "photos": [
+    "197324495560528",
+    "298292281917458"
+   ],
+   "seen": "Mapillary street photos 2018 (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan off the 12.5 cm aerial. Beyond the flats' driveway and dry-stone wall, behind a clipped hedge: white render, glass shop front under pink canvas blinds on the ground floor, two street gables (the north one lower) in terracotta tile with white gable faces, a glazed upper corner at the south. LiDAR 10 m with the roof.",
+   "plan": [
+    [
+     3390.2,
+     3098.2
+    ],
+    [
+     3421.0,
+     3093.3
+    ],
+    [
+     3423.3,
+     3107.9
+    ],
+    [
+     3392.5,
+     3112.7
+    ]
+   ],
+   "storeys": [
+    3.4,
+    3.0
+   ],
+   "wall": "f1ede9",
+   "roof": "a5523a",
+   "hip": {
+    "rise": 3.2,
+    "over": 0.8,
+    "fascia": "f4f4f0"
+   },
+   "faces": {
+    "3": {
+     "ground": {
+      "base": "e8e4e0",
+      "frame": "3a3d40",
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "glass",
+        "fill": "c8a0a8"
+       },
+       {
+        "w": 1.2,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "glass",
+        "fill": "8a8e90"
+       },
+       {
+        "w": 1.5,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "3a3d40",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 2.0,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 11.0,
+        "w": 4.5,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 0.9,
+      "z": 2.6,
+      "from": 1.5,
+      "to": 6.0,
+      "fascia": "d68aa0",
+      "fascia_h": 0.6
+     }
+    }
+   }
+  }
+ ],
+ "no_poles": [
+  [
+   3405.9,
+   3284.9,
+   2.5
+  ]
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     3379.3,
+     3200.5
+    ],
+    [
+     3381.6,
+     3222.0
+    ]
+   ],
+   "h": 1.6,
+   "piers": true,
+   "panel": "f4f4f0",
+   "every": 3.0,
+   "seen": "790412178344701: white rendered masonry fence with square piers and black bar inserts in front of the white flats; pier feet in the 12.5 cm aerial."
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    3394.6,
+    3280.2
+   ],
+   "lit": false,
+   "head": 80,
+   "seen": "308161454093794 (2018): tall concrete power pole with a crossarm and many wires on the west kerb bulb at the zebra, by the Domain site's NE corner; shadow with crossarm in the 12.5 cm aerial."
+  }
+ ]
+}

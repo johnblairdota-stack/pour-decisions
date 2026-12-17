@@ -1,0 +1,720 @@
+{
+ "about": "Riverlight surrounds, zone portside (Portside Wharf, Northshore west end, Kingsford Smith Dr frontage). Read from Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0) and the 12.5 cm aerial.",
+ "buildings": [
+  {
+   "id": "ps_ksd_424",
+   "name": "Yellow two-storey house/units, Kingsford Smith Dr north side, west of the motel",
+   "clear_osm": [
+    1365424424
+   ],
+   "photos": [
+    "4003464063023819",
+    "458876488540000",
+    "1543710479303973",
+    "294688615540279"
+   ],
+   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 458876488540000 (yellow walls, white-framed windows, dark tiled hip roof), 1543710479303973 (tall timber fence in front). Plan from the aerial, brown tile roof.",
+   "plan": [
+    [
+     3757.8,
+     2779.7
+    ],
+    [
+     3765.0,
+     2782.2
+    ],
+    [
+     3759.1,
+     2800.0
+    ],
+    [
+     3751.8,
+     2797.6
+    ]
+   ],
+   "storeys": [
+    3.0,
+    2.8
+   ],
+   "wall": "d6b24c",
+   "roof": "6e4535",
+   "hip": {
+    "rise": 2.0,
+    "over": 0.5,
+    "fascia": "4a4744"
+   },
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "f4f4f0",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.4,
+        "h": 1.5,
+        "kind": "tall"
+       },
+       {
+        "at": 5.6,
+        "w": 1.4,
+        "h": 1.5,
+        "kind": "tall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "f4f4f0",
+      "sill": 0.2,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 2.2,
+        "h": 2.2,
+        "kind": "slider"
+       },
+       {
+        "at": 5.6,
+        "w": 1.4,
+        "h": 1.5,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "1": {
+     "upper": {
+      "frame": "f4f4f0",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 1.2,
+        "h": 1.3
+       },
+       {
+        "at": 12.0,
+        "w": 1.2,
+        "h": 1.3
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "ps_ksd_alloggio_w",
+   "name": "alloggio (ex Hacienda Airport Motel) west block, Kingsford Smith Dr",
+   "clear_osm": [
+    1365424425
+   ],
+   "photos": [
+    "4003464063023819",
+    "458876488540000",
+    "471586333924607",
+    "1543710479303973",
+    "294688615540279"
+   ],
+   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 458876488540000 and 4003464063023819 (2020: white rendered two-storey block under a terracotta tiled skirt, rooms with balconies and wall air conditioners on the west half of the street face, the east half a blank wall with a small arched window and the navy 'alloggio' name), 471586333924607 (2019, same wall when it read HACIENDA Airport Motel). Roof (grey metal with solar) from the aerial.",
+   "plan": [
+    [
+     3767.5,
+     2786.4
+    ],
+    [
+     3781.1,
+     2791.1
+    ],
+    [
+     3773.1,
+     2816.9
+    ],
+    [
+     3758.75,
+     2812.8
+    ]
+   ],
+   "storeys": [
+    3.2,
+    3.1
+   ],
+   "wall": "f2f0ea",
+   "roof": "8c9196",
+   "parapet": 1.5,
+   "parapet_wall": "a8492c",
+   "cap": "a8492c",
+   "parapet_over": 0.3,
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "d9d9d4",
+      "sill": 0.1,
+      "windows": [
+       {
+        "at": 1.9,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 5.3,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 8.6,
+        "w": 0.6,
+        "h": 1.0,
+        "kind": "tall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "d9d9d4",
+      "sill": 0.1,
+      "windows": [
+       {
+        "at": 1.9,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 5.3,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 1.9,
+       "w": 2.6,
+       "out": 0.9,
+       "floor": 1,
+       "rail": "e8e8e4"
+      },
+      {
+       "at": 5.3,
+       "w": 2.6,
+       "out": 0.9,
+       "floor": 1,
+       "rail": "e8e8e4"
+      }
+     ],
+     "aircon": [
+      {
+       "at": 3.6,
+       "z": 4.6
+      },
+      {
+       "at": 7.0,
+       "z": 4.6
+      },
+      {
+       "at": 3.6,
+       "z": 1.8
+      }
+     ],
+     "parapet_signs": [
+      {
+       "at": 11.2,
+       "w": 5.4,
+       "h": 1.2,
+       "text": "alloggio",
+       "size": 0.95,
+       "bg": "none",
+       "fg": "2b3247",
+       "dz": -2.6
+      },
+      {
+       "at": 11.4,
+       "w": 5.4,
+       "h": 0.5,
+       "text": "hamilton brisbane airport",
+       "size": 0.28,
+       "bg": "none",
+       "fg": "2b3247",
+       "dz": -3.6
+      }
+     ]
+    },
+    "1": {
+     "upper": {
+      "frame": "d9d9d4",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 6,
+        "w": 1.2,
+        "h": 1.3
+       },
+       {
+        "at": 12,
+        "w": 1.2,
+        "h": 1.3
+       },
+       {
+        "at": 18,
+        "w": 1.2,
+        "h": 1.3
+       }
+      ]
+     },
+     "lower": {
+      "frame": "d9d9d4",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 6,
+        "w": 1.2,
+        "h": 1.3
+       },
+       {
+        "at": 12,
+        "w": 1.2,
+        "h": 1.3
+       },
+       {
+        "at": 18,
+        "w": 1.2,
+        "h": 1.3
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "ps_ksd_alloggio_e",
+   "name": "alloggio motel east block (rooms round the pool), Kingsford Smith Dr",
+   "clear_osm": [
+    1365424427
+   ],
+   "photos": [
+    "4003464063023819",
+    "458876488540000",
+    "471586333924607",
+    "1543710479303973",
+    "294688615540279"
+   ],
+   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 4003464063023819 (2020: white two-storey wing with arched balcony openings behind the cream Colorbond fence and globe-lamp piers), 458876488540000 (rooms with balconies and air conditioners along the west side, over the pool), 471586333924607. Terracotta tile skirt hides a flat rusty metal roof (aerial).",
+   "plan": [
+    [
+     3787.8,
+     2793.3
+    ],
+    [
+     3803.2,
+     2797.7
+    ],
+    [
+     3791.5,
+     2835.5
+    ],
+    [
+     3779.3,
+     2832.0
+    ],
+    [
+     3781.1,
+     2814.7
+    ]
+   ],
+   "storeys": [
+    3.2,
+    3.1
+   ],
+   "wall": "f2f0ea",
+   "roof": "8f8a80",
+   "parapet": 1.5,
+   "parapet_wall": "a8492c",
+   "cap": "a8492c",
+   "parapet_over": 0.3,
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "d9d9d4",
+      "sill": 0.1,
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 1.6,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.2,
+        "w": 1.6,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 9.8,
+        "w": 1.6,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 13.4,
+        "w": 1.6,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "d9d9d4",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 6.2,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 9.8,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 13.4,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 4.4,
+       "w": 3.4,
+       "out": 0.6,
+       "floor": 1,
+       "rail": "f2f0ea"
+      },
+      {
+       "at": 11.6,
+       "w": 3.4,
+       "out": 0.6,
+       "floor": 1,
+       "rail": "f2f0ea"
+      }
+     ]
+    },
+    "4": {
+     "upper": {
+      "frame": "d9d9d4",
+      "sill": 0.1,
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 6.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 10.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 14.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 18.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "d9d9d4",
+      "sill": 0.1,
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 6.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 10.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 14.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 18.5,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       }
+      ]
+     },
+     "aircon": [
+      {
+       "at": 4.0,
+       "z": 4.8
+      },
+      {
+       "at": 8.0,
+       "z": 4.8
+      },
+      {
+       "at": 12.0,
+       "z": 4.8
+      },
+      {
+       "at": 16.0,
+       "z": 4.8
+      },
+      {
+       "at": 20.0,
+       "z": 4.8
+      }
+     ]
+    },
+    "1": {
+     "upper": {
+      "frame": "d9d9d4",
+      "sill": 0.1,
+      "windows": [
+       {
+        "at": 4,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 9,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 14,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 19,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 24,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 29,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 34,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "d9d9d4",
+      "sill": 0.1,
+      "windows": [
+       {
+        "at": 4,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 9,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 14,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 19,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 24,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 29,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       },
+       {
+        "at": 34,
+        "w": 1.8,
+        "h": 2.1,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     3750.2,
+     2775.4
+    ],
+    [
+     3765.6,
+     2780.0
+    ]
+   ],
+   "h": 1.8,
+   "panel": "7a6650",
+   "piers": false,
+   "every": 2.4,
+   "seen": "tall timber paling fence in front of the yellow house, photo 1543710479303973"
+  },
+  {
+   "pts": [
+    [
+     3775.0,
+     2784.9
+    ],
+    [
+     3783.6,
+     2787.5
+    ]
+   ],
+   "h": 1.8,
+   "panel": "7a6650",
+   "piers": false,
+   "every": 2.4,
+   "seen": "timber paling fence before the motel name wall, photo 4003464063023819"
+  },
+  {
+   "pts": [
+    [
+     3783.6,
+     2787.5
+    ],
+    [
+     3800.0,
+     2792.4
+    ]
+   ],
+   "h": 1.5,
+   "panel": "e4e2da",
+   "pier": "f2f0ea",
+   "every": 2.4,
+   "seen": "cream Colorbond fence along the motel front, ending at two piers with globe lamps at the car park drive, photo 4003464063023819"
+  }
+ ],
+ "pylons": [
+  {
+   "at": [
+    3785.6,
+    2790.0
+   ],
+   "face": 198,
+   "h": 6.2,
+   "w": 1.5,
+   "seen": "alloggio sign pylon behind the front fence, between the two blocks, photos 4003464063023819, 458876488540000 (2019: Hacienda Airport Motel, 471586333924607)",
+   "panels": [
+    {
+     "text": "alloggio",
+     "bg": "2b3247",
+     "fg": "ffffff",
+     "h": 0.9,
+     "size": 0.32
+    },
+    {
+     "text": "",
+     "bg": "2f7fc1",
+     "h": 0.25
+    },
+    {
+     "text": "RENOVATED ROOMS",
+     "bg": "f4f4f2",
+     "fg": "2b3247",
+     "h": 1.2,
+     "size": 0.17
+    },
+    {
+     "text": "VACANCY",
+     "bg": "2b3247",
+     "fg": "ffffff",
+     "h": 0.4,
+     "size": 0.16
+    },
+    {
+     "text": "",
+     "bg": "2b3247",
+     "h": 0.6
+    }
+   ]
+  }
+ ],
+ "trees": [
+  {
+   "at": [
+    3832.0,
+    2792.0
+   ],
+   "kind": "spread",
+   "seen": "big spreading fig on the north footpath east of the motel drive, canopy ~35 m across in the aerial; photos 471586333924607, 4003464063023819 (Mapillary, CC BY-SA 4.0)"
+  }
+ ]
+}

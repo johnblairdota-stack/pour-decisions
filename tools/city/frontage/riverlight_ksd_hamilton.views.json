@@ -1,0 +1,86 @@
+[
+ {
+  "id": "ksdh_7eleven_2020",
+  "photo": "764618697590117",
+  "pos": [
+   3304.38,
+   2615.7
+  ],
+  "z": 4.78,
+  "f35": 25.0,
+  "size": [
+   1920,
+   1440
+  ],
+  "target": [
+   3338.5,
+   2636.58,
+   5.19
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "photo_pose: signal pole foot at the Racecourse Rd corner, Unlimited Networks front corners (ground and parapet top)",
+   "eye_m": 1.25,
+   "worst_miss_pct": 1.42
+  }
+ },
+ {
+  "id": "ksdh_shops_2019",
+  "photo": "405240983815301",
+  "pos": [
+   3337.97,
+   2640.35
+  ],
+  "z": 4.76,
+  "f35": 26.0,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   3376.73,
+   2650.05,
+   6.79
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "photo_pose: parapet-top front corners of Unlimited Networks, Gino's block and the orange brick block",
+   "eye_m": 1.24,
+   "worst_miss_pct": 2.17
+  }
+ },
+ {
+  "id": "ksdh_motorinn_2019",
+  "photo": "1918040731681528",
+  "pos": [
+   3180.66,
+   2595.89
+  ],
+  "z": 4.37,
+  "f35": 26.2,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   3216.01,
+   2614.45,
+   1.86
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "photo_pose: Motor Inn tower SE corner (foot and canopy band), the Motor Inn sign post foot, KSD vanishing point; compass was ~35 deg off",
+   "eye_m": 1.39,
+   "worst_miss_pct": 3.06
+  }
+ }
+]

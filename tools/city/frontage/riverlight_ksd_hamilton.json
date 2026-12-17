@@ -1,0 +1,1414 @@
+{
+ "about": "Kingsford Smith Drive at Hamilton (riverlight surrounds, zone ksd_hamilton): street fronts noted by eye from Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors); plans from the traced footprints and the 12.5 cm aerial.",
+ "buildings": [
+  {
+   "id": "ksdh_7eleven",
+   "name": "7-Eleven, Kingsford Smith Dr at Racecourse Rd (NE corner)",
+   "clear_osm": [
+    1365455900,
+    1365455901
+   ],
+   "photos": [
+    "764618697590117",
+    "2599654283491473",
+    "140093868053870"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. Single storey shop: white fascia band with the orange/red/green stripes and the 7-ELEVEN sign, full glass front on KSD, curved semicircular canopy on the KSD front (u 0-15 m, ~4.5 m out; struts in the aerial) with a deep white fascia and the 7-ELEVEN logo, tan rendered planter wall and hedge along the KSD front. LiDAR 13 m is the fig tree over the roof; 1365455901 (building=roof, LiDAR 16 m = the fig) is the rear service roof inside this plan.",
+   "plan": [
+    [
+     3325.06,
+     2673.95
+    ],
+    [
+     3322.4,
+     2655.02
+    ],
+    [
+     3341.78,
+     2652.94
+    ],
+    [
+     3344.35,
+     2671.24
+    ]
+   ],
+   "storeys": [
+    3.6
+   ],
+   "parapet": 1.2,
+   "wall": "ece9e2",
+   "parapet_wall": "f4f2ee",
+   "cap": "e6e3dc",
+   "roof": "b9b9b4",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "6d6f70",
+      "frame": "d6d6d2",
+      "bays": [
+       {
+        "w": 3.2,
+        "kind": "entry"
+       },
+       {
+        "w": 4.2,
+        "kind": "shop",
+        "door": false,
+        "fill": "d9cfb8"
+       },
+       {
+        "w": 4.2,
+        "kind": "shop",
+        "door": false,
+        "fill": "c8c2b0"
+       },
+       {
+        "w": 4.2,
+        "kind": "shop",
+        "door": false,
+        "fill": "d4cdb6"
+       },
+       {
+        "w": 3.6,
+        "kind": "wall"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 9.7,
+       "w": 19.4,
+       "h": 0.28,
+       "bg": "f0841e",
+       "text": "",
+       "dz": 0.42
+      },
+      {
+       "at": 9.7,
+       "w": 19.4,
+       "h": 0.28,
+       "bg": "d2232a",
+       "text": "",
+       "dz": 0.08
+      },
+      {
+       "at": 9.7,
+       "w": 19.4,
+       "h": 0.28,
+       "bg": "00874a",
+       "text": "",
+       "dz": -0.26
+      },
+      {
+       "at": 5.5,
+       "w": 1.9,
+       "h": 1.35,
+       "bg": "ffffff",
+       "text": "7-ELEVEN",
+       "size": 0.3,
+       "fg": "d2232a",
+       "dz": 0.05
+      }
+     ],
+     "awning": {
+      "out": 4.3,
+      "z": 3.1,
+      "from": 0.0,
+      "to": 15.0,
+      "fascia": "f4f2ee",
+      "fascia_h": 1.3,
+      "posts": 5.0,
+      "signs": [
+       {
+        "at": 3.0,
+        "text": "7-ELEVEN",
+        "size": 0.55,
+        "fg": "d2232a"
+       }
+      ]
+     }
+    },
+    "0": {
+     "ground": {
+      "base": "6d6f70",
+      "frame": "d6d6d2",
+      "bays": [
+       {
+        "w": 9.0,
+        "kind": "wall"
+       },
+       {
+        "w": 5.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "d0c8b2"
+       },
+       {
+        "w": 5.1,
+        "kind": "shop",
+        "door": false,
+        "fill": "d9cfb8"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 9.55,
+       "w": 19.1,
+       "h": 0.28,
+       "bg": "f0841e",
+       "text": "",
+       "dz": 0.42
+      },
+      {
+       "at": 9.55,
+       "w": 19.1,
+       "h": 0.28,
+       "bg": "d2232a",
+       "text": "",
+       "dz": 0.08
+      },
+      {
+       "at": 9.55,
+       "w": 19.1,
+       "h": 0.28,
+       "bg": "00874a",
+       "text": "",
+       "dz": -0.26
+      }
+     ],
+     "awning": {
+      "out": 2.6,
+      "z": 3.3,
+      "from": 12.5,
+      "to": 19.1,
+      "fascia": "f4f2ee",
+      "fascia_h": 0.35,
+      "posts": 3.5
+     }
+    }
+   }
+  },
+  {
+   "id": "ksdh_unlimited_front",
+   "name": "Unlimited Networks (Unlimited IT Group), KSD: teal shopfront",
+   "clear_osm": [
+    1365455912
+   ],
+   "photos": [
+    "488334798951644",
+    "405240983815301",
+    "476730573558759",
+    "764618697590117"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. Teal front with three tall white-framed glazed bays on the east, a plain teal panel on the west, and a deep white sign band to the parapet top with 'UNLIMITED NETWORKS' in teal. Red-brown face brick side wall (the next note) with a white sign board.",
+   "plan": [
+    [
+     3352.26,
+     2655.73
+    ],
+    [
+     3361.87,
+     2658.49
+    ],
+    [
+     3361.6,
+     2659.45
+    ],
+    [
+     3351.99,
+     2656.69
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "parapet": 3.3,
+   "wall": "2c6b66",
+   "parapet_wall": "f1f1ec",
+   "cap": "e8e8e2",
+   "roof": "a9aaa6",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2c6b66",
+      "frame": "f1f1ec",
+      "bays": [
+       {
+        "w": 3.6,
+        "kind": "wall"
+       },
+       {
+        "w": 2.0,
+        "kind": "glass"
+       },
+       {
+        "w": 2.0,
+        "kind": "glass"
+       },
+       {
+        "w": 2.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0.4,
+        "kind": "wall"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 5.0,
+       "w": 9.4,
+       "h": 1.0,
+       "bg": "none",
+       "text": "UNLIMITED NETWORKS",
+       "size": 0.42,
+       "fg": "2c6b66",
+       "dz": 0.3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ksdh_unlimited_body",
+   "name": "Unlimited Networks, KSD: brick body and side wall",
+   "photos": [
+    "488334798951644",
+    "764618697590117",
+    "2599654283491473"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. Red-brown face brick side wall, flat parapet, white sign board high on the west wall near the front (one storey, ~7.8 m, LiDAR).",
+   "plan": [
+    [
+     3351.99,
+     2656.69
+    ],
+    [
+     3361.6,
+     2659.45
+    ],
+    [
+     3353.55,
+     2687.52
+    ],
+    [
+     3343.94,
+     2684.77
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "parapet": 3.3,
+   "wall": "8c4a33",
+   "parapet_wall": "8c4a33",
+   "cap": "d8d6d0",
+   "roof": "a9aaa6",
+   "faces": {
+    "3": {
+     "parapet_signs": [
+      {
+       "at": 26.5,
+       "w": 3.6,
+       "h": 2.4,
+       "bg": "f2f2ee",
+       "text": "NETWORKS",
+       "size": 0.3,
+       "fg": "2c6b66",
+       "dz": 0.1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ksdh_siris",
+   "name": "Siri's Food Paradise (Indian Street Food), KSD",
+   "clear_osm": [
+    1365455913
+   ],
+   "photos": [
+    "405240983815301",
+    "2900490780218313",
+    "488334798951644"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. One tall storey of dark brown face brick with a flat parapet; cantilever awning with a white box fascia reading 'Indian Street Food'; glass shopfront under it.",
+   "plan": [
+    [
+     3361.63,
+     2659.46
+    ],
+    [
+     3371.46,
+     2662.28
+    ],
+    [
+     3364.83,
+     2685.41
+    ],
+    [
+     3361.82,
+     2684.55
+    ],
+    [
+     3360.54,
+     2689.02
+    ],
+    [
+     3353.71,
+     2687.06
+    ]
+   ],
+   "storeys": [
+    4.2
+   ],
+   "parapet": 2.6,
+   "wall": "6e4232",
+   "parapet_wall": "6e4232",
+   "cap": "cfcac0",
+   "roof": "a3a4a0",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a3a3a",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 4.4,
+        "kind": "shop",
+        "door": false,
+        "fill": "b89a70"
+       },
+       {
+        "w": 1.8,
+        "kind": "door"
+       },
+       {
+        "w": 4.0,
+        "kind": "shop",
+        "door": false,
+        "fill": "a88a62"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.6,
+      "z": 3.3,
+      "fascia": "f6f6f2",
+      "fascia_h": 0.5,
+      "signs": [
+       {
+        "at": 4.0,
+        "text": "Indian Street Food",
+        "size": 0.3,
+        "fg": "1a1a1a"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "ksdh_ginos",
+   "name": "Gino's Italian Restaurant block, KSD (two storeys)",
+   "clear_osm": [
+    1365455914,
+    1365455915
+   ],
+   "photos": [
+    "2900490780218313",
+    "405240983815301",
+    "476730573558759"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. Two storeys of white-painted brick, stepped forward of Siri's (white side return seen), ribbon of dark upper windows with thin mullions, raised white parapet panel at the west end, cantilever awning: black 'Gino's' board then red fascia 'ITALIAN RESTAURANT'. LiDAR 9.2 m.",
+   "plan": [
+    [
+     3372.53,
+     2658.4
+    ],
+    [
+     3391.82,
+     2663.93
+    ],
+    [
+     3384.01,
+     2691.35
+    ],
+    [
+     3364.72,
+     2685.82
+    ],
+    [
+     3371.82,
+     2661.07
+    ]
+   ],
+   "storeys": [
+    3.9,
+    3.4
+   ],
+   "parapet": 1.9,
+   "wall": "e9e7e1",
+   "parapet_wall": "ecebe6",
+   "cap": "dcdad3",
+   "roof": "a3a4a0",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a3a3a",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 4.8,
+        "kind": "shop",
+        "door": false,
+        "fill": "c8b8a0"
+       },
+       {
+        "w": 1.8,
+        "kind": "door"
+       },
+       {
+        "w": 5.6,
+        "kind": "shop",
+        "door": false,
+        "fill": "a8503e"
+       },
+       {
+        "w": 1.8,
+        "kind": "door"
+       },
+       {
+        "w": 5.9,
+        "kind": "shop",
+        "door": false,
+        "fill": "c4b49a"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2a2a2a",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 3.6,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 5.2,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 6.800000000000001,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 8.4,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 10.0,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 11.600000000000001,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 13.200000000000001,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 14.8,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 16.4,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 18.0,
+        "w": 1.45,
+        "h": 2.1,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.8,
+      "z": 3.3,
+      "fascia": "b3262b",
+      "fascia_h": 0.55,
+      "signs": [
+       {
+        "at": 5.0,
+        "text": "Gino's",
+        "size": 0.42,
+        "fg": "ffffff"
+       },
+       {
+        "at": 13.0,
+        "text": "ITALIAN RESTAURANT",
+        "size": 0.32,
+        "fg": "ffffff"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "ksdh_lowshop",
+   "name": "Single storey shop east of Gino's, KSD",
+   "clear_osm": [
+    -48696
+   ],
+   "photos": [
+    "2900490780218313",
+    "405240983815301"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. Low cream shop with an awning and a white fascia sign (text too small to read), seen far off past Gino's. LiDAR 6 m.",
+   "plan": [
+    [
+     3394.63,
+     2662.6
+    ],
+    [
+     3410.35,
+     2667.71
+    ],
+    [
+     3400.97,
+     2696.56
+    ],
+    [
+     3385.25,
+     2691.46
+    ]
+   ],
+   "storeys": [
+    3.8
+   ],
+   "parapet": 2.0,
+   "wall": "d9d3c6",
+   "parapet_wall": "d9d3c6",
+   "cap": "cfcac0",
+   "roof": "a3a4a0",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a3a3a",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "c8bca4"
+       },
+       {
+        "w": 2.0,
+        "kind": "door"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "b8ae98"
+       },
+       {
+        "w": 3.5,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.6,
+      "z": 3.2,
+      "fascia": "f4f2ee",
+      "fascia_h": 0.5
+     }
+    }
+   }
+  },
+  {
+   "id": "ksdh_orange_brick",
+   "name": "Orange face brick block, KSD (set back east of the low shop)",
+   "clear_osm": [
+    1365455918
+   ],
+   "photos": [
+    "405240983815301",
+    "2900490780218313",
+    "2599654283491473"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. Orange-red face brick, three storeys, flat top, few windows on the street end. LiDAR 13.3 m.",
+   "plan": [
+    [
+     3410.24,
+     2672.02
+    ],
+    [
+     3420.38,
+     2674.93
+    ],
+    [
+     3409.3,
+     2713.59
+    ],
+    [
+     3399.15,
+     2710.68
+    ]
+   ],
+   "storeys": [
+    3.8,
+    3.2,
+    3.2
+   ],
+   "parapet": 3.0,
+   "wall": "b5643c",
+   "parapet_wall": "b5643c",
+   "cap": "d6cfc2",
+   "roof": "a3a4a0",
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "e8e8e4",
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.8
+       },
+       {
+        "at": 7.5,
+        "w": 1.8
+       }
+      ]
+     },
+     "lower": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.2
+       },
+       {
+        "at": 7.5,
+        "w": 2.2
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "ksdh_motorinn",
+   "name": "Hamilton Motor Inn, Kingsford Smith Dr (six-storey tower)",
+   "clear_osm": [
+    566455932
+   ],
+   "photos": [
+    "1918040731681528",
+    "985520225533583",
+    "531646767850190",
+    "206248421125658"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint (LiDAR tiers) and the 12.5 cm aerial. Six storeys of dark brown face brick (LiDAR tower tier 18.0 m) standing on the KSD footpath; ground floor an open dark undercroft with white columns, entries and pot plants behind a white canopy band; white sign board 'HAMILTON MOTOR INN / LICENCED FUNCTION CENTRE' in blue/red on the band; a stack of windows with white spandrels toward the east end of the street face.",
+   "plan": [
+    [
+     3183.83,
+     2622.4
+    ],
+    [
+     3205.08,
+     2619.41
+    ],
+    [
+     3208.93,
+     2647.0
+    ],
+    [
+     3187.7,
+     2650.0
+    ]
+   ],
+   "storeys": [
+    3.4,
+    2.85,
+    2.85,
+    2.85,
+    2.85,
+    2.85
+   ],
+   "parapet": 0.4,
+   "wall": "4e372b",
+   "parapet_wall": "4e372b",
+   "cap": "e4e2dc",
+   "roof": "a3a4a0",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2e2e2e",
+      "frame": "efefec",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "entry"
+       },
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.8,
+        "kind": "entry"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3a3a36"
+       },
+       {
+        "w": 1.8,
+        "kind": "door"
+       },
+       {
+        "w": 3.4,
+        "kind": "glass",
+        "fill": "3a3a36"
+       },
+       {
+        "w": 4.0,
+        "kind": "entry"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "f2f2ef",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 15.0,
+        "w": 1.7,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 0.9,
+      "z": 2.9,
+      "fascia": "f2f2ef",
+      "fascia_h": 1.0,
+      "signs": [
+       {
+        "at": 9.0,
+        "text": "HAMILTON MOTOR INN",
+        "size": 0.36,
+        "fg": "23408f"
+       }
+      ]
+     },
+     "parapet_signs": []
+    },
+    "1": {
+     "upper": {
+      "frame": "f2f2ef",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 1.6,
+        "h": 1.5
+       },
+       {
+        "at": 12.0,
+        "w": 1.6,
+        "h": 1.5
+       },
+       {
+        "at": 20.0,
+        "w": 1.6,
+        "h": 1.5
+       }
+      ]
+     }
+    },
+    "3": {
+     "upper": {
+      "frame": "f2f2ef",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 1.6,
+        "h": 1.5
+       },
+       {
+        "at": 12.0,
+        "w": 1.6,
+        "h": 1.5
+       },
+       {
+        "at": 20.0,
+        "w": 1.6,
+        "h": 1.5
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "ksdh_motorinn_podium",
+   "name": "Hamilton Motor Inn: function centre podium round the tower",
+   "photos": [
+    "1918040731681528",
+    "985520225533583",
+    "531646767850190",
+    "206248421125658"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint (LiDAR tiers) and the 12.5 cm aerial. Low white-rendered podium (LiDAR lower tier 5.4 m) behind the tower (the brick tower runs the whole street front in the photos): the paved roof courtyard and shed seen in the aerial.",
+   "plan": [
+    [
+     3187.7,
+     2650.0
+    ],
+    [
+     3208.93,
+     2647.0
+    ],
+    [
+     3211.65,
+     2666.22
+    ],
+    [
+     3183.51,
+     2670.17
+    ],
+    [
+     3181.84,
+     2658.29
+    ],
+    [
+     3188.74,
+     2657.32
+    ]
+   ],
+   "storeys": [
+    4.6
+   ],
+   "parapet": 0.8,
+   "wall": "ebe9e3",
+   "parapet_wall": "ebe9e3",
+   "cap": "dedcd5",
+   "roof": "a3a4a0",
+   "faces": {}
+  },
+  {
+   "id": "ksdh_hamilton_hotel",
+   "name": "Hamilton Hotel, Kingsford Smith Dr at Racecourse Rd (NW corner)",
+   "clear_osm": [
+    566455934
+   ],
+   "photos": [
+    "219965456358315",
+    "2068217926650089",
+    "802120373754085"
+   ],
+   "seen": "Mapillary street photos (CC BY-SA 4.0, Mapillary and its contributors), read by eye; plan from the traced footprint and the 12.5 cm aerial. Two tall storeys (LiDAR 9.5 m) set back behind its car park, the whole street face painted charcoal; flat dark canopy over a glazed ground floor (lit bar inside, 'OPEN HOTEL 10AM' board), brushed-metal 'HAMILTON HOTEL' letters on the upper wall at the west end, tall narrow upper windows. Most of the front is hidden by the fig trees and palms on KSD. Not matched in a render yet.",
+   "plan": [
+    [
+     3233.35,
+     2635.99
+    ],
+    [
+     3266.98,
+     2643.14
+    ],
+    [
+     3267.95,
+     2638.59
+    ],
+    [
+     3299.38,
+     2645.27
+    ],
+    [
+     3304.89,
+     2682.75
+    ],
+    [
+     3284.61,
+     2685.52
+    ],
+    [
+     3267.14,
+     2681.8
+    ],
+    [
+     3264.97,
+     2691.98
+    ],
+    [
+     3257.25,
+     2690.34
+    ],
+    [
+     3258.68,
+     2683.6
+    ],
+    [
+     3224.76,
+     2676.39
+    ]
+   ],
+   "storeys": [
+    4.4,
+    4.0
+   ],
+   "parapet": 1.1,
+   "wall": "2e3032",
+   "parapet_wall": "2e3032",
+   "cap": "3a3c3e",
+   "roof": "b4b6b4",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "222426",
+      "frame": "1c1d1e",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "1c1d1e",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 9.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 12.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 15.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 18.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 21.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 24.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 27.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 30.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.8,
+      "z": 3.5,
+      "fascia": "2a2c2e",
+      "fascia_h": 0.6
+     },
+     "parapet_signs": [
+      {
+       "at": 4.5,
+       "w": 6.5,
+       "h": 1.0,
+       "bg": "none",
+       "text": "HAMILTON HOTEL",
+       "size": 0.42,
+       "fg": "c9c9c4",
+       "dz": -2.6
+      }
+     ]
+    },
+    "2": {
+     "ground": {
+      "base": "222426",
+      "frame": "1c1d1e",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.2,
+        "kind": "glass",
+        "fill": "3d4a3c"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "1c1d1e",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 6.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 9.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 12.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 15.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 18.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 21.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 24.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 27.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 30.0,
+        "w": 0.9,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.8,
+      "z": 3.5,
+      "fascia": "2a2c2e",
+      "fascia_h": 0.6
+     }
+    }
+   }
+  }
+ ],
+ "poles": [],
+ "fences": [
+  {
+   "pts": [
+    [
+     3325.6,
+     2650.9
+    ],
+    [
+     3341.0,
+     2649.3
+    ]
+   ],
+   "h": 0.9,
+   "panel": "c9a875",
+   "pier": "c9a875",
+   "every": 15.0,
+   "thick": 0.3,
+   "seen": "764618697590117: tan rendered planter wall along the 7-Eleven KSD front."
+  },
+  {
+   "pts": [
+    [
+     3325.6,
+     2651.8
+    ],
+    [
+     3341.0,
+     2650.2
+    ]
+   ],
+   "h": 1.5,
+   "panel": "3e5a2e",
+   "pier": "3e5a2e",
+   "every": 15.0,
+   "thick": 0.9,
+   "seen": "764618697590117: clipped hedge behind the planter wall."
+  }
+ ],
+ "boxes": [
+  {
+   "at": [
+    3340.2,
+    2648.4
+   ],
+   "size": [
+    0.9,
+    0.6,
+    1.5
+   ],
+   "face": 16,
+   "colour": "6f9c8f",
+   "seen": "764618697590117: painted electrical box on the footpath by the 7-Eleven east end (spot approximate)."
+  },
+  {
+   "at": [
+    3202.4,
+    2617.4
+   ],
+   "size": [
+    3.0,
+    2.6,
+    3.0
+   ],
+   "face": 8,
+   "colour": "3f5f2e",
+   "seen": "1918040731681528: big rounded clipped hedge behind the Motor Inn sign (round bush in the aerial at the tower SE corner)"
+  }
+ ],
+ "pylons": [
+  {
+   "at": [
+    3202.0,
+    2614.0
+   ],
+   "face": 215,
+   "h": 5.0,
+   "w": 2.3,
+   "seen": "1918040731681528, 985520225533583: 'HAMILTON MOTOR INN' sign board on a white post at the driveway east of the tower, red arrow, phone number line, '422' badge (spot from the aerial, in front of the hedge; also a camera landmark)",
+   "panels": [
+    {
+     "text": "HAMILTON MOTOR INN",
+     "bg": "f6f6f4",
+     "fg": "23408f",
+     "h": 1.25,
+     "size": 0.26
+    },
+    {
+     "text": "",
+     "bg": "2f6fb8",
+     "h": 0.12
+    },
+    {
+     "text": "(07) 3268 5411",
+     "bg": "f6f6f4",
+     "fg": "1a1a1a",
+     "h": 0.45,
+     "size": 0.12
+    }
+   ]
+  }
+ ]
+}
