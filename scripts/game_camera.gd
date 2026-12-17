@@ -457,7 +457,7 @@ func _update_camera_views(delta: float) -> void:
 			var fp: int = game.selector.floor_pick()
 			game.cam_yaw = lerp_angle(game.cam_yaw, 0.0 if fp >= 0 else game._menu_yaw, minf(1.0, delta * 2.5))
 			if fp >= 0:
-				focus = Vector3(1.6, game._menu_deck_y(fp) + 0.5, -4.0 + ((SpireSite.front_z(1.6) - 2.0) if game.spire else 0.0))
+				focus = Vector3(1.6, game.menu_tower.menu_deck_y(fp) + 0.5, -4.0 + ((SpireSite.front_z(1.6) - 2.0) if game.spire else 0.0))
 				dist = 21.0
 	if game.phase == "sign":
 		# (straight down onto the wet square they're signing)
@@ -536,8 +536,8 @@ func _update_camera_views(delta: float) -> void:
 	game.camera.v_offset = -0.34 * split_e * float(game._tour.get("look_d", game.camera.position.distance_to(game.cam_focus))) * tan(deg_to_rad(game.camera.fov * 0.5))
 	_menu_shift = move_toward(_menu_shift, 1.0 if game.phase == "select" else 0.0, delta * 1.6)
 	game.camera.h_offset = 0.0
-	game._menu_frame_crew(delta)
-	game._update_menu_floors(delta)
+	game.menu_tower.menu_frame_crew(delta)
+	game.menu_tower.update_menu_floors(delta)
 	game.slab_end.update_photo()
 	game._update_band(delta, down, mid, split_e)
 	# Shake is a smooth low wobble, capped, and can be turned off with F2

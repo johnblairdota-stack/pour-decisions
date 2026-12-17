@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const MenuTower := preload("res://scripts/menu_tower.gd")
+var menu_tower := MenuTower.new(self)   # (the tower standing behind the menu and floor pick: menu_tower.gd)
 const OpenFlights := preload("res://scripts/open_flights.gd")
 var flights := OpenFlights.new(self)   # (the high open, the pick's river flights, the arrival and the top-out fly-past: open_flights.gd)
 const GameCamera := preload("res://scripts/game_camera.gd")
@@ -1616,58 +1618,12 @@ func on_pad(p: Vector3) -> bool:
 ## and the mound goes over the slab's edge.
 var _menu_floors: Node3D
 var _menu_storeys: Array = []  # per level: {node, open, skin}
-var _menu_deck: Node3D
-var _menu_mast: Node3D         # the tower's sections past the four it starts with
 var _menu_pour                 # the deck itself: real formwork, steel and concrete (pour.gd)
-var _menu_stream: MeshInstance3D
 var _menu_fall: MeshInstance3D # the concrete going over the open street edge and down the face
 var _menu_run := PackedFloat32Array()   # per column of the deck: how far down the face it's got, m
-var _menu_d := 0.0
 var _menu_over := 0.0          # how hard it's going over the edge right now
-var _menu_fp := -2
 var _menu_hop: Array = []      # per crew member: [from y, to y, clock]
 var _menu_yaw := INF           # the camera's own angle, to go back to after the menu
-var _menu_t := 0.0
-const MENU_TIP := Vector3(0.5, 0, -1.6)   # where the boom pours, just behind the crew
-## Where each of the crew stands for the photo (x along the slab's street
-## edge), and how they hold their arms: [left z, right z, waves]
-const MENU_POSE := {"boom": [-6.4, -2.5, 2.5, true], "line": [-4.3, -0.3, 2.4, true], "pump": [-2.2, -0.8, 0.8, false],
-	"hose": [2.8, -2.4, 0.3, true], "poker": [4.9, -2.5, 2.5, false], "screed": [7.0, -0.4, 2.3, true]}
-
-## The floor pick: the camera slides along so the crew's left end (and the
-## name over their head) is clear of the floor rail, whatever the screen's
-## shape. (A 16:10 tablet showed less either side, and the boom op's name
-## tag went under the rail.)
-const MENU_CLEAR_X := 330.0    # px, at 900 high: the rail's right edge and a name tag's half width
-var _menu_h := 0.0
-
-func _menu_frame_crew(delta: float) -> void:
-	var on: bool = phase == "select" and is_instance_valid(selector) and selector.floor_pick() >= 0 and crew != null and crew.crew.has("boom") and crew.crew.has("screed")
-	if on and not TowerHand.arrival.is_empty() and float(TowerHand.arrival.get("t", 0.0)) < ARRIVE_T - 4.0:
-		on = false         # (still flying in: the slide waits for the last of the arc)
-	var want := 0.0
-	if on:
-		# (measured with the view square on, then slid: the left end clear of
-		# the rail, the right end still on the screen, or the row centred
-		# between them if it can't have both)
-		camera.h_offset = 0.0
-		var vs: Vector2 = get_viewport().get_visible_rect().size
-		var k := vs.y / 900.0
-		var l_at: Vector3 = (crew.crew["boom"] as Node3D).global_position + Vector3(0, 2.2, 0)
-		var r_at: Vector3 = (crew.crew["screed"] as Node3D).global_position + Vector3(0, 2.2, 0)
-		if not camera.is_position_behind(l_at) and not camera.is_position_behind(r_at):
-			var lx := camera.unproject_position(l_at).x
-			var rx := camera.unproject_position(r_at).x
-			var lo := MENU_CLEAR_X * k
-			var hi := vs.x - 90.0 * k
-			var px := maxf(0.0, lo - lx)
-			if rx + px > hi:
-				px = maxf(0.0, ((lo + hi) - (lx + rx)) * 0.5)
-			# (pixels a metre of slide moves them, at the crew's distance)
-			var ppm := vs.y / maxf(1.0, 2.0 * camera.global_position.distance_to(l_at.lerp(r_at, 0.5)) * tan(deg_to_rad(camera.fov * 0.5)))
-			want = clampf(-px / ppm, -6.0, 0.0)
-	_menu_h = lerpf(_menu_h, want, minf(1.0, delta * 3.0))
-	camera.h_offset = _menu_h
 
 
 # (the site is built in site_build.gd: these are kept for the scripts that ask the game)
@@ -1803,323 +1759,6 @@ func _spire_crane(deck: float) -> void:
 	climb.CRANE_H = n * LS
 	climb.crane_slew.position.y = climb.CRANE_H
 
-func wants_cold_open() -> bool:
-	return shot_dir != "" and "coldopen" in _shot_only and not _shots_taken.has("coldopen")
-
-func _menu_deck_y(fp: int) -> float:
-	return level_y(fp + 1) - 0.3
-
-func _menu_sections(fp: int) -> int:
-	var n := 4
-	for c in CLIMB_LEVELS:
-		if fp >= int(c):
-			n += SECTIONS_PER_CLIMB
-	return n
-
-func _menu_build() -> void:
-	_menu_floors = Node3D.new()
-	add_child(_menu_floors)
-	var grey := F.color_mat(Color("b5b6b3"))
-	var dark := F.color_mat(Color("3a3f45"))
-	var col := F.mat("column")
-	var plan := PackedVector2Array(OTHER_WING)
-	var core: Array = Geometry2D.offset_polygon(plan, -1.5)
-	var wall := plan.slice(1)
-	wall.append(Vector2(10.7, -1.15))
-	var inset: Array = Geometry2D.offset_polygon(wall, -0.2)
-	for i: int in (floors() if spire else FLOORS):
-		var f := Node3D.new()
-		f.position.y = level_y(i)
-		_menu_floors.add_child(f)
-		if spire:
-			# (Spire: the real plate, every level: the floor page shows the one picked)
-			SpireSite.floor_slab(f, FH, 0.3, FH)
-			var o3 := Node3D.new()
-			var s3 := Node3D.new()
-			f.add_child(o3)
-			f.add_child(s3)
-			_menu_storeys.append({"node": f, "open": o3, "skin": s3})
-			continue
-		f.add_child(F.box(Vector3(BW + 0.6, 0.3, BD + 0.6), grey, Vector3(SC.x, FH - 0.15, SC.z)))
-		f.add_child(F.prism(plan, FH - 0.3, 0.3, grey))
-		# (open frame for the first storeys under the deck...)
-		var open := Node3D.new()
-		f.add_child(open)
-		open.add_child(F.box(Vector3(BW - 3.0, FH - 0.3, BD - 3.0), dark, Vector3(SC.x, (FH - 0.3) * 0.5, SC.z)))
-		for c in _column_xz():
-			open.add_child(F.box(Vector3(0.6, FH - 0.3, 0.6), col, Vector3(SC.x + c.x, (FH - 0.3) * 0.5, SC.z + c.y)))
-		if not core.is_empty():
-			open.add_child(F.prism(core[0], 0.0, FH - 0.3, dark, false))
-		# (...and the cladding and glass further down)
-		var skin := Node3D.new()
-		f.add_child(skin)
-		skin.add_child(F.box(Vector3(BW - 0.4, FH - 0.3, BD - 0.4), F.riverlight_mat(), Vector3(SC.x, (FH - 0.3) * 0.5, SC.z)))
-		if not inset.is_empty():
-			skin.add_child(F.prism(inset[0], 0.0, FH - 0.3, F.riverlight_mat(), false))
-		skin.add_child(F.box(Vector3(3.0, FH - 0.3, 8.0), F.color_mat(Color("2f3538")), Vector3(9.25, (FH - 0.3) * 0.5, -6.6)))
-		_menu_storeys.append({"node": f, "open": open, "skin": skin})
-	# The deck picked: its columns, and the formwork the crew stand on
-	_menu_deck = Node3D.new()
-	_menu_floors.add_child(_menu_deck)
-	for c in _column_xz():
-		_menu_deck.add_child(F.box(Vector3(0.6, FH - 0.3, 0.6), col, Vector3(SC.x + c.x, -(FH - 0.3) * 0.5, SC.z + c.y)))
-	# (the game's own deck: ply, edge forms, both mats of steel. The form
-	# on the street side is left off, so the concrete has somewhere to go)
-	_menu_pour = PourScript.new()
-	_menu_deck.add_child(_menu_pour)
-	_menu_pour.position = Vector3(SC.x, 0, SC.z)
-	_menu_pour.build(BW, BD, _column_xz())
-	_menu_pour.open_front = true
-	_menu_pour.open_time = 1.0e6
-	_menu_pour.vol_k = 1.0
-	_menu_pour.splash_r = 0.45
-	_menu_pour._make_kernel()
-	_menu_pour.set_edge_view(0.0)
-	(_menu_pour._rect_parts[1] as Node3D).visible = false
-	if spire:
-		_menu_pour.set_poly(_spire_rel(SpireSite.poly("A")), [_spire_rel(SpireSite.opening())])
-		# (pour B's formwork is up too: the whole level's decked before either half is poured)
-		var bdeck := Node3D.new()
-		_menu_deck.add_child(bdeck)
-		bdeck.add_child(F.prism(SpireSite.poly("B"), -0.12, 0.12, F.mat("ply")))
-		var pb := SpireSite.poly("B")
-		for j in pb.size():
-			var fa: Vector2 = pb[j]
-			var fb: Vector2 = pb[(j + 1) % pb.size()]
-			var fm2 := (fa + fb) * 0.5
-			var form := F.box(Vector3(fa.distance_to(fb) + 0.06, 0.45, 0.06), F.color_mat(Color("b07a45")), Vector3(fm2.x, 0.225, fm2.y))
-			form.rotation.y = -atan2(fb.y - fa.y, fb.x - fa.x)
-			bdeck.add_child(form)
-	_menu_stream = F.cylinder(0.11, 1.0, F.color_mat(Color("6e7073")), Vector3.ZERO, 8)
-	_menu_deck.add_child(_menu_stream)
-	_menu_fall = MeshInstance3D.new()
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.5, 0.505, 0.51)
-	fm.vertex_color_use_as_albedo = true   # (streaks down it, column by column)
-	fm.roughness = 0.5
-	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_menu_fall.material_override = fm
-	_menu_pour.add_child(_menu_fall)
-	# The tower's later sections, for the floors it's climbed by
-	_menu_mast = Node3D.new()
-	_menu_mast.position = lattice.position
-	_menu_floors.add_child(_menu_mast)
-	for n in range(4, (4 + CLIMB_LEVELS.size() * SECTIONS_PER_CLIMB) if not spire else 4):
-		var sec := F.lattice_section(LS, LW)
-		sec.position.y = n * LS
-		_menu_mast.add_child(sec)
-	site_build.build_boom(18.0, 18.0, true, 1.0 if spire else RL_STRETCH)
-
-func _update_menu_floors(delta: float) -> void:
-	# (it stays up behind the hat rack if they go back to the crew page)
-	var on: bool = kit == "" and is_instance_valid(selector) and (phase == "select" or (phase == "roles" and _menu_floors != null))
-	var fp: int = selector.floor_pick() if on else -1
-	if not on:
-		if _menu_floors != null:
-			_menu_floors.visible = false
-		return
-	if _menu_floors == null:
-		_menu_build()
-	_menu_t += delta
-	_menu_floors.visible = fp >= 0
-	# (no station signs behind the menu: the game shows them again each frame)
-	for key in stations:
-		(stations[key]["node"] as Node3D).visible = false
-	var deck_y := _menu_deck_y(fp) if fp >= 0 else 0.0
-	if fp != _menu_fp:
-		for i in _menu_storeys.size():
-			var e: Dictionary = _menu_storeys[i]
-			var f: Node3D = e["node"]
-			var was: bool = f.visible
-			f.visible = i < fp
-			(e["skin"] as Node3D).visible = i < fp - FACADE_LAG
-			(e["open"] as Node3D).visible = i >= fp - FACADE_LAG
-			if f.visible and not was and _menu_fp >= 0:
-				# (the floor they've just left goes up under them)
-				f.scale.y = 0.05
-				create_tween().tween_property(f, "scale:y", 1.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			else:
-				f.scale.y = 1.0
-		var secs := _menu_sections(maxi(fp, 0))
-		for n in _menu_mast.get_child_count():
-			(_menu_mast.get_child(n) as Node3D).visible = n + 4 < secs
-		# (the crew hop up, or down, one after the other)
-		_menu_hop.clear()
-		for i in crew.ROLES.size():
-			var p = crew.crew[crew.ROLES[i]]
-			_menu_hop.append([p.position.y, deck_y, -0.07 * i if _menu_fp > -2 else 1.0])
-		if _menu_fp > -2:
-			sfx.hit("thud")
-		_menu_fp = fp
-		_menu_wash()
-	# The rig (walkway, rails, edge screens) rides at the deck, and the
-	# tower's head at the height it's climbed to
-	rig.position.y = lerpf(rig.position.y, deck_y, minf(1.0, delta * 6.0))
-	if spire:
-		site_build.spire_tower(rig.position.y, lerpf(head.position.y, spire_mast_head(maxi(fp, 0)), minf(1.0, delta * 6.0)), maxi(fp, 0))
-		if _spire_core.is_empty():
-			_spire_core = SpireSite.build_core(_menu_floors)
-		var lead := int(SpireSite.d["jump_form"]["lead_levels"])
-		SpireSite.set_core(_spire_core, level_y(0) - 0.3, level_y(mini(maxi(fp, 0) + 1 + lead, floors() + 1)), FH)
-	else:
-		head.position.y = lerpf(head.position.y, _menu_sections(maxi(fp, 0)) * LS, minf(1.0, delta * 6.0))
-	if fp >= 0:
-		_menu_deck.position.y = deck_y
-	# The crew, in a row along the street edge for the photo
-	for i in crew.ROLES.size():
-		var role: String = crew.ROLES[i]
-		var p = crew.crew[role]
-		var pose: Array = MENU_POSE[role]
-		var h: Array = _menu_hop[i]
-		h[2] = float(h[2]) + delta / 0.4
-		var u := clampf(float(h[2]), 0.0, 1.0)
-		var y: float = lerpf(float(h[0]), float(h[1]), ease(u, -2.0)) + sin(u * PI) * 0.9 * (0.0 if is_equal_approx(float(h[0]), float(h[1])) else 1.0)
-		if fp >= 0:
-			p.position = Vector3(float(pose[0]), y, (SpireSite.front_z(float(pose[0])) if spire else SC.z + BD * 0.5) - 1.4)
-			# (they stand in whatever's reached them, boots just under)
-			var wet: float = _menu_pour.height_at(p.position - _menu_pour.position)
-			p.position.y += maxf(0.0, wet - BOOT_SINK)
-		else:
-			p.position = Vector3(15.0 + 2.2 * i, y, 9.5)
-		p.model.rotation.y = 0.0
-		var wob := sin(_menu_t * 5.0 + i * 1.7) * 0.25 if bool(pose[3]) else 0.0
-		p.pose_arms(Vector3(0, 0, float(pose[1])), Vector3(0, 0, float(pose[2]) + wob))
-	if fp < 0:
-		sfx.set_loop("concrete_pour", 0.0)
-		return
-	# The boom, pouring behind them. It's real concrete on the real deck:
-	# it heaps up under the hose, slumps out toward the open street edge,
-	# and (left long enough) goes over it. The hose runs just hard enough
-	# that it gets there as the countdown's getting short.
-	var d: float = selector.site_dawdle()
-	if d < _menu_d - 0.05:
-		_menu_wash()
-	_menu_d = d
-	var menu_tip := MENU_TIP if not spire else Vector3(MENU_TIP.x, 0, SpireSite.front_z(MENU_TIP.x) - 3.6)
-	var tl := Vector3(menu_tip.x - SC.x, 0, menu_tip.z - SC.z)
-	var mh: float = _menu_pour.height_at(tl)
-	if phase == "select":
-		var edge := BD * 0.5 - tl.z
-		var cell: float = _menu_pour.dx
-		var toe := 0.0
-		while toe < edge and float(_menu_pour.height_at(tl + Vector3(0, 0, toe + cell))) > 0.02:
-			toe += cell
-		var want: float = maxf(1.0, edge * d / selector.LATE_AT) if d < selector.LATE_AT else edge + 0.45
-		var rate := clampf(0.3 + 4.0 * (want - toe), 0.2, 3.0) * clampf((1.5 - mh) / 0.5, 0.15, 1.0)
-		_menu_pour.deposit(tl, rate * delta)
-	_menu_pour.step(delta)
-	_menu_fall_update(delta)
-	var tipw := Vector3(menu_tip.x, deck_y, menu_tip.z)
-	var hp := head.global_position + Vector3(0, SHOULDER, 0)
-	var t := tipw + Vector3(0, 1.6 + HOSE + mh, 0)
-	var hv := Vector2(t.x - hp.x, t.z - hp.z)
-	yaw_node.rotation.y = atan2(-hv.y, hv.x)
-	var hd := hv.length()
-	var ty := t.y - hp.y
-	var reach := clampf(sqrt(hd * hd + ty * ty), 1.0, l1 + l2 - 0.05)
-	var phi := atan2(ty, hd)
-	var a := acos(clampf((l1 * l1 + reach * reach - l2 * l2) / (2.0 * l1 * reach), -1.0, 1.0))
-	var b := acos(clampf((l1 * l1 + l2 * l2 - reach * reach) / (2.0 * l1 * l2), -1.0, 1.0))
-	if zboom != null:
-		zboom.pose(hd, ty)
-	else:
-		arm1.rotation.z = phi + a
-		arm2.rotation.z = -(PI - b)
-		tip.rotation.z = -(arm1.rotation.z + arm2.rotation.z)
-	var fall := 1.6
-	_menu_stream.position = Vector3(tipw.x, mh + fall * 0.5 - 0.1, tipw.z)
-	_menu_stream.scale = Vector3(1.0 + 0.15 * sin(_menu_t * 23.0), fall + 0.2, 1.0 + 0.15 * sin(_menu_t * 19.0))
-	_menu_stream.visible = phase == "select"
-	sfx.set_loop("concrete_pour", 0.5 if phase == "select" else 0.0)
-
-## A clean deck again: a new floor picked, or the countdown's started over.
-func _menu_wash() -> void:
-	if _menu_pour == null:
-		return
-	_menu_pour.reset()
-	_menu_run.fill(0.0)
-	_menu_over = 0.0
-	_menu_fall.mesh = null
-
-## Is the menu's concrete going over the slab's edge? (the floor pick page
-## tells the crew to get on with it)
-func menu_spilling() -> bool:
-	return _menu_floors != null and _menu_over > 0.03
-
-## The sheet of concrete off the open edge: over the ply's lip and down the
-## building's face. It starts at the height of the concrete at the edge, so
-## it's one piece with the heap, and each column of it runs down at its own
-## pace, so its bottom edge comes down in tongues.
-func _menu_fall_update(delta: float) -> void:
-	var nx: int = _menu_pour.NX
-	var flow: PackedFloat32Array = _menu_pour.front_flow
-	if flow.size() != nx:
-		return
-	if _menu_run.size() != nx:
-		_menu_run.resize(nx)
-		_menu_run.fill(0.0)
-	var cell: float = _menu_pour.dx
-	var total := 0.0
-	var c0 := nx
-	var c1 := -1
-	for ix in nx:
-		var f := flow[ix]
-		total += f * cell
-		if f > 0.02:
-			var n1 := 0.5 + 0.5 * sin(ix * 0.83 + 1.7) * sin(ix * 0.31 + 0.4)
-			var n2 := 0.5 + 0.5 * sin(ix * 1.9 + 4.0)
-			var run := _menu_run[ix]
-			_menu_run[ix] = minf(run + (0.5 + 1.5 * n1 + 0.5 * n2 + 1.3 * run) * delta, FH * (1.5 + 1.5 * n1))
-		if f > 0.004 or _menu_run[ix] > 0.0:
-			c0 = mini(c0, ix)
-			c1 = maxi(c1, ix)
-	_menu_over = total
-	if c1 < 0:
-		_menu_fall.mesh = null
-		return
-	c0 = maxi(c0 - 1, 0)
-	c1 = mini(c1 + 1, nx - 1)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var z0 := BD * 0.5
-	var lip := z0 + 0.3
-	const ROWS := 6
-	var edge: PackedFloat32Array = _menu_pour.front_edge
-	var curved: bool = not _menu_pour.poly.is_empty() and edge.size() == nx
-	for ix in range(c0, c1 + 1):
-		if curved:
-			# (Spire: the sheet follows the slab's own street edge)
-			z0 = edge[ix]
-			lip = z0 + 0.3
-		var a := maxi(ix - 1, 0)
-		var b := mini(ix + 1, nx - 1)
-		var th := maxf(0.0, (0.25 * flow[a] + 0.5 * flow[ix] + 0.25 * flow[b]) / 5.0)
-		var ln := 0.25 * _menu_run[a] + 0.5 * _menu_run[ix] + 0.25 * _menu_run[b]
-		if th > 0.002:
-			th += 0.03
-		var x := -BW * 0.5 + (ix + 0.5) * cell
-		# (nothing coming over here: tucked away inside the ply)
-		var sink := 0.0 if th > 0.002 or ln > 0.01 else -0.04
-		var t := 0.0 if sink < 0.0 else 0.04 + minf(th * 0.9, 0.12)
-		var shade := 0.9 + 0.2 * (0.5 + 0.5 * sin(ix * 2.7 + 0.9) * sin(ix * 1.13 + 2.2))
-		st.set_color(Color(shade, shade, shade))
-		st.add_vertex(Vector3(x, th + sink, z0 - 0.06))
-		st.add_vertex(Vector3(x, th * 0.9 + sink, lip - 0.02))
-		st.add_vertex(Vector3(x, th * 0.35 + sink, lip + t))
-		st.add_vertex(Vector3(x, sink - minf(ln, 0.35), lip + t))
-		st.add_vertex(Vector3(x, sink - ln * 0.8, lip + t * 0.8))
-		st.add_vertex(Vector3(x, sink - ln, lip + 0.02))
-	for q in c1 - c0:
-		for r in ROWS - 1:
-			var i := q * ROWS + r
-			st.add_index(i)
-			st.add_index(i + ROWS)
-			st.add_index(i + ROWS + 1)
-			st.add_index(i)
-			st.add_index(i + ROWS + 1)
-			st.add_index(i + 1)
-	st.generate_normals()
-	_menu_fall.mesh = st.commit()
 
 func _apply_kit(which: String) -> void:
 	_tour_due = true
@@ -7163,6 +6802,15 @@ var mast_shot := ""        # dev (--spireshots on a climb day): a moment of it t
 var _spire_shot_fill := 0.3
 
 
+# (the menu's tower is in menu_tower.gd: these are kept for the scripts that ask the game)
+func wants_cold_open() -> bool:
+	return menu_tower.wants_cold_open()
+
+
+func menu_spilling() -> bool:
+	return menu_tower.menu_spilling()
+
+
 # ------------------------------------------------------------------ autotest
 
 const PAUSE_SHOTS := {"smoko0": ["main", 0], "smoko1": ["main", 1], "smoko2": ["main", 2], "smoko5": ["main", 5],
@@ -7265,7 +6913,7 @@ func _maybe_shot() -> void:
 		elif "selectlate" in _shot_only and selector.site_dawdle() > 0.92:
 			# (the mound over the edge, just before it starts itself)
 			key = "selectlate"
-	elif phase == "roles" and wants_cold_open():
+	elif phase == "roles" and menu_tower.wants_cold_open():
 		key = "coldopen" if selector.open_t > 3.5 else ""
 	elif phase == "roles":
 		key = "roles" if not ("roles" in _shot_only) or selector.crew_t > 1.2 else ""
