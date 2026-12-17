@@ -1,0 +1,31 @@
+[
+ {
+  "id": "tan_drk_qld",
+  "pos": [
+   -2863.78,
+   -2619.8
+  ],
+  "z": 12.52,
+  "f35": 25.9,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2902.56,
+   -2620.38,
+   22.32
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.22,
+   "heading_deg": 180.9,
+   "worst_miss_pct": 4.95,
+   "how": "photo_pose on 5 landmarks: house corner eave and floor band, fence pier, verandah end, Drake/Montague junction"
+  },
+  "photo": "1088700674951939"
+ }
+]

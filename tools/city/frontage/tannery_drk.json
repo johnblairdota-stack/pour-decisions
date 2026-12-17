@@ -1,0 +1,195 @@
+{
+ "about": "Drake Street south side east of Montague Rd (West End): the corner Queenslander, read from Mapillary 2018 photos (credit Mapillary and its contributors, CC BY-SA 4.0). Colours are photo samples white-balanced on the clinic sign (the photos carry a strong blue cast). The corner house 449776089 is hidden by trees in every photo and is left as it is. no_trees: the LiDAR tree at (-2874.1,-2631.5) would stand in the sky at the left of photo 1088700674951939, which shows none in 2018.",
+ "buildings": [
+  {
+   "id": "tan_drk_qld",
+   "name": "two-storey cream weatherboard Queenslander on Drake St, upper verandah with lattice screens (osm 449776103)",
+   "clear_osm": [
+    449776103
+   ],
+   "photos": [
+    "1088700674951939"
+   ],
+   "seen": "1088700674951939 (Drake St heading west, 2018): two storeys of cream weatherboard (sample deceb4 after white balance), hipped light metal roof with a whirlybird, white sash windows in pairs, a recessed upper verandah on the Drake St side with white balusters and lattice screens above the rail, the floor under it closed in with dark boards, a rendered block fence with capped piers in front; a sign for a clinic on the east wall. Distance from the photo (the house stands about 15 m off the camera) puts it on 449776103, not the corner house 449776089, which trees hide. Plan from the traced footprint, the verandah's set-in from the photo; LiDAR 11.6 to 19.2 m, floor taken at the street side.",
+   "plan": [
+    [
+     -2898.9,
+     -2637.9
+    ],
+    [
+     -2886.0,
+     -2640.1
+    ],
+    [
+     -2884.7,
+     -2632.3
+    ],
+    [
+     -2889.97,
+     -2631.73
+    ],
+    [
+     -2890.2,
+     -2633.92
+    ],
+    [
+     -2897.94,
+     -2633.09
+    ]
+   ],
+   "roof_plan": [
+    [
+     -2897.7,
+     -2630.9
+    ],
+    [
+     -2898.9,
+     -2637.9
+    ],
+    [
+     -2886.0,
+     -2640.1
+    ],
+    [
+     -2884.7,
+     -2632.3
+    ]
+   ],
+   "floor_ahd": 13.3,
+   "storeys": [
+    2.6,
+    2.5
+   ],
+   "wall": "deceb4",
+   "roof": "d3d3cd",
+   "hip": {
+    "rise": 1.6,
+    "over": 0.55,
+    "fascia": "f0efe8",
+    "run": 4.0
+   },
+   "faces": {
+    "1": {
+     "upper": {
+      "frame": "f0efe8",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.1,
+        "h": 1.4,
+        "kind": "tall"
+       },
+       {
+        "at": 6.0,
+        "w": 1.1,
+        "h": 1.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "f0efe8",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.1,
+        "h": 1.3,
+        "kind": "tall"
+       },
+       {
+        "at": 5.2,
+        "w": 0.95,
+        "h": 2.05,
+        "kind": "tall"
+       }
+      ]
+     },
+     "downpipes": [
+      7.6
+     ]
+    },
+    "2": {
+     "upper": {
+      "frame": "f0efe8",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 2.7,
+        "w": 1.5,
+        "h": 1.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "f0efe8",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 2.6,
+        "w": 1.0,
+        "h": 1.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "downpipes": [
+      0.3,
+      5.0
+     ]
+    },
+    "4": {
+     "verandah": {
+      "depth": 2.4,
+      "floor": 2.6,
+      "top": 2.95,
+      "kind": "skillion",
+      "under": "none",
+      "roof": false,
+      "rail": "f0efe8",
+      "post": "f0efe8",
+      "deck": "8a7560",
+      "posts": 2.9,
+      "rail_h": 1.0,
+      "below": "1f2a2e",
+      "screens": [
+       {
+        "col": "f0efe8"
+       }
+      ]
+     }
+    }
+   },
+   "boards": "b3a98c"
+  }
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     -2884.2,
+     -2630.5
+    ],
+    [
+     -2897.5,
+     -2629.1
+    ]
+   ],
+   "h": 1.25,
+   "every": 2.6,
+   "pier": "cfc9ba",
+   "panel": "bdb7a8",
+   "thick": 0.2,
+   "seen": "rendered block fence with capped piers along Drake St, photo 1088700674951939"
+  }
+ ],
+ "no_trees": [
+  [
+   -2874.1,
+   -2631.5,
+   1.5
+  ]
+ ]
+}

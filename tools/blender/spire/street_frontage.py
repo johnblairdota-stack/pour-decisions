@@ -16,6 +16,11 @@ Face notes ("faces", keyed by edge index; edge i runs from plan[i] to plan[i+1] 
   upper   {"windows": [{"at", "w", "h"?, "kind": "slider"|"tall"}], "frame": hex}  one row per upper storey
   awning  {"out", "z", "fascia", "fascia_h", "from", "to", "posts": every m, "signs": [{"at", "text", "size", "fg", "logo"}],
            "stripes": [hex, hex] for a canvas awning}
+           "kind": "curved" = one quarter-round awning on brackets ("rise", "col", "valance")
+  hoods   [{"at", "w", "z" | "floor"+"dz", "out", "rise", "col", "valance"}]  curved canvas hoods over windows
+  ground bay kind "roller" {"h", "fill", "rib", "hood"} = a roller door with its drum box
+  building "boards": hex = weatherboard walls (a shadow line every 0.18 m)
+  verandah  see verandah(); a building's "roof_plan" is the roof's own plan when a verandah is set in under it
   parapet_signs [{"at", "w", "text", "size", "bg", "fg", "dz"}]
   aircon  [{"at", "z"}], downpipes [u], planters [{"at", "w", "out"}]
 """
@@ -165,6 +170,19 @@ def ground_floor(K, T, E, f, zb, h1, wall):
             E.box(K(base), c + w / 2 - 0.15, -0.3, zb, 0.3, 0.32, h1)
             E.box(K(wall), c - w / 2 + 0.15, -0.3, zb + 0.6, 0.3, 0.33, h1 - 0.6)
             E.box(K(wall), c + w / 2 - 0.15, -0.3, zb + 0.6, 0.3, 0.33, h1 - 0.6)
+        elif kind == "roller":                                           # a roller door: ribbed curtain in the opening, its drum box over it
+            dh = min(h1 - 0.45, bay.get("h", 3.0))
+            door = K(bay.get("fill", "e6e6e2"))
+            E.box(door, c, -0.28, zb, w - 0.4, 0.03, dh)
+            rib = K(bay.get("rib", bay.get("fill", "d2d3d0")))
+            for k in range(int(dh / 0.11)):                              # the curtain's ribs
+                E.box(rib, c, -0.26, zb + 0.06 + k * 0.11, w - 0.42, 0.02, 0.025)
+            E.box(K(bay.get("hood", "cfd0cc")), c, -0.12, zb + dh, w - 0.2, 0.24, 0.32)
+            E.box(K(base), c, -0.27, zb, w - 0.4, 0.06, 0.08)            # the bottom rail
+            for sd in (-1, 1):                                           # the guides and the jambs
+                E.box(K((0.6, 0.6, 0.58)), c + sd * (w / 2 - 0.23), -0.27, zb, 0.06, 0.08, dh)
+                E.box(K(wall), c + sd * (w / 2 - 0.1), -0.3, zb, 0.2, 0.32, h1)
+            E.box(K(wall), c, -0.3, zb + dh, w, 0.3, h1 - dh)
         else:                                                            # solid: rendered wall over a grey dado
             E.box(K(wall), c, -0.3, zb + 0.6, w, 0.3, h1 - 0.6)
             E.box(K(base), c, -0.3, zb, w, 0.32, 0.6)
@@ -177,8 +195,28 @@ def ground_floor(K, T, E, f, zb, h1, wall):
     E.box(K(wall), E.len / 2, -0.3, zb + h1 - 0.35, E.len, 0.32, 0.35)          # the head over the glass line
 
 
+def curve(K, E, u0, u1, out, z, rise, col, valance=0.0):
+    """A curved sheet (a canvas hood or a quarter-round metal awning) from the wall at z + rise, bowing out and
+    down to 'out' metres off the wall at z: a quarter ellipse, laid in strips so the curve reads; two side cheeks."""
+    buf = K(col)
+    prof = [(out * math.sin(t * math.pi / 12), z + rise * math.cos(t * math.pi / 12)) for t in range(7)]
+    w = u1 - u0
+    for (o0, z0), (o1, z1) in zip(prof, prof[1:]):                    # one quad per strip (a steep beam() twists its section)
+        a0, b0, a1, b1 = E.p(u0, o0), E.p(u1, o0), E.p(u0, o1), E.p(u1, o1)
+        buf.add([(a0[0], a0[1], z0), (b0[0], b0[1], z0), (b1[0], b1[1], z1), (a1[0], a1[1], z1)], [[0, 1, 2, 3]])
+    for uk in (u0 + 0.01, u1 - 0.01):                                    # the side cheeks: the same quarter, filled in
+        for (o0, z0), (o1, z1) in zip(prof, prof[1:]):
+            E.box(buf, uk, o0, z1, 0.02, o1 - o0 + 0.01, z + rise - z1)
+    if valance:
+        E.box(buf, (u0 + u1) / 2, out - 0.02, z - valance, w, 0.02, valance)
+
+
 def awning(K, T, E, f, zb):
     a = f["awning"]
+    if a.get("kind") == "curved":                                        # one long quarter-round awning, on brackets
+        u0, u1 = a.get("from", 0.0), a.get("to", E.len)
+        curve(K, E, u0, u1, a["out"], zb + a.get("z", 3.1), a.get("rise", 0.9), a.get("col", a.get("fascia", "1f2224")), a.get("valance", 0.0))
+        return
     u0, u1 = a.get("from", 0.0), a.get("to", E.len)
     out, z = a["out"], zb + a.get("z", 3.1)
     fh = a.get("fascia_h", 0.6)
@@ -276,14 +314,16 @@ def verandah(K, E, v, zb, wall):
     a top and bottom rail with close balusters, front stairs, and a corrugated roof (bullnose curve or a straight
     skillion). v: {"depth", "floor" (deck height above the house floor level zb), "from", "to", "roof", "post",
     "rail", "deck", "lattice", "posts" (spacing), "rail_h", "kind": "bullnose"|"skillion", "stairs": u, "top"
-    (roof height above the deck at the wall)}."""
+    (roof height above the deck at the wall), "under": "none" (an upper verandah: no stumps or lattice under it),
+    "below": hex (boards closing in the floor under it), "screens": [{"from", "to", "col"}] (lattice above the rail),
+    "roof": false (set in under the house's own roof, see the building's "roof_plan")}."""
     u0, u1 = v.get("from", 0.0), v.get("to", E.len)
     d, zf = v.get("depth", 2.4), zb + v.get("floor", 0.0)
     w, c = u1 - u0, (u0 + u1) / 2
     post, rail = K(v.get("post", "f2f1ec")), K(v.get("rail", "f2f1ec"))
     E.box(K(v.get("deck", "8a7560")), c, 0.0, zf - 0.18, w, d, 0.18)                 # the deck and its joist edge
     E.box(K(v.get("fascia", v.get("rail", "f2f1ec"))), c, d - 0.04, zf - 0.3, w, 0.05, 0.3)
-    if zf - zb > 0.35:                                                   # stumps and the lattice screen under the deck
+    if zf - zb > 0.35 and v.get("under", "lattice") != "none":           # stumps and the lattice screen under the deck
         st = K((0.45, 0.44, 0.42))
         for k in range(int(w / 2.0) + 1):
             E.box(st, min(u0 + 0.15 + k * (w - 0.3) / max(1, int(w / 2.0)), u1 - 0.15), d - 0.3, zb - 0.3, 0.15, 0.15, zf - zb + 0.1)
@@ -322,6 +362,24 @@ def verandah(K, E, v, zb, wall):
             E.box(rail, a + (b - a) * k / nb, d - 0.12, zf + 0.06, 0.025, 0.025, rh - 0.1)
     for sd, uk in ((-1, u0 + 0.03), (1, u1 - 0.03)):                     # the end rails back to the wall
         E.box(rail, uk, d / 2, zf + rh - 0.06, 0.06, d - 0.2, 0.06)
+    if v.get("below"):                                                   # the floor under an upper verandah closed in with dark boards
+        E.box(K(v["below"]), c, d - 0.2, zb - 0.2, w, 0.06, zf - zb + 0.02)
+    for sc in v.get("screens", []):                                      # lattice privacy screens from the rail up to the beam
+        a, b = sc.get("from", u0), sc.get("to", u1)
+        lat, hh = K(sc.get("col", v.get("rail", "f2f1ec"))), eave - 0.18 - (zf + rh)
+        E.box(K((0.16, 0.16, 0.15)), (a + b) / 2, d - 0.3, zf + rh, b - a, 0.02, hh)   # the shade behind the slats
+        n = int((b - a + hh) / 0.12) + 1
+        for k in range(n):
+            for sgn in (1, -1):
+                ua = a - hh + k * 0.12
+                za, zz = (zf + rh, zf + rh + hh) if sgn > 0 else (zf + rh + hh, zf + rh)
+                t0, t1 = max(0.0, (a - ua) / hh), min(1.0, (b - ua) / hh)
+                if t0 >= t1:
+                    continue
+                pa, pb = E.p(ua + hh * t0, d - 0.14), E.p(ua + hh * t1, d - 0.14)
+                lat.beam((pa[0], pa[1], za + (zz - za) * t0), (pb[0], pb[1], za + (zz - za) * t1), 0.035, 0.012)
+    if v.get("roof") is False:                                           # set in under the house's own roof
+        return
     roof = K(v.get("roof", "9aa0a2"))
     if v.get("kind", "bullnose") == "bullnose":                          # flat from the wall, then curling down over the posts
         prof = [(0.0, top)] + [(d - 0.7 + 0.8 * math.sin(t * math.pi / 2), eave + 0.55 * math.cos(t * math.pi / 2)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
@@ -363,7 +421,8 @@ def one(K, T, b, G):
     elif b.get("hip"):                                                   # a tiled hip roof with eaves, as on walk-up flats
         hp = b["hip"]
         roof, over, rise = K(b.get("roof", "b9b3a3")), hp.get("over", 0.6), hp.get("rise", 1.8)
-        wide, ridge = inset(ring, -over), inset(ring, hp.get("run", 3.5))
+        rr = [tuple(p) for p in b.get("roof_plan", ring)]                 # the roof can be wider than the rooms (a verandah set in under it)
+        wide, ridge = inset(rr, -over), inset(rr, hp.get("run", 3.5))
         K(hp.get("fascia", "ece9df")).prism(wide, eave - 0.18, eave)
         roof.loft(wide, eave, ridge, eave + rise)
         roof.prism(ridge, eave + rise - 0.03, eave + rise + 0.03)       # (clear of the loft's own top face: two faces in one plane render black from the air)
@@ -372,6 +431,11 @@ def one(K, T, b, G):
     for i in range(len(ring)):
         E = Edge(ring, i)
         f = faces.get(i, {})
+        if b.get("boards"):                                              # weatherboards: a shadow line under each board's lap
+            zz = zb + 0.15
+            while zz < eave - 0.1:
+                E.box(K(b["boards"]), E.len / 2, 0.0, zz, E.len - 0.05, 0.015, 0.022)
+                zz += 0.18
         if "ground" in f:
             ground_floor(K, T, E, f, zb, h1, wall)
         else:
@@ -422,6 +486,9 @@ def one(K, T, b, G):
                 E.box(col, (u0 + u1) / 2, out - 0.05, z + 0.05, u1 - u0, 0.1, 0.1)          # the rail the fins pivot on
         if "verandah" in f:
             verandah(K, E, f["verandah"], zb, wall)
+        for hd in f.get("hoods", []):                                    # a canvas hood over one window or door
+            z = zb + hd["z"] if "z" in hd else tops[hd.get("floor", 1) - 1] + hd.get("dz", 2.3) if hd.get("floor") else zb + 2.4
+            curve(K, E, hd["at"] - hd["w"] / 2, hd["at"] + hd["w"] / 2, hd.get("out", 0.8), z, hd.get("rise", 0.7), hd.get("col", "1f2224"), hd.get("valance", 0.12))
         for sc in f.get("screens", []):                                  # a band of horizontal slats standing on the awning's edge
             u0, u1, out = sc.get("from", 0.0), sc.get("to", E.len), sc.get("out", 2.6)
             z0, hh, col = zb + sc.get("z", 3.6), sc.get("h", 1.2), K(sc.get("col", "1c1c1c"))
@@ -758,7 +825,8 @@ def clear(bpy, G):
     """Cut out of the loaded tiles every face above the ground whose middle is inside a footprint we rebuild."""
     import bmesh
     import mathutils
-    rings = list(footprints().values()) + [b["plan"] for b in specs()]
+    # 'clear_pad' (m): also cut a rim of the old tile just outside the plan (a LiDAR ledge traced a little wider than the walls)
+    rings = list(footprints().values()) + [inset(b["plan"], -b["clear_pad"]) if b.get("clear_pad") else b["plan"] for b in specs()]
     cut = _clear_trees(bpy)
     if not rings:
         return cut
