@@ -461,7 +461,7 @@ func _update_camera_views(delta: float) -> void:
 				dist = 21.0
 	if game.phase == "sign":
 		# (straight down onto the wet square they're signing)
-		focus = game.ink_centre()
+		focus = game.slab_sign.ink_centre()
 		dist = 9.0
 	var pitch := game.cam_pitch
 	if game.spire and not game.skyline:

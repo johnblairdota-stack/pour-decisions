@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const SlabSign := preload("res://scripts/slab_sign.gd")
+var slab_sign := SlabSign.new(self)   # (signing the slab in the wet concrete: slab_sign.gd)
 const Daylight := preload("res://scripts/daylight.gd")
 var daylight := Daylight.new(self)   # (the light through the day, the dawn pour's floodlights, clouds and weather: daylight.gd)
 const CloseUps := preload("res://scripts/close_ups.gd")
@@ -808,278 +810,13 @@ func _flying_in() -> bool:
 
 # ------------------------------------------------------------------ sign the slab
 
-## The top slab's last wet corner, before it goes off: everyone signs it. A
-## square each, one per job: people draw on their phone (or with the stick and
-## A on a keyboard or pad, X when done), bots and anyone who doesn't draw leave
-## a handprint, and each square gets its name pressed in under it. It stays in
-## the roof for the fly-past and the skyline view.
-const INK_PX := Vector2i(768, 512)
 const INK_SIZE := Vector2(6.0, 4.0)        # m on the slab
 const INK_TIME := 35.0                     # s at most
-const INK_BOTS := 3.0                      # s for an all-bot crew
-const INK_R := 7                           # px, the groove's radius
-const INK_ADMIRE := 6.0                   # s on the finished signatures before the report
-var _ink_rim: Image                        # the light edge each groove throws up
-var _ink_cut: Image                        # the groove itself
-var _ink_img: Image
-var _ink_tex: ImageTexture
 var _ink_node: Node3D
-var _ink_dirty := false
-var _ink_last := {}                        # player -> last point (cell 0..1), or absent
-var _ink_drew := {}                        # player -> they've drawn something
 var _ink_done := {}                        # player -> said they're finished
-var _ink_cursor := {}                      # player -> cursor for stick drawing (cell 0..1)
-var _ink_marks := {}                       # player -> MeshInstance3D, the stick cursor
-var _ink_saved := []                       # [cam_pitch, cam_yaw] before the close-up
 var _ink_signers: Array = []               # the people signing (never the bots), in square order
 var _ink_sealed := -1.0                    # phase_t when it was pressed in, or -1
 
-func ink_centre() -> Vector3:
-	# (the front corner away from the boom tower, clear of the end hose
-	# where the boom rests)
-	return Vector3(SC.x - BW * 0.5 + INK_SIZE.x * 0.5 + 2.0, level_y(floors()) + 0.07, SC.z + BD * 0.5 - INK_SIZE.y * 0.5 - 1.0)
-
-func ink_left() -> float:
-	return maxf(0.0, (INK_BOTS if crew.humans().is_empty() else INK_TIME) - phase_t) if phase == "sign" and _ink_sealed < 0.0 else 0.0
-
-## Each signer's square: up to three to a row, as big as fits, rows centred
-## (one person gets one big square in the middle).
-func _ink_cell(p) -> Rect2i:
-	var i := _ink_signers.find(p)
-	var n := maxi(1, _ink_signers.size())
-	var cols := mini(n, 3)
-	var rows := (n + 2) / 3
-	var sz := mini(INK_PX.x / cols, INK_PX.y / rows)
-	var in_row := cols if i / 3 < rows - 1 else n - (rows - 1) * 3
-	var x0 := (INK_PX.x - sz * in_row) / 2
-	var y0 := (INK_PX.y - sz * rows) / 2
-	return Rect2i(x0 + (i % 3) * sz, y0 + (i / 3) * sz, sz, sz)
-
-func _start_sign() -> void:
-	# Only the people playing sign it. No one playing, no signing.
-	_ink_signers = []
-	for p in humans():
-		if not p.bot:
-			_ink_signers.append(p)
-	if _ink_signers.is_empty() and autotest and shot_dir != "":
-		_ink_signers = [crew.crew["boom"]]   # (dev: a stand-in, so a screenshot shows a drawing)
-	if _ink_signers.is_empty():
-		_finish_screed()
-		return
-	_ink_sealed = -1.0
-	_ink_rim = Image.create(INK_PX.x, INK_PX.y, false, Image.FORMAT_RGBA8)
-	_ink_cut = Image.create(INK_PX.x, INK_PX.y, false, Image.FORMAT_RGBA8)
-	_ink_img = Image.create(INK_PX.x, INK_PX.y, false, Image.FORMAT_RGBA8)
-	_ink_tex = ImageTexture.create_from_image(_ink_img)
-	_ink_node = Node3D.new()
-	_ink_node.position = ink_centre()
-	building.add_child(_ink_node)
-	var q := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = INK_SIZE
-	q.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = _ink_tex
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 1.0
-	q.material_override = m
-	_ink_node.add_child(q)
-	# Each square's name, pressed in along its bottom edge
-	for p in _ink_signers:
-		var cell := _ink_cell(p)
-		var lab := Label3D.new()
-		lab.text = String(p.char_name).to_upper()
-		lab.font_size = 64 if cell.size.x <= 256 else 96
-		lab.pixel_size = 0.004
-		lab.modulate = Color("5f5a52")
-		lab.outline_size = 0
-		lab.rotation_degrees = Vector3(-90, 0, 0)
-		var cx := (cell.position.x + cell.size.x * 0.5) / float(INK_PX.x) - 0.5
-		var cz := (cell.position.y + cell.size.y * 0.9) / float(INK_PX.y) - 0.5
-		lab.position = Vector3(cx * INK_SIZE.x, 0.01, cz * INK_SIZE.y)
-		_ink_node.add_child(lab)
-	_ink_last = {}
-	_ink_drew = {}
-	_ink_done = {}
-	_ink_cursor = {}
-	for p in players:
-		if p.bot:
-			_ink_done[p] = true
-	_ink_saved = [cam_pitch, cam_yaw]
-	# (the slab report comes up once it's signed)
-	hud.card_away = true
-	hud.toast("Sign the slab! Draw on your phone (keyboard: stick and A, X when done)", 4.0)
-	sfx.hit("chime")
-	_set_phase("sign")
-
-## A point of someone's drawing, 0..1 across their square (as the phone's
-## square), into the part of it above the name.
-func _ink_map(at: Vector2) -> Vector2:
-	return Vector2(0.04 + clampf(at.x, 0.0, 1.0) * 0.92, 0.04 + clampf(at.y, 0.0, 1.0) * 0.8)
-
-## A point of someone's drawing, `at` 0..1 across their square.
-func ink_point(p, at: Vector2) -> void:
-	if phase != "sign" or p == null or _ink_done.get(p, false) or not _ink_signers.has(p):
-		return
-	var cell := _ink_cell(p)
-	at = _ink_map(at)
-	var px := Vector2(cell.position) + at * Vector2(cell.size)
-	var last = _ink_last.get(p)
-	if last == null:
-		_ink_stamp(px)
-	else:
-		var a: Vector2 = Vector2(cell.position) + (last as Vector2) * Vector2(cell.size)
-		var n := maxi(1, int(a.distance_to(px) / 2.0))
-		for i in n:
-			_ink_stamp(a.lerp(px, float(i + 1) / n))
-	_ink_last[p] = at
-	_ink_drew[p] = true
-
-func ink_up(p) -> void:
-	_ink_last.erase(p)
-
-func ink_clear(p) -> void:
-	if phase != "sign" or p == null or _ink_done.get(p, false) or not _ink_signers.has(p):
-		return
-	var cell := _ink_cell(p)
-	_ink_rim.fill_rect(cell, Color(0, 0, 0, 0))
-	_ink_cut.fill_rect(cell, Color(0, 0, 0, 0))
-	_ink_last.erase(p)
-	_ink_drew.erase(p)
-	_ink_dirty = true
-
-func ink_done(p) -> void:
-	if phase == "sign" and p != null:
-		_ink_done[p] = true
-		_ink_last.erase(p)
-
-## One dab of the groove: a light rim thrown up down-right, the cut darker.
-func _ink_stamp(c: Vector2) -> void:
-	var r := INK_R
-	for dy in range(-r - 2, r + 3):
-		for dx in range(-r - 2, r + 3):
-			var x := int(c.x) + dx
-			var y := int(c.y) + dy
-			if x < 0 or y < 0 or x >= INK_PX.x or y >= INK_PX.y:
-				continue
-			var d := Vector2(dx, dy).length()
-			if d <= r - 1:
-				_ink_cut.set_pixel(x, y, Color(0.36, 0.34, 0.31, 0.92))
-			var dr := Vector2(dx - 2, dy - 2).length()
-			if dr <= r:
-				_ink_rim.set_pixel(x, y, Color(0.80, 0.78, 0.74, 0.85))
-	_ink_dirty = true
-
-## A handprint in the middle of someone's square.
-func _ink_hand(p) -> void:
-	var cell := _ink_cell(p)
-	var c := Vector2(cell.position) + Vector2(cell.size) * Vector2(0.5, 0.5)
-	var rot := randf_range(-0.4, 0.4)
-	var parts := [[Vector2(0, 18), Vector2(34, 40)], [Vector2(-34, -38), Vector2(8, 22)], [Vector2(-13, -52), Vector2(8, 24)],
-		[Vector2(10, -53), Vector2(8, 24)], [Vector2(31, -42), Vector2(7, 20)], [Vector2(48, 8), Vector2(7, 18)]]
-	for part in parts:
-		var at: Vector2 = c + (part[0] as Vector2).rotated(rot)
-		var rr: Vector2 = part[1]
-		var step := 6.0
-		var y := -rr.y
-		while y <= rr.y:
-			var x := -rr.x
-			while x <= rr.x:
-				if (x * x) / (rr.x * rr.x) + (y * y) / (rr.y * rr.y) <= 1.0:
-					_ink_stamp(at + Vector2(x, y).rotated(rot))
-				x += step
-			y += step
-
-func _update_sign(delta: float) -> void:
-	# Close in over the square, looking down on it
-	cam_pitch = lerpf(cam_pitch, 1.05, minf(1.0, delta * 2.0))
-	# Pressed in: a few seconds to take it in before the report comes back
-	if _ink_sealed >= 0.0:
-		var held := phase_t - _ink_sealed
-		if held > (INK_ADMIRE if not crew.humans().is_empty() else 1.0) or (_human_a and held > 1.5):
-			_end_sign()
-		return
-	if autotest and shot_dir != "":
-		# (dev: the boom bot "draws" a star, so a screenshot shows a drawing
-		# beside the handprints)
-		var pb = crew.crew["boom"]
-		var u := clampf(phase_t / 2.0, 0.0, 1.0)
-		var pts: Array = []
-		for i in 6:
-			var a := -PI * 0.5 + i * TAU * 2.0 / 5.0
-			pts.append(Vector2(0.5, 0.5) + Vector2(cos(a), sin(a)) * 0.42)
-		var at: float = u * 5.0
-		var seg := mini(4, int(at))
-		_ink_done[pb] = false
-		ink_point(pb, (pts[seg] as Vector2).lerp(pts[seg + 1], at - seg))
-		_ink_done[pb] = true
-	# Stick drawing for everyone not on a phone
-	for p in humans():
-		if p.remote_id >= 0 or _ink_done.get(p, false):
-			if _ink_marks.has(p):
-				(_ink_marks[p] as Node3D).visible = false
-			continue
-		var cur: Vector2 = _ink_cursor.get(p, Vector2(0.5, 0.5))
-		var mv: Vector2 = p.move_input()
-		cur = (cur + mv * delta * 0.6).clamp(Vector2.ZERO, Vector2.ONE)
-		_ink_cursor[p] = cur
-		if p.action_held():
-			ink_point(p, cur)
-		else:
-			ink_up(p)
-		if p.alt_pressed():
-			ink_done(p)
-		if not _ink_marks.has(p):
-			var mk := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.09
-			sm.height = 0.18
-			mk.mesh = sm
-			mk.material_override = F.color_mat(p.tag_color)
-			_ink_node.add_child(mk)
-			_ink_marks[p] = mk
-		var cell := _ink_cell(p)
-		var uv := (Vector2(cell.position) + _ink_map(cur) * Vector2(cell.size)) / Vector2(INK_PX)
-		(_ink_marks[p] as Node3D).visible = true
-		(_ink_marks[p] as Node3D).position = Vector3((uv.x - 0.5) * INK_SIZE.x, 0.08, (uv.y - 0.5) * INK_SIZE.y)
-		p.cue("A", "Draw", -1.0, false)
-		p.cue("X", "Done", -1.0, false)
-	var all_done := true
-	for p in humans():
-		if not _ink_done.get(p, false):
-			all_done = false
-	if all_done and phase_t > (INK_BOTS if crew.humans().is_empty() else 1.0) or ink_left() <= 0.0:
-		_seal_sign()
-	if _ink_dirty:
-		_ink_dirty = false
-		_ink_img.copy_from(_ink_rim)
-		_ink_img.blend_rect(_ink_cut, Rect2i(Vector2i.ZERO, INK_PX), Vector2i.ZERO)
-		_ink_tex.update(_ink_img)
-
-## Everyone's in (or time's up): a handprint for anyone who didn't draw,
-## then it holds on the finished square for a moment.
-func _seal_sign() -> void:
-	for p in _ink_signers:
-		if not _ink_drew.get(p, false):
-			_ink_hand(p)
-		_ink_done[p] = true
-		_ink_last.erase(p)
-	for p in _ink_marks:
-		(_ink_marks[p] as Node3D).queue_free()
-	_ink_marks = {}
-	_ink_img.copy_from(_ink_rim)
-	_ink_img.blend_rect(_ink_cut, Rect2i(Vector2i.ZERO, INK_PX), Vector2i.ZERO)
-	_ink_tex.update(_ink_img)
-	_ink_sealed = phase_t
-	sfx.hit("chime")
-	hud.toast("Signed. That's up there as long as Riverlight stands.", INK_ADMIRE - 0.5)
-
-func _end_sign() -> void:
-	if not _ink_saved.is_empty():
-		cam_pitch = _ink_saved[0]
-	hud.card_away = false
-	sfx.hit("ding")
-	_finish_screed()
 
 ## The screed's done: the slab goes off and the report comes up.
 func _finish_screed() -> void:
@@ -2534,11 +2271,11 @@ func _process(delta: float) -> void:
 				pour.set_cured(clampf((phase_t - 1.6) / 0.7, 0.0, 1.0))
 			if phase_t > 2.4:
 				if k == floors() - 1 and not tutorial and not bowen:
-					_start_sign()
+					slab_sign.start_sign()
 				else:
 					_finish_screed()
 		"sign":
-			_update_sign(delta)
+			slab_sign.update_sign(delta)
 		"cure":
 			if k >= FACADE_LAG:
 				for fname in ["Facade", "OtherFacade"]:
@@ -5437,8 +5174,8 @@ func _update_hud() -> void:
 			if _ink_sealed >= 0.0:
 				hud.set_task("Signed", "")
 			else:
-				hud.set_task("Sign the slab · %ds" % int(ceil(ink_left())), "Draw on your phone. Keyboard or pad: stick and A to draw, X when done." if left > 0 else "Pressing it in...")
-			hud.set_progress(1.0 - ink_left() / INK_TIME)
+				hud.set_task("Sign the slab · %ds" % int(ceil(slab_sign.ink_left())), "Draw on your phone. Keyboard or pad: stick and A to draw, X when done." if left > 0 else "Pressing it in...")
+			hud.set_progress(1.0 - slab_sign.ink_left() / INK_TIME)
 		"topout":
 			hud.set_task("Topped out")
 			hud.set_progress(1.0)
@@ -5788,6 +5525,27 @@ func menu_spilling() -> bool:
 # (the close-ups are in close_ups.gd: these are kept for the scripts that ask the game)
 func _height_group(p) -> String:
 	return close_ups.height_group(p)
+
+
+# (signing the slab is in slab_sign.gd: these are kept for the scripts that ask the game)
+func ink_left() -> float:
+	return slab_sign.ink_left()
+
+
+func ink_point(p, at: Vector2) -> void:
+	slab_sign.ink_point(p, at)
+
+
+func ink_up(p) -> void:
+	slab_sign.ink_up(p)
+
+
+func ink_clear(p) -> void:
+	slab_sign.ink_clear(p)
+
+
+func ink_done(p) -> void:
+	slab_sign.ink_done(p)
 
 
 # ------------------------------------------------------------------ autotest

@@ -98,7 +98,7 @@ func start_fly() -> void:
 
 func _fly_point(t: float) -> Vector3:
 	var keys: Array = FLY_KEYS.duplicate(true)
-	keys[keys.size() - 1][1] = game.ink_centre() + Main.REAL_ORIGIN + Vector3(-2.5, 10.0, 7.0)
+	keys[keys.size() - 1][1] = game.slab_sign.ink_centre() + Main.REAL_ORIGIN + Vector3(-2.5, 10.0, 7.0)
 	var i := 0
 	while i < keys.size() - 2 and t > keys[i + 1][0]:
 		i += 1
@@ -129,7 +129,7 @@ func update_fly(delta: float) -> void:
 func fly_camera() -> void:
 	game.camera.position = _fly_point(game._fly_t)
 	var tower := -Main.REAL_ORIGIN + Vector3(0, game.level_y(game.floors()) * 0.7, 0)
-	var look := tower.lerp(game.ink_centre(), smoothstep(12.0, 17.0, game._fly_t))
+	var look := tower.lerp(game.slab_sign.ink_centre(), smoothstep(12.0, 17.0, game._fly_t))
 	game.camera.look_at(look, Vector3.UP)
 
 
