@@ -684,7 +684,7 @@ func _update_camera_views(delta: float) -> void:
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":
 				eye = target + Vector3(-0.3, 1.1, 1.9)
-			lab.text = v.get("label", game._who(p) if p != null else "")
+			lab.text = v.get("label", game.assembly.who(p) if p != null else "")
 			if sl != null:
 				lab.text = game.line.slump.caption(sl)
 		else:
@@ -694,7 +694,7 @@ func _update_camera_views(delta: float) -> void:
 			if p.zone == "ladder":
 				eye = target + Vector3(6.5, 1.0, 5.5)
 			var where := {"ladder": "  ·  %d m up" % int(p.position.y), "hoist": "  ·  %d m" % int(p.position.y)}
-			lab.text = game._who(p) + where.get(p.zone, "")
+			lab.text = game.assembly.who(p) + where.get(p.zone, "")
 		# The name chip wraps rather than running off the side of the box
 		var cap_w := sz.x - 44.0
 		var cap_font: Font = lab.get_theme_font("font")

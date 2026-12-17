@@ -179,7 +179,7 @@ func update_band(delta: float, down: Array, mid: Array, split_e: float) -> void:
 			chip_sb.bg_color = col
 		var names := []
 		for p in down:
-			names.append(game._who(p))
+			names.append(game.assembly.who(p))
 		band_chip_label.text = "STREET  ·  " + ", ".join(names) if not names.is_empty() else "STREET"
 	# Ladder markers on the dividing line (or the bottom edge when not split)
 	var line_y: float = vs.y - h if game.band_box.visible else vs.y - 30.0
@@ -193,7 +193,7 @@ func update_band(delta: float, down: Array, mid: Array, split_e: float) -> void:
 		var sx: float = game.camera.unproject_position(p.global_position).x
 		sx = clampf(sx, 80.0, vs.x - 260.0)
 		var below: bool = p.global_position.y < game.work_y * 0.5
-		(mk["label"] as Label).text = "%s %s  %d m" % ["▼" if below else "▲", game._who(p), int(round(p.global_position.y))]
+		(mk["label"] as Label).text = "%s %s  %d m" % ["▼" if below else "▲", game.assembly.who(p), int(round(p.global_position.y))]
 		var mk_col: Color = UI.ROLE.get(p.role, Color.WHITE)
 		if (mk["style"] as StyleBoxFlat).bg_color != mk_col:
 			(mk["style"] as StyleBoxFlat).bg_color = mk_col

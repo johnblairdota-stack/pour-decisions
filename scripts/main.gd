@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const AssemblyState := preload("res://scripts/assembly_state.gd")
+var assembly := AssemblyState.new(self)   # (the readings for the assembly HUD drawing: assembly_state.gd)
 const DevShots := preload("res://scripts/dev_shots.gd")
 var dev_shots := DevShots.new(self)   # (dev only: the --shots screenshots and demos: dev_shots.gd)
 const EquipmentTour := preload("res://scripts/equipment_tour.gd")
@@ -5001,7 +5003,7 @@ func _update_hud() -> void:
 				# (and the pump waits for them. While the line's down, the fault's the news)
 				# (the boom op's there but away from the remote, say after fixing a clamp: round 5, 8 Dec)
 				var bo = crew.crew.get("boom") if crew != null else null
-				sub = "Pump's waiting: nobody on the boom remote" if bo == null else "Pump's waiting for %s to get back on the boom remote" % _who(bo)
+				sub = "Pump's waiting: nobody on the boom remote" if bo == null else "Pump's waiting for %s to get back on the boom remote" % assembly.who(bo)
 			if _filled_ratio() >= 1.0:
 				var parts := []
 				if _left.x > 0.01:
@@ -5061,166 +5063,10 @@ func _update_hud() -> void:
 		hud.set_signal("")
 	hud.set_wind(climb.wind_gust, climb.wind_gust / 1.25, climb.WIND_STOP, climb.active or (in_pour and climb.wind_gust >= BOOM_WIND * 0.8))
 	if hud.assembly_on:
-		hud.set_assembly(assembly_state())
+		hud.set_assembly(assembly.assembly_state())
 
 # ------------------------------------------------------------------ the assembly HUD
 
-## The kit as it stands, for the drawing of it round the screen
-## (assembly_hud.gd): how tall the tower is, where the deck is on it, every
-## clamp up the riser and which one's in trouble, whether concrete's moving,
-## the trucks and the age of their loads, and where each person's working.
-func assembly_state() -> Dictionary:
-	var in_pour := phase == "pour"
-	var tall: float = maxf(1.0, section_count * LS)
-	if spire:
-		# (no tower to count sections on: the riser's up the building's face, to just over the deck)
-		tall = maxf(1.0, work_y + 2.0)
-	var d := {"sections": maxi(1, section_count), "deck": work_y / tall,
-			"deck_tag": "" if phase == "topout" else ("DECK" if tutorial else "%s DECK" % level_label(k)),
-			"wind": climb.wind_gust, "wind_stop": climb.WIND_STOP if climb.active else BOOM_WIND,
-			"band": line.HOP_BAND, "clamps": [], "bad": -1, "flow": false, "down": false, "alarm": false,
-			"fault": {}, "trucks": [], "hats": [], "next": _next_up()}
-	# The kit as picked (kit_track.gd draws it), the boom's plate, and the step tracker (step_tracker.gd)
-	d["gear"] = ("schwing" if schwing_kit() else "rs850") if spire else "liebherr"
-	# (the boom's plate while it's placing concrete: on set-up and climb days it's off or folded)
-	d["boom"] = {}
-	if zboom != null and is_instance_valid(zboom.tip):
-		d["boom_col"] = zboom.body_col
-		d["boom_arms"] = zboom.lens
-		if phase in ["pour", "screed"]:
-			var out := Vector2(zboom.tip.global_position.x - yaw_node.global_position.x, zboom.tip.global_position.z - yaw_node.global_position.z).length()
-			d["boom"] = {"model": zboom.model, "reach": zboom.lens[0] + zboom.lens[1] + zboom.lens[2] + zboom.lens[3], "out": out, "arms": zboom.lens}
-	d["track"] = StepTracker.state(self, tall)
-	if spire:
-		var fl := []
-		for py in SpireSite.PODIUM_SLABS:
-			fl.append(py / tall)
-		for i in k + 1:
-			fl.append(level_y(i) / tall)
-		d["floors"] = fl
-	if kit == "tower":
-		for c in line.clamps:
-			(d["clamps"] as Array).append(clampf(float(c["pos"].y) / tall, 0.0, 1.0))
-	if in_pour:
-		d["flow"] = line.pumping
-		d["bad"] = line.fix_i if line.fix_i >= 0 else line.fail_i
-		d["down"] = line.burst or line.blocked or line.job_kind != "" or (line.tripped and not line.spike_on)
-		d["alarm"] = line.burst or line.blocked or line.spike_on
-		d["fault"] = _assembly_fault(tall)
-		# The trucks: the one at the hopper, the one backed in beside it,
-		# then the queue down the road; one pulling out drives off the left
-		var slot := 2 if line.staged != null else 1
-		for t in line.trucks:
-			if t["state"] == "gone" or not is_instance_valid(t["node"]):
-				continue
-			var s := -1
-			if t == line.bay_truck:
-				s = 0
-			elif t == line.staged:
-				s = 1
-			elif not String(t["state"]).begins_with("leave") and not t["state"] in ["turned", "road"]:
-				s = slot
-				slot += 1
-			if s < 0:
-				continue   # (sent back or pulling out: its chip goes at once. Round 7: a red TOO OLD chip hung 30 s and slid under the queue)
-			(d["trucks"] as Array).append({"id": (t["node"] as Node).get_instance_id(), "slot": s, "age": float(t["age"])})
-	if phase in ["columns", "deck", "setup", "climb", "mastclimb", "inspect", "pour", "screed"]:
-		for role in hud.CREW_ORDER:
-			var p = crew.crew.get(role) if crew != null else null
-			if p == null:
-				continue
-			var where := "deck"
-			if role == "line":
-				where = "truck"
-			elif role == "pump":
-				where = "riser" if p.position.y > 2.0 and p.zone != "deck" else "pump"
-			(d["hats"] as Array).append({"role": role, "p": p.index, "bot": p.bot, "where": where, "at": p.position.y / tall, "nudge": nudge_level(p)})
-	return d
-
-## What's wrong with the line, for the call-out at the spot it's wrong:
-## {title, sub, where ("riser" or "pump"), at (share of the tower's height), btn}.
-func _assembly_fault(tall: float) -> Dictionary:
-	var op = crew.crew.get("pump") if crew != null else null
-	var hand = crew.crew.get("line") if crew != null else null
-	# (whoever's actually on the joint, with their job: "TASH: pressure off" read as a typo of
-	# "TASK" (round 5, 8 Dec), and the boom op sometimes goes instead of the pump op)
-	var w = line.get("_worker")
-	if line.job_kind != "" and w != null and is_instance_valid(w) and w.get("role") != null:
-		op = w
-	elif bots != null and crew != null and bots.has_method("repair_goer"):
-		# (before anyone's on it: whoever the crew sends, not always the pump op. Round 7: the box
-		# named TASH (PUMP OP), then JULES (BOOM OP) climbed)
-		var goer = crew.crew.get(bots.repair_goer())
-		if goer != null:
-			op = goer
-	var op_n: String = ("%s (%s)" % [_who(op), String(UI.ROLE_NAME.get(op.role, op.role)).to_upper()]) if op != null else "PUMP OP"
-	# (a person's own job gets the big red box; a bot's is a smaller grey strip: round 6, 10 Dec,
-	# critics couldn't tell "SWAP CLAMP 9 · JULES (BOOM OP)" from their own job)
-	var mine: bool = op != null and not op.bot
-	var bad: int = line.fix_i if line.fix_i >= 0 else line.fail_i
-	var at := 0.5
-	if bad >= 0 and bad < line.clamps.size():
-		at = clampf(float(line.clamps[bad]["pos"].y) / tall, 0.0, 1.0)
-	if line.spike_on:
-		return {"title": "PRESSURE SPIKE", "sub": "%s: kill the pump" % op_n, "where": "pump", "btn": "A", "mine": mine}
-	if line.burst:
-		return {"title": "CLAMP %d BURST" % (bad + 1), "sub": "%s: line down, fit a new clamp" % op_n, "where": "riser", "at": at, "mine": mine}
-	if line.job_kind != "":
-		var what := "SWAP PIPE SECTION" if line.job_kind == "block" else "SWAP CLAMP %d" % (bad + 1)
-		return {"title": what, "sub": "%s: %s" % [op_n, line.STEP_INFO.get(line._step_name(), "on the job")], "where": "riser", "at": at, "mine": mine}
-	if line.blocked and not line.block_found:
-		return {"title": "LINE BLOCKED", "sub": "%s: tap the riser to find it" % op_n, "where": "riser", "at": 0.45, "mine": mine}
-	if line.fail_i >= 0:
-		# (a weep is watched till the changeover; a spit stops the pump. John, 10 Dec)
-		var spit: bool = line.wear >= line.SPIT_WEAR
-		var how := "pump off, climb up, fit a new clamp" if line.swap_due() else "watch it: swap it at the changeover"
-		return {"title": "CLAMP %d %s" % [line.fail_i + 1, "SPITTING" if spit else "WEEPING"], "sub": "%s: %s" % [op_n, how], "where": "riser", "at": at, "mine": mine}
-	if line.tripped:
-		return {"title": "PUMP OFF", "sub": "%s: %s" % [op_n, "fix the line, then restart" if line.repair_pending() else "restart at the panel"], "where": "pump", "mine": mine}
-	if line.hopper < line.HOPPER_CAP * 0.1 and line.live and ops.primed and not line.last_load_in():
-		# (not two orders at once: the gate hand mid slump test finishes the call first. Round 6)
-		var then := "finish the slump call, then wave it in" if hand != null and _slump_of(hand) != null else "get the next truck in"
-		return {"title": "HOPPER RUNNING DRY", "sub": "%s: %s" % [("%s (%s)" % [_who(hand), String(UI.ROLE_NAME.get(hand.role, hand.role)).to_upper()]) if hand != null else "GATE HAND", then], "where": "pump", "mine": hand != null and not hand.bot}
-	return {}
-
-## What happens next, and when, for the boom's inner arm: so a wait always
-## has a reason.
-func _next_up() -> String:
-	match phase:
-		"columns", "deck":
-			return "climb the tower" if kit == "tower" and k in climb_levels() else "engineer's inspection"
-		"setup":
-			return "engineer's inspection"
-		"climb", "mastclimb":
-			return "pour level %d" % (k + 1)
-		"inspect":
-			return "prime the line, then pour"
-		"sign":
-			return "top out"
-		"pour":
-			if line.burst or line.job_kind != "" or line.fail_i >= 0 and line.tripped:
-				return "pump restarts once it's pinned"
-			if line.blocked:
-				return "pump restarts once the pipe's swapped"
-			if not ops.primed:
-				return "first truck, then the pour"
-			if _filled_ratio() >= 1.0:
-				return "slab report" if ops.washed else "wash out the line"
-			var info: Dictionary = line.hud_info()
-			if line.last_load_in() and line.bay_truck == null and line.staged == null:
-				return "last load's in: spread what's there"
-			if line.bay_truck == null and line.staged == null:
-				if int(info["queue"]) > 0:
-					return "truck waiting to be waved in"
-				var secs := int(info["next"])
-				return "next truck in %d:%02d" % [secs / 60, secs % 60]
-			if line.hopper < line.HOPPER_CAP * line.HOP_BAND.x and line.staged == null and int(info["queue"]) == 0:
-				var secs2 := int(info["next"])
-				return "next truck in %d:%02d" % [secs2 / 60, secs2 % 60]
-			if pour.cur_bay < pour.BAYS - 1:
-				return "bay %d of %d" % [pour.cur_bay + 2, pour.BAYS]
-			return "vibrate and screed to finish"
-	return ""
 
 ## Which keyboard players are on the keys (not a pad on the same slot), so
 ## their cues can show the key as well as the button: "Y [F]".
@@ -5267,8 +5113,6 @@ const EXT_SHOTS := {
 
 var _shot_cam: Array = []
 
-func _who(p) -> String:
-	return (("P%d " % p.index) if not p.bot else "") + p.char_name.to_upper()
 
 var _close_targets: Array = []   # what the close-ups looked at this frame
 const TOON_CUT := preload("res://shaders/toon_cut.gdshader")
@@ -5348,6 +5192,11 @@ func ink_clear(p) -> void:
 
 func ink_done(p) -> void:
 	slab_sign.ink_done(p)
+
+
+# (the assembly HUD's readings are in assembly_state.gd: these are kept for the scripts that ask the game)
+func _assembly_fault(tall: float) -> Dictionary:
+	return assembly.assembly_fault(tall)
 
 
 # ------------------------------------------------------------------ autotest
