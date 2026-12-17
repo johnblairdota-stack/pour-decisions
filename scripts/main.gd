@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const BoomRig := preload("res://scripts/boom_rig.gd")
+var boom_rig := BoomRig.new(self)   # (the boom against Spire's jump form and the slew stops: boom_rig.gd)
 const WorldLabels := preload("res://scripts/world_labels.gd")
 var world_labels := WorldLabels.new(self)   # (the words over the world: pops, tags and keeping them apart: world_labels.gd)
 const Hose := preload("res://scripts/hose.gd")
@@ -2217,7 +2219,7 @@ func _process(delta: float) -> void:
 	perf.mark("phase")
 	tip_pos = tip_pos.lerp(tip_target, minf(1.0, delta * 4.0))
 	if spire and not _spire_core.is_empty():
-		_rig_bump(delta)
+		boom_rig.rig_bump(delta)
 	if zboom != null and head != null:
 		# (no nearer its own column than the boom's tucked fold brings the tip: zboom._tuck)
 		var hp0 := head.global_position
@@ -3150,7 +3152,7 @@ func _handle_player(p, delta: float) -> void:
 			if spire and not _spire_core.is_empty() and head != null:
 				# (and work round Spire's jump form, as they do their own mast: a bot boom op
 				# clanged it dozens of times a pour, -$4,000 to -$7,000, round 4 critics 2 Dec)
-				tip_target = rig_clear(tip_target, head.global_position, l1, l2)[0]
+				tip_target = boom_rig.rig_clear(tip_target, head.global_position, l1, l2)[0]
 		var mag := clampf((v.length() - BOOM_DEAD) / (1.0 - BOOM_DEAD), 0.0, 1.0)
 		var dir := _pad_dir(v) if mag > 0.0 else Vector3.ZERO
 		var wind_up := 1.0
@@ -4208,204 +4210,15 @@ var _park_f := 0.0
 # The boom's head stands over the jump form on its mast, and the arms come out over the form's top
 # edge and down to the deck. Neither arm, nor the tip, may pass through the form: the tip can only
 # come in so close, and the hose hand takes the end hose in under the form's edge from there.
-const RIG_PAD := 0.45          # m the arms keep off the form (they're 0.3 m thick)
 var _rig_hit_t := 0.0
 
 ## The helpers below take the boom's head (world, the slewing ring) and its two arm lengths, so the
 ## other crew's boom (spire_b.gd) can use them too.
 
-## Where the form is along `dir` from the head (m, on plan): [near, far] edges of the run of it the ray
-## crosses, near 0 when the head stands inside it (a mast in the core), or [] when the ray misses it.
-func rig_span(hd: Vector3, dir: Vector2) -> Array:
-	var hp := Vector2(hd.x, hd.z)
-	var ring: PackedVector2Array = SpireSite.poly("rig")
-	var near := INF
-	var far := -1.0
-	for da in [-0.07, 0.0, 0.07]:
-		var dd: Vector2 = dir.rotated(da)
-		for i in ring.size():
-			var hit = Geometry2D.segment_intersects_segment(hp, hp + dd * 60.0, ring[i], ring[(i + 1) % ring.size()])
-			if hit != null:
-				far = maxf(far, hp.distance_to(hit))
-				near = minf(near, hp.distance_to(hit))
-	if far < 0.0:
-		return []
-	if Geometry2D.is_point_in_polygon(hp, ring):
-		near = 0.0
-	return [near, far]
 
-## How far out from the head (m, on plan) the form's far edge is, looking along `dir`.
-func rig_edge(hd: Vector3, dir: Vector2) -> float:
-	var sp := rig_span(hd, dir)
-	return (float(sp[1]) if not sp.is_empty() else 0.0) + RIG_PAD
-
-## With the tip `d` m out from the head, do both arms clear the form (it runs from `r0` to `r` m out)?
-func rig_arms_clear(hd: Vector3, la: float, lb: float, d: float, r: float, r0 := 0.6) -> bool:
-	if d < r:
-		return false
-	var hy := hd.y + SHOULDER
-	var rig: Node3D = _spire_core["rig"]
-	var top := rig.global_position.y + rig.scale.y + RIG_PAD - hy     # (the form's top, from the shoulder)
-	var ty := deck_top() + 1.3 + HOSE - hy
-	if zboom != null:
-		# (Spire's booms, ours and the other crew's, are the four-arm one: its own shape decides)
-		return zboom.clears(d, ty, r0, r, top)
-	var dist := clampf(sqrt(d * d + ty * ty), 1.0, la + lb - 0.05)
-	var phi := atan2(ty, d)
-	var a := acos(clampf((la * la + dist * dist - lb * lb) / (2.0 * la * dist), -1.0, 1.0))
-	var el := Vector2(cos(phi + a), sin(phi + a)) * la
-	var tp := Vector2(d, ty)
-	for i in 13:
-		var f := i / 12.0
-		var q1 := el * f
-		var q2 := el.lerp(tp, f)
-		if (q1.x > r0 and q1.x < r and q1.y < top) or (q2.x > r0 and q2.x < r and q2.y < top):
-			return false
-	return true
-
-## The nearest the tip may come to the head along `dir` (m, on plan), past the form.
-func rig_dmin(hd: Vector3, la: float, lb: float, dir: Vector2) -> float:
-	var sp := rig_span(hd, dir)
-	var r := (float(sp[1]) if not sp.is_empty() else 0.0) + RIG_PAD
-	var r0 := maxf(0.6, float(sp[0]) - RIG_PAD) if not sp.is_empty() else 0.6
-	if sp.is_empty() or rig_arms_clear(hd, la, lb, r, r, r0):
-		return r
-	var lo := r
-	var hi := la + lb - 0.5
-	for i in 12:
-		var mid := (lo + hi) * 0.5
-		if rig_arms_clear(hd, la, lb, mid, r, r0):
-			hi = mid
-		else:
-			lo = mid
-	return hi
-
-## `at` (world), kept off the form: pushed out from the head until the boom clears it, or (a head
-## standing outside the form, like Spire's column in its own opening) held short of the form's near
-## edge when that's the nearer way out. [point, was it moved?]
-func rig_clear(at: Vector3, hd: Vector3, la: float, lb: float) -> Array:
-	if _spire_core.is_empty():
-		return [at, false]
-	var hp := Vector2(hd.x, hd.z)
-	var to := Vector2(at.x, at.z) - hp
-	if to.length() < 0.01:
-		to = Vector2(0, 1)
-	var dir := to.normalized()
-	var ring: PackedVector2Array = SpireSite.poly("rig")
-	if not Geometry2D.is_point_in_polygon(hp, ring):
-		# A head standing outside the form (Spire's column in its own opening): a tip over the form is
-		# moved off it the shortest way, then (if it's past the form from the head) out far enough for
-		# the arms to clear its top.
-		var moved := false
-		var q := Vector2(at.x, at.z)
-		var grown: Array = Geometry2D.offset_polygon(ring, RIG_PAD, Geometry2D.JOIN_MITER)
-		if not grown.is_empty() and Geometry2D.is_point_in_polygon(q, grown[0]):
-			var gr: PackedVector2Array = grown[0]
-			var best := q
-			var bd := INF
-			for i in gr.size():
-				var c := Geometry2D.get_closest_point_to_segment(q, gr[i], gr[(i + 1) % gr.size()])
-				if c.distance_to(q) < bd:
-					bd = c.distance_to(q)
-					best = c
-			q = best + (best - SpireSite.centroid(ring)).normalized() * 0.05
-			moved = true
-		var to2 := q - hp
-		var crosses := false
-		if not grown.is_empty():
-			var gr2: PackedVector2Array = grown[0]
-			for i in gr2.size():
-				if Geometry2D.segment_intersects_segment(hp, q, gr2[i], gr2[(i + 1) % gr2.size()]) != null:
-					crosses = true
-					break
-		if crosses:
-			var need2 := rig_dmin(hd, la, lb, to2.normalized())
-			if to2.length() < need2:
-				q = hp + to2.normalized() * need2
-				moved = true
-		return [Vector3(q.x, at.y, q.y), moved]
-	var need := rig_dmin(hd, la, lb, dir)
-	if to.length() >= need:
-		return [at, false]
-	var out := hp + dir * need
-	return [Vector3(out.x, at.y, out.y), true]
-
-## The boom comes up against the form and bumps off it.
-func _rig_bump(delta: float) -> void:
-	_rig_hit_t = maxf(0.0, _rig_hit_t - delta)
-	var was := tip_target
-	var res := rig_clear(tip_target, head.global_position, l1, l2)
-	tip_target = res[0]
-	if res[1] and phase == "pour" and was.distance_to(tip_target) > 0.04 and _rig_hit_t <= 0.0:
-		# (a knock, and it springs back a touch)
-		_rig_hit_t = 0.7
-		var hp := head.global_position
-		var away := Vector3(tip_target.x - hp.x, 0, tip_target.z - hp.z).normalized()
-		tip_target += away * 0.35
-		tip_kick = away * 0.5
-		var op = _boom_operator()
-		BoomBumpFx.hit(self, Vector3(was.x, maxf(was.y, work_y + 1.5), was.z), away, op)
-		if op != null and not op.bot_hands():
-			op.say("jump form!")
-	tip_pos = rig_clear(tip_pos, head.global_position, l1, l2)[0]
-
-## The four-arm boom's dead spot. Its hoses and power cable come up through the slewing ring, so it
-## turns ZBoom.SLEW each way from the middle of its swing (facing the pour) and there a stop holds
-## it: to get past, it has to come back round the other way. `slew` is where it's turned to, from
-## the middle. A player's boom just stops (and they're told); a bot's unwinds itself.
-var slew := 0.0
 var _slew_mid := NAN
 var _slew_unwind := 0.0      # +1/-1: coming back round off that stop
-var _slew_say_t := 0.0
 
-func _slew_stop(hp: Vector3, h: Vector2) -> Vector2:
-	var dt := get_process_delta_time()
-	_slew_say_t = maxf(0.0, _slew_say_t - dt)
-	var want := atan2(-h.y, h.x)
-	if is_nan(_slew_mid):
-		_slew_mid = atan2(-(SC.z - hp.z), SC.x - hp.x)
-		slew = wrapf(want - _slew_mid, -PI, PI)
-	var step := wrapf(want - (_slew_mid + slew), -PI, PI)
-	var op = _boom_operator()
-	var human: bool = op != null and not op.bot_hands()
-	if _slew_unwind != 0.0:
-		# (round the long way, until where it's wanted is nearer that way than back at the stop)
-		if human or step * _slew_unwind <= 0.0 or absf(slew) < 0.3:
-			_slew_unwind = 0.0
-		else:
-			slew -= _slew_unwind * 0.5 * dt
-			return _slew_put(hp, h)
-	var to := slew + step
-	var stop: float = zboom.slew_max   # (each make's own: the Schwing's 550 degrees, the Putzmeister's 540)
-	if absf(to) <= stop:
-		slew = to
-		if human and absf(slew) > stop - 0.6 and _slew_say_t <= 0.0:
-			_slew_say_t = 2.5
-			op.say("slew stop in %d°" % int(rad_to_deg(stop - absf(slew))))
-		return h
-	slew = clampf(to, -stop, stop)
-	if human:
-		if _slew_say_t <= 1.5:
-			_slew_say_t = 3.0
-			sfx.hit("clank")
-			op.say("SLEW STOP! back round the other way")
-	else:
-		_slew_unwind = signf(slew)
-	return _slew_put(hp, h)
-
-## Holds the hose on the bearing the boom's actually slewed to.
-func _slew_put(hp: Vector3, h: Vector2) -> Vector2:
-	var yaw := _slew_mid + slew
-	yaw_node.rotation.y = yaw
-	var out := Vector2(cos(yaw), -sin(yaw))
-	var at := out * h.length()
-	tip_pos = Vector3(hp.x + at.x, tip_pos.y, hp.z + at.y)
-	tip_kick = Vector3.ZERO
-	if _slew_unwind == 0.0:
-		var tt := Vector2(tip_target.x - hp.x, tip_target.z - hp.z)
-		var along := out * maxf(tt.dot(out), 2.0)
-		tip_target = Vector3(hp.x + along.x, tip_target.y, hp.z + along.y)
-	return at
 
 func _update_boom() -> void:
 	if arm1 == null:
@@ -4416,7 +4229,7 @@ func _update_boom() -> void:
 	var h := Vector2(t.x - hp.x, t.z - hp.z)
 	yaw_node.rotation.y = atan2(-h.y, h.x)
 	if zboom != null:
-		h = _slew_stop(hp, h)
+		h = boom_rig.slew_stop(hp, h)
 	var d := h.length()
 	var ty := t.y - hp.y
 	var dist := clampf(sqrt(d * d + ty * ty), 1.0, l1 + l2 - 0.05)
@@ -4829,6 +4642,11 @@ func drop_hose() -> void:
 # (the world's labels are in world_labels.gd: these are kept for the scripts that ask the game)
 func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
 	world_labels.pop(text, at, col)
+
+
+# (the boom's clearances are in boom_rig.gd: these are kept for the scripts that ask the game)
+func rig_clear(at: Vector3, hd: Vector3, la: float, lb: float) -> Array:
+	return boom_rig.rig_clear(at, hd, la, lb)
 
 
 # ------------------------------------------------------------------ autotest
