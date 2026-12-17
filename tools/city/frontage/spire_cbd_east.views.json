@@ -1,0 +1,56 @@
+[
+ {
+  "id": "spire_east_se_street",
+  "photo": "794332824522832",
+  "pos": [
+   124.74,
+   -56.55
+  ],
+  "z": 5.83,
+  "f35": 29.0,
+  "size": [
+   3264,
+   2448
+  ],
+  "target": [
+   165.79,
+   34.63,
+   39.32
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "Fitted by least squares on three hand-picked points of 794332824522832 (2018 phone, heading NE up the lower SE street): the warehouse/Hudson and Hudson/Collin House boundaries at the footpath and Collin House's top band at its SW end; f35 held at 29 (iPhone). Moved ~16 m from the photo GPS. Overlay: pole and slab corners sit on the photo's pole and building joints; slab floors draw ~1 m above the SE footpath (builder floor = mean corner ground).",
+   "eye_m": 1.5
+  }
+ },
+ {
+  "id": "spire_east_nw_street",
+  "photo": "1339523486449275",
+  "pos": [
+   110.32,
+   26.38
+  ],
+  "z": 13.51,
+  "f35": 29.0,
+  "size": [
+   3264,
+   2448
+  ],
+  "target": [
+   68.62,
+   -64.51,
+   41.09
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "Fitted on four points of 1339523486449275 (2018 phone, heading SW down the upper NW street): Collin House awning end, its clad top at the SW end, and two kerb points along the NW footpath; f35 held at 29. ~5 m from GPS. Overlay: Collin House slab lines run along the brick face and the street light lands on the photo's pole.",
+   "eye_m": 1.5
+  }
+ }
+]

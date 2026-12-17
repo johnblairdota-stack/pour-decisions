@@ -1,0 +1,56 @@
+[
+ {
+  "id": "spire_ann_manh_sw",
+  "photo": "403768657253378_h318",
+  "pos": [
+   -39.76,
+   9.11
+  ],
+  "z": 24.9,
+  "f35": 18.0,
+  "size": [
+   1600,
+   1100
+  ],
+  "target": [
+   -60.41,
+   30.87,
+   29.12
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "facade distance from the wall-base/kerb in the crop (~9.5 m), along-street from The Manhattan SW corner bearing, then nudged till the SW corner, footpath line and the street-light pole sat on the photo; GPS was ~8 m off (on the footpath); eye 2.6",
+   "eye_m": 2.6
+  }
+ },
+ {
+  "id": "spire_ann_metro",
+  "photo": "862919940926276_h300",
+  "pos": [
+   -15.81,
+   27.43
+  ],
+  "z": 23.74,
+  "f35": 18.0,
+  "size": [
+   1600,
+   1100
+  ],
+  "target": [
+   -41.79,
+   42.43,
+   30.12
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "corner of The Manhattan / Metropolis SW pier and the Metropolis footpath line put on the photo; GPS was ~14 m off along the street (pano position looks to belong to an earlier frame); eye 2.6",
+   "eye_m": 2.6
+  }
+ }
+]

@@ -1,0 +1,60 @@
+[
+ {
+  "id": "spire_n_queen",
+  "photo": "147081947395423_h70",
+  "pos": [
+   29.18,
+   19.67
+  ],
+  "z": 19.35,
+  "f35": 21.45,
+  "size": [
+   1600,
+   1000
+  ],
+  "target": [
+   74.56,
+   36.19,
+   32.3
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "pano crop at GPS pos; podium roofline and the bow at the Queen St corner (53,36) line up, base sits ~1.7 m high because the plan base is the highest corner (Adelaide St end)",
+   "eye_m": 2.2,
+   "heading_deg": 70,
+   "pitch_deg": 15
+  }
+ },
+ {
+  "id": "spire_n_maxam",
+  "photo": "202163328416351_h135",
+  "pos": [
+   59.94,
+   99.48
+  ],
+  "z": 21.55,
+  "f35": 21.45,
+  "size": [
+   1600,
+   1000
+  ],
+  "target": [
+   103.66,
+   76.23,
+   28.51
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "pano crop cut at 135 with computed compass; heading turned -17 deg so the MAXAM NE corner and base sit on the photo",
+   "eye_m": 2.2,
+   "heading_deg": 118,
+   "pitch_deg": 8
+  }
+ }
+]
