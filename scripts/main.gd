@@ -78,54 +78,58 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
-const SiteStations := preload("res://scripts/stations.gd")
-var site_stations := SiteStations.new(self)   # (the job stations, their signs and the people round the site: stations.gd)
-const WalkArea := preload("res://scripts/walk_area.gd")
-var walk_area := WalkArea.new(self)   # (where people can walk: walk_area.gd)
-const ErectDays := preload("res://scripts/erect_days.gd")
-var erect_days := ErectDays.new(self)   # (the erect, mast and climb days' ends and the water tower's column: erect_days.gd)
-const PourDay := preload("res://scripts/pour_day.gd")
-var pour_day := PourDay.new(self)   # (starting and finishing a pour, and its planned troubles: pour_day.gd)
-const HudFeed := preload("res://scripts/hud_feed.gd")
-var hud_feed := HudFeed.new(self)   # (what the TV HUD shows each frame: hud_feed.gd)
-const Jobs := preload("res://scripts/jobs.gd")
-var job_plan := Jobs.new(self)   # (each person's job right now and where it is: jobs.gd)
-const Skill := preload("res://scripts/skill.gd")
-var skill := Skill.new(self)   # (each person's skill, learner help and gold calls: skill.gd)
-const Cover := preload("res://scripts/cover.gd")
-var cover := Cover.new(self)   # (covering a job nobody's doing, and the nudges: cover.gd)
-const BoomRig := preload("res://scripts/boom_rig.gd")
-var boom_rig := BoomRig.new(self)   # (the boom against Spire's jump form and the slew stops: boom_rig.gd)
-const WorldLabels := preload("res://scripts/world_labels.gd")
-var world_labels := WorldLabels.new(self)   # (the words over the world: pops, tags and keeping them apart: world_labels.gd)
-const Hose := preload("res://scripts/hose.gd")
-var hose := Hose.new(self)   # (the end hose: who holds it, its whip and how it's drawn: hose.gd)
-const AssemblyState := preload("res://scripts/assembly_state.gd")
-var assembly := AssemblyState.new(self)   # (the readings for the assembly HUD drawing: assembly_state.gd)
-const DevShots := preload("res://scripts/dev_shots.gd")
-var dev_shots := DevShots.new(self)   # (dev only: the --shots screenshots and demos: dev_shots.gd)
-const EquipmentTour := preload("res://scripts/equipment_tour.gd")
-var tour := EquipmentTour.new(self)   # (the equipment tour before the first pour: equipment_tour.gd)
-const SlabSign := preload("res://scripts/slab_sign.gd")
-var slab_sign := SlabSign.new(self)   # (signing the slab in the wet concrete: slab_sign.gd)
-const Daylight := preload("res://scripts/daylight.gd")
-var daylight := Daylight.new(self)   # (the light through the day, the dawn pour's floodlights, clouds and weather: daylight.gd)
-const CloseUps := preload("res://scripts/close_ups.gd")
-var close_ups := CloseUps.new(self)   # (the close-up band, the insets and the pump gauge pop-up: close_ups.gd)
-const LevelKit := preload("res://scripts/level_kit.gd")
-var level_kit := LevelKit.new(self)   # (the picked kit, Spire's new levels and the water tower's lifts: level_kit.gd)
-const MenuTower := preload("res://scripts/menu_tower.gd")
-var menu_tower := MenuTower.new(self)   # (the tower standing behind the menu and floor pick: menu_tower.gd)
-const OpenFlights := preload("res://scripts/open_flights.gd")
-var flights := OpenFlights.new(self)   # (the high open, the pick's river flights, the arrival and the top-out fly-past: open_flights.gd)
-const GameCamera := preload("res://scripts/game_camera.gd")
-var game_camera := GameCamera.new(self)   # (the TV camera, its views and the tower card shots: game_camera.gd)
-const SeeThrough := preload("res://scripts/see_through.gd")
-var see_through := SeeThrough.new(self)   # (the soft see-through circles cut round the work: see_through.gd)
-const SiteBuild := preload("res://scripts/site_build.gd")
-var site_build := SiteBuild.new(self)   # (builds the world, the site, the tower or column, the walkway and the boom: site_build.gd)
+
+## The parts of the game that live in their own files. Each gets the game
+## (this node) and reads and changes its state through it.
 const SlabEnd := preload("res://scripts/slab_end.gd")
 var slab_end := SlabEnd.new(self)   # (the end of each pour: photo, grade, lock the slab, top out: slab_end.gd)
+const SiteBuild := preload("res://scripts/site_build.gd")
+var site_build := SiteBuild.new(self)   # (builds the world, the site, the tower or column, the walkway and the boom: site_build.gd)
+const SeeThrough := preload("res://scripts/see_through.gd")
+var see_through := SeeThrough.new(self)   # (the soft see-through circles cut round the work: see_through.gd)
+const GameCamera := preload("res://scripts/game_camera.gd")
+var game_camera := GameCamera.new(self)   # (the TV camera, its views and the tower card shots: game_camera.gd)
+const OpenFlights := preload("res://scripts/open_flights.gd")
+var flights := OpenFlights.new(self)   # (the high open, the pick's river flights, the arrival and the top-out fly-past: open_flights.gd)
+const MenuTower := preload("res://scripts/menu_tower.gd")
+var menu_tower := MenuTower.new(self)   # (the tower standing behind the menu and floor pick: menu_tower.gd)
+const LevelKit := preload("res://scripts/level_kit.gd")
+var level_kit := LevelKit.new(self)   # (the picked kit, Spire's new levels and the water tower's lifts: level_kit.gd)
+const CloseUps := preload("res://scripts/close_ups.gd")
+var close_ups := CloseUps.new(self)   # (the close-up band, the insets and the pump gauge pop-up: close_ups.gd)
+const Daylight := preload("res://scripts/daylight.gd")
+var daylight := Daylight.new(self)   # (the light through the day, the dawn pour's floodlights, clouds and weather: daylight.gd)
+const SlabSign := preload("res://scripts/slab_sign.gd")
+var slab_sign := SlabSign.new(self)   # (signing the slab in the wet concrete: slab_sign.gd)
+const EquipmentTour := preload("res://scripts/equipment_tour.gd")
+var tour := EquipmentTour.new(self)   # (the equipment tour before the first pour: equipment_tour.gd)
+const DevShots := preload("res://scripts/dev_shots.gd")
+var dev_shots := DevShots.new(self)   # (dev only: the --shots screenshots and demos: dev_shots.gd)
+const AssemblyState := preload("res://scripts/assembly_state.gd")
+var assembly := AssemblyState.new(self)   # (the readings for the assembly HUD drawing: assembly_state.gd)
+const Hose := preload("res://scripts/hose.gd")
+var hose := Hose.new(self)   # (the end hose: who holds it, its whip and how it's drawn: hose.gd)
+const WorldLabels := preload("res://scripts/world_labels.gd")
+var world_labels := WorldLabels.new(self)   # (the words over the world: pops, tags and keeping them apart: world_labels.gd)
+const BoomRig := preload("res://scripts/boom_rig.gd")
+var boom_rig := BoomRig.new(self)   # (the boom against Spire's jump form and the slew stops: boom_rig.gd)
+const Cover := preload("res://scripts/cover.gd")
+var cover := Cover.new(self)   # (covering a job nobody's doing, and the nudges: cover.gd)
+const Skill := preload("res://scripts/skill.gd")
+var skill := Skill.new(self)   # (each person's skill, learner help and gold calls: skill.gd)
+const Jobs := preload("res://scripts/jobs.gd")
+var job_plan := Jobs.new(self)   # (each person's job right now and where it is: jobs.gd)
+const HudFeed := preload("res://scripts/hud_feed.gd")
+var hud_feed := HudFeed.new(self)   # (what the TV HUD shows each frame: hud_feed.gd)
+const PourDay := preload("res://scripts/pour_day.gd")
+var pour_day := PourDay.new(self)   # (starting and finishing a pour, and its planned troubles: pour_day.gd)
+const ErectDays := preload("res://scripts/erect_days.gd")
+var erect_days := ErectDays.new(self)   # (the erect, mast and climb days' ends and the water tower's column: erect_days.gd)
+const WalkArea := preload("res://scripts/walk_area.gd")
+var walk_area := WalkArea.new(self)   # (where people can walk: walk_area.gd)
+const SiteStations := preload("res://scripts/stations.gd")
+var site_stations := SiteStations.new(self)   # (the job stations, their signs and the people round the site: stations.gd)
+
 const SoundPlace := preload("res://scripts/sound_place.gd")
 const FlyFilm := preload("res://scripts/fly_film.gd")
 const FlySites := preload("res://scripts/fly_sites.gd")
@@ -826,9 +830,6 @@ func _flying_in() -> bool:
 	return is_instance_valid(selector) and selector.arriving
 
 
-# ------------------------------------------------------------------ weather touches
-
-
 # ------------------------------------------------------------------ sign the slab
 
 const INK_SIZE := Vector2(6.0, 4.0)        # m on the slab
@@ -846,7 +847,7 @@ func _finish_screed() -> void:
 	sfx.hit("ding")
 	_set_phase("cure")
 
-# ------------------------------------------------------------------ the fly-past
+# ------------------------------------------------------------------ the site's state, the deck and Spire's heights
 
 var _fly_on := false
 var _fly_t := 0.0
@@ -3113,7 +3114,7 @@ func _update_stream() -> void:
 var hud_off := false
 
 
-# ------------------------------------------------------------------ the assembly HUD
+# ------------------------------------------------------------------ input
 
 
 ## Which keyboard players are on the keys (not a pad on the same slot), so
@@ -3359,8 +3360,4 @@ func _walkable(p: Vector3, zone: String, who = null) -> bool:
 
 func walk_bounds(zone: String) -> Rect2:
 	return walk_area.walk_bounds(zone)
-
-
-# ------------------------------------------------------------------ autotest
-
 

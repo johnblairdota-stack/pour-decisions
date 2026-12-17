@@ -29,7 +29,8 @@ Godot 4.7 (Forward+, standard build, GDScript only), couch co-op concrete pours.
 ## Code map (big files, edit with care)
 | File | Lines (6 Dec) | What's in it |
 | --- | --- | --- |
-| scripts/main.gd | ~10.2k | game flow, phases, levels, camera, autotest flags, Spire extras. **Too big. Don't add to it.** |
+| scripts/main.gd | ~3.4k | game flow, phases, levels, the main loop, player handling, autotest flags. **Still big. Don't add to it.** |
+| main.gd's parts (17 Dec split) | 130–850 each | each is a RefCounted made in main.gd with the game passed in (`m` or `game` in the file): site_build, game_camera, open_flights, slab_end, close_ups, menu_tower, dev_shots, see_through, daylight, level_kit, jobs, slab_sign, world_labels, stations, boom_rig, hud_feed, hose, cover, assembly_state, pour_day, skill, erect_days, equipment_tour, walk_area. Functions other scripts call on the game stay in main.gd as one-line forwarders. |
 | scripts/explore.gd | ~4.8k | free roam |
 | scripts/line.gd | ~4.8k | trucks, hopper, pump, riser, clamps, slump (role key "line" = truck hand) |
 | scripts/climb.gd | ~3.2k | climb days, boom tower jacking |
