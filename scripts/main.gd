@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const Cover := preload("res://scripts/cover.gd")
+var cover := Cover.new(self)   # (covering a job nobody's doing, and the nudges: cover.gd)
 const BoomRig := preload("res://scripts/boom_rig.gd")
 var boom_rig := BoomRig.new(self)   # (the boom against Spire's jump form and the slew stops: boom_rig.gd)
 const WorldLabels := preload("res://scripts/world_labels.gd")
@@ -1999,7 +2001,7 @@ func _process(delta: float) -> void:
 				p.position.x = flat.x
 				p.position.z = flat.y
 		_footprints(p)
-		_cover(p, delta)
+		cover.cover(p, delta)
 		if not p.bot_hands() and p.action_pressed():
 			_human_a = true
 			_a_by = p
@@ -3626,18 +3628,6 @@ func _footprints(p) -> void:
 			_foot_toast_t = 8.0
 			hud.toast("Footprints in the finish! Use the scaffold walkway round the slab", 2.4)
 
-## Nobody holds up the room. When the game's waiting on someone:
-##   at once      their button cue, their hat glows gold on the crew bar and
-##                their phone's edge glows
-##   NUDGE_CALL s a crewmate calls out to them by name; a ghost thumb on
-##                their phone shows the button
-##   COVER_AFTER s the leading hand (the bot brain for that job) does just
-##                that one step for them; they keep the job, and pressing
-##                anything takes it straight back
-const NUDGE_CALL := 8.0
-const COVER_AFTER := 20.0
-const CALL_OUTS := {"boom": "Bay's waiting on the boom!", "line": "Truck's waiting!", "pump": "Pump needs you!",
-	"hose": "Grab the hose!", "poker": "Get the poker in!", "screed": "Screed's waiting!"}
 
 ## Is the game waiting on this person right now (their job's flagged, and
 ## they've a button to press)?
@@ -3766,174 +3756,13 @@ func _place_name(j: Dictionary) -> Array:
 		return [(stations[key]["label"] as Label3D).text, where]
 	return [String(j.get("text", signs.NAMES.get(key, ""))), where]
 
-## 0 nothing, 1 it's their turn, 2 a crewmate's called out, 3 the leading
-## hand's doing this step for them.
-func nudge_level(p) -> int:
-	if p.bot or CabSeat.holder(self) == p:
-		return 0
-	if p.covering:
-		return 3
-	if not waiting_on(p):
-		return 0
-	return 2 if p.idle_in >= NUDGE_CALL else 1
 
-func _cover(p, delta: float) -> void:
-	if p.bot or p.autoplay:
-		return   # (a `--play` test seat is a person at work: never nudged or covered)
-	if phase == "climb" and CabSeat.holder(self) == p:
-		# (in Riverlight's crane cab: a trade-mate works their chibi for as long as they're up there)
-		p.idle_in = 0.0
-		p.lost_t = 0.0
-		if not p.covering:
-			p.covering = true
-			p.cover_firm = true
-		return
-	if phase == "mastclimb" and mast != null and mast.get("cab") == p:
-		# (up in the crane cab: their own job's a trade-mate bot's, nobody covers them)
-		p.idle_in = 0.0
-		p.lost_t = 0.0
-		if p.covering:
-			p.uncover()
-			lead_hand.stop(p, true)
-		return
-	if p.covering:
-		covered_t[p.role] = float(covered_t.get(p.role, 0.0)) + delta
-	_lost_check(p, delta)
-	if p.raw_active() and (not p.cover_firm or firm_cover_done(p)):
-		p.idle_in = 0.0
-		p.set_meta("called", false)
-		if p.covering:
-			p.uncover()
-			lead_hand.stop(p, true)
-			hud.toast("P%d's back on the %s" % [p.index, ClimbHats.job_name(p.role).to_lower()], 1.4)
-		return
-	if not p.raw_active():
-		p.idle_in += delta
-	# (their job's flagged, whether or not they're near enough to see its
-	# button: someone stood at the wrong end of the site still holds it up)
-	var waiting: bool = waiting_on(p) or (int(urgent.get(p.role, 0)) >= 1 and phase in ["inspect", "pour", "climb", "mastclimb"])
-	if p.covering and p.role == "pump" and phase == "pour" and (line.repair_pending() or line.tripped or p.zone == "ladder"):
-		waiting = true   # (he sees a repair through, start to finish, and back down off the riser: a pump op
-		# handed back up the ladder had no prompt while the line ran and the next spike hit, 30 Nov critics)
-	if p.covering and climb.active and (p.busy in ["rigger", "dogman"] or climb.dog_bot == p):
-		waiting = true   # (and a climb's rigging or dogging, till it's done)
-	if p.covering and p.role == "hose" and phase == "pour" and hose_holder == p:
-		waiting = true   # (once he's on the hose he stays on it till they're back)
-	if p.covering and p.role == "boom" and phase == "pour" and p.busy == "boom" and ops.primed:
-		waiting = true   # (and once he's on the boom, the same: the pour goes nowhere without it)
-	if p.covering and p.role == "poker" and phase == "pour" and p.tool == "poker":
-		waiting = true   # (the poker the same: handed back with it in hand, the purple built up again)
-	if p.covering and p.role == "screed" and phase == "pour" and screed.holder == p:
-		waiting = true   # (and the screed board: he keeps it going till they press something)
-	if p.covering:
-		# (and a step that's flagged again a moment later is the same job)
-		p.cover_gap = 0.0 if waiting else p.cover_gap + delta
-		waiting = waiting or p.cover_gap < 3.0
-	if p.covering and not waiting:
-		# That step's done: the job's theirs again
-		p.uncover()
-		p.set_meta("called", false)
-		lead_hand.stop(p, false)
-		hud.toast("%s's done that one. P%d's still on the %s." % [lead_hand.lh_name(), p.index, ClimbHats.job_name(p.role).to_lower()], 2.0)
-		return
-	if not waiting:
-		p.set_meta("called", false)
-		p.idle_in = minf(p.idle_in, 2.0)
-		return
-	if p.covering:
-		return
-	if p.idle_in > NUDGE_CALL and not bool(p.get_meta("called", false)) and not autotest_human(p):
-		p.set_meta("called", true)
-		slipped(p, 0.04)
-		_call_out(p)
-	if tutorial and not autotest:
-		# (John, 29 Nov: nobody does a learner's step for them in the tutorial. The nudges stay.
-		# A test run's `--human` person is idle by design, so there it's still covered, or it stalls)
-		return
-	if p.idle_in > COVER_AFTER and not autotest_human(p):
-		_start_cover(p, false)
-	elif p.lost_t > COVER_LOST and not autotest_human(p):
-		# Busy, but not at the job: lost. He covers this one whatever
-		# they're pressing, and their chibi goes where it's needed
-		_start_cover(p, true)
-
-func _start_cover(p, firm: bool) -> void:
-	if autotest:
-		print("[autotest]   %s covers P%d (%s)%s" % [lead_hand.lh_name(), p.index, p.role, " (lost)" if firm else ""])
-	p.covering = true
-	slipped(p, 0.08)
-	p.cover_firm = firm
-	if run_stats != null:
-		run_stats.covered()
-	p.lost_t = 0.0
-	lead_hand.start(p)
-	var lh: String = lead_hand.lh_name()
-	hud.lead_name = lh
-	if firm:
-		hud.toast("%s's covering P%d: watch where your chibi goes, that's the job." % [lh, p.index], 3.0)
-	else:
-		hud.toast("%s's covering P%d. Press anything to take it back." % [lh, p.index], 3.0)
-
-## A "lost" cover (firm: he walks their chibi to the job whatever they press) is done once their
-## chibi's at the job: then a press takes it straight back. It used to last the whole step, so a
-## person working away watched the foreman keep their seat (John, 2 Dec).
-func firm_cover_done(p) -> bool:
-	if not p.covering or not p.cover_firm or CabSeat.holder(self) == p:
-		return false
-	for j in _jobs_now:
-		if j["role"] != p.role or int(j["level"]) < 1:
-			continue
-		var at: Vector3 = j["pos"]
-		if Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length() <= LOST_FAR:
-			return true
-	return false
-
-## Seconds a job's been waiting on someone who's pressing things but isn't
-## at it (wandering, or at the wrong station). The poker's patches and a
-## spike (which follows them about) don't count: those are on them wherever
-## they are.
-const COVER_LOST := 40.0
 var _jobs_now: Array = []   # this frame's jobs (_update_signs)
 const SCREED_WAITING := 0.08   # share of the slab vibrated and waiting on the board that flags the screeder
 var _rough_left := -1.0        # pour.work_left().y, twice a second
 var _raw_left := 0.0           # pour.work_left().x, the same
 const POKER_WAITING := 0.06    # share of the slab down and not poked that flags the poker
-const LOST_FAR := 6.0       # m from the job that counts as not at it
-func _lost_check(p, delta: float) -> void:
-	if p.covering or phase not in ["pour", "climb"]:
-		p.lost_t = 0.0
-		return
-	var far := false
-	for j in _jobs_now:
-		if j["role"] != p.role or int(j["level"]) < 1 or String(j["key"]).begins_with("raw") or j["key"] == "panel" and line.spike_on:
-			continue
-		var at: Vector3 = j["pos"]
-		far = Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length() > LOST_FAR
-		if not far:
-			break
-	p.lost_t = p.lost_t + delta if far else 0.0
 
-## A crewmate shouts across to someone the job's waiting on, by name.
-func _call_out(p) -> void:
-	var best = null
-	var best_d := INF
-	for q in players:
-		if q == p or not q.bot:
-			continue
-		var d: float = q.global_position.distance_to(p.global_position)
-		if d < best_d:
-			best_d = d
-			best = q
-	var line_text := "%s! %s" % [p.char_name, CALL_OUTS.get(p.role, "You're up!")]
-	var toast_text := line_text
-	if ClimbHats.on != "":
-		# (a climb day: no pour jobs to wait on. The call's by today's seat, "Kiri! Bottom dogger, you're up!")
-		line_text = "%s! You're up!" % p.char_name
-		toast_text = "%s! %s, you're up!" % [p.char_name, ClimbHats.job_name(p.role)]
-	if best != null:
-		best.bark(line_text, 2.4)
-	hud.toast(toast_text, 2.0)
-	haptic(p, UI.BUZZ["turn"])
 
 ## `--human=<job>` with `--nocover` keeps a test's idle person idle.
 func autotest_human(_p) -> bool:
@@ -4395,7 +4224,7 @@ func _update_hud() -> void:
 	hud.set_steps(day.stages() if day != null else [], day.stage_i() if day != null else 0, day != null)
 	var crew_rows: Array = []
 	for p in players:
-		crew_rows.append({"role": p.role, "p": p.index, "name": p.char_name, "bot": p.bot, "nudge": nudge_level(p)})
+		crew_rows.append({"role": p.role, "p": p.index, "name": p.char_name, "bot": p.bot, "nudge": cover.nudge_level(p)})
 	hud.set_crew(crew_rows, phase in ["columns", "deck", "setup", "climb", "mastclimb", "inspect", "pour", "screed"] and not hud.brief.visible)
 	hud.tick_pause_hint(get_process_delta_time(), phase in ["climb", "mastclimb", "inspect", "pour"] and not hud.brief.visible and not get_tree().paused)
 	match phase:
@@ -4647,6 +4476,15 @@ func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
 # (the boom's clearances are in boom_rig.gd: these are kept for the scripts that ask the game)
 func rig_clear(at: Vector3, hd: Vector3, la: float, lb: float) -> Array:
 	return boom_rig.rig_clear(at, hd, la, lb)
+
+
+# (covering a job is in cover.gd: these are kept for the scripts that ask the game)
+func firm_cover_done(p) -> bool:
+	return cover.firm_cover_done(p)
+
+
+func nudge_level(p) -> int:
+	return cover.nudge_level(p)
 
 
 # ------------------------------------------------------------------ autotest

@@ -87,7 +87,7 @@ func assembly_state() -> Dictionary:
 				where = "truck"
 			elif role == "pump":
 				where = "riser" if p.position.y > 2.0 and p.zone != "deck" else "pump"
-			(d["hats"] as Array).append({"role": role, "p": p.index, "bot": p.bot, "where": where, "at": p.position.y / tall, "nudge": m.nudge_level(p)})
+			(d["hats"] as Array).append({"role": role, "p": p.index, "bot": p.bot, "where": where, "at": p.position.y / tall, "nudge": m.cover.nudge_level(p)})
 	return d
 
 
