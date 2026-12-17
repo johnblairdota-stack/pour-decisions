@@ -874,5 +874,18 @@
    "head": 80,
    "seen": "308161454093794 (2018): tall concrete power pole with a crossarm and many wires on the west kerb bulb at the zebra, by the Domain site's NE corner; shadow with crossarm in the 12.5 cm aerial."
   }
+ ],
+ "trees": [],
+ "no_trees": [
+  [
+   3387.9,
+   3116.5,
+   2.5
+  ],
+  [
+   3388.9,
+   3123.5,
+   2.5
+  ]
  ]
 }

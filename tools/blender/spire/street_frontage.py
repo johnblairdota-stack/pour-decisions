@@ -765,7 +765,10 @@ def clear(bpy, G):
     # 'clear_top' (AHD m): rebuild only the podium of a tower; faces wholly above it (the tower the LiDAR traced) stay
     tops = [1e9] * len(footprints()) + [b.get("clear_top", 1e9) for b in specs()]
     top_of = {id(r): t for r, t in zip(rings, tops)}
-    boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)) for r in rings]
+    # a cleared LiDAR footprint's eave and gable trims sit on its outline, a little outside it: they went unseen and
+    # hung in the air over the rebuilt shop (grey "pyramids" over Racecourse Rd's KSD corner, 17 Dec)
+    tol_of = {id(r): (0.7 if k < len(footprints()) else 0.15) for k, r in enumerate(rings)}
+    boxes = [(min(p[0] for p in r) - 1, min(p[1] for p in r) - 1, max(p[0] for p in r) + 1, max(p[1] for p in r) + 1) for r in rings]
     for ob in bpy.data.objects:
         if ob.type != "MESH" or "@" not in ob.name or ob.hide_render:
             continue
@@ -783,7 +786,7 @@ def clear(bpy, G):
         for f in bm.faces:
             ws = [mw @ v.co for v in f.verts]
             cx, cy = sum(v.x for v in ws) / len(ws), sum(v.y for v in ws) / len(ws)
-            if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy) and min(v.z for v in ws) < top_of[id(r)] - 0.05 for r in hit):
+            if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy, tol_of[id(r)]) and min(v.z for v in ws) < top_of[id(r)] - 0.05 for r in hit):
                 gone.append(f)
         if gone:
             cut += len(gone)

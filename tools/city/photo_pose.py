@@ -52,7 +52,7 @@ def solve(doc, ground):
             def res(c):
                 r = ((project(c, pts, size) - uv) * wt).ravel()
                 return np.concatenate([r, [(c[2] - ground(c[0], c[1]) - 1.3) * 0.05, (c[5] - 26.0) * 0.01]])   # soft: dashcam height, phone lens
-            s = least_squares(res, c0, bounds=([sx - 25, sy - 25, g0 - 1, -10, -0.5, 14], [sx + 25, sy + 25, g0 + 5, 10, 0.5, 45]))
+            s = least_squares(res, c0, bounds=([sx - 25, sy - 25, g0 - 1, -10, -0.5, 9], [sx + 25, sy + 25, g0 + 5, 10, 0.5, 45]))
             if best is None or s.cost < best.cost:
                 best = s
     c = best.x
