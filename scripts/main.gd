@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const GameCamera := preload("res://scripts/game_camera.gd")
+var game_camera := GameCamera.new(self)   # (the TV camera, its views and the tower card shots: game_camera.gd)
 const SeeThrough := preload("res://scripts/see_through.gd")
 var see_through := SeeThrough.new(self)   # (the soft see-through circles cut round the work: see_through.gd)
 const SiteBuild := preload("res://scripts/site_build.gd")
@@ -180,10 +182,6 @@ var _spire_b: SpireB
 var _spire_street: SpireStreet
 var _spire_mast: Node3D      # the placing boom's square column, up through the slabs' openings
 var _spire_jack := 0.0       # (unused since the crane climb day: mast_climb.gd)
-const MAST_VIEW_GAP := 24.0
-var _mast_view_was := false
-var _yaw_before_mast := 0.0
-var _pitch_before_mast := 0.0
 var mast: Node3D             # Spire's climb day: the crane lifts the boom's column (scripts/mast_climb.gd)
 var _mast_due := false       # this level opens with one
 
@@ -346,8 +344,6 @@ var cam_dist := 32.0
 var cam_focus := Vector3(0, 4, 0)
 var rmb := false
 var _dog_view := false       # camera swung round side-on to the runway while dogging
-var _yaw_before := 0.55
-var _pitch_before := 0.62
 
 # ------------------------------------------------------------------ setup
 
@@ -1698,7 +1694,6 @@ var _menu_over := 0.0          # how hard it's going over the edge right now
 var _menu_fp := -2
 var _menu_hop: Array = []      # per crew member: [from y, to y, clock]
 var _menu_yaw := INF           # the camera's own angle, to go back to after the menu
-var _menu_shift := 0.0
 var _menu_t := 0.0
 const MENU_TIP := Vector3(0.5, 0, -1.6)   # where the boom pours, just behind the crew
 ## Where each of the crew stands for the photo (x along the slab's street
@@ -1917,7 +1912,6 @@ var _high_marks: Array = []   # [{pin, lamp, name, at}]
 var _high: CanvasLayer
 var _high_t := 0.0
 var _high_a := 0.0            # how much of the picture's still up (the place's sound)
-var _open_film = null         # the Brisbane fly-over behind the crew page (open_film.gd)
 
 func _high_open(delta: float) -> void:
 	if _high == null:
@@ -3036,13 +3030,7 @@ func _height_group(p) -> String:
 				return "street"
 	return "mid"
 
-## The street band: a wide strip along the bottom with its own camera on the
-## truck bay and the pump, framed in the colour of whoever's working down
-## there. It slides up as the split opens and away again when it closes.
-const SPLIT_Y := 9.0          # deck height (m) above which the street gets its own band
 const BAND_FRAC := 0.38       # share of the screen height the band takes
-const SPLIT_DIST := 12.0      # m between the deck crew and the street crew before the screen splits
-const DIST_MAX := 30.0        # m: the main camera never pulls back further than this (people's view)
 const BAND_CUE_K := 1.3       # the street crew's button size in the band, against the deck view's
 var _split := 0.0
 var _band_h := 0.0
@@ -4428,7 +4416,7 @@ func _process(delta: float) -> void:
 		# It used to keep whatever was showing: golden after the hand, plain day after a change of site)
 		if picking() or (is_instance_valid(selector) and selector.arriving):
 			_update_daylight(delta)
-		_update_camera(delta)
+		game_camera.update_camera(delta)
 		see_through.update_see_through(delta)
 		return
 
@@ -4732,7 +4720,7 @@ func _process(delta: float) -> void:
 	coach.update(delta)
 	lead_hand.update(delta)
 	perf.mark("coach")
-	_update_camera(delta)
+	game_camera.update_camera(delta)
 	perf.mark("camera")
 	see_through.update_see_through(delta)
 	perf.mark("see-through")
@@ -5081,7 +5069,6 @@ var _pump_t := 0.0
 var _frame_ms := 0.0
 var _frame_us := 0
 var _weary_all := OS.get_cmdline_user_args().has("--weary")
-var _bot_badges := OS.get_cmdline_user_args().has("--botcues")   # dev: show bots' cues in the close-ups
 
 ## The Site Band (sfx.gd): each job's part plays while that job's working,
 ## and keeps going a moment after, so a short pause doesn't stutter.
@@ -7820,7 +7807,6 @@ const TOON_CUT := preload("res://shaders/toon_cut.gdshader")
 const OUTLINE_CUT := preload("res://shaders/outline_cut.gdshader")
 var _cut_mats := {}           # a part's own material -> its cut-away copy
 var _cut_made := {}           # the cut-away copies themselves (for a quick look-up)
-var cam_clear := CamClear.new()   # keeps the camera out of the boom, its tower and the crane mast
 
 
 ## Dev: which west wing screenshot this moment of the pour makes, if any.
@@ -7837,16 +7823,8 @@ func _west_shot() -> String:
 ## Render layer for words only the close-ups show (the slump reading): the
 ## deck view and the street band leave them out, so they're not said twice.
 const CLOSE_ONLY := 1 << 10
-const TIGHT_MIN := 15.0      # m: the closest the mid-pour deck view comes in
 var _tight := 0.0            # 0 whole slab .. 1 framed on the crew and the wet edge
 
-func _update_camera(delta: float) -> void:
-	_update_camera_views(delta)
-	_pace_views()
-	if _card_cam.size() >= 6:
-		_card_shoot(delta)
-	if _spire_shots != "":
-		_spire_shoot()
 
 ## Dev, for the tower cards' pictures (assets/cards): `--nopick --site=<site> --cardcam=x,y,z,lx,ly,lz[,fov]`
 ## holds the camera there over the floor pick's own tower with nothing drawn over it, in the pick's
@@ -7860,56 +7838,6 @@ var _card_floor := -1
 var _card_t := 0.0
 var _card_view := ""           # `--cardview=<file.jpg>`: saves the whole view from --cardcam (not a card's cut) and quits
 
-func _card_shoot(delta: float) -> void:
-	if not is_instance_valid(selector):
-		if not tutorial and not bowen:
-			return
-	elif phase == "roles":
-		if phase_t > 0.5:
-			selector.go_site()
-			if bowen:
-				selector.pick(3)
-			elif tutorial:
-				selector.pick(2)
-			elif _card_floor >= 0:
-				selector.show_floor(_card_floor)
-		return
-	else:
-		selector.visible = false
-	for n in find_children("*", "CanvasLayer", true, false):
-		(n as CanvasLayer).visible = false          # (the HUD, the toolbox talk, anything else drawn over it)
-	for n in find_children("*", "Label3D", true, false):
-		(n as Label3D).visible = false              # (name tags and signs' floating words)
-	_card_t += delta
-	camera.h_offset = 0.0
-	camera.v_offset = 0.0
-	camera.position = Vector3(_card_cam[0], _card_cam[1], _card_cam[2])
-	camera.look_at(Vector3(_card_cam[3], _card_cam[4], _card_cam[5]), Vector3.UP)
-	if _card_cam.size() > 6:
-		camera.fov = _card_cam[6]
-	if _card_cam.size() > 7:
-		camera.far = _card_cam[7]         # (dev: a cut through the city, looking down: what stands above a height)
-	if _roof_file != "":
-		_roof_shoot()
-		return
-	if _card_view != "" and _card_t > 9.0:
-		var vimg := get_viewport().get_texture().get_image()
-		vimg.convert(Image.FORMAT_RGB8)
-		vimg.save_jpg(_card_view, 0.9)
-		print("[cardview] " + _card_view)
-		_card_view = ""
-		get_tree().quit()
-		return
-	if _card_art != "" and _card_t > 9.0:
-		var img := get_viewport().get_texture().get_image()
-		var w := img.get_width()
-		var h := mini(img.get_height(), int(round(w * 176.0 / 268.0)))
-		w = int(round(h * 268.0 / 176.0))
-		img = img.get_region(Rect2i((img.get_width() - w) / 2, (img.get_height() - h) / 2, w, h))
-		img.save_png(_card_art)
-		print("[cardart] " + _card_art)
-		_card_art = ""
-		get_tree().quit()
 
 ## Dev, for the hand of cards' backdrops (assets/cards/roof_*.jpg): `--nopick --site=<site> --roofshot=<file.jpg>`
 ## (with `--tutorial` for the water tower) stands on top of the finished building looking out, the
@@ -7917,661 +7845,18 @@ func _card_shoot(delta: float) -> void:
 ## quits. `--roofcam=x,y,z,lx,ly,lz[,fov]` moves it (game coordinates).
 var _roof_file := ""
 var _roof_cam := PackedFloat64Array()
-var _roof_set: Node3D = null
 
-## [camera, look at, fov]: Spire over its pool to the Story Bridge's main span; Riverlight down
-## Hamilton Reach; the water tower from its tank top over the reach.
-func _roof_pose() -> Array:
-	if _roof_cam.size() >= 6:
-		return [Vector3(_roof_cam[0], _roof_cam[1], _roof_cam[2]), Vector3(_roof_cam[3], _roof_cam[4], _roof_cam[5]), _roof_cam[6] if _roof_cam.size() > 6 else 50.0]
-	if spire:
-		var c := SpireSite.centroid(SpireSite.poly("plate"))
-		var lv := SpireSite.levels()
-		var roof := SpireSite.top_y(lv.size() - 1)
-		var br := SpireSite.g([487.9, -73.6])        # (the main span's middle, layout.STORY_BRIDGE)
-		# (aimed to the right of the bridge, so it sits left of centre over the pool's edge, as in the photo)
-		return [Vector3(c.x, roof + RoofSet.EYE, c.y), Vector3(br.x + 108.0, 70.0, br.y - 74.0), 44.0]
-	# (Hamilton: both look up the reach to the city's towers on the skyline, stood off to the side of
-	# the hoist's mast; Riverlight from the rail at its roof's edge, the water tower off its tank top)
-	var top := level_y(TUT_LAST + 1) if tutorial else level_y(floors())
-	if tutorial:
-		return [Vector3(-21.0, top + RoofSet.EYE, -21.0), Vector3(418.0, 6.0, -440.0), 46.0]
-	return [Vector3(SC.x - 14.6, top + RoofSet.EYE, SC.z - 14.3), Vector3(420.0, -18.0, -430.0), 50.0]
-
-func _roof_shoot() -> void:
-	var p := _roof_pose()
-	camera.position = p[0]
-	camera.look_at(p[1], Vector3.UP)
-	camera.fov = p[2]
-	if _roof_set == null:
-		_roof_set = RoofSet.build(self, p[0], p[1], "pool" if spire else ("tank" if tutorial else "terrace"))
-		print("[roofshot] cam=%s look=%s" % [str(p[0]), str(p[1])])
-	if _card_t > 9.0:
-		var img := get_viewport().get_texture().get_image()
-		img.convert(Image.FORMAT_RGB8)
-		img.save_jpg(_roof_file, 0.9)
-		print("[roofshot] " + _roof_file)
-		_roof_file = ""
-		get_tree().quit()
 
 ## Dev: `--spireshots=<dir>` (with --site=spire) saves a set of views of the Spire site partway through
 ## the first pour it plays (`--spirefill=0.5` for later in the pour), then quits: for checking the
 ## layout from the air, from Ann St and from the deck without playing to each spot.
 var _spire_shots := ""
-var _spire_shot_i := -1
-var _spire_shot_wait := 0
-func _spire_views() -> Array:
-	var c := SpireSite.centroid(SpireSite.poly("plate"))
-	var dk := deck_top()
-	var at := Vector3(c.x, dk, c.y)
-	var bc: Vector3 = _spire_b.crew_centre() if _spire_b != null else at
-	return [
-		["air_ann", at + Vector3(10, 55, 62), at],
-		["air_top", at + Vector3(0.1, 75, 3), at],
-		["air_back", at + Vector3(-25, 45, -60), at],
-		["air_east", at + Vector3(-70, 35, 20), at],
-		["air_west", at + Vector3(70, 30, 25), at],
-		["pump_far", Vector3(-4, 24, 46), Vector3(20, 1, 4)],
-		["bay_low", Vector3(22, 3.2, 13), Vector3(21, 0.8, 4)],
-		["pump_far2", Vector3(30, 30, 55), Vector3(20, 1, 4)],
-		["street", Vector3(26, 12, 17), Vector3(10, 3, 0)],
-		["street_low", Vector3(32, 2.5, 13), Vector3(6, 6, -2)],
-		["zone", Vector3(16, 15, 16.5), Vector3(15, 0, 3)],
-		["taper", Vector3(-27, 8, 14), Vector3(-8, 0, 4)],
-		["bay", Vector3(30, 6, 13), Vector3(22, 1, 3)],
-		["zone_w", Vector3(-34, 7, 12), Vector3(0, 1, 4)],
-		["zone_e", Vector3(48, 8, 13), Vector3(18, 1, 3)],
-		["gate", Vector3(11, 5, 12), Vector3(11, 1.5, 1)],
-		["stairs", Vector3(24, 13, 12), Vector3(13, 9, -2)],
-		["roof", Vector3(23, base_y + 7, 7), Vector3(13, base_y + 1.5, -3.5)],
-		["road_w", Vector3(2, 4, 12), Vector3(-34, -1, 15)],
-		["crane", at + Vector3(14, 95, 85), at + Vector3(10, 34, 0)],
-		["hsw_far", at + Vector3(0, 30, 0), Vector3(SpireSite.g([560.0, -60.0]).x, -15.0, SpireSite.g([560.0, -60.0]).y)],
-		["bridge_far", at + Vector3(0, 30, 0), Vector3(SpireSite.g([470.0, -200.0]).x, 0.0, SpireSite.g([470.0, -200.0]).y)],
-		["street_e", Vector3(-22, 6, 14), Vector3(2, 6, -1)],
-		["podium", Vector3(4, base_y * 0.5 + 4, 18), Vector3(4, base_y * 0.6, -4)],
-		["deck_a", Vector3(4, dk + 16, SpireSite.front_z(4.0) + 16), Vector3(0, dk, SpireSite.front_z(0.0) - 8)],
-		["deck_tower", Vector3(22, dk + 7, 6), Vector3(10, dk, -5)],
-		["deck_hoist", Vector3(-14, dk + 6, 5), Vector3(-6, dk, -5)],
-		["deck_b", at + Vector3(-18, 18, -32), at + Vector3(0, 0, -10)],
-		["crew_b", bc + Vector3(-5, 6, -8), bc],
-		["crew_b_high", bc + Vector3(-10, 14, -16), bc],
-		["far", at + Vector3(120, 90, 190), at],
-		# (the boom's column, its opening and the line coming up through the slabs to it)
-		["mast", Vector3(SpireSite.mast_xz().x + 9, dk + 8, SpireSite.mast_xz().y + 13), Vector3(SpireSite.mast_xz().x, dk + 4, SpireSite.mast_xz().y)],
-		["mast_deck", Vector3(SpireSite.mast_xz().x + 4, dk + 3, SpireSite.mast_xz().y + 5), Vector3(SpireSite.mast_xz().x + 0.5, dk + 0.5, SpireSite.mast_xz().y)],
-		["stack", Vector3(SpireSite.mast_xz().x + 10, base_y * 0.6, 24), Vector3(SpireSite.mast_xz().x, base_y * 0.5, SpireSite.mast_xz().y)],
-		["line_in", Vector3(LineScript.PIPE_IN.x + 9, 5, 11), Vector3(LineScript.PIPE_IN.x, 1, -3)],
-		# (the placing boom itself: side on, and from above the pour)
-		["boom", head.global_position + Vector3(34, 6, 12), head.global_position + Vector3(0, -2, 8)],
-		["boom_west", head.global_position + Vector3(-30, 8, 20), head.global_position + Vector3(0, -2, 6)],
-		["mast_b", Vector3(SpireSite.mast_xz(false).x - 12, dk + 9, SpireSite.mast_xz(false).y - 16), Vector3(SpireSite.mast_xz(false).x, dk + 4, SpireSite.mast_xz(false).y)],
-		["mast_b_deck", Vector3(SpireSite.mast_xz(false).x - 5, dk + 3.5, SpireSite.mast_xz(false).y - 6), Vector3(SpireSite.mast_xz(false).x - 0.5, dk + 0.6, SpireSite.mast_xz(false).y)],
-		["boom_head", head.global_position + Vector3(7, 5, -6), head.global_position + Vector3(0, 1.5, 2)],
-	]
 
 var mast_shot := ""        # dev (--spireshots on a climb day): a moment of it to shoot (mast_climb.gd sets it)
-var _mast_shot_i := 0
 
-func _mast_shoot() -> void:
-	RenderingServer.render_loop_enabled = true
-	for c in get_children():
-		if c is CanvasLayer:
-			(c as CanvasLayer).visible = false
-	var m := SpireSite.mast_xz()
-	var foot: float = mast.foot0 + mast.lifted
-	var mid: float = (foot + mast.from_head + mast.lifted) * 0.5
-	var views := [
-		["wide", Vector3(m.x + 16, mid + 6, m.y + 22), Vector3(m.x, mid, m.y)],
-		["foot", Vector3(m.x + 4.5, foot + 2.5, m.y + 6), Vector3(m.x, foot + 0.5, m.y)],
-		["top", Vector3(m.x + 7, work_y + 9, m.y + 9), Vector3(m.x, work_y + 2, m.y)],
-	]
-	var v: Array = views[_mast_shot_i / 4]
-	camera.h_offset = 0.0
-	camera.look_at_from_position(v[1], v[2], Vector3.UP)
-	_mast_shot_i += 1
-	if _mast_shot_i % 4 == 0:
-		DirAccess.make_dir_recursive_absolute(_spire_shots)
-		get_viewport().get_texture().get_image().save_png(_spire_shots.path_join("climb_%s_%s.png" % [mast_shot, v[0]]))
-		if _mast_shot_i >= views.size() * 4:
-			_mast_shot_i = 0
-			mast_shot = ""
 
-func _spire_shoot() -> void:
-	if spire and phase == "mastclimb" and mast_shot != "":
-		_mast_shoot()
-		return
-	if not spire or phase != "pour" or _filled_ratio() < _spire_shot_fill:
-		RenderingServer.render_loop_enabled = false     # (no drawing till then: software GL is slow)
-		return
-	RenderingServer.render_loop_enabled = true
-	var views := _spire_views()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--spireonly="):
-			var want := arg.substr(12).split(",")
-			views = views.filter(func(v): return want.has(v[0]))
-	if _spire_shot_i < 0:
-		_spire_shot_i = 0
-		_spire_shot_wait = 0
-	for c in get_children():
-		if c is CanvasLayer:
-			(c as CanvasLayer).visible = false
-	if _spire_shot_i >= views.size():
-		get_tree().quit()
-		return
-	var v: Array = views[_spire_shot_i]
-	camera.h_offset = 0.0
-	camera.look_at_from_position(v[1], v[2], Vector3.UP)
-	_spire_shot_wait += 1
-	if _spire_shot_wait >= 4:
-		DirAccess.make_dir_recursive_absolute(_spire_shots)
-		get_viewport().get_texture().get_image().save_png(_spire_shots.path_join("%s.png" % v[0]))
-		_spire_shot_i += 1
-		_spire_shot_wait = 0
 var _spire_shot_fill := 0.3
 
-func _update_camera_views(delta: float) -> void:
-	# Who's up top and who's down on the street. While the deck's low, one
-	# camera takes in everyone. Once it's up past SPLIT_Y with people at both
-	# heights, the screen splits: the deck on top, a street band along the
-	# bottom. Anyone partway up the ladder gets a marker on the line between
-	# the two, and their own close-up while they work.
-	var up: Array = []
-	var down: Array = []
-	var mid: Array = []
-	var cab_p = CabSeat.holder(self)
-	for p in humans():
-		if p == cab_p:
-			continue   # (up in the crane cab: the camera stays on the load, as the doggers see it)
-		match _height_group(p):
-			"deck": up.append(p)
-			"street": down.append(p)
-			_: mid.append(p)
-	# Split when the deck and the street are far apart, by height (up the
-	# building) or by distance (the truck bay's 20 m from the deck even on
-	# level 1): one camera over both shrinks everyone to specks
-	var apart := false
-	if not up.is_empty() and not down.is_empty():
-		var ua := Vector3.ZERO
-		for p in up:
-			ua += p.position
-		ua /= up.size()
-		var da := Vector3.ZERO
-		for p in down:
-			da += p.position
-		da /= down.size()
-		# (once it's split it stays split till they're well back together:
-		# on the line, it used to open and close over and over)
-		var slack := 0.8 if _split > 0.0 else 1.0
-		apart = work_y >= SPLIT_Y * slack or ua.distance_to(da) > SPLIT_DIST * slack
-	# (and not while the slab report's up: it needs the whole screen)
-	var split_on: bool = Settings.value("split")
-	var want_split := split_on and apart and not skyline and not (phase in ["roles", "select", "topout", "screed", "sign", "cure"])
-	_split = move_toward(_split, 1.0 if want_split else 0.0, delta * 1.4)
-	var split_e := ease(_split, -1.8)
-	var main_follow: Array = []
-	var away: Array = []
-	if want_split or _split > 0.5:
-		main_follow = up
-		away = mid
-	else:
-		# One camera for all: everyone in frame while it's low enough
-		# (with the split turned off, one camera pulls back over everyone)
-		main_follow = up + down if (not apart or not split_on) else up
-		for p in humans():
-			if not main_follow.has(p) and p != cab_p:
-				away.append(p)
-		if main_follow.is_empty() and not away.is_empty():
-			main_follow = [away[0]]
-			away.remove_at(0)
-	var focus := Vector3(SC.x * 0.5, work_y + 3.0, SC.z * 0.5)
-	var spread := 0.0
-	# What the deck view has to keep in: the people up there, and the bin
-	# while the boom's putting slurry or washout in it
-	var pts: Array = []
-	for p in main_follow:
-		pts.append(p.position)
-	if phase == "pour" and ops != null and ops.wants_bin() and not main_follow.is_empty() and main_follow[0].zone == "deck":
-		pts.append(ops.bin_world())
-	# A climb day: the camera's on the climb only when someone it follows is
-	# working it (or nobody's playing). Anyone else (the screeder off on the
-	# smoko run, the truck hand at the laydown and the pin bags) is followed
-	# like any other day, with where their job wants them kept in the shot.
-	var climb_frame := false
-	if climb.active:
-		climb_frame = main_follow.is_empty()
-		for p in main_follow:
-			if p.busy in ["rigger", "mate", "dogman"] or p.busy in climb.TAG_KEYS:
-				climb_frame = true
-		if not climb_frame:
-			for p in main_follow:
-				var dest := _job_dest(p, 30.0 if p.zone == "deck" else 45.0)
-				if dest.x != INF:
-					pts.append(dest)
-				# (up on the deck, the section coming in stays in the shot too)
-				if _height_group(p) == "deck" and climb.focus_point().distance_to(p.position) < 26.0:
-					pts.append(climb.focus_point())
-	# Mid-pour, the deck view's on the crew and the wet edge (where the hose
-	# is putting it in), not the whole slab: the whole slab's for the start
-	# and the end
-	var tight: bool = phase == "pour" and ops != null and ops.primed and _filled_ratio() < 1.0 and not ops.busy() \
-			and not climb.active and not main_follow.is_empty() and main_follow[0].zone == "deck"
-	_tight = move_toward(_tight, 1.0 if tight else 0.0, delta * 0.5)
-	if tight:
-		pts.append(discharge())
-	if pts.size() > 0:
-		var avg := Vector3.ZERO
-		for q in pts:
-			avg += q
-		avg /= pts.size()
-		for q in pts:
-			spread = maxf(spread, (q - avg).length())
-		focus = focus.lerp(avg + Vector3(0, 2.5, 0), lerpf(0.72, 1.0, _tight) if main_follow[0].zone == "deck" else 1.0)
-	# Closer in on the people playing: one person gets a tighter shot, a few
-	# get pulled back just enough to keep them all in
-	var dist := maxf(cam_dist * 0.82, spread * 1.6 + 10.0) if pts.size() > 1 else cam_dist * 0.82
-	# (tight: only as far back as the crew and the hose need, chibis big)
-	var close_d := clampf(spread * 1.5 + 9.0, TIGHT_MIN * cam_dist / 32.0, cam_dist * 0.82)
-	dist = lerpf(dist, minf(dist, close_d), ease(_tight, -1.8))
-	# (split, the deck view's only the top two-thirds of the screen: back off
-	# a little so its near edge isn't lost behind the street band)
-	dist *= 1.0 + 0.22 * ease(_split, -1.8)
-	# (never so far out that the crew are specks on a TV)
-	dist = minf(dist, maxf(DIST_MAX if split_on else 70.0, cam_dist * 0.82))   # (the mouse wheel can still pull back)
-	if climb_frame:
-		focus = focus.lerp(climb.focus_point(), 0.65)
-		dist = minf(cam_dist, 27.0)
-	var mast_view := false
-	if phase == "mastclimb" and mast != null and mast.active:
-		# (Spire's climb day: on whatever's happening now: the crane's load, the job up on the column or
-		# down the ladder, the column's foot while it's lifted; whoever's followed stays in the shot)
-		var mf: Array = mast.focus()
-		if main_follow.is_empty() and cab_p != null and mast.has_method("cab_focus"):
-			mf = mast.cab_focus()   # (only the cab's person playing: the hook and the load, not the ladder)
-		var gap: float = (focus - (mf[0] as Vector3)).length() if not main_follow.is_empty() else 0.0
-		# (someone a long way from it, down on the street or halfway up the ladder, keeps their own
-		# camera: half way between them and the job shows neither. John, 22 Nov)
-		if mf.size() > 3 and bool(mf[3]) and main_follow.all(func(q): return q.position.y < work_y - 1.0):
-			# (the install day's legs, pads and wedges on the floor below: right in on them, when everyone
-			# followed is down there under the deck. Anyone up on the deck stays in the shot: a top rigger
-			# or a dogger swapped in mid-job was left off screen, 28 Nov role swap test)
-			focus = mf[0]
-			dist = float(mf[1])
-			mast_view = bool(mf[2])
-		elif gap < MAST_VIEW_GAP:
-			focus = focus.lerp(mf[0], 0.6 if not main_follow.is_empty() else 1.0)
-			dist = clampf(maxf(float(mf[1]), gap * 1.1 + spread * 1.2 + 8.0), 12.0, 44.0)
-			mast_view = bool(mf[2])
-	if mast_view != _mast_view_was:
-		# (jobs inside the building: round to look straight in along the section slot, and low, so
-		# the floors over the job don't hide it)
-		if mast_view:
-			_yaw_before_mast = cam_yaw
-			_pitch_before_mast = cam_pitch
-		else:
-			cam_yaw = _yaw_before_mast
-			cam_pitch = _pitch_before_mast
-		_mast_view_was = mast_view
-	if mast_view:
-		cam_yaw = lerp_angle(cam_yaw, 0.06, minf(1.0, delta * 2.0))
-		cam_pitch = lerpf(cam_pitch, 0.2, minf(1.0, delta * 2.0))
-	var guiding: bool = climb_frame and climb.stage == "guide"
-	if guiding and not _dog_view and climb.stage_t < 0.1:
-		_dog_view = true
-		_yaw_before = cam_yaw
-		_pitch_before = cam_pitch
-	if _dog_view:
-		if guiding:
-			# From the south-south-east: the load, the tower and the dogman
-			# (and their hand signals) side by side, nothing in front of them
-			cam_yaw = lerp_angle(cam_yaw, 0.3, minf(1.0, delta * 2.0))
-			cam_pitch = lerpf(cam_pitch, 0.5, minf(1.0, delta * 2.0))
-			# Framed on the dogman, the load and the landing together, and
-			# back far enough that none of them ever leaves the shot
-			var fr: Array = climb.guide_frame()
-			focus = fr[0]
-			dist = clampf(float(fr[1]) * 2.4 + 9.0, 18.0, 42.0)
-		else:
-			cam_yaw = _yaw_before
-			cam_pitch = _pitch_before
-			_dog_view = false
-	if phase == "select" or phase == "roles":
-		focus = Vector3(4, 10, 0) + (Vector3(SC.x, 0, SC.z) if not tutorial else Vector3.ZERO) * 0.5
-		dist = 60.0 if tutorial else 72.0
-		if _menu_yaw == INF:
-			_menu_yaw = cam_yaw
-		var sel_ok: bool = is_instance_valid(selector)
-		if phase == "roles" and sel_ok and selector.page == "tower":
-			# The tower pick: a slow turn round the site, the card over the bottom left
-			# a 3/4 view of the tower, its whole height in the right half of the screen, beside the card
-			var tower := Vector3(SC.x, 0, SC.z)
-			var high := 14.0
-			if spire:
-				var pc := SpireSite.centroid(SpireSite.poly("plate"))
-				tower = Vector3(pc.x, 0, pc.y)
-				high = level_y(0) + 14.0      # the podium, the deck and the core with its jump form
-			dist = 60.0 + high * 1.7
-			var look_y := high * 0.5
-			var want_pitch := 0.3
-			if spire:
-				# (Spire's deck is down among taller neighbours: from above their roofs, 33 degrees down)
-				dist = 150.0
-				look_y = level_y(0)
-				want_pitch = 0.58
-			var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
-			focus = tower + Vector3(0, look_y, 0) - right * dist * (0.3 if spire else 0.2)
-			cam_pitch = lerpf(cam_pitch, want_pitch, minf(1.0, delta * 1.5))
-			cam_yaw += delta * 0.05
-		elif phase == "roles" and sel_ok:
-			# The cold open: in from high over the river, then a slow turn
-			# around the site behind the hat rack
-			var e: float = selector.open_e
-			dist = lerpf(190.0, dist, ease(clampf(selector.open_t / (selector.OPEN_T + 0.7), 0.0, 1.0), -2.2))
-			focus.y = lerpf(18.0, focus.y, e)
-			if not autotest:
-				cam_yaw += delta * 0.045
-		elif phase == "select" and sel_ok:
-			# The site page: side on from the street, close on the deck of
-			# the floor picked (the induction: back out over the whole site)
-			var fp: int = selector.floor_pick()
-			cam_yaw = lerp_angle(cam_yaw, 0.0 if fp >= 0 else _menu_yaw, minf(1.0, delta * 2.5))
-			if fp >= 0:
-				focus = Vector3(1.6, _menu_deck_y(fp) + 0.5, -4.0 + ((SpireSite.front_z(1.6) - 2.0) if spire else 0.0))
-				dist = 21.0
-	if phase == "sign":
-		# (straight down onto the wet square they're signing)
-		focus = ink_centre()
-		dist = 9.0
-	var pitch := cam_pitch
-	if spire and not skyline:
-		# (mid-pour, the section tilt: lower, looking in across the deck's section cut. DeckSection)
-		pitch = DeckSection.pitch(cam_pitch, _tight)
-	if phase == "select" and is_instance_valid(selector) and selector.floor_pick() >= 0:
-		# (side on, so the floors read one above the other)
-		pitch = lerpf(cam_pitch, 0.07, ease(_menu_shift, -1.8))
-	if skyline:
-		var top := maxf(head.position.y, level_y(k + 1))
-		# (the whole of Riverlight, both wings)
-		focus = (Vector3.ZERO if tutorial else -REAL_ORIGIN) + Vector3(0, top * 0.45, -8.0)
-		dist = maxf(110.0, top * 2.4)
-		if handover != null and sky_zoom == 1:
-			# The handover: round to the street side, over the forecourt
-			# where the hardstand was, the tower behind it
-			cam_yaw = lerp_angle(cam_yaw, 0.32, minf(1.0, delta * 1.2))
-			cam_pitch = lerpf(cam_pitch, 0.4, minf(1.0, delta * 1.2))
-			pitch = cam_pitch
-			focus = Vector3(18.0, top * 0.22, 2.0)
-			dist = 62.0
-		elif sky_zoom == 2:
-			# the neighbourhood: the estate, the park, the golf course, the reach
-			focus.y = top * 0.2
-			dist = 420.0
-			pitch = maxf(cam_pitch, 0.55)
-		elif sky_zoom >= 3:
-			# out over the river: Bulimba, the Gateway Bridge, the city up the river
-			focus.y = 0.0
-			dist = 1500.0
-			pitch = maxf(cam_pitch, 0.75)
-	cam_focus = cam_focus.lerp(focus, minf(1.0, delta * 2.5))
-	if not skyline and phase in ["pour", "climb", "mastclimb", "columns", "deck", "inspect"]:
-		# (never inside the boom, its tower or the crane's mast: in past them, or up over them. cam_clear.gd)
-		var fit: Vector2 = cam_clear.fit(self, delta, cam_focus, cam_yaw, pitch, dist)
-		dist *= fit.x
-		pitch = minf(1.35, pitch + fit.y)
-	var off := Vector3(sin(cam_yaw) * cos(pitch), sin(pitch), cos(cam_yaw) * cos(pitch)) * dist
-	var want := cam_focus + off
-	camera.position = camera.position.lerp(want, minf(1.0, delta * (8.0 if cam_clear.blocked_by != "" else 3.0))) if _frames > 2 else want
-	if not _shot_cam.is_empty():
-		cam_focus = _shot_cam[0]
-		camera.position = cam_focus + off.normalized() * float(_shot_cam[1])
-	camera.look_at(cam_focus, Vector3.UP)
-	if _fly_on and _shot_cam.is_empty():
-		_fly_camera()
-	if not _tour.is_empty() and _shot_cam.is_empty():
-		if phase == "inspect":
-			_tour_camera(delta, want)
-		else:
-			_tour_end()
-	_film_stay(delta, phase == "select" and _shot_cam.is_empty())
-	if _shot_cam.is_empty() and (phase == "roles" or phase == "select") and is_instance_valid(selector):
-		if not TowerHand.arrival.is_empty() and (selector.page == "arrive" or selector.arriving):
-			_hand_veil_set(0.0)
-			_arrive_camera(delta, want)
-		elif selector.page == "tower" or (selector.page == "crew" and selector.wants_tower_page()):
-			_hand_camera(delta)      # (the join, the jobs and the hand: up the river, no site yet)
-		else:
-			_hand_veil_set(0.0)
-		# (the Brisbane fly-over behind the crew page, from when the high open's still eases off)
-		var film_on: bool = selector.page == "crew" and selector.wants_tower_page() and TowerHand.arrival.is_empty() and _high_done and (_high == null or _high_t >= _high_hold)
-		if (film_on or _open_film != null) and OpenFilm.available():
-			if _open_film == null:
-				_open_film = OpenFilm.new()
-			if not _open_film.update(self, delta, film_on):
-				_open_film = null
-	else:
-		_hand_veil_set(0.0)
-	# The deck view shifts up into the top part of the screen as the band opens
-	# (on the equipment tour, by how far off the thing it's looking at is)
-	camera.v_offset = -0.34 * split_e * float(_tour.get("look_d", camera.position.distance_to(cam_focus))) * tan(deg_to_rad(camera.fov * 0.5))
-	_menu_shift = move_toward(_menu_shift, 1.0 if phase == "select" else 0.0, delta * 1.6)
-	camera.h_offset = 0.0
-	_menu_frame_crew(delta)
-	_update_menu_floors(delta)
-	slab_end.update_photo()
-	_update_band(delta, down, mid, split_e)
-	# Shake is a smooth low wobble, capped, and can be turned off with F2
-	var w: float = line.wear if line and line.fail_i >= 0 and line.pumping else 0.0
-	var s_amt := minf(0.22, shake * 0.22 + w * w * 0.05) if shake_on else 0.0
-	if s_amt > 0.0:
-		var t := phase_t
-		camera.position += Vector3(sin(t * 9.1 + 0.3) + 0.5 * sin(t * 17.3), sin(t * 8.3 + 1.7) + 0.5 * sin(t * 15.1 + 0.4), sin(t * 7.7 + 2.9)) * s_amt * 0.6
-
-	# Picture-in-picture: close-ups of hands at work first (a clamp being
-	# remade, a pin being driven, a slump test), then anyone off the deck
-	var views: Array = []
-	for p in humans():
-		var f: Vector3 = work_focus(p)
-		# (the street band already has the street close: no pop-up needed)
-		if f.x != INF and not (_split > 0.5 and _height_group(p) == "street" and _slump_of(p) == null):
-			views.append({"p": p, "focus": f, "close": true})
-	# A failing clamp or a blocked pipe halfway up the tower gets its own view,
-	# when it's a person who has to go and fix it (a bot's work gets none)
-	var pump_op = crew.crew.get("pump")
-	if phase == "pour" and line != null and pump_op != null and not pump_op.bot:
-		var j: int = line.fix_i if line.fix_i >= 0 else line.fail_i
-		var spot := Vector3.INF
-		var what := ""
-		if j >= 0:
-			spot = line.clamps[j]["pos"]
-			what = "C%d %s" % [j + 1, "BURST" if line.burst else ("BLOCKED PIPE" if line.job_kind == "block" else ("WEEPING" if line.job_kind == "" else "BEING SWAPPED"))]
-		elif line.blocked and line.block_found and line.block_s >= 0:
-			spot = line.clamps[line.block_s]["pos"]
-			what = "BLOCKED PIPE above C%d" % (line.block_s + 1)
-		if spot.x != INF:
-			var seen := false
-			for v in views:
-				if (v["focus"] as Vector3).distance_to(spot) < 1.0:
-					seen = true
-			if not seen:
-				views.push_front({"p": null, "focus": spot, "close": true, "label": "%s · %d m up" % [what, int(spot.y)]})
-	if autotest and crew.humans().is_empty():
-		away.clear()
-	for p in away:
-		var already := false
-		for v in views:
-			if v["p"] == p:
-				already = true
-		if not already:
-			views.append({"p": p, "focus": p.position + Vector3(0, 1.2, 0), "close": false})
-	# Each close-up is a zoom-in that pops up over the spot where the work is,
-	# in whichever view shows it (the deck view, or the street band when
-	# split), sized to the screen, kept inside that view and clear of the
-	# others and of the pump. Anyone off the screen gets a small view in the
-	# deck view's bottom right corner instead.
-	var vs: Vector2 = get_viewport().get_visible_rect().size
-	var ph := clampf(vs.y * 0.2, 120.0, 230.0)
-	var taken: Array = []
-	# (a fault's call-out on the kit round the screen is never covered)
-	if hud.assembly_on and hud.assembly.fault_rect.has_area():
-		taken.append(hud.assembly.fault_rect.grow(40.0))
-	var pump_spot := _pop_spot(line.PUMP_POS + Vector3(0, 1.5, 0), true) if line != null else {}
-	if not pump_spot.is_empty() and pump_spot["seen"]:
-		taken.append(Rect2(pump_spot["pt"] - Vector2(110, 90), Vector2(220, 170)))
-	# (and never over the people themselves: the slump close-up sat on P1. Round 6)
-	for hp in humans():
-		var head: Vector3 = (hp as Node3D).global_position + Vector3(0, 1.0, 0)
-		if not camera.is_position_behind(head):
-			taken.append(Rect2(camera.unproject_position(head) - Vector2(80, 130), Vector2(160, 220)))
-	var corner_x := vs.x - 16.0
-	for i in insets.size():
-		var inset: Dictionary = insets[i]
-		var box: SubViewportContainer = inset["box"]
-		box.visible = i < views.size() and not skyline and phase != "roles" and phase != "select"
-		var guide = inset["guide"]
-		guide.visible = false
-		if not box.visible:
-			inset["key"] = null
-			continue
-		var v: Dictionary = views[i]
-		var slump_view: bool = v["close"] and _slump_of(v["p"]) != null
-		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else 1.0)
-		var r := Rect2()
-		if v["close"]:
-			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else _height_group(v["p"]) == "street"
-			var spot := _pop_spot(v["focus"], street)
-			var region: Rect2 = spot["region"]
-			var gh := 0.0
-			if slump_view:
-				var sl = _slump_of(v["p"])
-				guide.steps = line.slump.GUIDE.map(func(g): return g[1])
-				guide.at = line.slump.guide_index(sl)
-				guide.text = line.slump.guide_text(sl)
-				guide.accent = UI.ROLE.get(v["p"].role, Color.WHITE)
-			# (a short view: the zoom-in shrinks to fit inside it)
-			for pass_i in 2:
-				gh = guide.fit(sz.x) if slump_view else 0.0
-				var k := minf(1.0, minf(region.size.y / (sz.y + gh), region.size.x / sz.x))
-				if k >= 0.999:
-					break
-				sz *= k
-			var whole := _place_pop(spot["pt"], Vector2(sz.x, sz.y + gh), region, taken)
-			taken.append(whole)
-			r = Rect2(whole.position + Vector2(0, gh), sz)
-			if slump_view:
-				guide.position = whole.position
-				guide.visible = true
-		else:
-			sz = Vector2(ph * 1.3, ph * 0.8)
-			var bottom := vs.y - 16.0 - _band_h
-			r = Rect2(Vector2(corner_x - sz.x, bottom - sz.y), sz)
-			corner_x -= sz.x + 14.0
-			taken.append(r)
-		box.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		box.position = r.position
-		box.size = r.size
-		(inset["badge"] as Control).position = Vector2(6, sz.y - 76)
-		inset["badge"].max_w = sz.x - 12.0
-		var p = v["p"]
-		var cam: Camera3D = inset["cam"]
-		var target: Vector3 = v["focus"]
-		var eye: Vector3
-		var lab: Label = inset["label"]
-		# Close-ups leave out the floating labels and glyphs (layer 2); the
-		# small views of someone off screen keep the name tags but not the
-		# button glyphs (layer 4), which are sized for the main camera and
-		# would fill the view: the badge in the corner shows the button
-		cam.cull_mask = (1 | CLOSE_ONLY) if v["close"] else (0xFFFFF & ~8 & ~CLOSE_ONLY)
-		cam.fov = 42.0 if v["close"] else 55.0
-		if v["close"]:
-			# Look at the work from outside, a couple of metres off
-			var out := Vector3(target.x - LAT_X, 0, target.z)
-			if out.length() < 0.3:
-				out = Vector3(0.3, 0, 1.0)
-			eye = target + out.normalized() * 2.4 + Vector3(0, 0.9, 0)
-			var sl = _slump_of(p)
-			if sl != null:
-				# The slump test: low and side on, cone, tape and all
-				eye = line.slump.eye(sl)
-			elif climb.active and climb.stage == "pin":
-				# Side on to the hammer swing, from the hammer-arm side
-				eye = climb.close_eye(target, p)
-			elif p != null and p.zone == "ladder" and line.fix_i >= 0 and line.joint_near(p) == line.fix_i:
-				# A clamp job: further out and off to the side, the wedge side of the clamp
-				# square on and the worker's hammer arm beside it, not their face (John, 4 Dec)
-				eye = target + Vector3(-1.2, 1.0, 2.0)
-			elif p != null and p.zone == "ladder":
-				eye = target + Vector3(-0.5, 0.45, 1.6)
-			elif p != null and p.zone == "ground":
-				eye = target + Vector3(-0.3, 1.1, 1.9)
-			lab.text = v.get("label", _who(p) if p != null else "")
-			if sl != null:
-				lab.text = line.slump.caption(sl)
-		else:
-			eye = target + Vector3(-4.0, 8.5, -9.0)
-			if p.zone == "hoist":
-				eye = target + Vector3(6.0, 3.0, 7.0)
-			if p.zone == "ladder":
-				eye = target + Vector3(6.5, 1.0, 5.5)
-			var where := {"ladder": "  ·  %d m up" % int(p.position.y), "hoist": "  ·  %d m" % int(p.position.y)}
-			lab.text = _who(p) + where.get(p.zone, "")
-		# The name chip wraps rather than running off the side of the box
-		var cap_w := sz.x - 44.0
-		var cap_font: Font = lab.get_theme_font("font")
-		if cap_font.get_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > cap_w:
-			lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lab.custom_minimum_size.x = cap_w
-		else:
-			lab.autowrap_mode = TextServer.AUTOWRAP_OFF
-			lab.custom_minimum_size.x = 0.0
-		(inset["chip_node"] as Control).reset_size()
-		# (the slump test's guide strip on top says it all: no name chip)
-		(inset["chip_node"] as Control).visible = not slump_view
-		# Framed in the colour of the job it's watching (the pump operator's colour, who fixes it, for a
-		# failing clamp or pipe)
-		var role_col: Color = UI.ROLE.get(p.role, Color.WHITE) if p != null else UI.ROLE["pump"]
-		# (only when it changes: setting a style box re-lays its panel out)
-		if (inset["frame"] as StyleBoxFlat).border_color != role_col:
-			(inset["frame"] as StyleBoxFlat).border_color = role_col
-		if (inset["chip"] as StyleBoxFlat).bg_color != role_col:
-			(inset["chip"] as StyleBoxFlat).bg_color = role_col
-		(inset["icon"] as TextureRect).texture = Icons.texture(p.role if p != null else "pump", 64)
-		# The player's own button cue, for timing what they see in here
-		var badge = inset["badge"]
-		badge.dot_color = role_col
-		# (every button they have, stacked: the truck hand's A, X and B)
-		var list: Array = []
-		if p != null and (not p.bot or _bot_badges):
-			for cu in p.cues:
-				var one: Array = (cu as Array).duplicate()
-				if slump_view and list.is_empty() and p.cues.size() == 1:
-					one[1] = ""   # (just the button: the guide strip says the step. Not at the call: A is "use it", one of three)
-				list.append(one)
-		badge.show_cues(list)
-		var key := str(v["close"]) + str(p)
-		if climb.active and climb.stage == "pin" and v["close"]:
-			key += climb.cut_key(p)   # cut to the new angle when the job changes
-		if v["close"] and _slump_of(p) != null:
-			key += "slump" + str(line.slump.step_of(_slump_of(p)) in ["measure", "done"])
-		if inset.get("key") != key or cam.position.distance_to(eye) > 20.0:
-			cam.position = eye
-		else:
-			cam.position = cam.position.lerp(eye, minf(1.0, delta * 4.0))
-		inset["key"] = key
-		cam.look_at(target, Vector3.UP)
-		# Close-ups clip away only what's right at the lens (a hard hat going
-		# past); the tower, the riser or the hoist in front of the work get the
-		# soft see-through circle round it instead (_update_see_through)
-		cam.near = clampf(cam.position.distance_to(target) - 1.2, 0.05, 1.4) if v["close"] else 0.05
-		if v["close"] and _slump_of(p) != null:
-			cam.near = 0.3   # (nothing in the way: the whole plate's in shot)
-		if v["close"]:
-			if p != null and p.zone == "ladder" and line.fix_i >= 0 and line.joint_near(p) == line.fix_i:
-				# (a clamp swap: the riser pipe the clamp's on is the work too, so the cut starts in
-				# front of it instead of dotting it grey. John, 4 Dec)
-				_close_targets.append(target + (cam.position - target).normalized() * 0.9)
-			else:
-				_close_targets.append(target)
-	_update_gauge_pop()
 
 # ------------------------------------------------------------------ autotest
 
