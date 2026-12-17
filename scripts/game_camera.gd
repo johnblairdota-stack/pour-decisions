@@ -264,7 +264,7 @@ func _update_camera_views(delta: float) -> void:
 	for p in game.humans():
 		if p == cab_p:
 			continue   # (up in the crane cab: the camera stays on the load, as the doggers see it)
-		match game._height_group(p):
+		match game.close_ups.height_group(p):
 			"deck": up.append(p)
 			"street": down.append(p)
 			_: mid.append(p)
@@ -330,7 +330,7 @@ func _update_camera_views(delta: float) -> void:
 				if dest.x != INF:
 					pts.append(dest)
 				# (up on the deck, the section coming in stays in the shot too)
-				if game._height_group(p) == "deck" and game.climb.focus_point().distance_to(p.position) < 26.0:
+				if game.close_ups.height_group(p) == "deck" and game.climb.focus_point().distance_to(p.position) < 26.0:
 					pts.append(game.climb.focus_point())
 	# Mid-pour, the deck view's on the crew and the wet edge (where the hose
 	# is putting it in), not the whole slab: the whole slab's for the start
@@ -539,7 +539,7 @@ func _update_camera_views(delta: float) -> void:
 	game.menu_tower.menu_frame_crew(delta)
 	game.menu_tower.update_menu_floors(delta)
 	game.slab_end.update_photo()
-	game._update_band(delta, down, mid, split_e)
+	game.close_ups.update_band(delta, down, mid, split_e)
 	# Shake is a smooth low wobble, capped, and can be turned off with F2
 	var w: float = game.line.wear if game.line and game.line.fail_i >= 0 and game.line.pumping else 0.0
 	var s_amt := minf(0.22, game.shake * 0.22 + w * w * 0.05) if game.shake_on else 0.0
@@ -553,7 +553,7 @@ func _update_camera_views(delta: float) -> void:
 	for p in game.humans():
 		var f: Vector3 = game.work_focus(p)
 		# (the street band already has the street close: no pop-up needed)
-		if f.x != INF and not (game._split > 0.5 and game._height_group(p) == "street" and game._slump_of(p) == null):
+		if f.x != INF and not (game._split > 0.5 and game.close_ups.height_group(p) == "street" and game._slump_of(p) == null):
 			views.append({"p": p, "focus": f, "close": true})
 	# A failing clamp or a blocked pipe halfway up the tower gets its own view,
 	# when it's a person who has to go and fix it (a bot's work gets none)
@@ -595,7 +595,7 @@ func _update_camera_views(delta: float) -> void:
 	# (a fault's call-out on the kit round the screen is never covered)
 	if game.hud.assembly_on and game.hud.assembly.fault_rect.has_area():
 		taken.append(game.hud.assembly.fault_rect.grow(40.0))
-	var pump_spot := game._pop_spot(game.line.PUMP_POS + Vector3(0, 1.5, 0), true) if game.line != null else {}
+	var pump_spot := game.close_ups.pop_spot(game.line.PUMP_POS + Vector3(0, 1.5, 0), true) if game.line != null else {}
 	if not pump_spot.is_empty() and pump_spot["seen"]:
 		taken.append(Rect2(pump_spot["pt"] - Vector2(110, 90), Vector2(220, 170)))
 	# (and never over the people themselves: the slump close-up sat on P1. Round 6)
@@ -618,8 +618,8 @@ func _update_camera_views(delta: float) -> void:
 		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else 1.0)
 		var r := Rect2()
 		if v["close"]:
-			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else game._height_group(v["p"]) == "street"
-			var spot := game._pop_spot(v["focus"], street)
+			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else game.close_ups.height_group(v["p"]) == "street"
+			var spot := game.close_ups.pop_spot(v["focus"], street)
 			var region: Rect2 = spot["region"]
 			var gh := 0.0
 			if slump_view:
@@ -635,7 +635,7 @@ func _update_camera_views(delta: float) -> void:
 				if k >= 0.999:
 					break
 				sz *= k
-			var whole := game._place_pop(spot["pt"], Vector2(sz.x, sz.y + gh), region, taken)
+			var whole := game.close_ups.place_pop(spot["pt"], Vector2(sz.x, sz.y + gh), region, taken)
 			taken.append(whole)
 			r = Rect2(whole.position + Vector2(0, gh), sz)
 			if slump_view:
@@ -752,4 +752,4 @@ func _update_camera_views(delta: float) -> void:
 				game._close_targets.append(target + (cam.position - target).normalized() * 0.9)
 			else:
 				game._close_targets.append(target)
-	game._update_gauge_pop()
+	game.close_ups.update_gauge_pop()
