@@ -11093,7 +11093,7 @@
        "w": 5.161625403761038,
        "floor": 1,
        "out": 1.0,
-       "rail": "glass",
+       "rail": "9fb4b8",
        "frame": "2a2c2e"
       }
      ]
@@ -12202,7 +12202,7 @@
        "w": 2.6,
        "floor": 1,
        "out": 1.2,
-       "rail": "glass",
+       "rail": "9fb4b8",
        "frame": "4f8f8c"
       }
      ]
