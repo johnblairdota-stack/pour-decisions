@@ -407,6 +407,19 @@ def one(K, T, b, G):
                 T.append((ch, (x, y, zb + 3.25 - k * 0.3), E.a, 0.24, (0.92, 0.92, 0.9)))
         if "awning" in f:
             awning(K, T, E, f, zb)
+        fn = f.get("fins")                                               # upright sun fins on pivots in front of the upper floors
+        if fn:
+            u0, u1, ev = fn.get("from", 0.0), fn.get("to", E.len), fn.get("every", 1.6)
+            col, pw, out = K(fn.get("col", "c4c8cb")), fn.get("w", 1.3), fn.get("out", 0.45)
+            angs = fn.get("angles", [35, 50, 20, 65, 40, 10, 55, 30])     # each panel turned its own way, as the real ones are left
+            for k, z in enumerate(tops[:-1]):
+                hz = (tops[k + 1] if k + 1 < len(tops) else eave) - z
+                n = int((u1 - u0) / ev)
+                for j in range(n + 1):
+                    u = u0 + j * (u1 - u0) / max(1, n)
+                    x, y = E.p(u, out)
+                    col.box(x, y, z + 0.15, pw, 0.03, hz - 0.3, E.h + math.radians(angs[(j + 3 * k) % len(angs)]))
+                E.box(col, (u0 + u1) / 2, out - 0.05, z + 0.05, u1 - u0, 0.1, 0.1)          # the rail the fins pivot on
         if "verandah" in f:
             verandah(K, E, f["verandah"], zb, wall)
         for sc in f.get("screens", []):                                  # a band of horizontal slats standing on the awning's edge
@@ -667,18 +680,92 @@ def _inside(ring, x, y, tol=0.15):
     return c
 
 
+TREE_WORDS = ("tree", "palm", "frond", "leaf", "leaves", "crown", "trunk")
+
+
+def _in_ring(x, y, ring):
+    hit = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            hit = not hit
+    return hit
+
+
+def _clear_mangroves(bpy):
+    """'no_mangroves' [[x, y], ...] rings: dry land that the Howard Smith Wharves mangrove rule (low ground inside its
+    box) wrongly grew mangroves on, e.g. the low CBD streets by Eagle St. Their faces go."""
+    import bmesh
+    rings = doc().get("no_mangroves", [])
+    cut = 0
+    for ob in bpy.data.objects if rings else []:
+        if ob.type != "MESH" or "mangrove" not in ob.name.lower():
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        mw = ob.matrix_world
+        gone = []
+        for f in bm.faces:
+            c = mw @ f.calc_center_median()
+            if any(_in_ring(c.x, c.y, r) for r in rings):
+                gone.append(f)
+        if gone:
+            cut += len(gone)
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(ob.data)
+        bm.free()
+    return cut
+
+
+def _clear_trees(bpy):
+    """'no_trees' [x, y, r] also takes out the trees baked into the loaded tiles and the Spire area scene (in the city
+    centre they come from the LiDAR tree points, which read balconies and eaves as tall trees right against a facade)."""
+    import bmesh
+    import mathutils
+    spots = doc().get("no_trees", [])
+    cut = _clear_mangroves(bpy)
+    if not spots:
+        return cut
+    for ob in bpy.data.objects:
+        if ob.type != "MESH" or ob.name.startswith("street_tree") or not any(w in ob.name.lower() for w in TREE_WORDS):
+            continue                                                   # tile trees (name@tile) and the Spire area's own (cbd_ext_tree_crowns, bg_tree_*)
+        bb = [ob.matrix_world @ mathutils.Vector(c) for c in ob.bound_box]
+        mx0, mx1, my0, my1 = min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb)
+        hit = [q for q in spots if mx0 - q[2] < q[0] < mx1 + q[2] and my0 - q[2] < q[1] < my1 + q[2]]
+        if not hit:
+            continue
+        if ob.data.users > 1:
+            ob.data = ob.data.copy()
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        mw = ob.matrix_world
+        gone = []
+        for f in bm.faces:
+            ws = [mw @ v.co for v in f.verts]
+            cx, cy = sum(v.x for v in ws) / len(ws), sum(v.y for v in ws) / len(ws)
+            if any(math.hypot(cx - x, cy - y) < r for x, y, r in hit):
+                gone.append(f)
+        if gone:
+            cut += len(gone)
+            bmesh.ops.delete(bm, geom=gone, context="FACES")
+            bm.to_mesh(ob.data)
+        bm.free()
+    return cut
+
+
 def clear(bpy, G):
     """Cut out of the loaded tiles every face above the ground whose middle is inside a footprint we rebuild."""
     import bmesh
     import mathutils
     rings = list(footprints().values()) + [b["plan"] for b in specs()]
+    cut = _clear_trees(bpy)
     if not rings:
-        return 0
+        return cut
     # 'clear_top' (AHD m): rebuild only the podium of a tower; faces wholly above it (the tower the LiDAR traced) stay
     tops = [1e9] * len(footprints()) + [b.get("clear_top", 1e9) for b in specs()]
     top_of = {id(r): t for r, t in zip(rings, tops)}
     boxes = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)) for r in rings]
-    cut = 0
     for ob in bpy.data.objects:
         if ob.type != "MESH" or "@" not in ob.name or ob.hide_render:
             continue
