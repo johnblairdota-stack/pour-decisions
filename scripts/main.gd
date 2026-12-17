@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const Hose := preload("res://scripts/hose.gd")
+var hose := Hose.new(self)   # (the end hose: who holds it, its whip and how it's drawn: hose.gd)
 const AssemblyState := preload("res://scripts/assembly_state.gd")
 var assembly := AssemblyState.new(self)   # (the readings for the assembly HUD drawing: assembly_state.gd)
 const DevShots := preload("res://scripts/dev_shots.gd")
@@ -1826,7 +1828,7 @@ func _start_pour() -> void:
 func _finish_pour() -> void:
 	pumping = false
 	ops.end_pour()
-	drop_hose()
+	hose.drop_hose()
 	pour.set_splash(false, Vector3.ZERO)
 	pour.show_bays(false)
 	if kit == "truck":
@@ -2240,7 +2242,7 @@ func _process(delta: float) -> void:
 				else:
 					tip_pos = Vector3(hp0.x + off.x, tp0.y, hp0.z + off.y)
 	tip_kick = tip_kick.lerp(Vector3.ZERO, minf(1.0, delta * 3.0))
-	_update_whip(delta)
+	hose.update_whip(delta)
 	_update_boom()
 	_update_stream()
 	perf.mark("boom")
@@ -2423,7 +2425,7 @@ func _update_pour(delta: float) -> void:
 	perf.mark("phase")
 	ops.update(delta)
 	perf.mark("pour: ops")
-	_draw_hose()
+	hose.draw_hose()
 	perf.mark("pour: hose")
 	if autotest and fmod(phase_t, 15.0) < delta:
 		# (progress, and how long a frame takes, for long pours)
@@ -2431,7 +2433,7 @@ func _update_pour(delta: float) -> void:
 		var dv: Vector2 = pour.debug_volume()
 		print("[autotest]     on slab %.1f, spilled %.1f, p90 depth %.2f m, boom held off %s, hose held off %s, pumping %.0fs" % [dv.x, pour.spilled, dv.y, str(bots.stop_t), str(bots.hose_stop_t), _pump_t])
 		if OS.get_cmdline_user_args().has("--dbg"):
-			var dl := _pour_local(discharge())
+			var dl := _pour_local(hose.discharge())
 			print("[autotest]     goal %s tip %s disch %s under %.2f strip %s hoser %s" % [str(bots._boom_goal), str(_pour_local(tip_target)), str(dl), pour.height_at(dl), str(pour.leading_strip(pour.cur_bay)), str(hose_holder.position) if hose_holder != null else "-"])
 		bots.stop_t = {}
 		bots.hose_stop_t = {}
@@ -2448,7 +2450,7 @@ func _update_pour(delta: float) -> void:
 		var lh = crew.crew["pump"]
 		var pp = crew.crew["line"]
 		var hh = crew.crew["hose"]
-		print("[dbg] pumpop=%s mv=%s act=%s ops=%s primed=%s step_t=%.1f hose=%s busy=%s pos=%s disch=%s tip=%s want_boom=%s" % [str(lh.position), str(lh.ai_move), lh.ai_action, ops.stage, ops.primed, ops.step_t, hh.char_name, hh.busy, str(hh.position), str(discharge()), str(tip_target), str(_boom_operator() != null)])
+		print("[dbg] pumpop=%s mv=%s act=%s ops=%s primed=%s step_t=%.1f hose=%s busy=%s pos=%s disch=%s tip=%s want_boom=%s" % [str(lh.position), str(lh.ai_move), lh.ai_action, ops.stage, ops.primed, ops.step_t, hh.char_name, hh.busy, str(hh.position), str(hose.discharge()), str(tip_target), str(_boom_operator() != null)])
 		print("[dbg] t=%.0f cov=%.2f bay%d hopper=%.1f p=%.0f high=%s line=%s/%s y=%.1f held=%s pump=%s held=%s fail=%d fix=%d/%s blk=%s idle=%.0f hook=%s trucks=%s scr=%.2f" % [pour_clock, _filled_ratio(), pour.cur_bay, line.hopper, line.pressure, line.speed_high, lh.zone, lh.busy, lh.position.y, lh.held_kind, str(pp.position), pp.held_kind, line.fail_i, line.fix_i, line._step_name(), line.blocked, line.idle_t, line.hook["state"], ",".join(ts), pour.screed_share()])
 	# The incident director: what goes wrong this pour, and when (the
 	# Incidents setting in the pause menu). One at a time: the next waits
@@ -2515,12 +2517,12 @@ func _update_pour(delta: float) -> void:
 		# Start-up and washout: the slurry, the last of the concrete and the
 		# water, into the bin
 		line.run(delta, false)
-		var bq: float = ops.pump(delta, want, discharge())
+		var bq: float = ops.pump(delta, want, hose.discharge())
 		pumping = bq > 0.0
 		q = 0.0
 	if ops.primed and not ops.busy():
 		pumping = q > 0.0
-	var hose_local := _pour_local(discharge())
+	var hose_local := _pour_local(hose.discharge())
 	if q > 0.0 and _whip > 0.2:
 		# The hose whipping about: some of it's flung off in lumps, metres away
 		var fling := q * 0.6 * _whip
@@ -2544,7 +2546,7 @@ func _update_pour(delta: float) -> void:
 			score.trickle(op, q * 5.0 * useful, "Concrete placed")
 			if hose_holder != null:
 				score.trickle(hose_holder, q * 3.0 * useful, "On the end hose")
-	pour.set_splash(pumping and not (ops.wants_bin() and ops.over_bin(discharge())), hose_local)
+	pour.set_splash(pumping and not (ops.wants_bin() and ops.over_bin(hose.discharge())), hose_local)
 	if line.pumping:
 		_pump_t += delta
 	perf.mark("pour: boom and hose calls")
@@ -2766,14 +2768,6 @@ func _update_site_band(delta: float) -> void:
 	if hud != null:
 		hud.set_band(sfx, sfx.band_on and phase == "pour")
 
-func _on_whip() -> void:
-	# Air in the line lets go at the hose: the end hose thrashes and sprays
-	tip_kick = Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
-	shake = maxf(shake, 0.6)
-	sfx.hit("whip")
-	hud.toast("HOSE WHIP! Air in the line. Keep the hopper topped up.", 2.2)
-	for i in 6:
-		pour.deposit(Vector3(randf_range(-BW * 0.5, BW * 0.5), 0, randf_range(-BD * 0.5, BD * 0.5)), 0.12)
 
 ## Dev shortcut (F1): finish levels instantly up to `target` so the climb
 ## roles (dogman and rigger) can be tried straight away.
@@ -3033,7 +3027,7 @@ func _in_sync(op, delta: float) -> void:
 		return   # (a pause in the concrete doesn't break the run)
 	var hp: Vector3 = hose_holder.global_position
 	# (only while the concrete's going where the slab needs it)
-	if _place_worth(_pour_local(discharge())) <= 0.0:
+	if _place_worth(_pour_local(hose.discharge())) <= 0.0:
 		_sync_t = 0.0
 		return
 	if Vector2(tip_pos.x - hp.x, tip_pos.z - hp.z).length() <= SYNC_R:
@@ -3223,7 +3217,7 @@ func _handle_player(p, delta: float) -> void:
 		return
 
 	if p.busy == "hose":
-		_hose_work(p, delta)
+		hose.hose_work(p, delta)
 		return
 	# The hose hand's radio works from anywhere
 	if p.role == "hose" and ops.role() == "hose" and ops.radio(p):
@@ -3291,7 +3285,7 @@ func _handle_player(p, delta: float) -> void:
 		var trouble: bool = line.fail_i >= 0 or line.blocked or line.line_down()
 		if ops.wants_bin():
 			# The slurry, or the washout, into the bin, not the slab
-			var ob: bool = ops.over_bin(discharge())
+			var ob: bool = ops.over_bin(hose.discharge())
 			# (the A fills with concrete as the bin does, on the TV and the phone)
 			var verb := "pump into the bin" if ob else "hose over the BIN"
 			p.cue("action", verb, ops.bin_progress(), true)
@@ -3364,7 +3358,7 @@ func _handle_player(p, delta: float) -> void:
 			if p.role == "hose" and p.held == null and p.tool == "" and hose_holder == null:
 				p.cue("action", "take the end hose", -1.0, true)
 				if p.action_pressed():
-					take_hose(p)
+					hose.take_hose(p)
 				return
 
 	# Hand a part straight to whoever needs it
@@ -3491,7 +3485,7 @@ const BOOM_SIDE := 3.0          # m to the side of the boom head
 const BOOM_WALK := 4.5          # m/s, top walking speed keeping up
 
 func _walk_boom_op(p, delta: float) -> void:
-	var head_at := hose_anchor()
+	var head_at := hose.hose_anchor()
 	var right := camera.global_transform.basis.x if camera != null else Vector3.RIGHT
 	right.y = 0.0
 	right = right.normalized() if right.length() > 0.01 else Vector3.RIGHT
@@ -3586,7 +3580,7 @@ func _jobs() -> Array:
 		add.call(oj[0], oj[1], oj[2], oj[3], oj[4])
 	# The end hose, waiting for the hose hand
 	if hose_holder == null and not crew.crew["hose"].bot:
-		add.call("hose", hose_anchor() + Vector3(0, 1.6, 0), 1 if ops.primed else 0, "hose", "END HOSE")
+		add.call("hose", hose.hose_anchor() + Vector3(0, 1.6, 0), 1 if ops.primed else 0, "hose", "END HOSE")
 	elif hose_holder != null and not hose_holder.bot and not hose_call and ops.primed and line.hopper > 1.0 and not ops.wants_bin():
 		# A person holding the hose but not calling for concrete, with
 		# concrete waiting in the hopper: the pour's waiting on them
@@ -4039,11 +4033,8 @@ const BOOM_RUSH_AFTER := 1.0  # s of full stick before the boom starts to wind u
 const BOOM_RUSH_T := 1.5      # s more to reach full rush
 const BOOM_RUSH_K := 2.0      # full rush: twice the speed
 const BOOM_CREEP := 0.03      # a phone's stick with no SPEED bar: a creep (fraction of top speed)
-const WHIP_FROM := 5.2        # m/s of the boom tip where the hose starts to whip
-const WHIP_FULL := 3.0        # m/s more to a full whip
 var _boom_hold_t := 0.0
 var _whip := 0.0              # 0..1: how hard the end hose is whipping about
-var _whip_prev := Vector3.ZERO
 var _lump_t := 0.0
 
 ## The boom stick, mapped onto the slab: left and right run along the slab's
@@ -4056,92 +4047,18 @@ func _pad_dir(v: Vector2) -> Vector3:
 	var down := Vector3(0, 0, signf(d.z)) if absf(r.x) >= absf(r.z) else Vector3(signf(d.x), 0, 0)
 	return (right * v.x + down * v.y).normalized()
 
-## The end hose whipping about when the boom's flung round too fast: lumps of
-## concrete fly off it across the slab, and whoever's on the end gets swung
-## off their feet (they hang on).
-func _update_whip(delta: float) -> void:
-	var v := tip_pos - _whip_prev
-	v.y = 0.0
-	_whip_prev = tip_pos
-	var spd := v.length() / maxf(delta, 0.0001)
-	# (only a person flings it round like that: the bots keep it steady)
-	var person := false
-	for q in players:
-		if q.busy == "boom" and not q.bot_hands():
-			person = true
-	var want := clampf((spd - WHIP_FROM) / WHIP_FULL, 0.0, 1.0) if phase == "pour" and person else 0.0
-	_whip = move_toward(_whip, want, delta * (3.0 if want > _whip else 1.2))
-	var h = hose_holder
-	if h != null and is_instance_valid(h) and h.busy == "hose" and _whip > 0.02:
-		# A pendulum off the end of the hose, legs and arms going everywhere
-		var sw := sin(phase_t * 5.5)
-		h.model.position.y = 1.3 * _whip * absf(sw)
-		h.model.rotation.z = 0.8 * _whip * sw
-		var fl := sin(phase_t * 17.0) * _whip
-		h.pose_arms(Vector3(-2.6 + 0.8 * fl, 0, -0.6 - 0.5 * fl), Vector3(-2.6 - 0.8 * fl, 0, 0.6 - 0.5 * fl))
-		h.model.get_node("LegL").rotation.x = 1.1 * fl
-		h.model.get_node("LegR").rotation.x = -1.1 * fl
-		if _whip > 0.6 and fmod(phase_t, 1.6) < delta:
-			h.bark(["Whoa!", "Easy!", "Aaagh!"][randi() % 3], 0.8)
-	elif h != null and is_instance_valid(h):
-		h.model.position.y = move_toward(h.model.position.y, 0.0, delta * 4.0)
-		h.model.rotation.z = move_toward(h.model.rotation.z, 0.0, delta * 4.0)
 
 var ops                         # the start-up and the washout (ops.gd)
 var hose_holder = null          # the hose hand on the end hose, if anyone
 var hose_call := false          # the hose hand's calling for concrete (holding A)
-var _hose_segs: Array = []      # the end hose drawn to the hose hand's hands
 const BOOT_SINK := 0.06         # m the crew's boots sink into the wet concrete
 const HOSE_REACH := 2.0         # m the end hose reaches from under the boom tip
 const HOSE_QUIET := 6.0         # s without a call before a bot boom carries on regardless
 var _hose_quiet_t := 0.0
 # The hose hand shouts "Pump it!" / "Stop!" only for a real start or stop: a
 # quick dab to top up a gap stays quiet, and they don't shout twice in a row
-const HOSE_BARK_GAP := 4.0      # s between shouts
-const HOSE_BARK_RUN := 1.5      # s on (or off) before a change is worth a shout
-var _hose_bark_t := 0.0         # time since the last shout
-var _hose_state_t := 0.0        # time the call's been in its current state
 const HOSE_WALK_K := 0.55       # walking with the hose: slow and steady
 
-## Where the concrete comes out: the hose hand's hands on the end hose, or the
-## hose hanging off the boom tip when nobody's on it.
-func discharge() -> Vector3:
-	if hose_holder != null and is_instance_valid(hose_holder) and hose_holder.busy == "hose":
-		# The nozzle, just past the front hand, tipped down at the slab
-		var f := Vector3(sin(hose_holder.model.rotation.y), 0, cos(hose_holder.model.rotation.y))
-		return _hose_grip(hose_holder)[1] + f * 0.3 + Vector3(0, -0.12, 0)
-	return hose_end.global_position
-
-## Where the hose hand's hands are on the hose: [back hand, front hand].
-func _hose_grip(h) -> Array:
-	var back: Vector3 = h.hand_r.global_position
-	var front: Vector3 = h.hand_l.global_position
-	return [back, front]
-
-## The point on the deck right under the boom tip (where the end hose hangs).
-func hose_anchor() -> Vector3:
-	var h := hose_end.global_position
-	return Vector3(h.x, work_y, h.z)
-
-func take_hose(p) -> void:
-	hose_holder = p
-	p.busy = "hose"
-	p.bounce()
-	sfx.hit("tink")
-	(tip.get_node("Hose") as Node3D).visible = false
-
-func drop_hose() -> void:
-	if hose_holder != null and is_instance_valid(hose_holder):
-		hose_holder.model.position.y = 0.0
-		hose_holder.model.rotation.z = 0.0
-	if hose_holder != null and is_instance_valid(hose_holder) and hose_holder.busy == "hose":
-		hose_holder.busy = ""
-	hose_holder = null
-	hose_call = false
-	if tip and tip.get_node_or_null("Hose"):
-		(tip.get_node("Hose") as Node3D).visible = true
-	for s in _hose_segs:
-		(s as Node3D).visible = false
 
 ## True when the hose hand on the end hose is the one turning the pump on and off.
 func pipe_calls() -> bool:
@@ -4150,98 +4067,6 @@ func pipe_calls() -> bool:
 	var person: bool = not hose_holder.bot_hands()
 	return not (person and _hose_quiet_t >= HOSE_QUIET)
 
-## The hose hand on the end hose: walk it where it's wanted (slowly, on a
-## leash from the boom tip), hold A to call the pump on, B to let go.
-func _hose_work(p, delta: float) -> void:
-	if phase != "pour" or p.leave_pressed():
-		drop_hose()
-		return
-	# The end hose only reaches so far from under the boom tip: past that,
-	# the boom drags you along
-	var a := hose_anchor()
-	var off := Vector2(p.position.x - a.x, p.position.z - a.z)
-	if off.length() > HOSE_REACH:
-		off = off.normalized() * HOSE_REACH
-		p.position.x = a.x + off.x
-		p.position.z = a.z + off.y
-	# Both hands on the hose, in front at the middle: the back hand low, the
-	# front one reaching out along it (the hose is drawn through them)
-	var sway := 0.04 * sin(phase_t * 3.0)
-	p.pose_arms(Vector3(-1.25 + sway, 0, 0.85), Vector3(-0.75 - sway, 0, -0.85))
-	if ops.radio(p):
-		hose_call = false
-		return
-	if ops.role() == "hose":
-		hose_call = false
-		return
-	if not ops.primed or ops.busy():
-		hose_call = false
-		p.say("")
-		return
-	var was := hose_call
-	hose_call = p.action_held()
-	# A clamp weeping or a pipe blocked: the button itself tells you to stop
-	if line.swap_due() or line.blocked or line.line_down():
-		# (they said "Mine!" on the repair: off the hose and up to it)
-		if not hose_call and trade_swap != null and trade_swap.claimed_by("repair") == p:
-			p.cue("leave", "Mine! leave the hose, go fix the line", -1.0, true)
-		else:
-			p.cue("action", "STOP: let go!" if hose_call else "line trouble: hold off", -1.0, hose_call, Vector2(-1, -1), hose_call)
-	else:
-		p.cue("action", "hold: pump on" if not hose_call else "pumping · let go: off", 1.0 if hose_call else -1.0, _hose_quiet_t > HOSE_QUIET * 0.5)
-		# Gold: you're on the spot where the concrete's wanted
-		p.gold(not p.bot and pour.good_pour_spot(_pour_local(discharge())))
-	_hose_bark_t += delta
-	if hose_call != was:
-		var held := _hose_state_t
-		_hose_state_t = 0.0
-		if held >= HOSE_BARK_RUN and _hose_bark_t >= HOSE_BARK_GAP:
-			_hose_bark_t = 0.0
-			p.bark("Pump it!" if hose_call else "Stop!", 0.9 if hose_call else 0.7)
-	else:
-		_hose_state_t += delta
-
-## The end hose drawn as a sagging run from the boom tip to the hose hand's hands.
-func _draw_hose() -> void:
-	if hose_holder == null:
-		return
-	if _hose_segs.is_empty():
-		for i in 10:
-			var seg := F.cylinder(0.16, 1.0, F.mat("hose"), Vector3.ZERO, 8)
-			add_child(seg)
-			_hose_segs.append(seg)
-	# (the stiff length hanging off the tip is the same hose with nobody on it: never both at once,
-	# even when the boom's been rebuilt or put back on its column since the hose was picked up)
-	var hang: Node3D = tip.get_node_or_null("Hose")
-	if hang != null and hang.visible:
-		hang.visible = false
-	var a: Vector3 = tip.global_position
-	# (the run ends in the back hand; the last two pieces go through the
-	# front hand and out to the nozzle)
-	var grip := _hose_grip(hose_holder)
-	var b: Vector3 = grip[0]
-	var mid := (a + b) * 0.5 + Vector3(0, -0.8, 0)
-	# (whipping: the belly of the hose thrashes about)
-	mid += Vector3(sin(phase_t * 9.0), 0.4 * cos(phase_t * 7.0), cos(phase_t * 8.0)) * 1.3 * _whip
-	var prev := a
-	var run := _hose_segs.size() - 2
-	for i in _hose_segs.size():
-		var q: Vector3
-		if i < run:
-			var u := float(i + 1) / run
-			q = a.lerp(mid, u).lerp(mid.lerp(b, u), u)
-		else:
-			q = grip[1] if i == run else discharge()
-		var seg: MeshInstance3D = _hose_segs[i]
-		seg.visible = true
-		var d := q - prev
-		var ln := d.length()
-		if ln > 0.01:
-			var dir := d / ln
-			var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
-			seg.transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, -PI * 0.5), (prev + q) * 0.5)
-			seg.scale = Vector3(1, ln + 0.05, 1)
-		prev = q
 
 var _advice_t := 0.0             # how long the output advice has been showing
 var _output_paid_at := -99.0     # pour clock at the last "good call" payout
@@ -4433,7 +4258,7 @@ func _update_stations() -> void:
 	(stations["poker"]["node"] as Node3D).position = poker.station_local() + Vector3(0, 0, 0)
 	(stations["screed"]["node"] as Node3D).position = screed.station_local()
 	# The end hose hangs under the boom tip, wherever it is
-	var ha := hose_anchor() - rig.position
+	var ha := hose.hose_anchor() - rig.position
 	(stations["hose"]["node"] as Node3D).position = Vector3(ha.x, 0, ha.z)
 	# The tag lines are picked up where their ends hang, which moves with the load
 	if climb.active:
@@ -4853,7 +4678,7 @@ func _update_stream() -> void:
 	stream.visible = on
 	if not on:
 		return
-	var top := discharge()
+	var top := hose.discharge()
 	var floor_y: float = pour.position.y + pour.height_at(_pour_local(top))
 	if ops.wants_bin() and ops.over_bin(top):
 		floor_y = ops.bin_world().y - 0.5
@@ -5197,6 +5022,19 @@ func ink_done(p) -> void:
 # (the assembly HUD's readings are in assembly_state.gd: these are kept for the scripts that ask the game)
 func _assembly_fault(tall: float) -> Dictionary:
 	return assembly.assembly_fault(tall)
+
+
+# (the end hose is in hose.gd: these are kept for the scripts that ask the game)
+func discharge() -> Vector3:
+	return hose.discharge()
+
+
+func hose_anchor() -> Vector3:
+	return hose.hose_anchor()
+
+
+func drop_hose() -> void:
+	hose.drop_hose()
 
 
 # ------------------------------------------------------------------ autotest

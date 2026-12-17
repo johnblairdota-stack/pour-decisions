@@ -157,7 +157,7 @@ func update_see_through(delta: float) -> void:
 			if p.zone == "deck" and ps.size() < 5:
 				ps.append(Vector4(p.position.x, p.position.y + 1.0, p.position.z, CUT_R))
 		if game.phase == "pour" and ps.size() < 6:
-			var d := game.discharge()
+			var d := game.hose.discharge()
 			ps.append(Vector4(d.x, d.y, d.z, CUT_R))
 	# The concrete still to screed nearest a screeder: seen through the boom
 	# tower too, not just where they're standing
@@ -242,7 +242,7 @@ func _section_slot() -> Array:
 
 ## Dev: whether the work's showing through `at` (on the hoist or tower) on screen.
 func cut_showing(at: Vector3) -> bool:
-	var d := game.discharge()
+	var d := game.hose.discharge()
 	if game.camera.is_position_behind(at) or game.camera.is_position_behind(d):
 		return false
 	var near: bool = game.camera.global_position.distance_to(at) < game.camera.global_position.distance_to(d) - 3.0

@@ -339,7 +339,7 @@ func _update_camera_views(delta: float) -> void:
 			and not game.climb.active and not main_follow.is_empty() and main_follow[0].zone == "deck"
 	game._tight = move_toward(game._tight, 1.0 if tight else 0.0, delta * 0.5)
 	if tight:
-		pts.append(game.discharge())
+		pts.append(game.hose.discharge())
 	if pts.size() > 0:
 		var avg := Vector3.ZERO
 		for q in pts:

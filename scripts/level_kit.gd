@@ -201,7 +201,7 @@ func apply_kit(which: String) -> void:
 		m._spire_street = SpireStreet.new()
 		m.add_child(m._spire_street)
 		m._spire_street.build(m)
-	m.line.whip.connect(m._on_whip)
+	m.line.whip.connect(m.hose.on_whip)
 	m.poker = PokerScript.new()
 	m.add_child(m.poker)
 	m.poker.build(m)
