@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const PourDay := preload("res://scripts/pour_day.gd")
+var pour_day := PourDay.new(self)   # (starting and finishing a pour, and its planned troubles: pour_day.gd)
 const HudFeed := preload("res://scripts/hud_feed.gd")
 var hud_feed := HudFeed.new(self)   # (what the TV HUD shows each frame: hud_feed.gd)
 const Jobs := preload("res://scripts/jobs.gd")
@@ -139,8 +141,6 @@ var SC := Vector3(8.0 - 15.0, 0, 2.0 - 10.9)   # the slab's centre
 ## Where the game's origin is in the real-world frame Riverlight's map data
 ## uses (Riverlight's centroid, x west, z north)
 const REAL_ORIGIN := Vector3(-15.8, 0, 9.5)
-const BIG_SLAB_TRUCKS := 1.35   # trucks come up to this much more often on a big slab
-const BIG_SLAB_LOAD := 1.3      # ...carrying up to this much more each
 const LS := 4.14
 const LW := 2.3   # the boom's Liebherr tower: 21 HC 290 sections, 2.30 m square (climb.LW)
 const LAT_X := 12.0
@@ -359,7 +359,6 @@ var tip_pos := Vector3(3, 0, 0)
 var tip_kick := Vector3.ZERO
 var pumping := false
 var pour_clock := 0.0
-var clamp_trigger := 0.5
 var shake := 0.0
 var work_y := 0.0
 var work_target := 0.0
@@ -1409,8 +1408,8 @@ func _toolbox(wait: bool) -> Dictionary:
 	if bool(cfg.get("quiet", false)):
 		chips.append(["A QUIET ONE", ""])
 		notes.append("Good loads all day. Pump op: one spike, and you'll see the needle climb first.")
-	elif not tutorial and incident_level() == 1 and _trouble_n() >= 2:
-		notes.append("The higher the line runs, the more goes wrong on it: expect about %d faults today." % _trouble_n())
+	elif not tutorial and pour_day.incident_level() == 1 and pour_day.trouble_n() >= 2:
+		notes.append("The higher the line runs, the more goes wrong on it: expect about %d faults today." % pour_day.trouble_n())
 	if is_dawn():
 		chips.append(["DAWN POUR · 5:10 AM", "warn"])
 	if t >= 31:
@@ -1588,12 +1587,6 @@ var _incidents: Array = []   # [{at: fill fraction, kind: "clamp"/"block"}]
 var _fault_slack := 0.0       # medal slack for this pour's planned faults (score.fault_slack)
 var _brief_ok := true        # someone's held A on the toolbox talk (or it ran out)
 
-## How far through the hold to start the toolbox talk is (0..1), or -1 when
-## it's not up (for the phones: "Hold A to start").
-func brief_hold() -> float:
-	if _brief_ok or hud == null or not hud.brief.visible:
-		return -1.0
-	return clampf(_brief_hold / BRIEF_HOLD, 0.0, 1.0)
 var _brief_hold := 0.0       # how long A's been held on it
 const BRIEF_HOLD := 0.8      # s of A to start
 const BRIEF_AUTO := 20.0     # s till it starts itself
@@ -1601,141 +1594,6 @@ const REPORT_AUTO := 15.0    # s the slab report waits for an A before moving on
 var _human_a := false        # a person pressed A this frame (for the brief and the slab report)
 var _a_by                    # ...and who
 
-func incident_level() -> int:
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--incidents="):
-			return int(arg.substr(12))
-	if autotest:
-		return 1
-	return int(Settings.value("incidents"))
-
-## On Normal, how many things go wrong on the line this pour. It builds
-## with the building: one a day on the low floors while everyone's finding
-## their feet, three a day by the top, when the crew knows every job.
-func _trouble_n() -> int:
-	if spire:
-		# (34 pours and a long climb to every joint: one a day, two on every third floor higher up)
-		return 2 if k > 8 and k % 3 == 0 else 1
-	if k <= 2:
-		return 1
-	if k <= 7:
-		return 2
-	return 3
-
-func _plan_incidents() -> Array:
-	var lvl := incident_level()
-	var out: Array = []
-	if bool(cfg.get("quiet", false)):
-		return out
-	if tutorial:
-		# The tutorial's first pour goes smoothly; the second has one weeping
-		# clamp, to show the line hand's job
-		if k == TUT_LAST and lvl > 0:
-			out.append({"at": 0.4, "kind": "clamp"})
-		return out
-	match lvl:
-		0:
-			pass
-		1:
-			# (spread through the pour, one after the other; blockages
-			# only turn up once there's more than one a day)
-			var n := _trouble_n()
-			var block_p := 0.12 * (n - 1)
-			for i in n:
-				var kind := "block" if randf() < block_p else "clamp"
-				out.append({"at": (i + randf_range(0.2, 0.7)) / float(n) * 0.9, "kind": kind})
-		2, 3:
-			var per_bay: bool = lvl == 3 or k >= 2
-			if per_bay:
-				for b in pour.BAYS:
-					var kind := "block" if randf() < (0.3 if lvl == 3 else 0.15) else "clamp"
-					out.append({"at": (b + randf_range(0.15, 0.7)) / float(pour.BAYS), "kind": kind})
-			else:
-				out.append({"at": randf_range(0.2, 0.55), "kind": "clamp"})
-	return out
-
-func _start_pour() -> void:
-	if not tutorial and not autotest and not bool(Settings.value("tower_started")):
-		Settings.put("tower_started", true)
-	covered_t = {}
-	pour.reset()
-	# (a big slab's face is longer, so each strip takes longer to come back
-	# to: the concrete stays workable for longer to match, in game time)
-	pour.open_time = cfg["open"] * sqrt(pour.vol_k)
-	if kit == "truck":
-		pour.set_reach(Callable(self, "_can_reach"))
-	else:
-		pour.reach_all()
-	pour_clock = 0.0
-	score.start_level()
-	clamp_trigger = randf_range(0.2, 0.55)
-	_incidents = _plan_incidents()
-	# (the medal times get slack for the trouble planned on this floor)
-	_fault_slack = score.fault_slack(_incidents) if kit != "truck" else 0.0
-	if spire:
-		# (Spire's riser starts 21 m up, and the transfer slab is 1250 mm deep: the medal times allow for it)
-		# (pour A is half the floor, a U round the core: the boom has further to swing between its arms)
-		_fault_slack += 0.8 * float(score.SILVER_T.get(kit, 80.0)) if SpireSite.is_transfer(k) else 10.0
-	# (and the trucks come closer together and carry more, so the pump
-	# isn't kept waiting on changeovers)
-	if spire:
-		# (the 1250 mm transfer slab takes much more concrete per square metre of deck)
-		if not pour.has_meta("vol_k0"):
-			pour.set_meta("vol_k0", pour.vol_k)
-		pour.vol_k = float(pour.get_meta("vol_k0")) / (1.7 if SpireSite.is_transfer(k) else 1.0)
-		# (and it stays workable longer: retarded mix, poured in layers)
-		pour.open_time = cfg["open"] * sqrt(float(pour.get_meta("vol_k0"))) * (1.8 if SpireSite.is_transfer(k) else 1.0)
-	line.load_m3 = line.TRUCK_LOAD * minf(BIG_SLAB_LOAD, sqrt(pour.vol_k)) * (LineScript.KERB_LOAD_K if LineScript.KERB else 1.0)
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--trucktest=") and int(arg.substr(12)) == k + 1:
-			line.force_bad = 2
-			line.force_top_block = true
-			_incidents = [{"at": 0.05, "kind": "block"}] + _incidents
-			_truck_test = true
-	line.start_pour(pour.needed(), cfg)
-	line.interval /= minf(BIG_SLAB_TRUCKS, sqrt(pour.vol_k))
-	line._arrive_t = line.interval
-	ops.start_pour()
-	hud.show_brief(false)
-	if is_dawn():
-		hud.toast("%s · first truck, under the floodlights" % dawn_clock(), 3.0)
-	engineer.visible = false
-	defect.visible = false
-	_set_phase("pour")
-	if kit == "truck" and not pour.reach_full():
-		hud.toast("Some of this slab is out of the truck boom's reach", 2.4)
-
-func _finish_pour() -> void:
-	pumping = false
-	ops.end_pour()
-	hose.drop_hose()
-	pour.set_splash(false, Vector3.ZERO)
-	pour.show_bays(false)
-	if kit == "truck":
-		pour.hand_place()
-	line.end_pour()
-	rain.emitting = false
-	pour.raining = false
-	call_marker.visible = false
-	# Whoever's on a poker (crew or players) finishes off behind the last load
-	var pokers := 0
-	for n in npcs:
-		if n.visible:
-			pokers += 1
-	for p in players:
-		if p.tool == "poker":
-			pokers += 1
-	pour.finish_vibration(minf(1.0, 0.4 * pokers))
-	finish.clear()
-	shovel.clear()
-	poker.clear()
-	screed.clear()
-	for p in players:
-		if p.busy == "boom":
-			p.busy = ""
-	slab_end.grade()
-	slab_end.take_photo()
-	_set_phase("screed")
 
 # ------------------------------------------------------------------ the other wing
 
@@ -2296,7 +2154,7 @@ func _update_inspect(delta: float) -> void:
 		signed = true
 		sfx.hit("ding")
 		hud.toast("Engineer's signed off the steel. Pour away.", 1.8)
-		_start_pour()
+		pour_day.start_pour()
 
 func _update_pour(delta: float) -> void:
 	# (the pour clock starts once the line's primed and the concrete's on)
@@ -2482,7 +2340,7 @@ func _update_pour(delta: float) -> void:
 			_full_at = -1.0
 			_fin_best = 9.0
 			_fin_t = 0.0
-			_finish_pour()
+			pour_day.finish_pour()
 	else:
 		_left = Vector2.ONE
 
@@ -3909,6 +3767,15 @@ func where_to(p) -> String:
 # (the HUD's feed is in hud_feed.gd: these are kept for the scripts that ask the game)
 func toggle_hud() -> void:
 	hud_feed.toggle_hud()
+
+
+# (starting and finishing the pour is in pour_day.gd: these are kept for the scripts that ask the game)
+func brief_hold() -> float:
+	return pour_day.brief_hold()
+
+
+func incident_level() -> int:
+	return pour_day.incident_level()
 
 
 # ------------------------------------------------------------------ autotest
