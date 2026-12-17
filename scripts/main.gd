@@ -78,6 +78,8 @@ const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SpireStreet := preload("res://scripts/spire_street.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
+const Skill := preload("res://scripts/skill.gd")
+var skill := Skill.new(self)   # (each person's skill, learner help and gold calls: skill.gd)
 const Cover := preload("res://scripts/cover.gd")
 var cover := Cover.new(self)   # (covering a job nobody's doing, and the nudges: cover.gd)
 const BoomRig := preload("res://scripts/boom_rig.gd")
@@ -1149,18 +1151,6 @@ func cam_test_roles() -> Array:
 ## Dev (`--cam=boom,pump`): the camera treats these bots as the people playing.
 var _cam_roles: Array = []
 
-## A buzz in a phone player's hand.
-## How bright a person's gold assist is at their job right now: 1 full
-## sparkle for someone new, fading to 0 (just the button) as they get it
-## right, back up when they slip. The setting can lock it full or off; the
-## tutorial is always full.
-func gold_level(p) -> float:
-	var mode := int(Settings.value("gold_mode"))
-	if mode == 2:
-		return 0.0
-	if mode == 1 or tutorial or p.bot:
-		return 1.0
-	return clampf(1.0 - skill_of(p) * 1.15, 0.0, 1.0)
 
 ## Help follows the person, not the hat. Someone who says "first time on the
 ## tools tonight" (Y on the hat rack, or the toggle on their phone) learns
@@ -1169,126 +1159,9 @@ func gold_level(p) -> float:
 ## character's saved skill is left alone. Everyone else uses the character's.
 var learners := {}   # P number -> {role: 0..1}
 
-func is_learner(p) -> bool:
-	return p != null and not p.bot and learners.has(p.index)
 
-## Bots keep their hand signs to themselves while a person's being asked for
-## something urgent, or there are already three signs up.
-const MAX_SIGNS := 3
-func bots_quiet() -> bool:
-	var live := 0
-	for p in players:
-		live += (p._balloons as Array).size()
-		if not p.bot:
-			for cu in p.cues:
-				if bool(cu[3]) or bool(cu[5]):
-					return true
-	return live >= MAX_SIGNS
-
-## How much help someone gets on their job now, in words for the crew page.
-func help_level(p) -> String:
-	if is_learner(p):
-		return "FULL HELP"
-	var s := skill_of(p)
-	return "FIRST DAY" if s < 0.34 else ("ON SITE" if s < 0.67 else "TICKETED")
-
-func set_learner(index: int, on: bool) -> void:
-	if on and not learners.has(index):
-		learners[index] = {}
-	elif not on:
-		learners.erase(index)
-
-func skill_of(p) -> float:
-	if is_learner(p):
-		return float((learners[p.index] as Dictionary).get(p.role, 0.0))
-	return Wallet.skill(p.char_id, p.role)
-
-func _add_skill(p, d: float) -> void:
-	if is_learner(p):
-		var s: Dictionary = learners[p.index]
-		s[p.role] = clampf(float(s.get(p.role, 0.0)) + d, 0.0, 1.0)
-	else:
-		Wallet.add_skill(p.char_id, p.role, d)
-
-## A person pressed while their button was gold. Following the glow through a
-## routine step (rodding, lifting, spotting) is worth very little towards
-## their ticket at a job that has real calls in it; the calls themselves
-## (learned() below) are what fade the help.
-func gold_hit(p) -> void:
-	if not p.bot:
-		_add_skill(p, GOLD_STEP_ROUTINE if CALL_JOBS.has(p.role) else GOLD_STEP)
-		_gold_fx(p)
-
-## A person made a real call (a slump call, a docket, a poker lift on the
-## bubbles). Right is a big step towards their ticket (a poker lift, which
-## comes every few seconds, a smaller one) and builds the streak that takes
-## the slump reading's verdict away; wrong ends the streak.
-const CALL_JOBS := ["line", "poker"]
-const CALL_STEP := 0.05
-const GOLD_STEP_ROUTINE := 0.003
-var right_streak := {}   # "P number:job" -> right calls in a row (this session)
-
-func learned(p, right: bool, step := CALL_STEP) -> void:
-	if p == null or p.bot or p.get("covering"):
-		return
-	if right:
-		_add_skill(p, step)
-		right_streak[_streak_key(p)] = calls_in_a_row(p) + 1
-	else:
-		right_streak[_streak_key(p)] = 0
-		# (a wrong call that costs points has already slipped them, in
-		# score.award: this is for the ones that only show up later)
-		slipped(p, 0.03)
-
-## Three right calls in a row: they read the tape themselves now.
-func calls_in_a_row(p) -> int:
-	return int(right_streak.get(_streak_key(p), 0)) if p != null else 0
-
-func _streak_key(p) -> String:
-	return "%d:%s" % [p.index, p.role]
-
-## The press landed on gold: the game holds its breath for a few frames and
-## a gold ring runs out across the deck from their feet. (F2, the screen
-## shake switch, turns the hold off too.)
-const HIT_PAUSE := 0.06
 var _goldfx_test := OS.get_cmdline_user_args().has("--goldfx")   # dev: a gold press every 3 s of the pour
-var _hit_at := -10.0
 
-func _gold_fx(p) -> void:
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.52
-	tm.outer_radius = 0.64
-	tm.rings = 40
-	tm.ring_segments = 6
-	ring.mesh = tm
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.84, 0.25, 0.95)
-	ring.material_override = mat
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ring)
-	ring.global_position = p.global_position + Vector3(0, 0.12, 0)
-	ring.scale = Vector3(0.6, 0.5, 0.6)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(ring, "scale", Vector3(3.4, 0.5, 3.4), 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(ring.queue_free)
-	# (not on top of the last one: six people can all land gold at once)
-	var now := Time.get_ticks_msec() / 1000.0
-	if shake_on and (not autotest or _goldfx_test) and now - _hit_at > 0.5 and not get_tree().paused:
-		_hit_at = now
-		Engine.time_scale = 0.05
-		get_tree().create_timer(HIT_PAUSE, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
-
-## A person slipped (a mistake, a missed moment, a crewmate covering for
-## them): the gold comes back up a bit.
-func slipped(p, amount: float) -> void:
-	if p != null and not p.bot:
-		_add_skill(p, -amount)
-
-const GOLD_STEP := 0.01   # about a hundred right presses to lose the gold
 
 func haptic(p, pattern: String) -> void:
 	if p != null and phones != null and not p.bot and p.remote_id >= 0:
@@ -1897,7 +1770,7 @@ func _process(delta: float) -> void:
 	if _frames == 1:
 		Engine.time_scale = 1.0   # (a restart in the middle of a hit-pause)
 	if _goldfx_test and phase == "pour" and int(phase_t / 3.0) != int((phase_t - delta) / 3.0):
-		_gold_fx(crew.crew["poker"])
+		skill.gold_fx(crew.crew["poker"])
 	var now_us := Time.get_ticks_usec()
 	if _frame_us > 0:
 		_frame_ms = lerpf(_frame_ms, (now_us - _frame_us) / 1000.0, 0.05)
@@ -2072,7 +1945,7 @@ func _process(delta: float) -> void:
 	shovel.update(delta)
 	var bop = _boom_operator()
 	# (the gold line on the wet edge, for a person new to the boom)
-	pour.set_edge_view(clampf(gold_level(bop), 0.0, 1.0) if bop != null and humans().has(bop) and gold_level(bop) > 0.06 else 0.0)
+	pour.set_edge_view(clampf(skill.gold_level(bop), 0.0, 1.0) if bop != null and humans().has(bop) and skill.gold_level(bop) > 0.06 else 0.0)
 	score.update(delta)
 	perf.mark("pour views")
 	var cam_right := camera.global_transform.basis.x
@@ -2346,7 +2219,7 @@ func _job_intros() -> void:
 		return
 	for p in crew.humans():
 		var key := "P%d:%s" % [p.index, p.role]
-		if _intro_seen.has(key) and not (is_learner(p) and int(_intro_seen[key]) != k):
+		if _intro_seen.has(key) and not (skill.is_learner(p) and int(_intro_seen[key]) != k):
 			continue
 		_intro_seen[key] = k
 		var jc: Dictionary = UI.JOB_CARD.get(p.role, {})
@@ -3060,7 +2933,7 @@ func _output_remote(p, delta: float, near: String) -> void:
 		return
 	var adv: Dictionary = speed_advice
 	var creep_hint: bool = adv["why"] == "pressure creeping"
-	var show_it: bool = adv["want"] != "" and (not creep_hint or gold_level(p) > 0.35)
+	var show_it: bool = adv["want"] != "" and (not creep_hint or skill.gold_level(p) > 0.35)
 	if show_it:
 		var lv: int = adv["level"]
 		p.cue("alt", ("go " + adv["want"]) if lv == 0 else ("go %s: %s" % [adv["want"].to_upper(), adv["why"]]), -1.0, lv >= 1, Vector2(-1, -1), lv >= 2)
@@ -4485,6 +4358,39 @@ func firm_cover_done(p) -> bool:
 
 func nudge_level(p) -> int:
 	return cover.nudge_level(p)
+
+
+# (each person's skill is in skill.gd: these are kept for the scripts that ask the game)
+func gold_level(p) -> float:
+	return skill.gold_level(p)
+
+
+func bots_quiet() -> bool:
+	return skill.bots_quiet()
+
+
+func help_level(p) -> String:
+	return skill.help_level(p)
+
+
+func set_learner(index: int, on: bool) -> void:
+	skill.set_learner(index, on)
+
+
+func gold_hit(p) -> void:
+	skill.gold_hit(p)
+
+
+func learned(p, right: bool, step := Skill.CALL_STEP) -> void:
+	skill.learned(p, right, step)
+
+
+func calls_in_a_row(p) -> int:
+	return skill.calls_in_a_row(p)
+
+
+func slipped(p, amount: float) -> void:
+	skill.slipped(p, amount)
 
 
 # ------------------------------------------------------------------ autotest

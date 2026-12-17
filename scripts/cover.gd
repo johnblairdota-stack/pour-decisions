@@ -101,7 +101,7 @@ func cover(p, delta: float) -> void:
 		return
 	if p.idle_in > NUDGE_CALL and not bool(p.get_meta("called", false)) and not m.autotest_human(p):
 		p.set_meta("called", true)
-		m.slipped(p, 0.04)
+		m.skill.slipped(p, 0.04)
 		_call_out(p)
 	if m.tutorial and not m.autotest:
 		# (John, 29 Nov: nobody does a learner's step for them in the tutorial. The nudges stay.
@@ -119,7 +119,7 @@ func _start_cover(p, firm: bool) -> void:
 	if m.autotest:
 		print("[autotest]   %s covers P%d (%s)%s" % [m.lead_hand.lh_name(), p.index, p.role, " (lost)" if firm else ""])
 	p.covering = true
-	m.slipped(p, 0.08)
+	m.skill.slipped(p, 0.08)
 	p.cover_firm = firm
 	if m.run_stats != null:
 		m.run_stats.covered()
