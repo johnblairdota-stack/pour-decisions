@@ -1,0 +1,118 @@
+[
+ {
+  "id": "rcn_pharmacy",
+  "photo": "517256582958578",
+  "pos": [
+   3401.88,
+   3292.35
+  ],
+  "z": 10.31,
+  "f35": 26.1,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3402.72,
+   3252.73,
+   15.82
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): zebra north/south edges at the east kerb and the west end, pharmacy SW wall foot, far road centre",
+   "eye_m": 1.45,
+   "heading_deg": 271.2,
+   "worst_miss_pct": 3.91
+  }
+ },
+ {
+  "id": "rcn_westside",
+  "photo": "308161454093794",
+  "pos": [
+   3400.5,
+   3283.0
+  ],
+  "z": 10.2,
+  "f35": 26.6,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3374.31,
+   3252.49,
+   17.6
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): four zebra stripe ends (east and west stripes, north and south ends); eye raised by hand from 0.63 m to 1.3 m (the stripes alone pull it low), checked on the overlay against the hoarding foot",
+   "eye_m": 1.3,
+   "heading_deg": 229.3,
+   "worst_miss_pct": 2.7
+  }
+ },
+ {
+  "id": "rcn_cream",
+  "photo": "197324495560528",
+  "pos": [
+   3380.73,
+   3138.11
+  ],
+  "z": 11.46,
+  "f35": 26.1,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3385.4,
+   3098.6,
+   15.66
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): west-side power pole foot ~45 m ahead, cream flats SW wall foot (behind the hedge, weak), road vanishing point",
+   "eye_m": 1.2,
+   "heading_deg": 276.7,
+   "worst_miss_pct": 5.86
+  }
+ },
+ {
+  "id": "rcn_flats",
+  "photo": "790412178344701",
+  "pos": [
+   3388.2,
+   3195.5
+  ],
+  "z": 11.0,
+  "f35": 26.1,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3389.5,
+   3235.4,
+   14.4
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): painted 40 in the northbound lane, north pier of the white flats' front fence, road vanishing point; two fits put the camera at y 3184 and 3203, set between them by hand where the overlay's flats north end and the fence pier agree with the photo",
+   "eye_m": 1.3,
+   "heading_deg": 88.6,
+   "worst_miss_pct": 4.0
+  }
+ }
+]
