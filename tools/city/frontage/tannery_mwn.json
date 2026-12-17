@@ -1,29 +1,300 @@
-{"about": "Montague Road west side, Ferry Road corner to the Tannery lane (block mwn). Plans from the 12.5 cm aerial and the traced footprints; heights from LiDAR tops. Almost every front here is hidden from the 2018 street photos by Norfolk pines, a fig and parked cars, so only what a photo really shows is detailed; the rest is plain walls in neutral colours and says so in 'seen'. Photos: Mapillary and its contributors, CC BY-SA 4.0.",
-"buildings": [
-{"id": "tan_mwn_corner", "name": "Old corner shop at Ferry Road, behind the angle parking (osm 452139255)", "clear_osm": [452139255], "photos": ["556126305356012"],
- "seen": "Plan from the aerial: tiled gable roof (terracotta) with its ridge along the long axis, gable end to Ferry Road. LiDAR top 6.8 m over the ground. No 2018 photo shows its walls (cars, pine and fig cover them; the black building in 556126305356012 is across Ferry Road, not this lot), so walls are a plain neutral render and no openings are invented.",
- "plan": [[-2951.7,-2621.0],[-2957.9,-2617.5],[-2968.8,-2637.1],[-2962.6,-2640.6]], "storeys": [3.9], "gable": 0, "gable_rise": 2.9, "wall": "d9d2c3", "roof": "a8563c"},
-{"id": "tan_mwn_262", "name": "Two-storey hip-roofed building behind the fig and pines (osm 452139262)", "clear_osm": [452139262], "photos": ["1663599603826857", "292933339171926"],
- "seen": "Plan from the aerial and LiDAR top 8.0 m: two storeys under a grey hip roof (aerial roof colour). Photos only show its roof ridge through the pines; walls are plain grey-white, no openings noted.",
- "plan": [[-2984.3,-2629.3],[-2988.4,-2636.7],[-2981.1,-2640.8],[-2981.9,-2642.3],[-2967.5,-2650.3],[-2962.6,-2641.4]], "storeys": [3.3, 3.0], "wall": "cfd0cb", "roof": "9ea3a6", "hip": {"rise": 1.7, "over": 0.5}},
-{"id": "tan_mwn_263", "name": "435 Montague Rd, the dark-clad two-storey building with Allou Interiors at the bus stop (osm 452139263)", "clear_osm": [452139263], "photos": ["1663599603826857", "789645425248313", "556126305356012"],
- "seen": "Photo 1663599603826857 and 789645425248313: charcoal-black clad two-storey building, deep dark roof edge sloping to the street, a ribbon of black-framed glass windows upstairs, shopfront glass at the road end under a dark sign board reading 'Allou Interiors', street number 435 on a board at the footpath edge; a white weatherboard building adjoins to its south-west. Plan from the aerial (hip roof, grey), LiDAR top 7.6 m. Colours read by eye from shaded photos: wall charcoal, roof grey from the aerial.",
- "plan": [[-2982.7,-2644.9],[-2985.5,-2649.9],[-2985.9,-2654.3],[-2971.4,-2662.3],[-2966.6,-2653.8]], "storeys": [3.3, 3.0], "wall": "2b2d30", "roof": "8f9498", "hip": {"rise": 1.3, "over": 0.4},
- "faces": {"4": {"ground": {"base": "2b2d30", "frame": "1c1d1f", "bays": [{"w": 3.0, "kind": "wall"}, {"w": 7.0, "kind": "shop", "door": false}, {"w": 2.4, "kind": "entry"}, {"w": 6.0, "kind": "wall"}]},
-  "upper": {"frame": "151618", "sill": 0.8, "windows": [{"at": 3.5, "w": 3.0, "h": 1.5}, {"at": 7.5, "w": 3.0, "h": 1.5}, {"at": 11.5, "w": 3.0, "h": 1.5}]},
-  "parapet_signs": []}}},
-{"id": "tan_mwn_284", "name": "Cream building with the rusty roof beside the bus stop (osm 452139284)", "clear_osm": [452139284], "photos": ["789645425248313", "1019760691764702"],
- "seen": "Photo 789645425248313 and 1019760691764702: a cream-rendered building of two to three storeys with flat upper edge and a window, standing behind the bus stop and the pines, its tall end wall to Montague Road. Aerial roof is rust-red corrugated sheet. LiDAR top 10.5 m over ground (three levels). Short end edge (index 7) faces the road; no openings placed beyond what the one visible window shows.",
- "plan": [[-2975.8,-2664.6],[-2997.4,-2652.6],[-2997.3,-2651.4],[-3004.0,-2647.6],[-3007.3,-2653.6],[-3003.4,-2655.8],[-3007.3,-2662.8],[-2982.4,-2676.6]], "storeys": [3.5, 3.3, 3.2], "parapet": 0.4, "wall": "cfc29a", "roof": "9a5a40",
- "faces": {"7": {"upper": {"frame": "e8e8e4", "sill": 0.9, "windows": [{"at": 3.0, "w": 1.4, "h": 1.3}, {"at": 9.5, "w": 1.4, "h": 1.3}]}}}}
-],
-"poles": [
- {"at": [-2960.3,-2649.7], "seen": "timber power pole on the west footpath beside the 435 Montague Rd sign, just behind the kerb; wires cross to the east side (photos 292933339171926, 1663599603826857)"}
-],
-"boxes": [
- {"at": [-2966.5,-2663.5], "size": [0.1,0.1,2.4], "face": 0, "colour": "e0a800", "seen": "yellow bus-stop post and arched sign at the kerb, photos 556126305356012, 789645425248313"}
-],
-"trees": [
- {"at": [-2957.0,-2648.0], "kind": "spread", "seen": "spreading broadleaf tree over the footpath in front of 262/263, photos 1663599603826857, 292933339171926"}
-]
+{
+ "about": "Montague Road west side, Ferry Road corner to the Tannery lane (block mwn). Plans from the 12.5 cm aerial and the traced footprints; heights from LiDAR tops. Almost every front here is hidden from the 2018 street photos by Norfolk pines, a fig and parked cars, so only what a photo really shows is detailed; the rest is plain walls in neutral colours and says so in 'seen'. Photos: Mapillary and its contributors, CC BY-SA 4.0.",
+ "buildings": [
+  {
+   "id": "tan_mwn_corner",
+   "name": "Old corner shop at Ferry Road, behind the angle parking (osm 452139255)",
+   "clear_osm": [
+    452139255
+   ],
+   "photos": [
+    "556126305356012"
+   ],
+   "seen": "Plan from the aerial: tiled gable roof (terracotta) with its ridge along the long axis, gable end to Ferry Road. LiDAR top 6.8 m over the ground. No 2018 photo shows its walls (cars, pine and fig cover them; the black building in 556126305356012 is across Ferry Road, not this lot), so walls are a plain neutral render and no openings are invented.",
+   "plan": [
+    [
+     -2951.7,
+     -2621.0
+    ],
+    [
+     -2957.9,
+     -2617.5
+    ],
+    [
+     -2968.8,
+     -2637.1
+    ],
+    [
+     -2962.6,
+     -2640.6
+    ]
+   ],
+   "storeys": [
+    3.9
+   ],
+   "gable": 0,
+   "gable_rise": 2.9,
+   "wall": "d9d2c3",
+   "roof": "a8563c"
+  },
+  {
+   "id": "tan_mwn_262",
+   "name": "Two-storey hip-roofed building behind the fig and pines (osm 452139262)",
+   "clear_osm": [
+    452139262
+   ],
+   "photos": [
+    "1663599603826857",
+    "292933339171926"
+   ],
+   "seen": "Plan from the aerial and LiDAR top 8.0 m: two storeys under a grey hip roof (aerial roof colour). Photos only show its roof ridge through the pines; walls are plain grey-white, no openings noted.",
+   "plan": [
+    [
+     -2984.3,
+     -2629.3
+    ],
+    [
+     -2988.4,
+     -2636.7
+    ],
+    [
+     -2981.1,
+     -2640.8
+    ],
+    [
+     -2981.9,
+     -2642.3
+    ],
+    [
+     -2967.5,
+     -2650.3
+    ],
+    [
+     -2962.6,
+     -2641.4
+    ]
+   ],
+   "storeys": [
+    3.3,
+    3.0
+   ],
+   "wall": "cfd0cb",
+   "roof": "9ea3a6",
+   "hip": {
+    "rise": 1.7,
+    "over": 0.5
+   }
+  },
+  {
+   "id": "tan_mwn_263",
+   "name": "435 Montague Rd, the dark-clad two-storey building with Allou Interiors at the bus stop (osm 452139263)",
+   "clear_osm": [
+    452139263
+   ],
+   "photos": [
+    "1663599603826857",
+    "789645425248313",
+    "556126305356012"
+   ],
+   "seen": "Photo 1663599603826857 and 789645425248313: charcoal-black clad two-storey building, deep dark roof edge sloping to the street, a ribbon of black-framed glass windows upstairs, shopfront glass at the road end under a dark sign board reading 'Allou Interiors', street number 435 on a board at the footpath edge; a white weatherboard building adjoins to its south-west. Plan from the aerial (hip roof, grey), LiDAR top 7.6 m. Colours read by eye from shaded photos: wall charcoal, roof grey from the aerial.",
+   "plan": [
+    [
+     -2982.7,
+     -2644.9
+    ],
+    [
+     -2985.5,
+     -2649.9
+    ],
+    [
+     -2985.9,
+     -2654.3
+    ],
+    [
+     -2971.4,
+     -2662.3
+    ],
+    [
+     -2966.6,
+     -2653.8
+    ]
+   ],
+   "storeys": [
+    3.3,
+    3.0
+   ],
+   "wall": "2b2d30",
+   "roof": "8f9498",
+   "hip": {
+    "rise": 1.3,
+    "over": 0.4
+   },
+   "faces": {
+    "4": {
+     "ground": {
+      "base": "2b2d30",
+      "frame": "1c1d1f",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "wall"
+       },
+       {
+        "w": 7.0,
+        "kind": "shop",
+        "door": false
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 6.0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "151618",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 3.0,
+        "h": 1.5
+       },
+       {
+        "at": 7.5,
+        "w": 3.0,
+        "h": 1.5
+       },
+       {
+        "at": 11.5,
+        "w": 3.0,
+        "h": 1.5
+       }
+      ]
+     },
+     "parapet_signs": []
+    }
+   }
+  },
+  {
+   "id": "tan_mwn_284",
+   "name": "Cream building with the rusty roof beside the bus stop (osm 452139284)",
+   "clear_osm": [
+    452139284
+   ],
+   "photos": [
+    "789645425248313",
+    "1019760691764702"
+   ],
+   "seen": "Photo 789645425248313 and 1019760691764702: a cream-rendered building of two to three storeys with flat upper edge and a window, standing behind the bus stop and the pines, its tall end wall to Montague Road. Aerial roof is rust-red corrugated sheet. LiDAR top 10.5 m over ground (three levels). Short end edge (index 7) faces the road; no openings placed beyond what the one visible window shows.",
+   "plan": [
+    [
+     -2975.8,
+     -2664.6
+    ],
+    [
+     -2997.4,
+     -2652.6
+    ],
+    [
+     -2997.3,
+     -2651.4
+    ],
+    [
+     -3004.0,
+     -2647.6
+    ],
+    [
+     -3007.3,
+     -2653.6
+    ],
+    [
+     -3003.4,
+     -2655.8
+    ],
+    [
+     -3007.3,
+     -2662.8
+    ],
+    [
+     -2982.4,
+     -2676.6
+    ]
+   ],
+   "storeys": [
+    3.5,
+    3.3,
+    3.2
+   ],
+   "parapet": 0.4,
+   "wall": "cfc29a",
+   "roof": "9a5a40",
+   "faces": {
+    "7": {
+     "upper": {
+      "frame": "e8e8e4",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.4,
+        "h": 1.3
+       },
+       {
+        "at": 9.5,
+        "w": 1.4,
+        "h": 1.3
+       }
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    -2960.3,
+    -2649.7
+   ],
+   "seen": "timber power pole on the west footpath beside the 435 Montague Rd sign, just behind the kerb; wires cross to the east side (photos 292933339171926, 1663599603826857)"
+  }
+ ],
+ "boxes": [
+  {
+   "at": [
+    -2966.5,
+    -2663.5
+   ],
+   "size": [
+    0.1,
+    0.1,
+    2.4
+   ],
+   "face": 0,
+   "colour": "e0a800",
+   "seen": "yellow bus-stop post and arched sign at the kerb, photos 556126305356012, 789645425248313"
+  }
+ ],
+ "trees": [
+  {
+   "at": [
+    -2957.0,
+    -2648.0
+   ],
+   "kind": "spread",
+   "seen": "spreading broadleaf tree over the footpath in front of 262/263, photos 1663599603826857, 292933339171926"
+  },
+  {
+   "at": [
+    -2989.1,
+    -2683.5
+   ],
+   "kind": "pine",
+   "seen": "Norfolk Island pine, about 24 m (LiDAR top), behind the bus stop on the west footpath south of the angle parking: photos 789645425248313, 1019760691764702, 521065882265344, 1464052467278171; level tiers of branches in the 12.5 cm aerial"
+  }
+ ]
 }
