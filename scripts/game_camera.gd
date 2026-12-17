@@ -510,9 +510,9 @@ func _update_camera_views(delta: float) -> void:
 		game.flights.fly_camera()
 	if not game._tour.is_empty() and game._shot_cam.is_empty():
 		if game.phase == "inspect":
-			game._tour_camera(delta, want)
+			game.tour.tour_camera(delta, want)
 		else:
-			game._tour_end()
+			game.tour.tour_end()
 	game.flights.film_stay(delta, game.phase == "select" and game._shot_cam.is_empty())
 	if game._shot_cam.is_empty() and (game.phase == "roles" or game.phase == "select") and is_instance_valid(game.selector):
 		if not TowerHand.arrival.is_empty() and (game.selector.page == "arrive" or game.selector.arriving):
