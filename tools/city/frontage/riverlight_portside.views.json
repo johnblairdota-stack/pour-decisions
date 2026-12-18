@@ -3,29 +3,27 @@
   "id": "ps_ksd_motel_2019",
   "photo": "471586333924607",
   "pos": [
-   3765.98,
-   2766.18
+   3734.0,
+   2753.0
   ],
-  "z": 7.39,
+  "z": 7.35,
   "target": [
-   3804.83,
-   2772.44,
-   14.51
+   3783.01,
+   2761.64,
+   12.14
   ],
   "at": [
    0.5,
    0.5
   ],
-  "f35": 13.6,
+  "f35": 26,
   "size": [
    2048,
    1152
   ],
   "fit": {
-   "how": "photo_pose points: 2 turn arrows, sign pylon, road vanishing point, motel west block corner; ultrawide phone (f35 ~14)",
-   "eye_m": 1.31,
-   "heading_deg": 9.2,
-   "worst_miss_pct": 8.21
+   "how": "17 Dec refit: lens held to a normal dashcam (f35 18-30) and a grid search on pylon foot, motel corner, footpath pole and the road's vanishing point, u and v; worst miss ~2% of the frame. The first fit (f35 13.6, 28 m further east) made the motel look far too near",
+   "eye_m": 1.3
   }
  },
  {

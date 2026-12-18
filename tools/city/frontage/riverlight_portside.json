@@ -13,23 +13,23 @@
     "1543710479303973",
     "294688615540279"
    ],
-   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 458876488540000 (yellow walls, white-framed windows, dark tiled hip roof), 1543710479303973 (tall timber fence in front). Plan from the aerial, brown tile roof.",
+   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 458876488540000 (yellow walls, white-framed windows, dark tiled hip roof), 1543710479303973 (tall timber fence in front). Plan from the aerial, brown tile roof.; plan moved 1.2 m back from KSD (17 Dec): the aerial roof outline leans over the footpath",
    "plan": [
     [
-     3757.8,
-     2779.7
+     3757.44,
+     2780.84
     ],
     [
-     3765.0,
-     2782.2
+     3764.64,
+     2783.34
     ],
     [
-     3759.1,
-     2800.0
+     3758.74,
+     2801.14
     ],
     [
-     3751.8,
-     2797.6
+     3751.44,
+     2798.74
     ]
    ],
    "storeys": [
@@ -115,23 +115,23 @@
     "1543710479303973",
     "294688615540279"
    ],
-   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 458876488540000 and 4003464063023819 (2020: white rendered two-storey block under a terracotta tiled skirt, rooms with balconies and wall air conditioners on the west half of the street face, the east half a blank wall with a small arched window and the navy 'alloggio' name), 471586333924607 (2019, same wall when it read HACIENDA Airport Motel). Roof (grey metal with solar) from the aerial.",
+   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 458876488540000 and 4003464063023819 (2020: white rendered two-storey block under a terracotta tiled skirt, rooms with balconies and wall air conditioners on the west half of the street face, the east half a blank wall with a small arched window and the navy 'alloggio' name), 471586333924607 (2019, same wall when it read HACIENDA Airport Motel). Roof (grey metal with solar) from the aerial.; plan moved 1.2 m back from KSD (17 Dec): the aerial roof outline leans over the footpath",
    "plan": [
     [
-     3767.5,
-     2786.4
+     3767.14,
+     2787.54
     ],
     [
-     3781.1,
-     2791.1
+     3780.74,
+     2792.24
     ],
     [
-     3773.1,
-     2816.9
+     3772.74,
+     2818.04
     ],
     [
-     3758.75,
-     2812.8
+     3758.39,
+     2813.94
     ]
    ],
    "storeys": [
@@ -300,27 +300,27 @@
     "1543710479303973",
     "294688615540279"
    ],
-   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 4003464063023819 (2020: white two-storey wing with arched balcony openings behind the cream Colorbond fence and globe-lamp piers), 458876488540000 (rooms with balconies and air conditioners along the west side, over the pool), 471586333924607. Terracotta tile skirt hides a flat rusty metal roof (aerial).",
+   "seen": "Mapillary 2019-2020 street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 4003464063023819 (2020: white two-storey wing with arched balcony openings behind the cream Colorbond fence and globe-lamp piers), 458876488540000 (rooms with balconies and air conditioners along the west side, over the pool), 471586333924607. Terracotta tile skirt hides a flat rusty metal roof (aerial).; plan moved 1.2 m back from KSD (17 Dec): the aerial roof outline leans over the footpath",
    "plan": [
     [
-     3787.8,
-     2793.3
+     3787.44,
+     2794.44
     ],
     [
-     3803.2,
-     2797.7
+     3802.84,
+     2798.84
     ],
     [
-     3791.5,
-     2835.5
+     3791.14,
+     2836.64
     ],
     [
-     3779.3,
-     2832.0
+     3778.94,
+     2833.14
     ],
     [
-     3781.1,
-     2814.7
+     3780.74,
+     2815.84
     ]
    ],
    "storeys": [
