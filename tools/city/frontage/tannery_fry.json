@@ -1,42 +1,355 @@
 {
-"about": "Ferry Road south side, West End, from the big pale block near x -3059 east to the Montague Road corner (block fry). Plans from the 12.5 cm 2022 aerial and the traced footprints (osm ids in clear_osm); heights are LiDAR top minus base; colours read off the 2018 Mapillary photos (CC BY-SA 4.0, Mapillary and its contributors), which are underexposed and blue-cast, so sampled greys were lifted by about x1.5 and the blue taken out by eye. The north side opposite was a brick factory in 2018 and is a building site in the 2022 aerial: it is not noted here (the model follows the aerial).",
-"buildings": [
-{"id": "tan_fry_big", "name": "big pale flat-roofed three-level block set back behind three street trees (osm 452139260)", "clear_osm": [452139260],
- "photos": ["1373033606396934", "470961510894239"],
- "seen": "Plan from the aerial: roof edge = wall line, stepped flat roofs with plant wells. LiDAR 4.83 to 17.64 = 12.8 m, tagged 3 levels, so three tall floors (4.2 m each, commercial) and a low parapet. No 2018 photo shows its walls (the three trees and a chain fence hide the front, photos 1373033606396934, 470961510894239 show only the foliage on the right), so walls are a plain pale grey from the aerial roof tone and no windows are invented",
- "plan": [[-3059.2, -2614.7], [-3032.7, -2629.3], [-3011.9, -2591.7], [-3038.3, -2577.1]],
- "storeys": [4.2, 4.2, 4.0], "parapet": 0.5, "wall": "bfc3c2", "roof": "b9bdbd"},
-{"id": "tan_fry_shed", "name": "long dark-roofed shed whose end faces the forecourt, black hoarding wall in front (osm 452139275)", "clear_osm": [452139275],
- "photos": ["470961510894239", "1859714310876569", "2923896577863642"],
- "seen": "470961510894239, 2923896577863642: grey corrugated steel end wall with a pale name sign over a black painted base wall about 2.2 m high (sample 31373a lifted to about 6e777c); the 2022 aerial shows a long dark grey roof running back (south-west) 40 m. LiDAR 5.83 to 14.49 includes the slope, but the overlay on 470961510894239 and 1859714310876569 shows the street end only about 4.4 m above the footpath (hoarding 2.2 m plus about 2 m of corrugated wall), so 4.4 m is used and the taller roof behind is left out",
- "plan": [[-3031.6, -2630.7], [-3024.2, -2634.8], [-3002.8, -2596.1], [-3010.2, -2592.0]],
- "storeys": [4.4], "wall": "6e777c", "roof": "3c4144", "parapet": 0.2},
-{"id": "tan_fry_white", "name": "white two-storey box between the shed and the pale roof building (osm 452139292)", "clear_osm": [452139292],
- "photos": ["1859714310876569", "190157876160298"],
- "seen": "1859714310876569: white rendered two-storey wall behind a chain-link fence with yellow bollards, a hanging banner on the fence; windows small, with grilles at the upper right (mesh over the lower ones). 190157876160298: the same white wall is the building on the right. White-wall pixels 6c7a7f lifted to about c0c8cb. LiDAR 7.02 to 13.14 = 6.1 m = two floors",
- "plan": [[-3022.7, -2633.3], [-3014.4, -2637.9], [-2997.5, -2607.4], [-3005.8, -2602.8]],
- "storeys": [3.1, 3.0], "parapet": 0.3, "wall": "c0c8cb", "roof": "a9aeb0",
- "faces": {"2": {"upper": {"frame": "4a5258", "sill": 0.9, "windows": [{"at": 4.2, "w": 1.0, "h": 1.0}, {"at": 6.3, "w": 1.0, "h": 1.0}]}}}},
-{"id": "tan_fry_front", "name": "dark-grey two-storey building with black awnings and a roller door, car park in front (osm 452139264)", "clear_osm": [452139264],
- "photos": ["470961510894239", "1373033606396934", "2746274279017511"],
- "seen": "470961510894239, 1373033606396934: two-storey rendered building dark charcoal (sample 343e46 lifted to about 4f5a62), black curved awnings over the ground and first-floor windows, a white roller door at the left end and a small white annexe; the car park in front holds the red utes and the Elite sale signs. Plan and flat pale roof from the aerial; LiDAR 7.06 to 13.71 = 6.6 m = two floors",
- "plan": [[-3003.2, -2618.0], [-2988.4, -2626.2], [-2979.4, -2610.0], [-2994.2, -2601.7]],
- "storeys": [3.4, 3.2], "parapet": 0.4, "wall": "4f5a62", "roof": "a9aeb0",
- "faces": {"2": {"ground": {"base": "2b3439", "frame": "1c2326", "bays": [{"w": 3.6, "kind": "shop", "fill": "1c2326"}, {"w": 2.8, "kind": "door", "fill": "c8cdd0"}, {"w": 3.0, "kind": "shop", "fill": "1c2326"}]},
-        "upper": {"frame": "1c2326", "sill": 0.9, "windows": [{"at": 3.0, "w": 1.6, "h": 1.3}, {"at": 7.0, "w": 1.6, "h": 1.3}]},
-        "awning": {"out": 1.2, "z": 3.2, "fascia": "1c2326", "fascia_h": 0.35, "from": 0.8, "to": 16.0}}}},
-{"id": "tan_fry_back", "name": "dark flat-roofed building behind the car park (osm 452139279)", "clear_osm": [452139279],
- "photos": ["190157876160298"],
- "seen": "2022 aerial: dark grey flat roof with plant boxes, set back 15 m behind the car park on the corner; its walls are not seen in a 2018 photo (cars and trees), so neutral dark grey walls and no openings. LiDAR 8.33 to 15.47 = 7.1 m",
- "plan": [[-3002.8, -2617.5], [-2979.4, -2630.0], [-2967.0, -2610.5], [-2985.0, -2600.0]],
- "storeys": [3.6, 3.4], "parapet": 0.3, "wall": "6a7378", "roof": "43484b"}
-],
-"trees": [
-{"at": [-3031.9, -2573.8], "kind": "spread", "seen": "street tree on the footpath in front of the big block, its crown in the 2022 aerial; the green leaves at the right edge of 1373033606396934 and 470961510894239"},
-{"at": [-3023.3, -2578.8], "kind": "spread", "seen": "second street tree of the row in front of the big block (aerial crown)"},
-{"at": [-3014.4, -2584.4], "kind": "spread", "seen": "third street tree, nearest the black hoarding (aerial crown)"}
-],
-"boxes": [
-{"at": [-3007.3, -2589.4], "size": [8.5, 0.3, 2.2], "face": 27, "colour": "262c2e", "seen": "black painted front wall of the shed forecourt, about 2.2 m high, photos 470961510894239, 1859714310876569, 2923896577863642; sampled 0c1417 / 1c2326 lifted"}
-]
+ "about": "Ferry Road south side, West End, from the big pale block near x -3059 east to the Montague Road corner (block fry). Plans from the 12.5 cm 2022 aerial and the traced footprints (osm ids in clear_osm); heights are LiDAR top minus base; colours read off the 2018 Mapillary photos (CC BY-SA 4.0, Mapillary and its contributors), which are underexposed and blue-cast, so sampled greys were lifted by about x1.5 and the blue taken out by eye. The north side opposite was a brick factory in 2018 and is a building site in the 2022 aerial: it is not noted here (the model follows the aerial).",
+ "buildings": [
+  {
+   "id": "tan_fry_big",
+   "name": "big pale flat-roofed three-level block set back behind three street trees (osm 452139260)",
+   "clear_osm": [
+    452139260
+   ],
+   "photos": [
+    "1373033606396934",
+    "470961510894239"
+   ],
+   "seen": "Plan from the aerial: roof edge = wall line, stepped flat roofs with plant wells. LiDAR 4.83 to 17.64 = 12.8 m, tagged 3 levels, so three tall floors (4.2 m each, commercial) and a low parapet. No 2018 photo shows its walls (the three trees and a chain fence hide the front, photos 1373033606396934, 470961510894239 show only the foliage on the right), so walls are a plain pale grey from the aerial roof tone and no windows are invented",
+   "plan": [
+    [
+     -3059.2,
+     -2614.7
+    ],
+    [
+     -3032.7,
+     -2629.3
+    ],
+    [
+     -3011.9,
+     -2591.7
+    ],
+    [
+     -3038.3,
+     -2577.1
+    ]
+   ],
+   "storeys": [
+    4.2,
+    4.2,
+    4.0
+   ],
+   "parapet": 0.5,
+   "wall": "bfc3c2",
+   "roof": "b9bdbd"
+  },
+  {
+   "id": "tan_fry_shed",
+   "name": "long dark-roofed shed whose end faces the forecourt, black hoarding wall in front (osm 452139275)",
+   "clear_osm": [
+    452139275
+   ],
+   "photos": [
+    "470961510894239",
+    "1859714310876569",
+    "2923896577863642"
+   ],
+   "seen": "470961510894239, 2923896577863642: grey corrugated steel end wall with a pale name sign over a black painted base wall about 2.2 m high (sample 31373a lifted to about 6e777c); the 2022 aerial shows a long dark grey roof running back (south-west) 40 m. LiDAR 5.83 to 14.49 includes the slope, but the overlay on 470961510894239 and 1859714310876569 shows the street end only about 4.4 m above the footpath (hoarding 2.2 m plus about 2 m of corrugated wall), so 4.4 m is used and the taller roof behind is left out",
+   "plan": [
+    [
+     -3031.6,
+     -2630.7
+    ],
+    [
+     -3024.2,
+     -2634.8
+    ],
+    [
+     -3002.8,
+     -2596.1
+    ],
+    [
+     -3010.2,
+     -2592.0
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "wall": "6e777c",
+   "roof": "3c4144",
+   "parapet": 0.2
+  },
+  {
+   "id": "tan_fry_white",
+   "name": "white two-storey box between the shed and the pale roof building (osm 452139292)",
+   "clear_osm": [
+    452139292
+   ],
+   "photos": [
+    "1859714310876569",
+    "190157876160298"
+   ],
+   "seen": "1859714310876569: white rendered two-storey wall behind a chain-link fence with yellow bollards, a hanging banner on the fence; windows small, with grilles at the upper right (mesh over the lower ones). 190157876160298: the same white wall is the building on the right. White-wall pixels 6c7a7f lifted to about c0c8cb. LiDAR 7.02 to 13.14 = 6.1 m = two floors",
+   "plan": [
+    [
+     -3022.7,
+     -2633.3
+    ],
+    [
+     -3014.4,
+     -2637.9
+    ],
+    [
+     -2997.5,
+     -2607.4
+    ],
+    [
+     -3005.8,
+     -2602.8
+    ]
+   ],
+   "storeys": [
+    3.1,
+    3.0
+   ],
+   "parapet": 0.3,
+   "wall": "c0c8cb",
+   "roof": "a9aeb0",
+   "faces": {
+    "2": {
+     "upper": {
+      "frame": "4a5258",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 4.2,
+        "w": 1.0,
+        "h": 1.0
+       },
+       {
+        "at": 6.3,
+        "w": 1.0,
+        "h": 1.0
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "tan_fry_front",
+   "name": "dark-grey two-storey building with black awnings and a roller door, car park in front (osm 452139264)",
+   "clear_osm": [
+    452139264
+   ],
+   "photos": [
+    "470961510894239",
+    "1373033606396934",
+    "2746274279017511"
+   ],
+   "seen": "470961510894239, 1373033606396934: two-storey rendered building dark charcoal (sample 343e46 lifted to about 4f5a62), black curved awnings over the ground and first-floor windows, a white roller door at the left end and a small white annexe; the car park in front holds the red utes and the Elite sale signs. Plan and flat pale roof from the aerial; LiDAR 7.06 to 13.71 = 6.6 m = two floors | 17 Dec close crops of both photos: four upper windows under two long black canvas hoods (curved, quarter round), two more hoods over the ground windows, a dark ribbed roller door in a recessed bay between thick piers at the west end (u 10.6-14.4).",
+   "plan": [
+    [
+     -3003.2,
+     -2618.0
+    ],
+    [
+     -2988.4,
+     -2626.2
+    ],
+    [
+     -2979.4,
+     -2610.0
+    ],
+    [
+     -2994.2,
+     -2601.7
+    ]
+   ],
+   "storeys": [
+    3.4,
+    3.2
+   ],
+   "parapet": 0.4,
+   "wall": "4f5a62",
+   "roof": "a9aeb0",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "2b3439",
+      "frame": "1c2326",
+      "bays": [
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "glass",
+        "fill": "1c2326"
+       },
+       {
+        "w": 0.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "door",
+        "fill": "1c2326"
+       },
+       {
+        "w": 2.8,
+        "kind": "wall"
+       },
+       {
+        "w": 3.8,
+        "kind": "roller",
+        "h": 3.0,
+        "fill": "3c4448",
+        "rib": "343b3f",
+        "hood": "343b3f"
+       },
+       {
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "1c2326",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 1.6,
+        "w": 1.3,
+        "h": 1.4
+       },
+       {
+        "at": 3.4,
+        "w": 1.3,
+        "h": 1.4
+       },
+       {
+        "at": 5.4,
+        "w": 1.3,
+        "h": 1.4
+       },
+       {
+        "at": 7.2,
+        "w": 1.3,
+        "h": 1.4
+       }
+      ]
+     },
+     "hoods": [
+      {
+       "at": 2.5,
+       "w": 3.4,
+       "z": 2.45,
+       "rise": 0.75,
+       "out": 0.85
+      },
+      {
+       "at": 6.3,
+       "w": 3.4,
+       "z": 2.45,
+       "rise": 0.75,
+       "out": 0.85
+      },
+      {
+       "at": 2.5,
+       "w": 3.8,
+       "floor": 1,
+       "dz": 2.3,
+       "rise": 0.75,
+       "out": 0.85
+      },
+      {
+       "at": 6.3,
+       "w": 3.8,
+       "floor": 1,
+       "dz": 2.3,
+       "rise": 0.75,
+       "out": 0.85
+      }
+     ]
+    }
+   },
+   "clear_pad": 0.8
+  },
+  {
+   "id": "tan_fry_back",
+   "name": "dark flat-roofed building behind the car park (osm 452139279)",
+   "clear_osm": [
+    452139279
+   ],
+   "photos": [
+    "190157876160298"
+   ],
+   "seen": "2022 aerial: dark grey flat roof with plant boxes, set back 15 m behind the car park on the corner; its walls are not seen in a 2018 photo (cars and trees), so neutral dark grey walls and no openings. LiDAR 8.33 to 15.47 = 7.1 m | 17 Dec: plan corrected to the traced footprint 452139279 (east of 452139264); the first plan swallowed the front building.",
+   "plan": [
+    [
+     -2988.36,
+     -2626.2
+    ],
+    [
+     -2968.84,
+     -2637.02
+    ],
+    [
+     -2961.27,
+     -2623.36
+    ],
+    [
+     -2980.79,
+     -2612.54
+    ]
+   ],
+   "storeys": [
+    3.6,
+    3.4
+   ],
+   "parapet": 0.3,
+   "wall": "6a7378",
+   "roof": "43484b"
+  }
+ ],
+ "trees": [
+  {
+   "at": [
+    -3031.9,
+    -2573.8
+   ],
+   "kind": "spread",
+   "seen": "street tree on the footpath in front of the big block, its crown in the 2022 aerial; the green leaves at the right edge of 1373033606396934 and 470961510894239"
+  },
+  {
+   "at": [
+    -3023.3,
+    -2578.8
+   ],
+   "kind": "spread",
+   "seen": "second street tree of the row in front of the big block (aerial crown)"
+  },
+  {
+   "at": [
+    -3014.4,
+    -2584.4
+   ],
+   "kind": "spread",
+   "seen": "third street tree, nearest the black hoarding (aerial crown)"
+  }
+ ],
+ "boxes": [
+  {
+   "at": [
+    -3007.3,
+    -2589.4
+   ],
+   "size": [
+    8.5,
+    0.3,
+    2.2
+   ],
+   "face": 27,
+   "colour": "262c2e",
+   "seen": "black painted front wall of the shed forecourt, about 2.2 m high, photos 470961510894239, 1859714310876569, 2923896577863642; sampled 0c1417 / 1c2326 lifted"
+  }
+ ]
 }
