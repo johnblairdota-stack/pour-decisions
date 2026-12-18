@@ -1,0 +1,437 @@
+{
+ "about": "Riverlight surrounds, zone ksd_east (Kingsford Smith Dr east of Portside: College St / Theodore St, Eagle Farm). Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye and the 12.5 cm aerial.",
+ "buildings": [
+  {
+   "id": "ksde_printcraft",
+   "name": "Printcraft print works, College St east side (off Theodore St), Eagle Farm",
+   "clear_osm": [
+    -55956
+   ],
+   "photos": [
+    "134866018665904",
+    "798589734114627",
+    "377766886918477",
+    "281424010327589"
+   ],
+   "seen": "Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 2018 iPhone photos from the College St side street mouth looking east across the road: long low shed, dark blue-grey lower wall with a thin clerestory glass band near its top split by pale columns about every 12 m, a pale grey ribbed cladding band above with the dark 'printcraft' name (orange i dot) right of centre, car park and rock garden between it and the kerb. Plan from the street-side eave of the aerial (wall ~4.4 deg off north, rounded SW corner), not the trace (9 deg). Heights from the photo (blue Mazda for scale): wall ~5.5 m, band ~3.5 m.",
+   "plan": [
+    [
+     4440.4,
+     3240.5
+    ],
+    [
+     4435.3,
+     3173.3
+    ],
+    [
+     4435.9,
+     3171.3
+    ],
+    [
+     4438.0,
+     3170.3
+    ],
+    [
+     4497.0,
+     3163.6
+    ],
+    [
+     4503.5,
+     3232.4
+    ]
+   ],
+   "storeys": [
+    5.5
+   ],
+   "wall": "5f6874",
+   "parapet": 3.5,
+   "parapet_wall": "b9bfbd",
+   "parapet_over": 0.2,
+   "cap": "c9cecc",
+   "roof": "c3c7c5",
+   "faces": {
+    "0": {
+     "lower": {
+      "frame": "2e3338",
+      "sill": 4.6,
+      "windows": [
+       {
+        "at": 25.0,
+        "w": 11.0,
+        "h": 0.8,
+        "kind": "slider"
+       },
+       {
+        "at": 37.0,
+        "w": 11.0,
+        "h": 0.8,
+        "kind": "slider"
+       },
+       {
+        "at": 49.0,
+        "w": 11.0,
+        "h": 0.8,
+        "kind": "slider"
+       },
+       {
+        "at": 61.0,
+        "w": 11.0,
+        "h": 0.8,
+        "kind": "slider"
+       }
+      ]
+     },
+     "downpipes": [
+      19.0,
+      31.0,
+      43.0,
+      55.0
+     ],
+     "parapet_signs": [
+      {
+       "at": 39.9,
+       "w": 7.5,
+       "h": 1.8,
+       "text": "printcraft",
+       "size": 1.6,
+       "bg": "none",
+       "fg": "4a5058"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ksde_625_shed",
+   "name": "625 Kingsford Smith Dr warehouse, south side of KSD east of Theodore St, Eagle Farm",
+   "clear_osm": [
+    297681933
+   ],
+   "photos": [
+    "149025860541078",
+    "474774137111277",
+    "168132091902314"
+   ],
+   "seen": "Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 2020 action-cam photos driving west in the median lane: long cream ribbed-steel shed facing the road behind a wide verge with a mondo-grass strip, navy dado about 1.3 m along the foot (taller, ~2.5 m, at the west office end), big navy '625' high on the wall about 40 m from the east end, one grey roller door about 55-60 m from the east end, a recessed glazed entry porch and a high window band at the west end; eave about 7 m (LiDAR top 8 m). Plan = the trace (it already sits on the eave line, 20 deg off east).",
+   "plan": [
+    [
+     4532.4,
+     3035.7
+    ],
+    [
+     4624.0,
+     3069.1
+    ],
+    [
+     4615.9,
+     3091.5
+    ],
+    [
+     4524.2,
+     3058.2
+    ]
+   ],
+   "storeys": [
+    7.0
+   ],
+   "wall": "e6e4da",
+   "roof": "c9cdcf",
+   "parapet": 0.4,
+   "parapet_wall": "e6e4da",
+   "cap": "d8d8d2",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "22386a",
+      "frame": "7d8288",
+      "bays": [
+       {
+        "w": 55.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "door",
+        "fill": "8a8e92"
+       },
+       {
+        "w": 18.5,
+        "kind": "wall"
+       },
+       {
+        "w": 9.5,
+        "kind": "entry",
+        "fill": "3a4350"
+       },
+       {
+        "w": 10.1,
+        "kind": "wall"
+       }
+      ]
+     },
+     "lower": {
+      "frame": "5a6068",
+      "sill": 4.4,
+      "windows": [
+       {
+        "at": 90.5,
+        "w": 3.2,
+        "h": 0.9,
+        "kind": "slider"
+       },
+       {
+        "at": 94.2,
+        "w": 3.2,
+        "h": 0.9,
+        "kind": "slider"
+       }
+      ]
+     },
+     "parapet_signs": [
+      {
+       "at": 42.0,
+       "w": 4.0,
+       "h": 1.5,
+       "text": "625",
+       "size": 1.3,
+       "bg": "none",
+       "fg": "24345e",
+       "dz": -2.2
+      }
+     ]
+    },
+    "1": {
+     "ground": {
+      "base": "22386a",
+      "frame": "7d8288",
+      "bays": [
+       {
+        "w": 23.8,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "22386a",
+      "frame": "7d8288",
+      "bays": [
+       {
+        "w": 23.8,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "ksde_city_motor",
+   "name": "City Motor Auction Group showroom, north side of Kingsford Smith Dr (front of the big shed), Eagle Farm",
+   "clear_osm": [
+    -55920
+   ],
+   "photos": [
+    "459097801828950",
+    "507371636963480",
+    "378271533553640",
+    "896037547612660",
+    "2992052101029125"
+   ],
+   "seen": "Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: 2017-2019 dashcam/phone photos on KSD both ways: a long single-storey showroom along the road, royal-blue ribbed wall, a row of tall black-framed windows (blue piers between) with a door near the east end, deep eave with a red fascia, white 'CITY MOTOR AUCTION GROUP' lettering high on the wall and a smaller boxed panel west of it with the orange logo. Plan: street side follows the aerial eave (20 deg, KSD), 10 m deep; the rest of the traced footprint is the tall shed behind (rebuilt plain, LiDAR ~11.5 m).",
+   "plan": [
+    [
+     4558.0,
+     3120.3
+    ],
+    [
+     4609.5,
+     3138.6
+    ],
+    [
+     4606.1,
+     3148.0
+    ],
+    [
+     4557.9,
+     3130.5
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "wall": "1f3c9e",
+   "parapet": 1.8,
+   "parapet_wall": "1f3c9e",
+   "cap": "d8322a",
+   "roof": "6b5f58",
+   "faces": {
+    "0": {
+     "lower": {
+      "frame": "15171c",
+      "sill": 0.9,
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 6.0,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 11.0,
+        "w": 5.0,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 16.75,
+        "w": 3.5,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 21.45,
+        "w": 3.5,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 26.15,
+        "w": 3.5,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 30.9,
+        "w": 3.0,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 35.4,
+        "w": 3.0,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 41.4,
+        "w": 3.0,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 47.4,
+        "w": 5.0,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 53.9,
+        "w": 5.0,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 1.3,
+      "z": 6.0,
+      "from": 0.0,
+      "to": 54.7,
+      "fascia": "d8322a",
+      "fascia_h": 0.35
+     },
+     "parapet_signs": [
+      {
+       "at": 6.0,
+       "w": 7.0,
+       "h": 1.5,
+       "text": "CITY MOTOR AUCTION GROUP",
+       "size": 0.55,
+       "bg": "2a49b8",
+       "fg": "f2f2f2",
+       "dz": -0.6
+      },
+      {
+       "at": 24.0,
+       "w": 16.0,
+       "h": 1.2,
+       "text": "CITY MOTOR AUCTION GROUP",
+       "size": 1.0,
+       "bg": "none",
+       "fg": "e6e8f0",
+       "dz": -0.9
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ksde_city_motor_shed",
+   "name": "Big shed behind the City Motor Auction showroom, KSD north side, Eagle Farm",
+   "photos": [
+    "378271533553640"
+   ],
+   "seen": "Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: only its upper wall shows over the showroom from KSD; plan = rest of the traced footprint -55920, height from LiDAR (~11.5 m).",
+   "plan": [
+    [
+     4557.9,
+     3130.5
+    ],
+    [
+     4606.1,
+     3148.0
+    ],
+    [
+     4615.6,
+     3148.0
+    ],
+    [
+     4629.3,
+     3279.1
+    ],
+    [
+     4573.7,
+     3285.0
+    ]
+   ],
+   "storeys": [
+    10.5
+   ],
+   "wall": "3e4f86",
+   "parapet": 0.4,
+   "parapet_wall": "3e4f86",
+   "cap": "8a8f98",
+   "roof": "5d5853"
+  }
+ ],
+ "poles": [],
+ "trees": [
+  {
+   "at": [
+    4547.5,
+    3076.5
+   ],
+   "seen": "Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: young street trees on the south verge in front of the 625 shed (photos 149025860541078, 474774137111277), crowns in the aerial"
+  },
+  {
+   "at": [
+    4558.5,
+    3080.5
+   ],
+   "seen": "Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: young street trees on the south verge in front of the 625 shed (photos 149025860541078, 474774137111277), crowns in the aerial"
+  },
+  {
+   "at": [
+    4568.5,
+    3084.5
+   ],
+   "seen": "Mapillary street photos (credit Mapillary and its contributors, CC BY-SA 4.0), read by eye: young street trees on the south verge in front of the 625 shed (photos 149025860541078, 474774137111277), crowns in the aerial"
+  }
+ ],
+ "boxes": [],
+ "kerbs": [],
+ "no_poles": [],
+ "no_trees": []
+}

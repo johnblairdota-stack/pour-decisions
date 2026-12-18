@@ -248,6 +248,8 @@ def build(trees, G, col, bpy, R=None):
     for i, t in enumerate(trees):
         x, y, h, r, g = t[:5]
         kind = t[5] if len(t) > 5 else kind_of(h, r)     # a kind noted from street photos beats the guess from the LiDAR shape
+        if kind not in ("spread", "round", "tall", "palm", "pine"):   # a note's kind this builder has no shape for (e.g. "small")
+            kind = kind_of(h, r)
         if kind == "palm":
             r = max(r, 2.2)
         v = (int(x * 3) * 73856093 ^ int(y * 3) * 19349663) % VARIANTS

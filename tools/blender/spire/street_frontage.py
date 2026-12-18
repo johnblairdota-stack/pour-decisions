@@ -826,16 +826,17 @@ def clear(bpy, G):
     import bmesh
     import mathutils
     # 'clear_pad' (m): also cut a rim of the old tile just outside the plan (a LiDAR ledge traced a little wider than the walls)
-    rings = list(footprints().values()) + [inset(b["plan"], -b["clear_pad"]) if b.get("clear_pad") else b["plan"] for b in specs()]
+    fp = list(footprints().values())           # a 10 MB gz json (~2 s to load): load it once, never per ring
+    rings = fp + [inset(b["plan"], -b["clear_pad"]) if b.get("clear_pad") else b["plan"] for b in specs()]
     cut = _clear_trees(bpy)
     if not rings:
         return cut
     # 'clear_top' (AHD m): rebuild only the podium of a tower; faces wholly above it (the tower the LiDAR traced) stay
-    tops = [1e9] * len(footprints()) + [b.get("clear_top", 1e9) for b in specs()]
+    tops = [1e9] * len(fp) + [b.get("clear_top", 1e9) for b in specs()]
     top_of = {id(r): t for r, t in zip(rings, tops)}
     # a cleared LiDAR footprint's eave and gable trims sit on its outline, a little outside it: they went unseen and
     # hung in the air over the rebuilt shop (grey "pyramids" over Racecourse Rd's KSD corner, 17 Dec)
-    tol_of = {id(r): (0.7 if k < len(footprints()) else 0.15) for k, r in enumerate(rings)}
+    tol_of = {id(r): (0.7 if k < len(fp) else 0.15) for k, r in enumerate(rings)}
     boxes = [(min(p[0] for p in r) - 1, min(p[1] for p in r) - 1, max(p[0] for p in r) + 1, max(p[1] for p in r) + 1) for r in rings]
     for ob in bpy.data.objects:
         if ob.type != "MESH" or "@" not in ob.name or ob.hide_render:
@@ -866,13 +867,16 @@ def clear(bpy, G):
 
 def tree_kinds(trees):
     """Trees noted from the street photos ('trees': [{"at", "kind"}]): the LiDAR tree nearest each note (within 4 m)
-    takes that kind, e.g. a Canary Island palm whose wide head the LiDAR reads as a spreading tree."""
+    takes that kind, e.g. a Canary Island palm whose wide head the LiDAR reads as a spreading tree. A note's "r"
+    (crown radius, m) and "h" (top, m) beat the LiDAR's when the photo and aerial show a bigger crown, e.g. a fig
+    whose canopy the LiDAR split into several small tops."""
     notes = doc().get("trees", [])
     out = [list(t) for t in trees]
     for n in notes:
         best = min(range(len(out)), key=lambda i: math.dist(out[i][:2], n["at"]), default=None)
         if best is not None and math.dist(out[best][:2], n["at"]) < 4.0:
-            out[best] = out[best][:5] + [n["kind"]]
+            t = out[best]
+            out[best] = [t[0], t[1], n.get("h", t[2]), n.get("r", t[3]), t[4], n["kind"]]
     return out
 
 
