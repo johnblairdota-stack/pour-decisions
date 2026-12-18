@@ -10943,11 +10943,11 @@
    "plan": [
     [
      358.7,
-     1606.0
+     1605.3
     ],
     [
      365.0,
-     1605.12
+     1604.34
     ],
     [
      367.72,
@@ -11029,11 +11029,11 @@
    "plan": [
     [
      365.0,
-     1605.12
+     1604.34
     ],
     [
      371.3,
-     1604.23
+     1603.38
     ],
     [
      373.44,
@@ -11116,11 +11116,11 @@
    "plan": [
     [
      371.3,
-     1604.23
+     1603.38
     ],
     [
      377.6,
-     1603.35
+     1602.42
     ],
     [
      379.74,
@@ -11196,11 +11196,11 @@
    "plan": [
     [
      377.6,
-     1603.35
+     1602.42
     ],
     [
      383.9,
-     1602.47
+     1601.46
     ],
     [
      386.04,
@@ -11275,11 +11275,11 @@
    "plan": [
     [
      383.9,
-     1602.47
+     1601.46
     ],
     [
      390.2,
-     1601.58
+     1600.5
     ],
     [
      392.34,
@@ -11353,11 +11353,11 @@
    "plan": [
     [
      390.2,
-     1601.58
+     1600.5
     ],
     [
      396.5,
-     1600.7
+     1599.54
     ],
     [
      398.64,
@@ -11447,7 +11447,7 @@
    "plan": [
     [
      396.5,
-     1600.7
+     1599.54
     ],
     [
      399.2,
@@ -11661,7 +11661,7 @@
     3.6,
     3.4
    ],
-   "parapet": 1.3,
+   "parapet": 0.5,
    "wall": "3a3c40",
    "cap": "2a2c2e",
    "roof": "b9bcbc",
@@ -14639,6 +14639,967 @@
         "w": 1.8,
         "h": 2.0,
         "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_symes_new_tower",
+   "name": "New tower on the St Pauls Terrace / Symes Street west corner (built 2020-21, replaced the low building traced in 2019)",
+   "clear_osm": [
+    1388103232
+   ],
+   "photos": [
+    "789396435063797",
+    "563773907975196",
+    "132088475729738",
+    "1084796898684587",
+    "1375821452817055",
+    "2555855928054749"
+   ],
+   "seen": "The 2019 LiDAR trace 1388103232 (7.6 m) is the old low building on this lot: a yellow-painted one/two-storey building with palms beside the 1887 hotel, seen by the 2019 dashcam (hamish 1084796898684587, 1375821452817055, 2555855928054749). By 2021 (bccamsurvey 132088475729738, 789396435063797, 563773907975196) it was gone and a new tower was going up behind blue Watpac hoarding and full scaffold with a yellow hoist on the Symes Street side; white wall panels with dark punched windows and some blue glass show through the scaffold. The aerial (newest) shows it finished, so this follows the aerial: a roughly 43 x 16 m slab along Symes Street with solar panels, plant fans and a glazed roof box on top. Plan traced from that roof. Height NOT seen finished: the 2021 scaffold already ran out of the top of 789396435063797 (over about 45 m at that distance) and the roof-lean band in the aerial fits about 40-45 m, so 13 storeys (45 m) is an estimate. Cladding colours are a guess from the 2021 glimpse. South-west of it the old lot is now an open courtyard under a big white steel lattice frame with tables and trees (aerial), left as open ground; a lower dark strip between them is modelled as a two-storey podium.",
+   "plan": [
+    [
+     288.1,
+     1093.1
+    ],
+    [
+     320.74,
+     1065.11
+    ],
+    [
+     310.32,
+     1052.97
+    ],
+    [
+     277.68,
+     1080.96
+    ]
+   ],
+   "storeys": [
+    5.0,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3
+   ],
+   "parapet": 1.2,
+   "wall": "dcdedb",
+   "parapet_wall": "d2d4d1",
+   "cap": "a9adb0",
+   "roof": "6e7377",
+   "faces": {
+    "0": {
+     "upper": {
+      "frame": "2a3036",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 9.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 12.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 15.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 18.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 21.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 24.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 27.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 30.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 33.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 36.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 39.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "9aa0a4",
+     "ground": {
+      "base": "5d6266",
+      "frame": "2a3036",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "wall"
+       },
+       {
+        "w": 10.0,
+        "kind": "glass"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry"
+       },
+       {
+        "w": 14.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "1": {
+     "upper": {
+      "frame": "2a3036",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 9.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 12.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "9aa0a4",
+     "ground": {
+      "base": "5d6266",
+      "frame": "2a3036",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 12.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.5,
+      "z": 4.4,
+      "from": 1.0,
+      "to": 15.0,
+      "fascia": "3a3f44",
+      "fascia_h": 0.4,
+      "soffit": "c8cac8"
+     }
+    },
+    "3": {
+     "upper": {
+      "frame": "2a3036",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 9.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 12.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "upper": {
+      "frame": "2a3036",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 3.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 9.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 12.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 15.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 18.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 21.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 24.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 27.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 30.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 33.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 36.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 39.5,
+        "w": 1.8,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_symes_new_podium",
+   "name": "Two-storey podium strip on the south-west side of the new St Pauls / Symes tower",
+   "photos": [
+    "132088475729738"
+   ],
+   "seen": "Aerial only (newest): a dark roof strip about 6.5 m wide between the tower roof and the open lattice courtyard, in the tower's shadow; in 2021 (132088475729738) the St Pauls Terrace front here was behind blue hoarding with a site gantry. Two storeys is an estimate; it may instead be the tower's own south-west wall seen leaning in the aerial.",
+   "plan": [
+    [
+     277.68,
+     1080.96
+    ],
+    [
+     310.32,
+     1052.97
+    ],
+    [
+     306.09,
+     1048.04
+    ],
+    [
+     273.45,
+     1076.03
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.5
+   ],
+   "parapet": 0.6,
+   "wall": "4c5155",
+   "parapet_wall": "4c5155",
+   "cap": "8a8f92",
+   "roof": "3e4347",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "3a3d40",
+      "frame": "2a3036",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2a3036",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 3.25,
+        "w": 4.5,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "lower": {
+      "frame": "2a3036",
+      "sill": 0.4,
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 7.5,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 11.0,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 14.5,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 18.0,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 21.5,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 25.0,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 28.5,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 32.0,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 35.5,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       },
+       {
+        "at": 39.0,
+        "w": 2.6,
+        "h": 3.0,
+        "kind": "tall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2a3036",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 4.0,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.5,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 11.0,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 14.5,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 18.0,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 21.5,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 25.0,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 28.5,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 32.0,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 35.5,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 39.0,
+        "w": 2.6,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_king_brewers_apartments",
+   "name": "Ten-storey cream apartment block, west corner of King Street and Brewers Street",
+   "clear_osm": [
+    624554734
+   ],
+   "photos": [
+    "343466347484191",
+    "362240602194657",
+    "858868371706463",
+    "357066789275610"
+   ],
+   "seen": "Mapillary 2021 GoPro (bccamsurvey 343466347484191, 362240602194657, 858868371706463) walking SE down King Street: on the right a cream-yellow apartment block with deep recessed balconies in charcoal-grey frames with glass rails, a blue accent strip and an orange-red band at the podium, a ground-floor cafe under a flat steel awning with a beige market umbrella; its balconies also show in the reflections of the King Street glass tower (357066789275610). Plan: the LiDAR ring (matches the aerial roof); LiDAR 31.7 m, read as a 4.2 m ground floor and nine 3.0 m floors. Brewers Street side only seen in the aerial: treated as the same balcony grid.",
+   "plan": [
+    [
+     268.9,
+     1149.1
+    ],
+    [
+     281.5,
+     1138.2
+    ],
+    [
+     279.2,
+     1135.5
+    ],
+    [
+     283.9,
+     1131.5
+    ],
+    [
+     285.5,
+     1133.4
+    ],
+    [
+     287.8,
+     1131.4
+    ],
+    [
+     292.0,
+     1136.3
+    ],
+    [
+     293.1,
+     1135.3
+    ],
+    [
+     300.3,
+     1143.5
+    ],
+    [
+     297.8,
+     1145.7
+    ],
+    [
+     298.4,
+     1146.4
+    ],
+    [
+     295.5,
+     1149.0
+    ],
+    [
+     297.1,
+     1150.9
+    ],
+    [
+     287.6,
+     1159.2
+    ],
+    [
+     286.9,
+     1158.4
+    ],
+    [
+     281.3,
+     1163.3
+    ]
+   ],
+   "storeys": [
+    4.2,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0,
+    3.0
+   ],
+   "parapet": 0.6,
+   "wall": "d8c27c",
+   "parapet_wall": "d8c27c",
+   "cap": "6a6f75",
+   "roof": "cfd1cf",
+   "faces": {
+    "12": {
+     "upper": {
+      "frame": "4a4f55",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 3.11,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 6.31,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 9.51,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "c4553a",
+     "ground": {
+      "base": "4a4f55",
+      "frame": "3a3f44",
+      "bays": [
+       {
+        "w": 1.5,
+        "kind": "wall"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "d9b98a"
+       },
+       {
+        "w": 3.0,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.6,
+      "z": 3.6,
+      "from": 0.5,
+      "to": 12.0,
+      "fascia": "3a3f44",
+      "fascia_h": 0.35,
+      "soffit": "6a6f75"
+     }
+    },
+    "8": {
+     "upper": {
+      "frame": "4a4f55",
+      "sill": 0.3,
+      "windows": []
+     },
+     "band": "c4553a",
+     "ground": {
+      "base": "4a4f55",
+      "frame": "3a3f44",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 6.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "14": {
+     "upper": {
+      "frame": "4a4f55",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 3.72,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "0": {
+     "upper": {
+      "frame": "4a4f55",
+      "sill": 0.3,
+      "windows": [
+       {
+        "at": 3.53,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 6.73,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 9.93,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 13.13,
+        "w": 2.4,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_plaza_canopy",
+   "name": "Glass-roofed walkway canopy in the plaza between 505 and 515 St Pauls Terrace",
+   "clear_osm": [
+    -47766
+   ],
+   "photos": [
+    "504364554167680",
+    "1511145605911949",
+    "4510792798940399"
+   ],
+   "seen": "Mapillary 2021 GoPro (bccamsurvey 504364554167680, 1511145605911949, 506669537114034, 4510792798940399) walking the plaza between the 505 building and the 515 Cardno tower: an open walkway canopy on slim dark posts with a glass and steel roof over granite paving, planters and a stair at the St Pauls Terrace end. The builder has no open-sided canopy, so the LiDAR box (which would come out as a small house) is replaced by a low dark-framed glass pavilion of the same size, the closest it can draw.",
+   "plan": [
+    [
+     394.4,
+     1050.9
+    ],
+    [
+     397.9,
+     1054.8
+    ],
+    [
+     376.1,
+     1074.5
+    ],
+    [
+     372.6,
+     1070.6
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "parapet": 0.25,
+   "wall": "2e3134",
+   "parapet_wall": "2e3134",
+   "cap": "3a3d40",
+   "roof": "8fa4ad",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_plaza_pergola",
+   "name": "Pergola with planters at the Green Square Close end of the 505/515 St Pauls Terrace plaza",
+   "clear_osm": [
+    -47765
+   ],
+   "photos": [
+    "506669537114034",
+    "1511145605911949"
+   ],
+   "seen": "Mapillary 2021 GoPro (bccamsurvey 504364554167680, 1511145605911949, 506669537114034, 4510792798940399) walking the plaza between the 505 building and the 515 Cardno tower: at this end a flat-roofed pergola on dark posts over planter boxes (506669537114034), beside the walkway canopy on slim dark posts with a glass and steel roof over granite paving, planters and a stair at the St Pauls Terrace end. The builder has no open-sided canopy, so the LiDAR box (which would come out as a small house) is replaced by a low dark-framed glass pavilion of the same size, the closest it can draw.",
+   "plan": [
+    [
+     399.9,
+     1037.7
+    ],
+    [
+     407.6,
+     1045.5
+    ],
+    [
+     396.9,
+     1056.2
+    ],
+    [
+     389.2,
+     1048.5
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "parapet": 0.25,
+   "wall": "2e3134",
+   "parapet_wall": "2e3134",
+   "cap": "3a3d40",
+   "roof": "4a4d50",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "2e3134",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
        }
       ]
      }
