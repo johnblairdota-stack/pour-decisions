@@ -344,5 +344,283 @@
    "worst_miss_pct": 5.15,
    "how": "landmarks (photo_pose.py): the keep-left median island nose and far end on St Pauls Terrace, a lane line dash end, plus the office's SW wall foot and parapet top (weight 0.5 each). The overlay draws each block from the highest ground under its plan (15.2 m on the Brookes side), so the St Pauls Terrace office outline sits about 2 m high in it; the builder floors it from its St Pauls Terrace face (13.4 m), which matches the photo."
   }
+ },
+ {
+  "id": "bh_constance_515_from_king_nw",
+  "pos": [
+   361.16,
+   1126.71
+  ],
+  "z": 6.65,
+  "f35": 17.5,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   392.39,
+   1102.15,
+   1.99
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 0.95,
+   "heading_deg": 321.8,
+   "worst_miss_pct": 0.93,
+   "inside_m": 0.0,
+   "how": "landmarks (pose_gopro.py, f35 prior 18): signal pole foot and lantern on the King St NW corner, signal pole foot on the Cardno side of St Pauls Tce"
+  },
+  "lens": [
+   0.50544,
+   -0.20053,
+   0.03336
+  ],
+  "photo": "364629515127055"
+ },
+ {
+  "id": "bh_constance_towers_from_ne",
+  "pos": [
+   371.24,
+   1111.38
+  ],
+  "z": 7.15,
+  "f35": 20.5,
+  "size": [
+   1920,
+   1080
+  ],
+  "target": [
+   347.66,
+   1079.08,
+   6.31
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.18,
+   "heading_deg": 233.9,
+   "worst_miss_pct": 5.27,
+   "inside_m": 0.0,
+   "how": "landmarks (pose_gopro.py, f35 prior 18; wide dashcam): median island tip, two signal pole feet, 505 St Pauls N corner, St Pauls Tce road centre far ahead"
+  },
+  "lens": [
+   0.54447,
+   -0.03994,
+   -0.03233
+  ],
+  "photo": "936193420528202"
+ },
+ {
+  "id": "bh_oconnell_row_from_south_footpath",
+  "pos": [
+   393.4,
+   1584.4
+  ],
+  "z": 21.84,
+  "f35": 17.7,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   354.28,
+   1591.95,
+   18.33
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "lens": [
+   0.51107,
+   -0.19897,
+   0.03358
+  ],
+  "photo": "874965433401464",
+  "fit": {
+   "eye_m": 1.0,
+   "heading_deg": 169.1,
+   "how": "straightened photo (Mapillary lens): spot from the wall and kerb lines (wall 0.9 x eye height to the left, kerb 2.4 x to the right; the noted Showgrounds wall runs at y 1583.5 here, kerb about 1586.5), heading by the street light foot (357.2,1589.2), pitch by the horizon. The first fit on parking marks put it 2 m behind the wall"
+  }
+ },
+ {
+  "id": "bh_oconnell_junction_from_brookes",
+  "pos": [
+   413.01,
+   1560.17
+  ],
+  "z": 22.7,
+  "f35": 17.3,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   402.26,
+   1598.38,
+   17.76
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.34,
+   "heading_deg": 105.7,
+   "worst_miss_pct": 1.16,
+   "inside_m": 0.0,
+   "how": "road marks and fixed points: signal pole foot on the Brookes St west kerb at the stop line, west end of the northbound stop line, kerb-lane arrow head tip, the Brookes St west kerb (yellow no-stopping line) as a polyline"
+  },
+  "lens": [
+   0.49841,
+   -0.20385,
+   0.03617
+  ],
+  "photo": "416412269774811"
+ },
+ {
+  "id": "bh_machinery_king_corner",
+  "pos": [
+   256.15,
+   1213.38
+  ],
+  "z": 9.77,
+  "f35": 16.4,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   287.35,
+   1189.71,
+   1.65
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.7,
+   "heading_deg": 322.8,
+   "worst_miss_pct": 2.08,
+   "inside_m": 0.0,
+   "how": "landmarks (photo_pose.py, lens straightened): 25 King west corner foot, the street-name sign pole foot and blade top and the yellow bin on the 25 King corner kerb, the cream 734 tower roof corner (constance block). Camera on the north corner kerb ramp of King/Machinery"
+  },
+  "lens": [
+   0.47285,
+   -0.19659,
+   0.03067
+  ],
+  "photo": "4539478479429721"
+ },
+ {
+  "id": "bh_machinery_king_se",
+  "pos": [
+   251.89,
+   1211.4
+  ],
+  "z": 9.46,
+  "f35": 27.1,
+  "size": [
+   2048,
+   1152
+  ],
+  "target": [
+   279.15,
+   1182.15,
+   10.76
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.3,
+   "heading_deg": 313.0,
+   "worst_miss_pct": 3.3,
+   "inside_m": 0.0,
+   "how": "landmarks (photo_pose.py): street-name sign pole foot and blade top, yellow bin on the 25 King corner kerb, KING STREET pylon foot and top (pylon placed from view 1). 2019 dash camera on the King Street NW arm at the Machinery Street crossing"
+  },
+  "lens": [
+   0.71955,
+   -0.00431,
+   -0.00272
+  ],
+  "photo": "1218130365312517"
+ },
+ {
+  "id": "bh_constance_st_jubilee_from_stpauls",
+  "pos": [
+   317.04,
+   1047.69
+  ],
+  "z": 10.07,
+  "f35": 37.2,
+  "size": [
+   1920,
+   1080
+  ],
+  "target": [
+   292.29,
+   1016.34,
+   12.31
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.29,
+   "heading_deg": 231.7,
+   "worst_miss_pct": 2.39,
+   "inside_m": 0.0,
+   "how": "photo_pose.py with the photo's lens held (f35 37.2): lane dash ends and the signal pole foot at the SE corner of the St Pauls / Constance crossing, the kerb corner at the Jubilee, plus the feet of two LiDAR corners (Jubilee S corner, school W corner) because cars hide most road marks. A 2019 dashcam, GPS about 25 m off (camera sits further NE than the photo's GPS)."
+  },
+  "lens": [
+   0.98592,
+   -0.00812,
+   -0.00289
+  ],
+  "photo": "809727663289705"
+ },
+ {
+  "id": "bh_constance_st_stpauls_sw_dashcam",
+  "pos": [
+   323.33,
+   1060.76
+  ],
+  "z": 9.47,
+  "f35": 33.3,
+  "size": [
+   1920,
+   1080
+  ],
+  "target": [
+   301.74,
+   1027.14,
+   11.3
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.66,
+   "heading_deg": 237.3,
+   "worst_miss_pct": 2.99,
+   "inside_m": 0.0,
+   "how": "photo_pose.py, lens held: the SW-pointing lane arrow tip and tail, the signal pole foot at the SE corner of the crossing, plus the feet of the Jubilee S corner and the school W corner. 2019 dashcam, GPS about 30 m off; eye 1.66 m (high for a car)."
+  },
+  "lens": [
+   0.88411,
+   0.00014,
+   0.00023
+  ],
+  "photo": "1375821452817055"
  }
 ]
