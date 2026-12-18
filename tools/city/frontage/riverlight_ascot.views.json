@@ -1,0 +1,118 @@
+[
+ {
+  "id": "asc_corner_w",
+  "pos": [
+   3468.34,
+   3519.06
+  ],
+  "z": 13.98,
+  "f35": 26.0,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3428.59,
+   3521.02,
+   18.08
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.29,
+   "heading_deg": 177.2,
+   "worst_miss_pct": 2.69,
+   "how": "landmarks (photo_pose.py): phone booth foot and roof, power pole foot at the south kerb, far road centre"
+  },
+  "photo": "495171888189888"
+ },
+ {
+  "id": "asc_corner_e",
+  "pos": [
+   3437.02,
+   3531.3
+  ],
+  "z": 14.21,
+  "f35": 25.3,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3476.54,
+   3527.29,
+   18.85
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "eye_m": 1.01,
+   "heading_deg": 354.2,
+   "worst_miss_pct": 1.7,
+   "how": "landmarks (photo_pose.py): phone booth foot and roof, power pole foot, street-light foot at the north kerb, far road centre"
+  },
+  "photo": "877936763065200"
+ },
+ {
+  "id": "asc_south_w",
+  "photo": "482920913043169",
+  "pos": [
+   3508.6,
+   3523.53
+  ],
+  "z": 14.99,
+  "f35": 26.1,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3468.97,
+   3519.44,
+   18.59
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): pole feet at 3480.2 and 3452.2, phone booth foot, bare street tree foot, crossarm",
+   "eye_m": 1.32,
+   "heading_deg": 185.9,
+   "worst_miss_pct": 5.77
+  }
+ },
+ {
+  "id": "asc_village",
+  "photo": "764937707542927",
+  "pos": [
+   3442.92,
+   3522.76
+  ],
+  "z": 14.05,
+  "f35": 26.4,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   3403.51,
+   3517.32,
+   18.16
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "landmarks (photo_pose.py): corner power pole foot and crossarm, ASCOT VILLAGE pylon foot, electrical box foot, far road",
+   "eye_m": 1.17,
+   "heading_deg": 187.9,
+   "worst_miss_pct": 2.73
+  }
+ }
+]

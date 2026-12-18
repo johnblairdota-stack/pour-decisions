@@ -866,13 +866,16 @@ def clear(bpy, G):
 
 def tree_kinds(trees):
     """Trees noted from the street photos ('trees': [{"at", "kind"}]): the LiDAR tree nearest each note (within 4 m)
-    takes that kind, e.g. a Canary Island palm whose wide head the LiDAR reads as a spreading tree."""
+    takes that kind, e.g. a Canary Island palm whose wide head the LiDAR reads as a spreading tree. A note's "r"
+    (crown radius, m) and "h" (top, m) beat the LiDAR's when the photo and aerial show a bigger crown, e.g. a fig
+    whose canopy the LiDAR split into several small tops."""
     notes = doc().get("trees", [])
     out = [list(t) for t in trees]
     for n in notes:
         best = min(range(len(out)), key=lambda i: math.dist(out[i][:2], n["at"]), default=None)
         if best is not None and math.dist(out[best][:2], n["at"]) < 4.0:
-            out[best] = out[best][:5] + [n["kind"]]
+            t = out[best]
+            out[best] = [t[0], t[1], n.get("h", t[2]), n.get("r", t[3]), t[4], n["kind"]]
     return out
 
 

@@ -1,0 +1,827 @@
+{
+ "about": "Riverlight surrounds, Ascot: Lancaster Rd at the north end of Racecourse Rd (corner shops, Tattersall's gate, Ascot Village corner, south side of Lancaster Rd east to the side street at x 3530). Mapillary 2018-19 photos read by eye (CC BY-SA 4.0, Mapillary and contributors).",
+ "buildings": [
+  {
+   "id": "asc_meltz",
+   "name": "Meltz cafe, SE corner of Lancaster Rd and Racecourse Rd (west end of the white row)",
+   "clear_osm": [
+    -55583
+   ],
+   "photos": [
+    "495171888189888",
+    "877936763065200",
+    "1135082836961095"
+   ],
+   "seen": "2018 iPhone photos 495171888189888 (from the east) and 877936763065200 (from the NW): dark charcoal rendered corner unit with a flat parapet; black awning fascia at the corner reading Meltz / UNDER NEW MANAGEMENT / NOW OPEN; west face on Racecourse Rd not seen square (shop fronts assumed). Corner block is one -55583 footprint, split in three by the photo. Split between the white and the blue-grey roof moved to x 3457 (aerial roof colour change, 12.5 cm).",
+   "plan": [
+    [
+     3438.6,
+     3497.8
+    ],
+    [
+     3455.4,
+     3496.36
+    ],
+    [
+     3457.2,
+     3515.92
+    ],
+    [
+     3441.3,
+     3518.63
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "parapet": 0.8,
+   "wall": "3b3f44",
+   "parapet_wall": "3b3f44",
+   "cap": "2c2f33",
+   "roof": "c9ccce",
+   "faces": {
+    "2": {
+     "lower": {
+      "frame": "2a2a2a",
+      "windows": [
+       {
+        "at": 2.0,
+        "w": 1.2,
+        "h": 1.2
+       },
+       {
+        "at": 5.5,
+        "w": 1.6,
+        "h": 2.2
+       }
+      ]
+     },
+     "awning": {
+      "out": 3.0,
+      "z": 2.8,
+      "from": 11.0,
+      "to": 15.9,
+      "fascia": "161616",
+      "fascia_h": 1.0,
+      "signs": [
+       {
+        "at": 13.4,
+        "text": "Meltz",
+        "size": 0.5,
+        "fg": "c8102e"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "2c2f33",
+      "frame": "1e1e1e",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "fill": "b9a98e"
+       },
+       {
+        "w": 1.8,
+        "kind": "door"
+       },
+       {
+        "w": 4.0,
+        "kind": "shop",
+        "fill": "a89a84"
+       },
+       {
+        "w": 12.8,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.4,
+      "z": 2.9,
+      "from": 0.0,
+      "to": 9.0,
+      "fascia": "161616",
+      "fascia_h": 1.0,
+      "signs": [
+       {
+        "at": 2.2,
+        "text": "UNDER NEW MANAGEMENT",
+        "size": 0.22,
+        "fg": "ffffff"
+       },
+       {
+        "at": 6.0,
+        "text": "NOW OPEN",
+        "size": 0.3,
+        "fg": "ffffff"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "asc_white_gable_e",
+   "name": "White rendered gable shop, Lancaster Rd (east part of the corner row, phone booth in front)",
+   "photos": [
+    "495171888189888",
+    "877936763065200",
+    "1135082836961095",
+    "482920913043169",
+    "474871177167456"
+   ],
+   "seen": "495171888189888: east gable end of the white row, square dark window high at the east end, black canvas hood over a second window, a wall lamp; the Telstra booth stands on the footpath in front. Blue-grey metal roof in the aerial. From the east (482920913043169, 474871177167456, 2018): one gabled shed with its ridge running N-S, north gable end on Lancaster Rd, pale weathered corrugated roof; the long east wall faces the open car park and carries a black Meltz board beside a dark door, two small high windows near the north end.",
+   "plan": [
+    [
+     3455.4,
+     3496.36
+    ],
+    [
+     3466.8,
+     3495.5
+    ],
+    [
+     3468.3,
+     3514.03
+    ],
+    [
+     3457.2,
+     3515.92
+    ]
+   ],
+   "storeys": [
+    4.2
+   ],
+   "gable": 2,
+   "gable_rise": 2.1,
+   "wall": "d2d4d2",
+   "roof": "b9bcb4",
+   "cap": "cfd2d2",
+   "faces": {
+    "2": {
+     "lower": {
+      "frame": "1e1e1e",
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 1.4,
+        "h": 1.6
+       },
+       {
+        "at": 5.0,
+        "w": 1.0,
+        "h": 1.0
+       },
+       {
+        "at": 9.0,
+        "w": 0.5,
+        "h": 1.6,
+        "kind": "tall"
+       },
+       {
+        "at": 11.0,
+        "w": 0.5,
+        "h": 1.6,
+        "kind": "tall"
+       }
+      ]
+     },
+     "aircon": [
+      {
+       "at": 7.0,
+       "z": 3.0
+      }
+     ]
+    },
+    "1": {
+     "ground": {
+      "base": "c4c7c6",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 10.6,
+        "kind": "wall"
+       },
+       {
+        "w": 1.5,
+        "kind": "door"
+       },
+       {
+        "w": 8.9,
+        "kind": "wall"
+       }
+      ]
+     },
+     "banners": [
+      {
+       "at": 14.2,
+       "text": "Meltz",
+       "bg": "1a1a1a"
+      }
+     ],
+     "upper": {
+      "frame": "2a2a2a",
+      "sill": 2.4,
+      "windows": [
+       {
+        "at": 18.0,
+        "w": 0.5,
+        "h": 1.0,
+        "kind": "tall"
+       },
+       {
+        "at": 19.6,
+        "w": 0.5,
+        "h": 1.0,
+        "kind": "tall"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "asc_tatts_gate",
+   "name": "Tattersall's gatehouse, north side of Lancaster Rd opposite Racecourse Rd",
+   "clear_osm": [
+    -55562
+   ],
+   "photos": [
+    "877936763065200",
+    "939210816841856"
+   ],
+   "seen": "877936763065200 (2018) and 939210816841856 (2019): heritage gatehouse, cream and grey banded render on a dark brick base, terracotta tile roof with a small cupola, Dutch gable with a ball finial, a bracketed hood over a big TATTERSALL'S RACE DAY ON SATURDAY billboard on the street face. Plan from the -55562 footprint (aerial).",
+   "plan": [
+    [
+     3445.4,
+     3534.1
+    ],
+    [
+     3453.4,
+     3534.1
+    ],
+    [
+     3453.4,
+     3541.1
+    ],
+    [
+     3445.4,
+     3541.1
+    ]
+   ],
+   "storeys": [
+    4.2
+   ],
+   "wall": "cfc6b2",
+   "roof": "c4643a",
+   "hip": {
+    "rise": 2.2,
+    "over": 0.5,
+    "fascia": "3a3a3a"
+   },
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "5a2b22",
+      "frame": "cfc6b2",
+      "bays": [
+       {
+        "w": 1.6,
+        "kind": "wall"
+       },
+       {
+        "w": 5.0,
+        "kind": "wall",
+        "sign": {
+         "text": "SATURDAY",
+         "w": 4.6,
+         "bg": "d8d8d4",
+         "fg": "2b3a4a",
+         "size": 0.55
+        }
+       },
+       {
+        "w": 1.4,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 0.9,
+      "z": 3.4,
+      "from": 1.4,
+      "to": 7.0,
+      "fascia": "3a3a3a",
+      "fascia_h": 0.4
+     }
+    }
+   }
+  },
+  {
+   "id": "asc_village_main",
+   "name": "Ascot Village shops, main gabled hall (west of the Lancaster/Racecourse corner, behind its car park)",
+   "clear_osm": [
+    567645987
+   ],
+   "photos": [
+    "764937707542927",
+    "947500969339456"
+   ],
+   "seen": "764937707542927 (2018, from the corner looking west): long low shop hall with a pale corrugated roof, ridge E-W (aerial: light north slope, darker south slope, crease at y~3497), a grey gable end facing the car park at the east, a white verandah fascia along the north face carrying tenant boards (blue-and-white Q sign, white panels), glass shop fronts behind the clipped hedge. LiDAR 6 m to the ridge. Plan from the aerial roof, pulled in to the walls on the car park side.",
+   "plan": [
+    [
+     3384.5,
+     3486.5
+    ],
+    [
+     3412.5,
+     3485.5
+    ],
+    [
+     3413.5,
+     3512.0
+    ],
+    [
+     3388.0,
+     3512.4
+    ]
+   ],
+   "storeys": [
+    3.2
+   ],
+   "gable": 1,
+   "gable_rise": 2.8,
+   "wall": "d9d9d3",
+   "roof": "cfd0c8",
+   "cap": "e6e6e0",
+   "faces": {
+    "1": {
+     "lower": {
+      "frame": "3a3a3a",
+      "windows": [
+       {
+        "at": 9.0,
+        "w": 1.4,
+        "h": 1.2
+       },
+       {
+        "at": 17.0,
+        "w": 1.4,
+        "h": 1.2
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "6c6c66",
+      "frame": "2e2e2e",
+      "bays": [
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "fill": "b9b4a6"
+       },
+       {
+        "w": 1.8,
+        "kind": "door"
+       },
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "fill": "c4bba8"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 3.0,
+        "kind": "wall"
+       },
+       {
+        "w": 4.5,
+        "kind": "shop",
+        "fill": "a9b0b2"
+       },
+       {
+        "w": 4.7,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.6,
+      "z": 2.8,
+      "from": 0.0,
+      "to": 25.5,
+      "fascia": "f0f0ec",
+      "fascia_h": 0.75,
+      "posts": 5.0,
+      "signs": [
+       {
+        "at": 3.0,
+        "text": "Q",
+        "size": 0.45,
+        "fg": "1f4e8c"
+       },
+       {
+        "at": 8.0,
+        "text": "ASCOT VILLAGE",
+        "size": 0.3,
+        "fg": "333333"
+       },
+       {
+        "at": 15.0,
+        "text": "CAFE",
+        "size": 0.3,
+        "fg": "2a6a3a"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "asc_village_sail",
+   "name": "Ascot Village white entry canopy (tensile sail look) on the north side",
+   "clear_osm": [
+    -55591
+   ],
+   "photos": [
+    "764937707542927",
+    "947500969339456"
+   ],
+   "seen": "764937707542927: white peaked fabric canopy standing above the verandah left of the gable; white box roof in the aerial at 3398-3404, 3498-3511.",
+   "plan": [
+    [
+     3402.5,
+     3498.0
+    ],
+    [
+     3408.0,
+     3498.0
+    ],
+    [
+     3408.0,
+     3511.5
+    ],
+    [
+     3402.5,
+     3511.5
+    ]
+   ],
+   "storeys": [
+    3.4
+   ],
+   "hip": {
+    "rise": 1.8,
+    "over": 0.3,
+    "fascia": "f4f4f0"
+   },
+   "wall": "e8e8e2",
+   "roof": "f6f6f2"
+  },
+  {
+   "id": "asc_village_east_wing",
+   "name": "Ascot Village low flat-roofed east wing",
+   "photos": [
+    "764937707542927",
+    "947500969339456"
+   ],
+   "seen": "Low flat-roofed grey wing at the SE of the hall (aerial, inside footprint 567645987); only its roof edge shows over the hedge in 764937707542927.",
+   "plan": [
+    [
+     3412.5,
+     3485.5
+    ],
+    [
+     3423.5,
+     3484.5
+    ],
+    [
+     3424.0,
+     3492.5
+    ],
+    [
+     3413.0,
+     3493.0
+    ]
+   ],
+   "storeys": [
+    3.4
+   ],
+   "parapet": 0.4,
+   "wall": "cfd0cc",
+   "roof": "b8bab6",
+   "cap": "e0e0dc"
+  }
+ ],
+ "poles": [
+  {
+   "at": [
+    3452.2,
+    3519.6
+   ],
+   "lit": false,
+   "head": 350,
+   "seen": "Timber power pole with crossarms at the south kerb in front of Meltz (495171888189888, 877936763065200); foot from the aerial shadow."
+  },
+  {
+   "at": [
+    3427.2,
+    3516.0
+   ],
+   "lit": true,
+   "head": 95,
+   "to": [
+    [
+     3452.2,
+     3519.6
+    ]
+   ],
+   "seen": "Timber power pole with crossarm and street light arm on the Racecourse Rd kerb at the NE corner of Ascot Village, just south of the grey electrical boxes (764937707542927, 947500969339456); foot from the aerial shadow at 3427, 3516; wires cross Racecourse Rd to the Meltz pole."
+  },
+  {
+   "at": [
+    3480.2,
+    3517.0
+   ],
+   "lit": false,
+   "head": 95,
+   "to": [
+    [
+     3452.2,
+     3519.6
+    ],
+    [
+     3505.3,
+     3511.4
+    ]
+   ],
+   "seen": "Timber power pole with two crossarms on the south verge of Lancaster Rd in front of the car park east of Meltz (482920913043169, 474871177167456); foot from the aerial crossarm and shadow at 3480.2, 3517."
+  },
+  {
+   "at": [
+    3505.3,
+    3511.4
+   ],
+   "lit": true,
+   "head": 95,
+   "to": [
+    [
+     3480.2,
+     3517.0
+    ],
+    [
+     3526.4,
+     3514.0
+    ]
+   ],
+   "seen": "Timber power pole with crossarms and a street light arm reaching over the road, south verge outside the red-tile house (482920913043169); foot from the aerial shadow at 3505, 3511."
+  },
+  {
+   "at": [
+    3526.4,
+    3514.0
+   ],
+   "lit": false,
+   "head": 95,
+   "to": [
+    [
+     3505.3,
+     3511.4
+    ]
+   ],
+   "seen": "Timber pole at the corner of the side street, with the Racecourse Rd name board (474871177167456); white crossarm in the aerial at 3526.4, 3514."
+  }
+ ],
+ "boxes": [
+  {
+   "at": [
+    3460.0,
+    3516.6
+   ],
+   "size": [
+    1.0,
+    0.9,
+    2.3
+   ],
+   "face": 80,
+   "colour": "9aa0a4",
+   "lid": "e2558f",
+   "seen": "Telstra phone booth (pink roof) on the Lancaster Rd footpath in front of the white gable shop: pink box in the aerial at 3460, 3516.6; 495171888189888, 877936763065200."
+  },
+  {
+   "at": [
+    3425.0,
+    3512.6
+   ],
+   "size": [
+    2.0,
+    0.7,
+    1.3
+   ],
+   "face": 0,
+   "colour": "8e8f8a",
+   "seen": "Two grey electrical cabinets on the Racecourse Rd footpath just south of the corner pole, Ascot Village (764937707542927; dark box in the aerial at 3425, 3512.5)."
+  },
+  {
+   "at": [
+    3404.0,
+    3523.2
+   ],
+   "size": [
+    26.0,
+    1.2,
+    1.2
+   ],
+   "face": 80,
+   "colour": "3d5a2a",
+   "seen": "Clipped hedge along the Lancaster Rd edge of the Ascot Village car park (764937707542927, 947500969339456)."
+  },
+  {
+   "at": [
+    3422.0,
+    3518.0
+   ],
+   "size": [
+    6.0,
+    1.2,
+    1.2
+   ],
+   "face": 35,
+   "colour": "3d5a2a",
+   "seen": "Hedge round the corner bed of Ascot Village (aerial dark green band, 764937707542927)."
+  },
+  {
+   "at": [
+    3424.3,
+    3510.0
+   ],
+   "size": [
+    9.0,
+    1.2,
+    1.2
+   ],
+   "face": 0,
+   "colour": "3d5a2a",
+   "seen": "Hedge along the Racecourse Rd edge of the Ascot Village car park (aerial, 1135082836961095)."
+  },
+  {
+   "at": [
+    3488.0,
+    3511.0
+   ],
+   "size": [
+    0.6,
+    0.6,
+    1.4
+   ],
+   "face": 0,
+   "colour": "e3d29a",
+   "seen": "Cream letterbox pillar (number 45) at the path gap in the front wall (482920913043169)."
+  },
+  {
+   "at": [
+    3486.6,
+    3511.1
+   ],
+   "size": [
+    0.6,
+    0.6,
+    1.4
+   ],
+   "face": 0,
+   "colour": "e3d29a",
+   "seen": "Second letterbox pillar at the path gap (482920913043169)."
+  }
+ ],
+ "pylons": [
+  {
+   "at": [
+    3421.8,
+    3519.0
+   ],
+   "face": 20,
+   "h": 5.2,
+   "w": 1.4,
+   "panels": [
+    {
+     "text": "ASCOT VILLAGE",
+     "bg": "f2f2ee",
+     "fg": "333333",
+     "h": 0.7,
+     "size": 0.18
+    },
+    {
+     "text": "",
+     "bg": "f2f2ee",
+     "h": 0.5
+    },
+    {
+     "text": "",
+     "bg": "c8102e",
+     "h": 0.35
+    },
+    {
+     "text": "",
+     "bg": "8fb23a",
+     "h": 0.35
+    },
+    {
+     "text": "",
+     "bg": "f2f2ee",
+     "h": 0.6
+    }
+   ],
+   "seen": "ASCOT VILLAGE pylon sign at the Lancaster/Racecourse corner bed, white with red and green tenant panels (764937707542927, 1135082836961095); foot from the white sign and its long shadow in the aerial at 3418.6, 3521. Moved to 3421.8, 3519.0 by the fitted camera of 764937707542927."
+  },
+  {
+   "at": [
+    3424.0,
+    3519.3
+   ],
+   "face": 20,
+   "h": 2.4,
+   "w": 2.0,
+   "panels": [
+    {
+     "text": "NOW LEASING",
+     "bg": "b8562a",
+     "fg": "ffffff",
+     "h": 1.6,
+     "size": 0.22
+    }
+   ],
+   "seen": "Rust-orange NOW LEASING board beside the pylon (764937707542927). In front of the pylon, nearer the corner (764937707542927 fit)."
+  }
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     3454.0,
+     3533.0
+    ],
+    [
+     3485.0,
+     3528.0
+    ]
+   ],
+   "h": 1.0,
+   "panel": "7d776c",
+   "pier": "7d776c",
+   "every": 6.0,
+   "thick": 0.35,
+   "seen": "Low basalt/stone wall along the north footpath east of the gatehouse (877936763065200), line from the aerial footpath edge."
+  },
+  {
+   "pts": [
+    [
+     3500.2,
+     3510.4
+    ],
+    [
+     3489.0,
+     3510.9
+    ]
+   ],
+   "h": 1.1,
+   "panel": "e3d29a",
+   "pier": "e3d29a",
+   "every": 12.0,
+   "seen": "Low cream rendered front wall of the brick flats, Lancaster Rd south side (482920913043169, 474871177167456); line from the aerial (pale strip at y 3510.5, turning south at x 3500)."
+  },
+  {
+   "pts": [
+    [
+     3486.0,
+     3511.6
+    ],
+    [
+     3474.5,
+     3512.3
+    ]
+   ],
+   "h": 0.45,
+   "panel": "8a7a62",
+   "pier": "8a7a62",
+   "every": 3.0,
+   "seen": "Low timber edge of the car park east of Meltz (482920913043169)."
+  }
+ ],
+ "trees": [
+  {
+   "at": [
+    3492.3,
+    3513.3
+   ],
+   "kind": "small",
+   "seen": "Young bare (deciduous, jacaranda-like) street tree on the grass verge in front of the cream wall (482920913043169, 474871177167456); grey crown in the aerial at 3492, 3513."
+  }
+ ]
+}

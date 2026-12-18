@@ -1,0 +1,5 @@
+[
+{"id": "sc_ksd_north_2019", "photo": "2001583033318225", "pos": [5373.63, 3385.74], "z": 6.67, "f35": 26.1, "size": [2048, 1152], "target": [5411.61, 3398.11, 8.81], "at": [0.5, 0.5], "fit": {"how": "photo_pose: 3 light pole feet, cabinet, median fig", "eye_m": 1.13, "heading_deg": 18.0, "worst_miss_pct": 3.44}},
+{"id": "sc_ksd_767_2020", "photo": "527628138620231", "pos": [5404.5, 3383.24], "z": 6.76, "f35": 25.8, "size": [1920, 1440], "target": [5366.55, 3370.61, 6.49], "at": [0.5, 0.5], "fit": {"how": "photo_pose: verge light pole, billboard pier, road vanishing point", "eye_m": 1.27, "heading_deg": 198.4, "worst_miss_pct": 1.47}},
+{"id": "sc_links_office_2018", "photo": "150994910326794", "pos": [5673.86, 3452.96], "z": 5.98, "f35": 25.9, "size": [2048, 1536], "target": [5697.79, 3421.01, 8.64], "at": [0.5, 0.5], "fit": {"how": "photo_pose: kerb line (3 points), verge fig trunk", "eye_m": 1.61, "heading_deg": 306.8, "worst_miss_pct": 1.95}}
+]

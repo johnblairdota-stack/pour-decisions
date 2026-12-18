@@ -714,7 +714,8 @@
     2792.0
    ],
    "kind": "spread",
-   "seen": "big spreading fig on the north footpath east of the motel drive, canopy ~35 m across in the aerial; photos 471586333924607, 4003464063023819 (Mapillary, CC BY-SA 4.0)"
+   "seen": "big spreading fig on the north footpath east of the motel drive, canopy ~35 m across in the aerial; photos 471586333924607, 4003464063023819 (Mapillary, CC BY-SA 4.0); LiDAR splits the crown (one top r 7.5 m), so r is set from the aerial",
+   "r": 13.0
   }
  ]
 }
