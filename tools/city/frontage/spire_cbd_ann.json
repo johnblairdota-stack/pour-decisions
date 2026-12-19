@@ -481,7 +481,8 @@
      }
     }
    },
-   "floor_ahd": 21.22
+   "floor_ahd": 21.22,
+   "clear_pad": 2.0
   },
   {
    "id": "cbd_republic_podium",
@@ -667,6 +668,12 @@
    "seen": "403768657253378: grey rendered low wall/planter to the NE of the church steps."
   }
  ],
- "no_trees": [],
+ "no_trees": [
+  [
+   -49.0,
+   11.0,
+   6.5
+  ]
+ ],
  "no_poles": []
 }
