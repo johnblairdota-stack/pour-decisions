@@ -425,14 +425,15 @@ def main():
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "city"))
         import tiles as TL
         index = json.load(open(os.path.join(tiles_dir, "index.json")))
-        half = math.pi if 0 <= wide_from() <= f1 - 1 else math.atan(18.0 / LENS)
-        cams = []
         only_i = next(([int(v) for v in x[5:].split(",")] for x in argv if x.startswith("only=")), None)
+        frames = only_i or range(f0, f1)                   # (only= picks frames: judge wide/ordinary by those, not by to=)
+        half = math.pi if 0 <= wide_from() <= max(frames) else math.atan(18.0 / LENS)
+        cams = []
         for i in (only_i or range(f0, f1)):
             (x, y, _z), look = cam_at(i / fps)
             cams.append((x, y, math.atan2(look[1] - y, look[0] - x), half))
         want = TL.tiles_for(index, cams)
-        if half == math.pi and "clear" in TOWERS[TOWER]:
+        if half == math.pi and ("clear" in TOWERS[TOWER] or FLOORS):   # (Spire's wide frames too: all 334 tiles crawl in)
             # (the wide frames are low over the site and look one way: only the tiles within WIDE_FAR m on that
             # side, and the ones right round the site. All 334 took 1 h 44 min to load.)
             wd = wide_dir()
@@ -484,6 +485,10 @@ def main():
     P.apply_light(78.0, 12.0)
     R.setup_cycles(int(os.environ.get("CYC_SAMPLES", "40")))
     sc = bpy.context.scene
+    if os.environ.get("TEX_LIMIT"):                        # e.g. 4096: the street layer's 8000 px ground photos ran a CBD film out of memory
+        sc.cycles.texture_limit_render = os.environ["TEX_LIMIT"]
+    if os.environ.get("CYC_COMPACT") == "1":               # smaller Embree BVH: the CBD run-in frames (99 tiles + street layer) sat at the 15 GB limit
+        sc.cycles.debug_use_compact_bvh = True
     sc.render.use_border, sc.render.use_crop_to_border = True, True
     sc.render.use_persistent_data = os.environ.get("PERSIST", "1") == "1"
     strips = num("strips", 3)

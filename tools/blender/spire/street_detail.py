@@ -204,6 +204,10 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             Z = np.where(small, Z[tuple(ind)], Z)
             ok |= small
             wet |= ~ok
+        gs = int(os.environ.get("STREET_GROUND_STEP", "1"))  # e.g. 2: a city film's ground mesh at 2 m (memory); the photo stays sharp
+        if gs > 1:
+            Z, ok, wet, X, Y = Z[::gs, ::gs], ok[::gs, ::gs], wet[::gs, ::gs], X[::gs, ::gs], Y[::gs, ::gs]
+            rows, cols = Z.shape
         quad = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, :-1] & ok[1:, 1:]
         quad &= ~(wet[:-1, :-1] & wet[:-1, 1:] & wet[1:, :-1] & wet[1:, 1:])
         idx = np.arange(rows * cols).reshape(rows, cols)
@@ -901,7 +905,8 @@ def build(col=None, d=None, near=None):
         hero_poles = [tuple(p["at"]) for b in street_hero.specs() for p in b.get("poles", [])]
         out["power_poles"], poles = street_poles.build(B, mly, R, G, hero_poles, [(p["x"], p["y"]) for p in doc["points"] if p["k"] == "lamp"], verge=street_poles_verge)
     out["furniture"] = furniture(B, doc["points"], R, G, poles)
-    out["railway"] = railway(B, doc, G)
+    skip = set(os.environ.get("STREET_SKIP", "").split(","))   # e.g. "auto,railway": a city film's lighter street layer (memory)
+    out["railway"] = railway(B, doc, G) if "railway" not in skip else "skipped"
     import street_trees
     import street_hero
     import street_frontage
@@ -916,7 +921,7 @@ def build(col=None, d=None, near=None):
     hero = street_hero.build(T, G, col)                     # buildings modelled piece by piece
     import street_auto
     known = rebuilt | {e.get("osm") for e in json.load(open(os.path.join(L.REPO, "tools", "city", "facades_seen.json")))["buildings"]}
-    auto = street_auto.build(G, R, col, known, T)              # every other house: a usual front, built by rule
+    auto = street_auto.build(G, R, col, known, T) if "auto" not in skip else {"skipped": True}   # every other house: a usual front, built by rule
     objs += auto.pop("objects", [])
     out["auto_fronts"] = auto
     objs += hero.pop("objects", [])
