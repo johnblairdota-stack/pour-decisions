@@ -15605,6 +15605,2424 @@
      }
     }
    }
+  },
+  {
+   "id": "bh_733_king_tower",
+   "name": "Apartment tower, south corner of King Street and Machinery Street (dark grey, gold timber screen bay)",
+   "clear_osm": [
+    624554733,
+    -47740,
+    -47741,
+    -47738,
+    -47739
+   ],
+   "photos": [
+    "4539478479429721",
+    "1218130365312517",
+    "350318933409261",
+    "509923363393386"
+   ],
+   "seen": "Mapillary 2021 bccamsurvey GoPro 4539478479429721 (from the north corner of the King/Machinery crossing, 733 at the right) and 350318933409261, and 2019 brackone 1218130365312517 (King Street looking SE, building at right). Charcoal-grey rendered tower, about ten storeys (LiDAR 32 m over the footpath: 4.5 m ground floor + nine 3.05 m floors); punched windows in dark frames with red-orange reveals, a full-height gold timber slat screen bay over balconies on the King Street face, a red vertical accent stripe near the north corner and blue patches at the top floor (read as a blue parapet band). Ground floor on King Street: cafe seating under beige market umbrellas, a deep charcoal portal over the glazed residential lobby with a KING STREET pylon in front, a timber-clad bar front with a yellow kombi van and a beer-mug sign (photos 4539478479429721, 1218130365312517). Plan: LiDAR ring (the aerial roof leans 2-3 m north); the LiDAR's two tiers split off a lower triangle on the courtyard side (bh_733_king_wing); the King Street face is full height to its south-east corner as the photo shows (recessed balcony column with glass rails at that end). Machinery Street (north-west) face not seen in any photo (no Mapillary coverage down Machinery Street south of King Street): same window rhythm assumed, plain grey ground floor with a lobby door. clear_osm also takes LiDAR boxes that are trees, not buildings, in the 12.5 cm aerial: -47740 (street trees by the Machinery Street footpath), -47741 (the planted courtyard between this block, 624554736, 624554735 and 734), -47738 (courtyard trees and paths between 736 and 735) and -47739 (trees in the gap between 734 and 735). Nothing rebuilt in them.",
+   "plan": [
+    [
+     252.8,
+     1190.3
+    ],
+    [
+     239.2,
+     1174.7
+    ],
+    [
+     255.39,
+     1160.66
+    ],
+    [
+     273.9,
+     1172.0
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.05,
+    3.05,
+    3.05,
+    3.05,
+    3.05,
+    3.05,
+    3.05,
+    3.05,
+    3.05
+   ],
+   "parapet": 1.0,
+   "wall": "4a4b4d",
+   "parapet_wall": "2f66c4",
+   "cap": "3a3b3d",
+   "roof": "bfc1c0",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a3b3d",
+      "frame": "222224",
+      "bays": [
+       {
+        "w": 6.0,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "door"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2b2b2d",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 6.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 10.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 14.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 18.2,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "3a3b3d",
+      "frame": "1c1c1e",
+      "bays": [
+       {
+        "w": 9.5,
+        "kind": "shop",
+        "door": false,
+        "fill": "8a6a48"
+       },
+       {
+        "w": 6.0,
+        "kind": "entry",
+        "fill": "d9c9a6"
+       },
+       {
+        "w": 5.5,
+        "kind": "shop",
+        "fill": "e3b21c",
+        "sign": {
+         "text": "BAR",
+         "bg": "f0b400",
+         "fg": "2a1a0a",
+         "w": 0.9,
+         "size": 0.16
+        }
+       },
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2b2b2d",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 7.6,
+        "w": 1.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 10.2,
+        "w": 1.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 22.4,
+        "w": 1.4,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 25.4,
+        "w": 1.4,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     },
+     "balconies": [
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 1,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 2,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 3,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 4,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 5,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 6,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 7,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 8,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      },
+      {
+       "at": 3.4,
+       "w": 4.4,
+       "floor": 9,
+       "out": 0.15,
+       "rail": "9fb3b8",
+       "slab": "2b2b2d",
+       "door": true,
+       "frame": "2b2b2d"
+      }
+     ],
+     "screens": [
+      {
+       "from": 12.8,
+       "to": 20.0,
+       "out": 1.0,
+       "z": 4.6,
+       "h": 27.4,
+       "col": "c9a24a"
+      }
+     ],
+     "awning": {
+      "out": 3.0,
+      "z": 4.4,
+      "from": 9.5,
+      "to": 15.5,
+      "fascia": "2c2c2e",
+      "fascia_h": 0.9,
+      "soffit": "2a2a2c",
+      "roof": "2a2a2c"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_733_king_wing",
+   "name": "Lower south-east wing of the King/Machinery corner tower (courtyard side)",
+   "clear_osm": [],
+   "photos": [
+    "4539478479429721",
+    "1218130365312517"
+   ],
+   "seen": "LiDAR tier of 624554733 (about 20 m over the ground, six storeys) along the south-east side; kept off King Street: 4539478479429721 shows the King Street face full height to its south-east corner, so this lower part is the triangle on the courtyard side only. Courtyard faces seen only in the aerial (planting right up to the wall).",
+   "plan": [
+    [
+     255.39,
+     1160.66
+    ],
+    [
+     260.3,
+     1156.4
+    ],
+    [
+     273.9,
+     1172.0
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.05,
+    3.05,
+    3.05,
+    3.05,
+    3.05
+   ],
+   "parapet": 1.0,
+   "wall": "4a4b4d",
+   "parapet_wall": "2f66c4",
+   "cap": "3a3b3d",
+   "roof": "bfc1c0",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3a3b3d",
+      "frame": "1c1c1e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "2b2b2d",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     }
+    },
+    "1": {
+     "upper": {
+      "frame": "2b2b2d",
+      "sill": 0.8,
+      "windows": [
+       {
+        "at": 3,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 8,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       },
+       {
+        "at": 13,
+        "w": 1.6,
+        "h": 1.6,
+        "kind": "slider"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_jubilee_hotel",
+   "name": "Jubilee Hotel (1887), corner of St Pauls Terrace and Constance Street",
+   "clear_osm": [
+    625668876
+   ],
+   "photos": [
+    "809727663289705",
+    "1375821452817055",
+    "1084796898684587",
+    "315873666884185"
+   ],
+   "seen": "Mapillary 2019 dashcam (hamish) read by eye: a two-storey Victorian hotel, cream render, dark grey plinth; St Pauls Tce front: corner pavilion with two arched upper windows between pilasters and a '1887' pediment, then a recessed upper loggia with balustrade and arches, arched ground openings with dark doors (809727663289705 crop, 1375821452817055); ornate parapet with urns and 'JUBILEE HOTEL' lettering; black vertical blade sign 'JUBILEE' at the loggia; green canvas awning round the Constance St corner. Red iron hip roof behind the parapet (aerial). Plan: LiDAR ring 625668876 (matches the red roof in the aerial), split 12 m from the Constance corner: the NE 6 m is the yellow billboard wing (bh_jubilee_hotel_billboard_wing). The 31 m Constance Street side is in no photo: its windows are a guess. 2021 GoPro 315873666884185 shows the corner unchanged.",
+   "plan": [
+    [
+     280.1,
+     1018.3
+    ],
+    [
+     287.93,
+     1027.39
+    ],
+    [
+     264.33,
+     1047.89
+    ],
+    [
+     256.5,
+     1038.8
+    ]
+   ],
+   "storeys": [
+    4.4,
+    4.0
+   ],
+   "parapet": 1.4,
+   "wall": "e9e5d6",
+   "parapet_wall": "e9e5d6",
+   "cap": "f3f0e6",
+   "roof": "8c3b2c",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "3c3d3f",
+      "frame": "2b2b2b",
+      "bays": [
+       {
+        "w": 0.7,
+        "kind": "wall"
+       },
+       {
+        "w": 2.2,
+        "kind": "door"
+       },
+       {
+        "w": 1.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 0.9,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 1.3,
+        "w": 0.9,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 2.7,
+        "w": 0.9,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.6,
+        "w": 2.2,
+        "h": 2.6,
+        "kind": "tall"
+       },
+       {
+        "at": 8.6,
+        "w": 2.2,
+        "h": 2.6,
+        "kind": "tall"
+       }
+      ],
+      "frame": "3a3a3a"
+     },
+     "band": "f3f0e6",
+     "balconies": [
+      {
+       "at": 7.4,
+       "w": 6.6,
+       "floor": 1,
+       "out": 0.3,
+       "rail": "ece8da"
+      }
+     ],
+     "banners": [
+      {
+       "at": 10.8,
+       "bg": "1e1e1e",
+       "text": "JUBILEE"
+      }
+     ],
+     "parapet_signs": [
+      {
+       "at": 6.0,
+       "w": 7.0,
+       "h": 0.8,
+       "text": "JUBILEE HOTEL",
+       "size": 0.5,
+       "bg": "none",
+       "fg": "4a4a48"
+      }
+     ]
+    },
+    "3": {
+     "ground": {
+      "base": "3c3d3f",
+      "frame": "2b2b2b",
+      "bays": [
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 2.0,
+        "kind": "wall"
+       },
+       {
+        "w": 2.4,
+        "kind": "entry"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.2,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 7.6,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 12.0,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 16.4,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 20.8,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 25.2,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 29.6,
+        "w": 1.0,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "3a3a3a"
+     },
+     "band": "f3f0e6",
+     "awning": {
+      "out": 1.4,
+      "z": 3.0,
+      "from": 25.5,
+      "to": 31.3,
+      "stripes": [
+       "2f7a4e",
+       "2f7a4e"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_jubilee_hotel_billboard_wing",
+   "name": "Jubilee Hotel NE wing (yellow, billboard), St Pauls Terrace",
+   "photos": [
+    "1375821452817055",
+    "1084796898684587"
+   ],
+   "seen": "Same footprint as bh_jubilee_hotel (625668876, cleared there). Mapillary 2019 dashcam 1375821452817055 and 1084796898684587: the NE end of the hotel frontage is a plain wall painted bright yellow carrying a big billboard on the NE side ('Country Music Sundays' poster, black with yellow) above a white flat awning over the street door/beer garden; dark planter fence at the kerb. Billboard modelled as a parapet sign on the NE side; the real board stands a little above the roofline.",
+   "plan": [
+    [
+     287.93,
+     1027.39
+    ],
+    [
+     291.9,
+     1032.0
+    ],
+    [
+     268.4,
+     1052.4
+    ],
+    [
+     264.33,
+     1047.89
+    ]
+   ],
+   "storeys": [
+    4.4,
+    4.0
+   ],
+   "parapet": 1.4,
+   "wall": "e6bf2c",
+   "parapet_wall": "e6bf2c",
+   "cap": "f0d04a",
+   "roof": "8c3b2c",
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "2e2e2e",
+      "frame": "2b2b2b",
+      "bays": [
+       {
+        "w": 0.5,
+        "kind": "wall"
+       },
+       {
+        "w": 4.6,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.2,
+      "z": 3.2,
+      "from": 0.0,
+      "to": 6.1,
+      "fascia": "f2f2f0",
+      "roof": "f2f2f0",
+      "soffit": "e8e8e6"
+     }
+    },
+    "1": {
+     "parapet_signs": [
+      {
+       "at": 4.8,
+       "w": 8.5,
+       "h": 3.6,
+       "text": "COUNTRY MUSIC SUNDAYS",
+       "size": 0.6,
+       "bg": "1d1a17",
+       "fg": "f2cf3a"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_constance_institution_sw",
+   "name": "Long 4-storey building SE side of St Pauls Tce, Constance St end (SW half)",
+   "clear_osm": [
+    222437997
+   ],
+   "photos": [
+    "315873666884185",
+    "106403838358131",
+    "1159196311264416",
+    "1084796898684587",
+    "572112533752204",
+    "809727663289705"
+   ],
+   "seen": "Mapillary 2019 dashcam (hamish) and 2021 GoPro (bccamsurvey) read by eye. A long four-storey institutional building on the SE side of St Pauls Terrace from Constance Street to the plaza: street floor a dark grey stone plinth under a band of vertical tiles in tan, grey, white and black stripes with a pale coping (315873666884185, 106403838358131, 1159196311264416), recessed glazing behind grey square columns near the middle (1159196311264416); three upper floors of pale grey cladding with deep projecting window boxes and a thin flat roof eave, the NE end screened by big sloping white fins over floors 1-3 (1084796898684587, 572112533752204, not modelled: no fin key); white rounded columns at the Constance corner (315873666884185). The Constance Street and SE faces are not in any photo: windows there are the St Pauls pattern repeated (a guess). Plan: the LiDAR roof ring with the 2-3 m notches dropped (aerial shows a NW wing along St Pauls and a raised hall box on the SE). Split in two across the plan because St Pauls Tce falls 4.7 m along the front (ground 11.3 at Constance, 6.6 at the NE end): both halves reach the LiDAR roof at 28.9 AHD. CHANGED since 2019: in the 2019 dashcam (1375821452817055, fitted view bh_constance_st_stpauls_sw_dashcam) the SW end is only a three-storey grey block with balconies over a white batten fence, about 11 m, well under the outline; the 2021 GoPro shows the taller striped-tile and white-column front. The newer LiDAR height (17.5 m over the Constance corner) is kept.",
+   "plan": [
+    [
+     360.0,
+     954.7
+    ],
+    [
+     388.47,
+     986.33
+    ],
+    [
+     331.26,
+     1037.84
+    ],
+    [
+     304.5,
+     1008.1
+    ],
+    [
+     310.9,
+     995.9
+    ],
+    [
+     326.0,
+     984.4
+    ],
+    [
+     333.7,
+     993.0
+    ],
+    [
+     342.3,
+     985.2
+    ],
+    [
+     336.1,
+     978.3
+    ],
+    [
+     343.6,
+     971.5
+    ]
+   ],
+   "storeys": [
+    4.4,
+    3.9,
+    3.9,
+    3.9
+   ],
+   "parapet": 0.8,
+   "wall": "cdd0d0",
+   "parapet_wall": "e3e5e5",
+   "cap": "eef0f0",
+   "roof": "b9bdbe",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "3d3d3f",
+      "frame": "2a2b2c",
+      "bays": [
+       {
+        "w": 10.0,
+        "kind": "wall"
+       },
+       {
+        "w": 9.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 7.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 11.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 16.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 20.6,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 25.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 29.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 33.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 38.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       }
+      ],
+      "frame": "e9ebeb"
+     },
+     "band": "e3e5e5"
+    },
+    "4": {
+     "ground": {
+      "base": "3d3d3f",
+      "frame": "2a2b2c",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 7.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 11.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 16.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       }
+      ],
+      "frame": "e9ebeb"
+     }
+    },
+    "9": {
+     "ground": {
+      "base": "3d3d3f",
+      "frame": "2a2b2c",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 7.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 11.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 16.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 20.6,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       }
+      ],
+      "frame": "e9ebeb"
+     }
+    },
+    "0": {
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 7.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 11.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 16.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 20.6,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 25.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 29.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 33.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 38.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       }
+      ],
+      "frame": "e9ebeb"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_stpauls_constance_institution_ne",
+   "name": "Long 4-storey building SE side of St Pauls Tce (NE half, lower ground)",
+   "photos": [
+    "315873666884185",
+    "106403838358131",
+    "1159196311264416",
+    "1084796898684587",
+    "572112533752204",
+    "809727663289705"
+   ],
+   "seen": "Second half of bh_stpauls_constance_institution_sw (same footprint 222437997, cleared there). Mapillary 2019 dashcam (hamish) and 2021 GoPro (bccamsurvey) read by eye. A long four-storey institutional building on the SE side of St Pauls Terrace from Constance Street to the plaza: street floor a dark grey stone plinth under a band of vertical tiles in tan, grey, white and black stripes with a pale coping (315873666884185, 106403838358131, 1159196311264416), recessed glazing behind grey square columns near the middle (1159196311264416); three upper floors of pale grey cladding with deep projecting window boxes and a thin flat roof eave, the NE end screened by big sloping white fins over floors 1-3 (1084796898684587, 572112533752204, not modelled: no fin key); white rounded columns at the Constance corner (315873666884185). The Constance Street and SE faces are not in any photo: windows there are the St Pauls pattern repeated (a guess). Plan: the LiDAR roof ring with the 2-3 m notches dropped (aerial shows a NW wing along St Pauls and a raised hall box on the SE). Split in two across the plan because St Pauls Tce falls 4.7 m along the front (ground 11.3 at Constance, 6.6 at the NE end): both halves reach the LiDAR roof at 28.9 AHD. CHANGED since 2019: in the 2019 dashcam (1375821452817055, fitted view bh_constance_st_stpauls_sw_dashcam) the SW end is only a three-storey grey block with balconies over a white batten fence, about 11 m, well under the outline; the 2021 GoPro shows the taller striped-tile and white-column front. The newer LiDAR height (17.5 m over the Constance corner) is kept.",
+   "plan": [
+    [
+     388.47,
+     986.33
+    ],
+    [
+     396.1,
+     994.8
+    ],
+    [
+     390.0,
+     1024.6
+    ],
+    [
+     382.3,
+     1019.6
+    ],
+    [
+     368.9,
+     1031.7
+    ],
+    [
+     384.2,
+     1048.7
+    ],
+    [
+     372.1,
+     1059.6
+    ],
+    [
+     374.7,
+     1062.4
+    ],
+    [
+     362.9,
+     1073.0
+    ],
+    [
+     331.26,
+     1037.84
+    ]
+   ],
+   "storeys": [
+    5.0,
+    4.6,
+    4.6,
+    4.6
+   ],
+   "parapet": 1.0,
+   "wall": "cdd0d0",
+   "parapet_wall": "e3e5e5",
+   "cap": "eef0f0",
+   "roof": "b9bdbe",
+   "faces": {
+    "8": {
+     "ground": {
+      "base": "3d3d3f",
+      "frame": "2a2b2c",
+      "bays": [
+       {
+        "w": 28.0,
+        "kind": "wall"
+       },
+       {
+        "w": 10.0,
+        "kind": "glass"
+       },
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 7.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 11.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 16.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 20.6,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 25.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 29.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 33.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 38.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 42.6,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       }
+      ],
+      "frame": "e9ebeb"
+     },
+     "band": "e3e5e5"
+    },
+    "4": {
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 7.4,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 11.8,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 16.2,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       },
+       {
+        "at": 20.6,
+        "w": 2.8,
+        "h": 2.1,
+        "kind": "tall"
+       }
+      ],
+      "frame": "e9ebeb"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_constance_red_band_corner",
+   "name": "Black and red corner building, Constance Street W corner of the St Pauls Tce crossing",
+   "clear_osm": [
+    812985669
+   ],
+   "photos": [
+    "809727663289705"
+   ],
+   "seen": "Mapillary 2019 dashcam 809727663289705 only (far and oblique, across the Constance St crossing, read on a full-resolution crop): about six storeys; black street floor and black vertical fins, a red-orange horizontal band wrapping the corner over floors 2-3, a white box above, a black top band with red lettering (part read '..NEX ADC', not modelled). In the fitted view bh_constance_st_jubilee_from_stpauls the plan's SE face lands about 5 % right of the red building (its corner is hidden behind the Jubilee street tree), so the match is loose. Plan: LiDAR ring (top 34.4 AHD = ~22 m over the Constance St side). The SW street side sits ~1.7 m higher (ground rises SW): the floor is set from the Constance face, so that end's ground floor is part-buried. Band and box extents are estimates.",
+   "plan": [
+    [
+     219.7,
+     1050.5
+    ],
+    [
+     208.8,
+     1038.4
+    ],
+    [
+     219.1,
+     1029.0
+    ],
+    [
+     206.0,
+     1014.4
+    ],
+    [
+     241.5,
+     982.4
+    ],
+    [
+     265.6,
+     1009.2
+    ]
+   ],
+   "storeys": [
+    4.5,
+    3.5,
+    3.5,
+    3.5,
+    3.5,
+    3.5
+   ],
+   "parapet": 0.4,
+   "wall": "242528",
+   "parapet_wall": "1c1c1e",
+   "cap": "2a2a2c",
+   "roof": "b5b7b7",
+   "faces": {
+    "5": {
+     "ground": {
+      "base": "1c1c1e",
+      "frame": "141414",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.7,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.9,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 12.1,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 15.3,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 18.5,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 21.7,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 24.9,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 28.1,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 31.3,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 34.5,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 37.7,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 40.9,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 44.1,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 47.3,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 50.5,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 53.7,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 56.9,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 60.1,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "141414"
+     },
+     "screens": [
+      {
+       "from": 0.0,
+       "to": 20.0,
+       "out": 0.5,
+       "z": 8.0,
+       "h": 3.2,
+       "col": "d8432c"
+      },
+      {
+       "from": 0.0,
+       "to": 20.0,
+       "out": 0.8,
+       "z": 11.2,
+       "h": 6.6,
+       "col": "ececea"
+      }
+     ]
+    },
+    "4": {
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 5.7,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 8.9,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 12.1,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 15.3,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 18.5,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 21.7,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 24.9,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 28.1,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 31.3,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       },
+       {
+        "at": 34.5,
+        "w": 1.6,
+        "h": 2.2,
+        "kind": "tall"
+       }
+      ],
+      "frame": "141414"
+     },
+     "screens": [
+      {
+       "from": 22.0,
+       "to": 36.0,
+       "out": 0.5,
+       "z": 8.0,
+       "h": 3.2,
+       "col": "d8432c"
+      },
+      {
+       "from": 24.0,
+       "to": 36.0,
+       "out": 0.8,
+       "z": 11.2,
+       "h": 6.6,
+       "col": "ececea"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bh_constance_new_block_s_corner",
+   "name": "Seven-storey block behind the low corner building, S corner of the Constance St crossing (new since 2019)",
+   "clear_osm": [
+    1565029961
+   ],
+   "photos": [
+    "809727663289705"
+   ],
+   "seen": "NEW since 2019, light entry from the aerial and LiDAR only. The 2019 dashcam 809727663289705 (fitted view bh_constance_st_jubilee_from_stpauls) looks straight across this lot: in 2019 it was a grassed vacant lot behind a white fence with distant towers visible through it, so nothing here was ever photographed. The newer aerial shows a flat-roofed block with roof plant; LiDAR top 37.2 AHD = about 23 m = seven storeys. Walls, windows and colours are a plain guess (light grey render, regular windows).",
+   "plan": [
+    [
+     278.4,
+     951.9
+    ],
+    [
+     291.1,
+     966.5
+    ],
+    [
+     273.9,
+     981.4
+    ],
+    [
+     261.2,
+     966.8
+    ]
+   ],
+   "storeys": [
+    4.0,
+    3.2,
+    3.2,
+    3.2,
+    3.2,
+    3.2,
+    3.2
+   ],
+   "parapet": 0.3,
+   "wall": "bdbbb6",
+   "parapet_wall": "bdbbb6",
+   "cap": "cfcdc8",
+   "roof": "b9bab6",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "6a6a68",
+      "frame": "2a2a2a",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 5.9,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 9.3,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 12.7,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 16.1,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 19.5,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       }
+      ],
+      "frame": "3a3a3a"
+     }
+    },
+    "1": {
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 5.9,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 9.3,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 12.7,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 16.1,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       },
+       {
+        "at": 19.5,
+        "w": 2.0,
+        "h": 1.8,
+        "kind": "slider"
+       }
+      ],
+      "frame": "3a3a3a"
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_constance_lawn_roof_pavilion",
+   "name": "Low new building with planted roof, S corner of the Constance St crossing",
+   "clear_osm": [
+    1565029960
+   ],
+   "photos": [
+    "809727663289705"
+   ],
+   "seen": "NEW since 2019: the 2019 dashcam 809727663289705 shows a grassed vacant lot behind a white fence here; the newer aerial shows a low (LiDAR ~4.7 m) building with a curved lawn on its roof and white edges. Light entry from the aerial only: one storey, white walls, green roof. No photo of it built.",
+   "plan": [
+    [
+     298.9,
+     959.6
+    ],
+    [
+     311.6,
+     974.2
+    ],
+    [
+     286.6,
+     995.9
+    ],
+    [
+     274.0,
+     981.3
+    ]
+   ],
+   "storeys": [
+    4.4
+   ],
+   "parapet": 0.3,
+   "wall": "e6e6e2",
+   "parapet_wall": "eeeeea",
+   "roof": "7c9a5e",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "9a9a96",
+      "frame": "3a3a3a",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bh_constance_orange_balcony_tower",
+   "name": "17-storey apartment tower with orange balcony panels, Green Square Close / Constance St",
+   "clear_osm": [
+    222437996
+   ],
+   "photos": [
+    "183750253636895"
+   ],
+   "seen": "Lighter entry. Mapillary 2021 GoPro 183750253636895 (from the plaza, looking SSE): white slab edges on every floor, blue-green glazing, scattered orange balcony panels, a dark glazed podium with an orange soffit. LiDAR top 63.4 AHD over ground ~7.5: 17 storeys. Plan: the LiDAR tower ring squared to its four corners. Only the NW face is seen; the other faces repeat it.",
+   "plan": [
+    [
+     417.6,
+     945.2
+    ],
+    [
+     461.1,
+     995.2
+    ],
+    [
+     439.3,
+     1014.2
+    ],
+    [
+     395.8,
+     964.2
+    ]
+   ],
+   "storeys": [
+    5.0,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15,
+    3.15
+   ],
+   "parapet": 0.5,
+   "wall": "eeeeea",
+   "parapet_wall": "eeeeea",
+   "cap": "f4f4f0",
+   "roof": "c4c6c4",
+   "faces": {
+    "2": {
+     "ground": {
+      "base": "2c2c2e",
+      "frame": "1e1e20",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass",
+        "fill": "e07a2e"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 10.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 13.8,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 17.4,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 21.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 24.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 28.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 31.8,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 35.4,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 39.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 42.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 46.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 49.8,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 53.4,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 57.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 60.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 64.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7aa0a6"
+     },
+     "balconies": [
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 2,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 2,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 2,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 16.0,
+       "w": 3.0,
+       "floor": 3,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 38.0,
+       "w": 3.0,
+       "floor": 3,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 60.0,
+       "w": 3.0,
+       "floor": 3,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 4,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 4,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 4,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 16.0,
+       "w": 3.0,
+       "floor": 5,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 38.0,
+       "w": 3.0,
+       "floor": 5,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 60.0,
+       "w": 3.0,
+       "floor": 5,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 6,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 6,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 6,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 16.0,
+       "w": 3.0,
+       "floor": 7,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 38.0,
+       "w": 3.0,
+       "floor": 7,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 60.0,
+       "w": 3.0,
+       "floor": 7,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 8,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 8,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 8,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 16.0,
+       "w": 3.0,
+       "floor": 9,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 38.0,
+       "w": 3.0,
+       "floor": 9,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 60.0,
+       "w": 3.0,
+       "floor": 9,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 10,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 10,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 10,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 16.0,
+       "w": 3.0,
+       "floor": 11,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 38.0,
+       "w": 3.0,
+       "floor": 11,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 60.0,
+       "w": 3.0,
+       "floor": 11,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 12,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 12,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 12,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 16.0,
+       "w": 3.0,
+       "floor": 13,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 38.0,
+       "w": 3.0,
+       "floor": 13,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 60.0,
+       "w": 3.0,
+       "floor": 13,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 14,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 14,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 14,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 16.0,
+       "w": 3.0,
+       "floor": 15,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 38.0,
+       "w": 3.0,
+       "floor": 15,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 60.0,
+       "w": 3.0,
+       "floor": 15,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 5.0,
+       "w": 3.0,
+       "floor": 16,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 27.0,
+       "w": 3.0,
+       "floor": 16,
+       "out": 0.2,
+       "rail": "e8742a"
+      },
+      {
+       "at": 49.0,
+       "w": 3.0,
+       "floor": 16,
+       "out": 0.2,
+       "rail": "e8742a"
+      }
+     ]
+    },
+    "0": {
+     "upper": {
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 10.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 13.8,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 17.4,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 21.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 24.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 28.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 31.8,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 35.4,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 39.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 42.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 46.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 49.8,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 53.4,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 57.0,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 60.6,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 64.2,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7aa0a6"
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "2c2c2e",
+      "frame": "1e1e20",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.1,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 9.7,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 13.3,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 16.9,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 20.5,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 24.1,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 27.7,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7aa0a6"
+     }
+    },
+    "1": {
+     "upper": {
+      "windows": [
+       {
+        "at": 2.5,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 6.1,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 9.7,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 13.3,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 16.9,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 20.5,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 24.1,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       },
+       {
+        "at": 27.7,
+        "w": 3.0,
+        "h": 2.3,
+        "kind": "tall"
+       }
+      ],
+      "frame": "7aa0a6"
+     }
+    }
+   }
   }
  ],
  "poles": [
@@ -15675,6 +18093,14 @@
    "lit": false,
    "head": 215,
    "seen": "traffic signal pole on the King St / St Pauls Tce NW corner, right by the King Street hoarding (364629515127055), placed from the aerial shadow"
+  },
+  {
+   "at": [
+    292.5,
+    1002.5
+   ],
+   "lit": true,
+   "seen": "Timber pole with cross-arms, wires and a bracket street light at the S corner of the St Pauls / Constance crossing, on the corner footpath behind the kerb (809727663289705: placed on the fitted view ray to its foot, then checked on the aerial corner island; wires not traced)."
   }
  ],
  "trees": [
@@ -15765,6 +18191,38 @@
    ],
    "kind": "round",
    "seen": "King Street street tree (511044990157495, aerial)"
+  },
+  {
+   "at": [
+    286.75,
+    1022.25
+   ],
+   "kind": "round",
+   "seen": "small bushy street tree in front of the Jubilee Hotel, St Pauls Tce (809727663289705 crop, aerial)"
+  },
+  {
+   "at": [
+    291.5,
+    1027.75
+   ],
+   "kind": "round",
+   "seen": "street tree in front of the Jubilee NE wing (aerial, 1375821452817055)"
+  },
+  {
+   "at": [
+    304.5,
+    1021.0
+   ],
+   "kind": "tall",
+   "seen": "slim eucalypt in a tree pit, SE footpath of St Pauls Tce (315873666884185, 106403838358131)"
+  },
+  {
+   "at": [
+    309.5,
+    1028.5
+   ],
+   "kind": "tall",
+   "seen": "slim eucalypt in a tree pit, SE footpath of St Pauls Tce (106403838358131, 1159196311264416)"
   }
  ],
  "fences": [
@@ -15966,24 +18424,24 @@
      1562.9
     ],
     [
-     409.3,
-     1571.4
+     407.8,
+     1571.0
     ],
     [
-     406.4,
-     1577.1
+     404.3,
+     1574.9
     ],
     [
-     402.1,
-     1580.7
+     400.9,
+     1577.0
     ],
     [
-     390.7,
-     1584.3
+     390.5,
+     1579.2
     ],
     [
      374.0,
-     1585.0
+     1581.3
     ]
    ],
    "h": 4.5,
@@ -15991,7 +18449,7 @@
    "pier": "d1b07a",
    "every": 9.0,
    "thick": 0.4,
-   "seen": "416412269774811, 1906684932825344, 627921818193560, 1572904196403980: the Showgrounds arena wall round the sand ring at the O'Connell/Brookes corner, ochre textured (bagged, stippled) render about 4.5 m high with a smooth coping and shallow pilasters with sunken arch panels; line from the 12.5 cm aerial (the inner edge of the footpath). Street on the right going north then west."
+   "seen": "416412269774811, 1906684932825344, 627921818193560, 1572904196403980: the Showgrounds arena wall round the sand ring at the O'Connell/Brookes corner, ochre textured (bagged, stippled) render about 4.5 m high with a smooth coping and shallow pilasters with sunken arch panels; line from the 12.5 cm aerial (the inner edge of the footpath). Street on the right going north then west. Corner and O'Connell legs moved 3-4 m back onto the wall line (19 Dec): first drawn on the kerb, which put footpath cameras behind it."
   },
   {
    "pts": [
@@ -16031,6 +18489,35 @@
    "colour": "9aa0a4",
    "lid": "e2558f",
    "seen": "Telstra phone booth (pink roof, steel body) on the Gregory Terrace footpath west of Anderson Street: pink box in the 12.5 cm aerial at -62.7, 1210.0 and in the 2019 dashcam photo 383736949618389 (used as a camera landmark)."
+  }
+ ],
+ "pylons": [
+  {
+   "at": [
+    261.6,
+    1184.6
+   ],
+   "face": 41,
+   "h": 3.4,
+   "w": 0.9,
+   "post": "9a9a98",
+   "panels": [
+    {
+     "text": "KING STREET",
+     "bg": "f4f4f2",
+     "fg": "2a2a2c",
+     "h": 0.7,
+     "size": 0.18
+    },
+    {
+     "text": "",
+     "bg": "6e6f71",
+     "fg": "ffffff",
+     "h": 2.3,
+     "size": 0.1
+    }
+   ],
+   "seen": "4539478479429721, 1218130365312517: white-topped grey KING STREET pylon in front of the residential portal, about 3.4 m tall (spot from the photos, not visible in the shaded aerial)"
   }
  ]
 }

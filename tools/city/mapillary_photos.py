@@ -7,7 +7,7 @@
 Reads <set dir>/mapillary.json.gz (mapillary_fetch.py), keeps the photos within `radius` m of local (x, y) taken in
 or after `since`, thins them so no two kept photos of the same heading (within 30 deg) stand closer than `step` m,
 and fetches each one's thumbnail (thumb_<size>_url, from *.fbcdn.net) to <out dir>/<id>.jpg. <out dir>/photos.json
-lists them with spot, heading, year and creator: the credit for every note read off them ("Mapillary and its
+lists them with spot, heading, year, creator and lens (photo_pose.py straightens wide ones): the credit for every note read off them ("Mapillary and its
 contributors", CC BY-SA 4.0). Photos are never committed. Photos already there are skipped.
 """
 import gzip
@@ -24,7 +24,7 @@ API = "https://graph.mapillary.com/"
 
 def meta(pid, size):
     tok = os.environ.get("MAPILLARY_TOKEN") or sys.exit("MAPILLARY_TOKEN is not set")
-    q = urllib.parse.urlencode({"fields": "thumb_%d_url,creator,captured_at,computed_compass_angle" % size})
+    q = urllib.parse.urlencode({"fields": "thumb_%d_url,creator,captured_at,computed_compass_angle,camera_parameters" % size})
     req = urllib.request.Request(API + pid + "?" + q, headers={"Authorization": "OAuth " + tok})
     for k in range(4):
         try:
@@ -43,6 +43,8 @@ def fetch(item, out, size):
     item["creator"] = (m.get("creator") or {}).get("username", "")
     if m.get("computed_compass_angle") is not None:
         item["dir"] = round(m["computed_compass_angle"], 1)
+    if m.get("camera_parameters"):
+        item["lens"] = [round(v, 5) for v in m["camera_parameters"]]      # f, k1, k2: photo_pose.py "lens"
     if not os.path.exists(path):
         for k in range(3):
             try:
