@@ -63,15 +63,40 @@ def main():
                         for f in os.listdir(os.path.join(sets, d)) if f.startswith("cover_") and f.endswith(".bits.gz")})
         tiles = [t for t in tiles if not os.path.exists(os.path.join(out, "cars_%s.json" % t))]
         print("tiles to do:", len(tiles), flush=True)
-    for t in tiles:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sites"))
+    import threading
+    import time
+    import aerial_hi
+    got = {}
+
+    def fetch(t):                                     # the photo service drops out now and then: wait and try again
+        if os.path.exists(os.path.join(src, t + ".jpg")):
+            got[t] = False
+            return
+        for wait in (0, 30, 120, 300, 600):
+            time.sleep(wait)
+            try:
+                got[t] = aerial_hi.tile(src, t)
+                return
+            except Exception as e:                    # noqa: BLE001
+                print(t, "fetch failed:", e, flush=True)
+        got[t] = None
+    nxt = None
+    for i, t in enumerate(tiles):
         e, nn = [int(v) for v in t.split("_")]
         bx0, by1 = e * 1000 - E0, (nn + 1) * 1000 - N0
         photo = os.path.join(src, t + ".jpg")
-        fetched = False
-        if not os.path.exists(photo):
-            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sites"))
-            import aerial_hi
-            fetched = aerial_hi.tile(src, t)
+        if nxt is None:
+            fetch(t)
+        else:
+            nxt.join()
+        if i + 1 < len(tiles):                        # fetch the next photo while this one is searched
+            nxt = threading.Thread(target=fetch, args=(tiles[i + 1],))
+            nxt.start()
+        fetched = got.get(t)
+        if fetched is None:
+            print(t, "skipped: no photo", flush=True)
+            continue
         n, keep = detect(model, photo)
         px = n / 1000.0
         cars = [[[round(bx0 + x / px, 2), round(by1 - y / px, 2)] for x, y in p] for p, _, _, _ in keep]
@@ -81,6 +106,7 @@ def main():
         if fetched and os.environ.get("CARS_DROP") == "1":
             os.remove(photo)
         print(t, len(cars), flush=True)
+
 
 if __name__ == "__main__":
     main()
