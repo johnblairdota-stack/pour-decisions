@@ -172,6 +172,10 @@ var _soon: ComingSoon
 var arriving := false
 
 func arrive_site(c: Dictionary) -> void:
+	if c["kit"] == "bowen":
+		TowerHand.arrival = {}
+		_start_bowen.call_deferred(c)     # (not mid-way through main.gd's camera step: it builds the job)
+		return
 	arriving = true
 	_tower_picked(c)
 	if _pp_floor >= 0 and not (c["kit"] in ["tutorial", "bowen"]):
@@ -193,6 +197,15 @@ func arrive_done() -> void:
 	arrive_fade(1.0)
 	_cool = 0.3
 	_site_t = SITE_T
+
+## The boom truck card: Bowen Hills is off the river and has one pour, so there's no flight in and no
+## floor pick. Its job is built straight away behind the card's picture, which then fades off it.
+## (Flying in landed on Riverlight's floor pick, under the water tower's page: John, 21 Dec.)
+func _start_bowen(c: Dictionary) -> void:
+	arriving = false
+	_tower_picked(c)
+	pick(3)
+	TowerHand.fade_cover(1.2)
 
 ## The tower pick comes first, except on test runs and when the command line picks the site.
 func wants_tower_page() -> bool:
@@ -929,7 +942,11 @@ func _refresh_site() -> void:
 			dot.color = MEDAL_COL[clampi(int(m[i]), 0, 2)]
 	var lvl := _floor_pick + 1
 	start_level = 1 if tut else lvl
-	if tut:
+	if KITS[index]["id"] == "bowen":
+		_lvl_k.text = "TRUCK BOOM TUTORIAL"
+		_lvl_title.text = "Boom truck"
+		_lvl_line.text = KITS[index]["sub"]
+	elif tut:
 		_lvl_k.text = "INDUCTION · NEW? START HERE"
 		_lvl_title.text = "Water tower"
 		_lvl_line.text = "A short guided job on a round water tower, before the real thing."
@@ -966,7 +983,7 @@ func _process_site(delta: float) -> void:
 				v = mv
 			pressed = pressed or p.action_pressed()
 			back = back or p.leave_pressed()
-	if _cool <= 0.0 and absf(v.y) > 0.5:
+	if _cool <= 0.0 and absf(v.y) > 0.5 and KITS[index]["id"] != "bowen":
 		# (up a floor, as far as the next one nobody's poured; down as far
 		# as level 1, or the induction under it while that's on offer)
 		var nf := clampi(_floor_pick - int(signf(v.y)), -1 if (_induction and not (game != null and game.spire)) else 0, mini(_floors_done(), _floors() - 1))

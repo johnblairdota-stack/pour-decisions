@@ -657,6 +657,16 @@ static func uncover(f: float, push := 0.0) -> void:
 	pic.modulate.a = 1.0 - clampf(f, 0.0, 1.0)
 	_cover_drift(pic, pic.get_viewport_rect().size, push)     # (not its own size: 0 until it's laid out)
 
+## Fades the cover off over `t` seconds on its own, then frees it (the boom truck card: no flight
+## to fade it).
+static func fade_cover(t: float) -> void:
+	if _cover == null or not is_instance_valid(_cover):
+		return
+	var pic := _cover.get_child(0) as Control
+	var tw := _cover.create_tween()
+	tw.tween_property(pic, "modulate:a", 0.0, t).set_delay(0.3)
+	tw.tween_callback(func(): uncover(1.0))
+
 # ------------------------------------------------------------------ drawn bits
 
 ## A suit mark: a water drop, a river wave, or a spire.
