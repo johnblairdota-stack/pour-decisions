@@ -77,15 +77,18 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   drives them along the real roads (parked ones share one mesh and
   `shaders/car_paint_many.gdshader`) and parks the riverside car park traced in
   `tools/estate_to_game.py`.
-- `autobody.py`: the car body builder `cars.py`, `utes.py` and `smoko.py` share:
+- `autobody.py`: the car body builder `cars.py` and `smoko.py` share:
   a side profile and cross sections in, panels, glass, arches and lights out.
-- `utes.py`: the Hilux, Ranger and Shark you drive at knock off, each
-  whole, as a Body plus one Wheel, and a Lite one for the traffic; under
+- `utes.py`: the Hilux (SR5, 2018 face), Ranger (XLT, 2022 on) and BYD Shark 6
+  you drive at knock off, to their real sizes, each whole (a middling one and
+  a Lite one for the traffic) and as a Body plus one Wheel; under
   each, `<Name>Under` (chassis, front diff and suspension, sump guard or
   battery pack, tailshafts, tank, exhaust, tow bar) and `<Name>AxleR` (the
   rear axle round its centre), deep arch wells for 13 cm of wheel travel,
   and the tyres aired down (`<Name>WheelLow`, `<Name>WheelBulge`) ->
-  `assets/cars/utes.glb`, painted by `scripts/utes.gd`.
+  `assets/cars/utes.glb`, painted by `scripts/utes.gd`. `utebody.py` makes the
+  skin (lofted body and cab, and a way to lay things on it); `utedress.py` puts
+  on the glass, doors, mirrors and each ute's own face and tail.
 - `citycat.py`: the CityCat (a 25 m catamaran, bow towards +x) and the
   Northshore Hamilton terminal (pontoon, shelter, gangway spans, landing)
   -> `assets/citycat/citycat.glb`, placed by `scripts/citycat.gd`; the same
@@ -109,7 +112,8 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
 - `ute_kit.py`: 4x4 and camping gear for the Hilux, Ranger and Shark (bull
   bar, winch, spotlights, snorkel, light bar, mud tyres, roof rack, rooftop
   tent, awning, canopy, drawers, fridge, jerry cans, swag), each fitted to
-  each ute as `kit_<item>_<ute>` -> `assets/cars/ute_kit.glb`, painted by
+  each ute off the measurements and skin in `utes.py` (run both when a body
+  changes) as `kit_<item>_<ute>` -> `assets/cars/ute_kit.glb`, painted by
   `scripts/ute_kit.gd`. Also the mud tyres aired down
   (`kit_mudtyreslow_<ute>`, `kit_mudtyresbulge_<ute>`) and a scuffed bash
   plate under the bull bar (`kit_bullbarscrape_<ute>`).
