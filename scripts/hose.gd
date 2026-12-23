@@ -126,7 +126,7 @@ func hose_work(p, delta: float) -> void:
 	# Both hands on the hose, in front at the middle: the back hand low, the
 	# front one reaching out along it (the hose is drawn through them)
 	var sway := 0.04 * sin(m.phase_t * 3.0)
-	p.pose_arms(Vector3(-1.25 + sway, 0, 0.85), Vector3(-0.75 - sway, 0, -0.85))
+	p.pose_arms(Vector3(-1.25 + sway, 0, 0.36), Vector3(-0.75 - sway, 0, -0.36))
 	if m.ops.radio(p):
 		m.hose_call = false
 		return

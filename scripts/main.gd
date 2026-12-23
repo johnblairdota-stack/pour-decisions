@@ -2647,7 +2647,7 @@ func _handle_player(p, delta: float) -> void:
 		_walk_boom_op(p, delta)
 		p.face(hose_end.global_position)
 		# Radio remote on its belly strap, thumbs on the sticks
-		p.pose_arms(Vector3(-1.05 + 0.04 * sin(phase_t * 7.0), 0, 0.42), Vector3(-1.05 - 0.04 * sin(phase_t * 6.0), 0, -0.42))
+		p.pose_arms(Vector3(-0.72 + 0.04 * sin(phase_t * 7.0), 0, 0.12), Vector3(-0.72 - 0.04 * sin(phase_t * 6.0), 0, -0.12))
 		var blocked_now: bool = climb.wind_gust >= BOOM_WIND or line.line_down() or line.tripped
 		# A clamp weeping or a pipe blocked: the button itself tells you to stop
 		var trouble: bool = line.fail_i >= 0 or line.blocked or line.line_down()

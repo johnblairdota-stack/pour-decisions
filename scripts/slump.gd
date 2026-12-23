@@ -264,6 +264,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				if int(st["layer"]) != was_layer:
 					game.sfx.hit("plop")
 					game.haptic(p, "8")
+				p.crouch(0.34)     # (the cone's on the ground)
 				match draw:
 					"fill":
 						var sw: float = sin(float(st["u"]) * 40.0)
@@ -311,6 +312,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				st["pause"] = 0.0
 				st["lift"] = minf(1.0, float(st["lift"]) + delta / LIFT_T)
 				p.pose_arms(Vector3(-1.2 - 1.2 * float(st["lift"]), 0, -0.35), Vector3(-1.2 - 1.2 * float(st["lift"]), 0, 0.35))
+				p.crouch(0.34 * (1.0 - float(st["lift"])))
 				if st["lift"] >= 1.0:
 					st["step"] = "measure"
 					st["draw"] = "measure"
@@ -357,6 +359,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 			# touches the slumped top, and the reading's taken off it
 			var target: float = _true(t) / 1000.0
 			p.pose_arms(Vector3(-1.0, 0, -0.2), Vector3(-0.7, 0, 0.3))
+			p.crouch(0.34)
 			# (the tape drawn down from the rod to the slumped top: Motion PULL, drag down and hold;
 			# let go and it stops where it is. A press still runs it down on its own)
 			var pull: bool = not auto and not held and Motion.held(p, Motion.PULL)
@@ -487,7 +490,7 @@ func fetch_tick(t: Dictionary, chute: Vector3, delta: float) -> void:
 				return
 	# The green tray, carried in front at the hands
 	var fwd := Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y))
-	_barrow.global_position = p.global_position + fwd * 0.75 + Vector3(0, 0.35, 0)
+	_barrow.global_position = p.global_position + fwd * 0.85 + Vector3(0, 0.85, 0)
 	_barrow.rotation = Vector3(0, p.model.rotation.y + PI * 0.5, 0)
 	_barrow.visible = true
 	(_barrow.get_child(1) as Node3D).visible = tray_full

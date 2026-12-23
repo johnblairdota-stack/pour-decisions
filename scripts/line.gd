@@ -546,6 +546,7 @@ func build(owner_game, which_kit: String) -> void:
 	add_child(tap_hint)
 
 	npc_op = F.chibi(Color("ff7a1a"), Color("f4f7fa"))
+	F.dress(npc_op, F.CrewLook.local(7))
 	F.kit(npc_op, "pump")
 	npc_op.position = Vector3(20.0, 0, 9.2)
 	npc_op.visible = false
@@ -3563,6 +3564,7 @@ func _winch_home() -> Vector3:
 
 func _build_winch_hand() -> void:
 	_winch = F.chibi(Color("ff8a1f"), Color("f4f7fa"))
+	F.dress(_winch, F.CrewLook.local(6))
 	_winch.name = "WinchHand"
 	_winch.scale = Vector3.ONE * 0.95
 	_winch.position = _winch_home()

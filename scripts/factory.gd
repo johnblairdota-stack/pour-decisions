@@ -179,12 +179,17 @@ static func lattice_section(height: float, width: float, bolted := false) -> Nod
 ## A chibi crew member, about 1.3 m tall, facing +Z. Returns the root with
 ## named parts so scripts can animate arms, legs and head.
 ## The crew model, built in Blender (tools/blender/crew.py, assets/crew/crew.glb).
-## It keeps the joints the game animates: LegL and LegR swing at the hip,
-## ArmL and ArmR pivot at the shoulder with the hand 0.46 down, Head at 1.32
-## with EyeL and EyeR to blink. Every material is named for what it is (skin,
+## It keeps the joints the game animates: LegL and LegR swing at the hip (the
+## knees look after themselves: crew_rig.gd), ArmL and ArmR pivot at the
+## shoulder with the hand HAND down, Head at HEAD_Y with EyeL and EyeR to blink. Every material is named for what it is (skin,
 ## vest, hat, tape ...) and gets the game's toon look here; the Look_* and
 ## Kit_* parts start hidden (dress() and kit() turn them on).
 const CREW_GLB := "res://assets/crew/crew.glb"
+const HAND := 0.60
+const HEAD_Y := 1.565
+const CrewRig := preload("res://scripts/crew_rig.gd")
+const CrewLook := preload("res://scripts/crew_look.gd")
+const INK_SHEET := "res://assets/crew/ink.png"
 ## The crew's fixed colours, by material name. The rest come per person:
 ## vest and hat (the call), skin and hair (dress()).
 const CREW_COLORS := {
@@ -192,12 +197,12 @@ const CREW_COLORS := {
 	"belt": Color("2a2a2a"), "steel": Color("afc0d2"), "boot": Color("8a5a32"), "sole": Color("2b2b2b"),
 	"gumboot": Color("eef0f2"), "glove": Color("d9b26b"), "skin": Color("f2c9a0"), "nose": Color("e8bd94"), "hair": Color("4a3122"), "brow": Color("30200f"),
 	"eye": Color("151515"), "eye_hi": Color("ffffff"), "cheek": Color("f08a7a"), "mouth": Color("7a3030"),
-	"lens": Color("1f2a3d"), "lens_hi": Color("e8f4ff"), "frame": Color("1d1f22"), "muff": Color("ff4d4d"), "kit_muff": Color("3d4a2f"), "radio": Color("1d1f22"),
+	"lens": Color("1f2a3d"), "lens_hi": Color("e88a2a"), "frame": Color("1d1f22"), "muff": Color("ff4d4d"), "kit_muff": Color("3d4a2f"), "radio": Color("1d1f22"),
 	"remote": Color("ffc72c"), "red": Color("e5383b"), "harness": Color("22262b"), "docket": Color("fff4c2"),
-	"splat": Color("a9adb3"),
+	"splat": Color("a9adb3"), "sock": Color("55585c"), "eye_white": Color("ece8df"), "lips": Color("b06a55"),
 }
 ## Small or painted-on parts: no outline (it would swallow them)
-const CREW_NO_OUTLINE := ["brow", "harness", "lens_hi", "frame", "air_text", "nose", "eye", "eye_hi", "cheek", "mouth", "tape", "pocket", "splat", "docket",
+const CREW_NO_OUTLINE := ["brow", "lips", "eye_white", "sock", "ink", "harness", "lens_hi", "frame", "air_text", "nose", "eye", "eye_hi", "cheek", "mouth", "tape", "pocket", "splat", "docket",
 	"wet", "wet_crust", "chain", "rope", "fence_wire", "barrier", "band", "lamp", "sign_blue", "rebar"]
 ## What each job wears (role keys as in crew.gd)
 const CREW_KIT := {
@@ -277,7 +282,7 @@ static func prop(prop_name: String, per := {}, glb := PROPS_GLB) -> Node3D:
 	_paint(n, per, PROP_OUTLINE, glb)
 	return n
 
-const CREW_NO_SHADOW := ["Look_sunnies", "Look_moustache", "Look_beard", "Kit_Docket", "Kit_Whistle", "Kit_Radio", "Kit_SplatterL", "Kit_SplatterR"]
+const CREW_NO_SHADOW := ["Look_sunnies", "Look_moustache", "Look_horseshoe", "Look_wispy", "Look_stubble", "Look_beard", "Kit_Docket", "Kit_Whistle", "Kit_Radio", "Kit_SplatterL", "Kit_SplatterR"]
 
 static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
 	if _crew_scene == null:
@@ -285,24 +290,53 @@ static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
 	var root: Node3D = _crew_scene.instantiate()
 	root.name = "Chibi"
 	var per := {
-		"vest": color_mat(vest_color, true),
-		"pocket": color_mat(vest_color.darkened(0.12), false),
-		"hat": color_mat(hat_color, true),
-		"hat_dark": color_mat(hat_color.darkened(0.15), true),
-		"hat_rib": color_mat(hat_color.darkened(0.07), false),
+		"vest": _person_mat("vest", vest_color),
+		"pocket": _person_mat("pocket", vest_color.darkened(0.12)),
+		"hat": _person_mat("hat", hat_color),
+		"hat_dark": _person_mat("hat_dark", hat_color.darkened(0.15)),
+		"hat_rib": _person_mat("hat_rib", hat_color.darkened(0.07)),
 	}
-	_paint(root, per)
-	for n in _crew_parts(root):
-		if n.name.begins_with("Look_") or n.name.begins_with("Kit_"):
+	_paint(root, per, 0.0, CREW_GLB)
+	var parts := _crew_parts(root)
+	for n in parts:
+		if n.name.begins_with("Kit_"):
 			n.visible = false
 		# (the eyes, the sunnies and the little kit would only add specks to the person's own shadow, each
 		# drawn again for every split of the sun's)
-		if n is GeometryInstance3D and (String(n.name).begins_with("Eye") or n.name in CREW_NO_SHADOW):
+		if n is GeometryInstance3D and (String(n.name).begins_with("Eye") or String(n.name).begins_with("Ink_") or n.name in CREW_NO_SHADOW):
 			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Arms hang a little out from the body, as the chibi's always did
-	(root.get_node("ArmL") as Node3D).rotation.z = -0.25
-	(root.get_node("ArmR") as Node3D).rotation.z = 0.25
+	CrewLook.wear(root, {}, parts)
+	# Arms hang a little out from the body
+	(root.get_node("ArmL") as Node3D).rotation.z = -0.12
+	(root.get_node("ArmR") as Node3D).rotation.z = 0.12
+	var rig := CrewRig.new()
+	rig.name = "Rig"
+	root.add_child(rig)
 	return root
+
+## One of a person's own colours (vest, hat, skin, hair) with the crew's baked paint on it.
+static func _person_mat(key: String, c: Color) -> ShaderMaterial:
+	var ck := "person_%s_%s" % [key, c.to_html()]
+	if not _cache.has(ck):
+		var m := _crew_mat(key, 0.0, CREW_GLB).duplicate() as ShaderMaterial
+		m.set_shader_parameter("albedo", c)
+		if key.begins_with("hat"):
+			m.set_shader_parameter("paint", 0.0)     # (the job's colour stays clean and easy to pick)
+		elif key in ["skin", "lips"]:
+			m.set_shader_parameter("paint", 0.45)     # (a grubby shirt, not a grubby face)
+		_cache[ck] = m
+	return _cache[ck]
+
+## Tattooed skin: this skin with drawing `i` of the ink sheet on it.
+static func _ink_mat(skin: Color, i: int) -> ShaderMaterial:
+	var ck := "ink_%s_%d" % [skin.to_html(), i]
+	if not _cache.has(ck):
+		var m := color_mat(skin.darkened(0.06), false).duplicate() as ShaderMaterial
+		m.set_shader_parameter("vc_ao", VC_AO)
+		m.set_shader_parameter("ink_tex", load(INK_SHEET))
+		m.set_shader_parameter("ink", float(i + 1))
+		_cache[ck] = m
+	return _cache[ck]
 
 static func _crew_parts(n: Node) -> Array:
 	var out: Array = []
@@ -365,7 +399,7 @@ static func kit(root: Node3D, job: String, on := true) -> void:
 	# Gumboots go on over the boots
 	var gum := root.find_child("Kit_GumbootL", true, false) as Node3D
 	for side in ["L", "R"]:
-		var boot := root.find_child("Leg%s_Boot" % side, true, false) as Node3D
+		var boot := root.find_child("Boot%s" % side, true, false) as Node3D
 		if boot != null and gum != null:
 			boot.visible = not gum.visible
 	# Someone in their own earmuffs doesn't need the hat's
@@ -387,20 +421,23 @@ static func label3d(text: String, size := 48, color := Color.WHITE) -> Label3D:
 	return l
 
 
-## Dresses a chibi as one of the named crew: skin tone, hair colour, plus one
-## signature look (moustache, beard, ponytail, bun, sunnies or earmuffs).
+## Dresses a chibi as one of the named crew: skin tone, hair colour, build,
+## hair, beard and tattoos (crew_look.gd).
 static func dress(root: Node3D, ch: Dictionary) -> void:
+	var skin := Color(ch.get("skin", "f2c9a0"))
+	var hair := Color(ch.get("hair", "4a3122"))
 	_paint(root, {
-		"skin": color_mat(Color(ch.get("skin", "f2c9a0")), true),
-		"nose": color_mat(Color(ch.get("skin", "f2c9a0")).darkened(0.04), false),
-		"hair": color_mat(Color(ch.get("hair", "4a3122")), true),
+		"skin": _person_mat("skin", skin),
+		"lips": _person_mat("lips", skin.lerp(Color("a04a40"), 0.32).darkened(0.05)),
+		"hair": _person_mat("hair", hair),
 		# (brows a shade darker than the hair, so even grey ones show)
-		"brow": color_mat(Color(ch.get("hair", "4a3122")).darkened(0.35), false),
-	})
-	var look := String(ch.get("look", ""))
-	for n in _crew_parts(root):
-		if n.name.begins_with("Look_"):
-			n.visible = n.name == "Look_" + look
+		"brow": _person_mat("brow", hair.darkened(0.35)),
+	}, 0.0, CREW_GLB)
+	var parts := _crew_parts(root)
+	CrewLook.wear(root, ch, parts)
+	for n in parts:
+		if String(n.name).begins_with("Ink_") and n.visible:
+			(n as MeshInstance3D).set_surface_override_material(0, _ink_mat(skin, CrewLook.drawing(String(n.name), ch)))
 	# (the job's kit again: the hat's earmuffs give way to their own)
 	if root.has_meta("job"):
 		kit(root, root.get_meta("job"))

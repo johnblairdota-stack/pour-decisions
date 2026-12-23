@@ -10,7 +10,14 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
 
 - `kit.py`: shared helpers. Everything is written in Godot's coordinates
   (y up, +z = the way a character faces) so numbers match `scripts/factory.gd`.
-- `crew.py`: the crew (body, hard hat, the eight named looks, each job's kit).
+- `crew.py`: the crew: five real builds (average, lean, gym, beer belly, and a
+  woman's) in hi-vis, stubbies or long pants and boots, their hair, beards and
+  mos, the skin their tattoos go on, and each job's kit. `scripts/crew_look.gd`
+  and `scripts/roster.gd` say who wears what; `scripts/crew_rig.gd` bends the
+  knees. The tattoos are drawn by `tools/looks/ink.py`. `--shape` skips the
+  paint bake (about two minutes); `--preview DIR` draws the eight of them.
+- `body_data.py`: made `data/bodies.npz`, the five bodies, from the MakeHuman
+  base mesh and its sliders (CC0). Only needed again for a new build.
 - `props.py`: tools in hand and on deck (screed, poker, clamp, pipe, slump kit,
   hand tools, rigging, the two-part bull float, washout sponge ball, wash-down
   gun, tag line eye, the 4x4 park's FREE AIR post and a tyre deflator) ->

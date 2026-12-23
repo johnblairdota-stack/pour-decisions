@@ -137,14 +137,16 @@ func pick_up(p) -> void:
 	if engine:
 		# (held by the shaft below the motor, the head down in front of them)
 		var ep := _engine_poker()
-		ep.position = Vector3(0, -1.3, 0.05)
+		ep.position = Vector3(0, -1.42, 0.05)
 		prop.add_child(ep)
 		p.hand_r.add_child(prop)
 		game.sfx.hit("clank")
 		p.bounce()
 		return
 	var head := F.prop("PokerHead")
-	head.position = Vector3(0, 0, 0.05)
+	# (held by the hose, the head hanging below the hand)
+	head.position = Vector3(0, -0.4, 0.05)
+	prop.add_child(F.beam(Vector3.ZERO, Vector3(0, -0.4, 0.05), 0.045, F.mat("hose")))
 	head.name = "Head"
 	prop.add_child(head)
 	p.hand_r.add_child(prop)

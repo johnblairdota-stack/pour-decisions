@@ -55,9 +55,6 @@ const LOOKS := {
 	"scaffies": [Color("23272e"), Color("f4f7fa")], "labourers": [Color("2a9d8f"), Color("f4f7fa")],
 	"doggers": [Color("3a6bd1"), Color("f4f7fa")],
 }
-const FACES := [{"skin": "e8b48a", "hair": "2b1d14", "look": "beard"}, {"skin": "c98e62", "hair": "121212", "look": "sunnies"},
-	{"skin": "f2c9a0", "hair": "8a5a2e", "look": "moustache"}, {"skin": "8d5a3b", "hair": "121212", "look": ""},
-	{"skin": "f2c9a0", "hair": "c9a060", "look": "ponytail"}, {"skin": "d9a37a", "hair": "4a3122", "look": "earmuffs"}]
 
 ## The loading platform: out from the east face (game +x) at the Clark Lane end.
 const PLAT_EDGE := Vector2(18.4, -19.0)   # where it meets the slab edge
@@ -316,7 +313,7 @@ func _build_people() -> void:
 		var look: Array = LOOKS[tr]
 		for j in (1 if tr == "labourers" else 2):
 			var n := F.chibi(look[0], look[1])
-			F.dress(n, FACES[fi % FACES.size()])
+			F.dress(n, F.CrewLook.local(fi))
 			fi += 1
 			n.scale = Vector3.ONE * 1.05
 			add_child(n)
@@ -329,7 +326,7 @@ func _build_people() -> void:
 		_tags[tr] = tag
 	for j in 2:
 		var d := F.chibi(LOOKS["doggers"][0], LOOKS["doggers"][1])
-		F.dress(d, FACES[(j + 3) % FACES.size()])
+		F.dress(d, F.CrewLook.local(j + 6))
 		F.kit(d, "dogman")
 		d.scale = Vector3.ONE * 1.05
 		add_child(d)

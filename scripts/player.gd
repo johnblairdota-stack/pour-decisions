@@ -113,10 +113,10 @@ func setup(i: int, color: Color) -> void:
 	var blob := LookFx.blob(Vector2(1.0, 1.0))
 	add_child(blob)
 	hand_r = Node3D.new()
-	hand_r.position = Vector3(0, -0.46, 0)
+	hand_r.position = Vector3(0, -F.HAND, 0)
 	model.get_node("ArmR").add_child(hand_r)
 	hand_l = Node3D.new()
-	hand_l.position = Vector3(0, -0.46, 0)
+	hand_l.position = Vector3(0, -F.HAND, 0)
 	model.get_node("ArmL").add_child(hand_l)
 	tag = F.label3d("P%d" % i, 50, color)
 	tag.font = UI.font("head")
@@ -217,7 +217,7 @@ func setup(i: int, color: Color) -> void:
 	_sweat.lifetime = 0.7
 	_sweat.emitting = false
 	_sweat.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
-	_sweat.emission_sphere_radius = 0.42
+	_sweat.emission_sphere_radius = 0.2
 	_sweat.direction = Vector3(0, 1, 0)
 	_sweat.spread = 50.0
 	_sweat.initial_velocity_min = 0.4
@@ -234,7 +234,7 @@ func setup(i: int, color: Color) -> void:
 	dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.material = dmat
 	_sweat.mesh = dm
-	_sweat.position = Vector3(0, 1.4, 0)
+	_sweat.position = Vector3(0, 1.68, 0)
 	model.add_child(_sweat)
 
 static var _star_tex: Texture2D
@@ -367,7 +367,7 @@ func _hat_icon() -> void:
 		# (always turned to the camera, painted over the dome, so it reads
 		# whichever way they're facing)
 		s.pixel_size = 0.0068
-		s.position = Vector3(0, 0.36, 0.0)
+		s.position = Vector3(0, 0.27, 0.0)
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		s.no_depth_test = true
 		s.render_priority = 3
@@ -938,10 +938,11 @@ func hold_item(item: Node3D, kind: String) -> void:
 		item.get_parent().remove_child(item)
 	model.add_child(item)
 	if kind == "pipe":
-		item.position = Vector3(0.0, 1.05, 0.0)
+		# (across the back of the shoulders, like a yoke)
+		item.position = Vector3(0.0, 1.57, -0.13)
 		item.rotation = Vector3(0, 0, PI * 0.5)
 	else:
-		item.position = Vector3(0, 0.75, 0.42)
+		item.position = Vector3(0, 1.12, 0.52)
 		item.rotation = Vector3.ZERO
 	bounce()
 
@@ -995,10 +996,10 @@ func walk(delta: float, walkable: Callable, cam_yaw: float) -> void:
 func animate(delta: float) -> void:
 	_phase += delta
 	var s := sin(_walk)
-	model.get_node("LegL").rotation.x = s * 0.6
-	model.get_node("LegR").rotation.x = -s * 0.6
+	model.get_node("LegL").rotation.x = s * 0.46
+	model.get_node("LegR").rotation.x = -s * 0.46
 	var head: Node3D = model.get_node("Head")
-	head.position.y = 1.32 + absf(s) * 0.05 + sin(_phase * 3.0) * 0.02 * (1.0 - weary) - 0.09 * weary
+	head.position.y = F.HEAD_Y + absf(s) * 0.02 + sin(_phase * 3.0) * 0.02 * (1.0 - weary) - 0.03 * weary
 	# Worn out: the head hangs and lolls slowly side to side, eyes half shut
 	head.rotation.z = sin(_phase * 1.7) * 0.06 * (1.0 - weary) + sin(_phase * 0.8) * 0.2 * weary
 	head.rotation.x = 0.42 * weary + sin(_phase * 0.55) * 0.06 * weary
@@ -1012,20 +1013,20 @@ func animate(delta: float) -> void:
 		_sweat.emitting = weary > 0.45
 	if busy == "" and zone != "ladder" and tool == "":
 		if held_kind == "pipe":
-			pose_arms(Vector3(-2.7, 0, -0.3), Vector3(-2.7, 0, 0.3))
+			pose_arms(Vector3(0.2, 0, -1.72), Vector3(0.2, 0, 1.72))
 		elif held != null:
-			pose_arms(Vector3(-1.2, 0, 0.2), Vector3(-1.2, 0, -0.2))
+			pose_arms(Vector3(-1.05, 0, 0.1), Vector3(-1.05, 0, -0.1))
 		else:
 			# Arms swing as you walk; worn out, they just hang and dangle
 			var dangle := sin(_phase * 1.1) * 0.08 * weary
-			pose_arms(Vector3(-s * 0.5 * (1.0 - 0.6 * weary) + 0.25 * weary + dangle, 0, -0.25 + 0.15 * weary), Vector3(s * 0.5 * (1.0 - 0.6 * weary) + 0.25 * weary - dangle, 0, 0.25 - 0.15 * weary))
+			pose_arms(Vector3(-s * 0.5 * (1.0 - 0.6 * weary) + 0.25 * weary + dangle, 0, -0.12 + 0.05 * weary), Vector3(s * 0.5 * (1.0 - 0.6 * weary) + 0.25 * weary - dangle, 0, 0.12 - 0.05 * weary))
 	# Over the ground pipe: knees right up, arms out for balance, and at the
 	# stile a climb up onto its tread and down the far side
 	var lift := 0.0
 	if step_over > 0.0 and zone == "ground":
 		var k := smoothstep(0.0, 1.0, step_over)
-		model.get_node("LegL").rotation.x = lerpf(s * 0.6, -0.55 + s * 1.15, k)
-		model.get_node("LegR").rotation.x = lerpf(-s * 0.6, -0.55 - s * 1.15, k)
+		model.get_node("LegL").rotation.x = lerpf(s * 0.46, -0.55 + s * 1.15, k)
+		model.get_node("LegR").rotation.x = lerpf(-s * 0.46, -0.55 - s * 1.15, k)
 		lift = k * (0.1 + 0.45 * step_high) + absf(s) * 0.06 * k
 		if busy == "" and tool == "" and held == null:
 			pose_arms(Vector3(-s * 0.3, 0, -0.25 - 0.75 * k), Vector3(s * 0.3, 0, 0.25 + 0.75 * k))
@@ -1036,9 +1037,17 @@ func animate(delta: float) -> void:
 		_lifted = lift != 0.0
 	# Squash and stretch after an action (and a slump when worn out)
 	_bounce = maxf(0.0, _bounce - delta * 4.0)
-	var b := sin(_bounce * PI) * 0.18
-	var slump := 0.07 * weary
+	var b := sin(_bounce * PI) * 0.05
+	var slump := 0.025 * weary
 	model.scale = Vector3(1.0 + b + slump * 0.5, 1.0 - b - slump, 1.0 + b + slump * 0.5)
+
+## Down on their haunches by `d` m, over the top of whatever the legs are doing (the knees follow:
+## crew_rig.gd). Call it every frame it's wanted, after animate(); they stand up again by themselves.
+func crouch(d: float) -> void:
+	model.position.y -= d
+	model.get_node("LegL").rotation.x = clampf((model.get_node("LegL") as Node3D).rotation.x * 0.6 - d * 2.8, -1.5, 0.6)
+	model.get_node("LegR").rotation.x = clampf((model.get_node("LegR") as Node3D).rotation.x * 0.6 - d * 1.9, -1.5, 0.6)
+	_lifted = true
 
 func bounce() -> void:
 	_bounce = 1.0

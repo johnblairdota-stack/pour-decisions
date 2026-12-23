@@ -264,6 +264,7 @@ func _bat(parent: Node3D) -> Array:
 
 func _controller(at: Vector3, yaw: float) -> Dictionary:
 	var n := F.chibi(Color("ff7a1a"), Color("f4f7fa"))
+	F.dress(n, F.CrewLook.local(int(absf(at.x * 3.0))))
 	n.position = Vector3(at.x, gy(at.x, at.z), at.z)
 	n.rotation.y = yaw
 	add_child(n)
@@ -286,6 +287,7 @@ func _people() -> void:
 	_gate.append(_controller(Vector3(GATE.y + 0.5, 0, KERB - 0.6), PI * 0.5))
 	# The spotter: on the kerb beside the hopper, in the driver's mirror the whole way back
 	_spotter = F.chibi(Color("d8f04a"), Color("f4f7fa"))
+	F.dress(_spotter, F.CrewLook.local(5))
 	var sp := Vector3(Line.HOPPER.x + 0.4, 0, KERB - 0.45)
 	_spotter.position = Vector3(sp.x, gy(sp.x, sp.z), sp.z)
 	_spotter.rotation.y = PI * 0.5

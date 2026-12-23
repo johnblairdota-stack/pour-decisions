@@ -653,6 +653,7 @@ func _build_guides() -> void:
 	_build_ring()
 	# A crew member on the tag line when no player is
 	tag_npc = F.chibi(Color("ff7a1a"), Color("f4f7fa"))
+	F.dress(tag_npc, F.CrewLook.local(2))
 	F.kit(tag_npc, "dogman")
 	tag_npc.visible = false
 	add_child(tag_npc)
@@ -2841,8 +2842,8 @@ func _gesture(p, call_name: String, dir: Vector2, slow: bool) -> void:
 			var jerk := 0.25 * maxf(0.0, sin(_t * 7.0))
 			right = Vector3(-1.4, yaw + jerk * (1.0 if call_name == "TROLLEY OUT" else -1.0), 0)
 		"DOG EVERYTHING":
-			left = Vector3(-0.9, 0, 0.6)
-			right = Vector3(-0.9, 0, -0.6)
+			left = Vector3(-0.9, 0, 0.36)
+			right = Vector3(-0.9, 0, -0.36)
 	var sideways := call_name.begins_with("SLEW") or call_name.begins_with("TROLLEY")
 	if use_left and sideways:
 		# Point with the hand on that side; the other hand shows "slowly"

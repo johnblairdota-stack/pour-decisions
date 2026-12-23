@@ -74,6 +74,7 @@ class Piece:
 		self.bm = bmesh.new()
 		self.mat = mat
 		self.face_mats = {}   # face index -> material name, where not `mat`
+		self.wound = False    # its faces already face the right way (an open sleeve can fool the check)
 
 	def mats(self):
 		return [self.face_mats.get(i, self.mat) for i in range(len(self.bm.faces))]
@@ -356,6 +357,7 @@ def build(name, pieces, palette, parent=None, at=(0, 0, 0), smooth=True, subsurf
 	me = bpy.data.meshes.new(name)
 	bm = bmesh.new()
 	names = []
+	check = []
 	for pc in pieces:
 		mats = pc.mats()
 		vmap = {}
@@ -370,7 +372,9 @@ def build(name, pieces, palette, parent=None, at=(0, 0, 0), smooth=True, subsurf
 				names.append(mn)
 			nf.material_index = names.index(mn)
 			nf.smooth = smooth
-	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+			if not pc.wound:
+				check.append(nf)
+	bmesh.ops.recalc_face_normals(bm, faces=check)
 	bm.to_mesh(me)
 	bm.free()
 	if crease is not None:

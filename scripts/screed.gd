@@ -369,7 +369,7 @@ func _pose(p, delta: float) -> void:
 		return
 	var e := ease(clampf(_down, 0.0, 1.0), -2.0)
 	var saw := sin(_saw) * 0.14 if _working else 0.0
-	var up_pos := Vector3(-0.42, 1.42, 0.16)
+	var up_pos := Vector3(-0.38, 1.42, 0.2)
 	var up_rot := Quaternion(Vector3(0, 0, 1), PI * 0.5)
 	# Down, the board rides on the concrete: its bottom edge on the finished
 	# level (or on the deck where there's none yet), tipped a little so the
@@ -378,6 +378,10 @@ func _pose(p, delta: float) -> void:
 	var surf: float = maxf(pour.height_at(c), pour.SLAB if _over_concrete else 0.0)
 	var dn_y: float = pour.global_position.y + surf + BOTTOM - p.global_position.y
 	var dn_pos := Vector3(saw, dn_y, REACH)
+	# (down over the board to pull it, which takes the board's own height with them)
+	var low := 0.34 * e
+	p.crouch(low)
+	dn_pos.y += low
 	board.position = up_pos.lerp(dn_pos, e)
 	board.quaternion = up_rot.slerp(Quaternion(Vector3.RIGHT, TILT), e)
 	var arm_up_r := Vector3(-0.25, 0, -0.15)

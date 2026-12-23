@@ -281,7 +281,7 @@ func _float(p, delta: float) -> void:
 		prop.global_rotation = Vector3(0, atan2(fwd.x, fwd.z), 0)
 		var pole: Node3D = prop.find_child("BullFloatPole", true, false) as Node3D
 		if pole:
-			var rise: float = p.global_position.y + 1.0 - prop.global_position.y
+			var rise: float = p.global_position.y + 1.22 - prop.global_position.y
 			pole.rotation.x = asin(clampf(rise / 4.8, -0.9, 0.9))
 	p.pose_arms(Vector3(-1.2, 0, -0.25), Vector3(-1.0, 0, 0.25))
 	var on_slab: bool = pour.height_at(head - pour.global_position) > pour.SLAB * 0.6
@@ -336,7 +336,7 @@ func _broom_work(p, delta: float) -> void:
 		var hnd: Node3D = prop.get_node_or_null("Handle")
 		if hnd:
 			# The handle runs from the head back up to the hands
-			var hands: Vector3 = p.global_position + Vector3(0, 1.0, 0) + fwd * 0.3
+			var hands: Vector3 = p.global_position + Vector3(0, 1.06, 0) + fwd * 0.45
 			var a: Vector3 = prop.global_position + Vector3(0, 0.12, 0)
 			var d: Vector3 = hands - a
 			var ln: float = d.length()
