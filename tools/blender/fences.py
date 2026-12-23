@@ -108,14 +108,16 @@ def colorbond():
 		z = 0.014 if k % 2 else -0.014
 		pts += [(x + 0.012, z), (x + w - 0.012, z)]
 		x += w
-	for off, flip in ((0.0, True), (-0.002, False)):
+	# (one sheet: the game draws both its faces.)
+	for off, flip in ((0.0, False),):
 		lo = [bm.verts.new((x, 0.06, z + off)) for x, z in pts]
 		hi = [bm.verts.new((x, 1.79, z + off)) for x, z in pts]
 		for k in range(len(pts) - 1):
 			q = (lo[k], lo[k + 1], hi[k + 1], hi[k])
 			bm.faces.new(q[::-1] if flip else q)
 	p.append(sheet)
-	put("Colorbond", p)
+	# (the sheet's only corners are inside the rails, so the shading bake sees it all as buried)
+	put("Colorbond", p)["ao_floor"] = 0.92
 
 
 def paling():
