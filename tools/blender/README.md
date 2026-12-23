@@ -15,10 +15,18 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   hand tools, rigging, the two-part bull float, washout sponge ball, wash-down
   gun, tag line eye, the 4x4 park's FREE AIR post and a tyre deflator) ->
   `assets/props/props.glb`.
-- `plant.py`: the agitator truck (cab, chassis, drum with livery spiral, chute)
-  and the line pump with its hopper -> `assets/plant/plant.glb`.
-- `towers.py`: the boom tower's lattice sections, collar, turret and arms, the
-  builder's hoist (mast sections, cage) and the tower crane -> `assets/plant/towers.glb`.
+- `plant.py`: the agitator (cab, chassis, drum with its stripe, chute), the line
+  pump with its hopper and the boom pump truck, in the Painted style
+  (`--preview DIR` draws them) -> `assets/plant/plant.glb`.
+- `towers.py`: the boom tower, its collar, turret, foot and arms, the builder's
+  hoist and the tower crane -> `assets/plant/towers.glb`. The Liebherr parts
+  (bolted 2.3 m sections, their bolts, the crane, the hoist) are in `liebherr.py`.
+  The square climbing mast and its adaptor are made in code: `scripts/rs850.gd`.
+- `paint.py`: bakes the painted surface (brushwork, grime, worn edges) for every
+  model in a file into `<file>_paint.webp` beside the glb. The game finds it by
+  name (`factory.gd paint_tex`) and lays it over its own colours
+  (`shaders/paint.gdshaderinc`). To give a file one, call `paint.bake()` before
+  `export_glb(..., uv=True)`, then set its `.import` to VRAM compressed with mipmaps.
 - `site.py`: the site set-up (sheds, loos, fencing, skip and bins, laydown, gas,
   genset, light tower, safety kit, crib corner, washout bay) -> `assets/site/site.glb`,
   placed by `scripts/yard.gd`; also the blue edge screens round the top floors.

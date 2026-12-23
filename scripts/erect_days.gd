@@ -8,6 +8,7 @@ const Main := preload("res://scripts/main.gd")
 const F := preload("res://scripts/factory.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const RS850 := preload("res://scripts/rs850.gd")
 
 var game: Main
 
@@ -104,15 +105,14 @@ func tut_column(length: float, bare: bool, base: bool) -> void:
 	var red := F.color_mat(Color("d3202f"))
 	var rail := F.color_mat(Color("e3e5e2"))
 	var galv := F.color_mat(Color("b4bcc1"))
-	game._tut_col.add_child(F.box(Vector3(1.0, length, 1.0), white, Vector3(0, length * 0.5, 0)))
+	game._tut_col.add_child(RS850.shaft(length, 0.5, white))
 	for sx in [-0.16, 0.16]:
 		game._tut_col.add_child(F.box(Vector3(0.05, 0.3, 0.22), red, Vector3(sx, length + 0.15, 0)))
 	var py := -100.0
 	if not bare:
-		game._tut_col.add_child(F.box(Vector3(1.2, 0.26, 1.2), white, Vector3(0, length + 0.13, 0)))
-		for sx in [-0.42, 0.42]:
-			for sz in [-0.42, 0.42]:
-				game._tut_col.add_child(F.box(Vector3(0.1, 0.32, 0.24), red, Vector3(sx, length + 0.42, sz)))
+		var ad := RS850.adaptor(0.5)
+		ad.position.y = length
+		game._tut_col.add_child(ad)
 		# (the work platform round the top, flush with it as on unit 531)
 		py = length - 1.15
 		var w := 2.5
@@ -129,13 +129,13 @@ func tut_column(length: float, bare: bool, base: bool) -> void:
 		var lx := 0.5 + 0.27
 		var hy2 := 2.5
 		while hy2 < py - 0.3:
-			game._tut_col.add_child(F.box(Vector3(0.05, 0.05, 0.84), galv, Vector3(lx + 0.72, hy2, 0.12)))
+			game._tut_col.add_child(F.box(Vector3(0.05, 0.05, 0.84), galv, Vector3(lx + 0.72, hy2, 0)))
 			for sz in [-0.42, 0.42]:
-				game._tut_col.add_child(F.box(Vector3(0.72, 0.05, 0.05), galv, Vector3(lx + 0.36, hy2, 0.12 + sz)))
+				game._tut_col.add_child(F.box(Vector3(0.72, 0.05, 0.05), galv, Vector3(lx + 0.36, hy2, sz)))
 			hy2 += 0.9
 		for sz in [-0.42, 0.0, 0.42]:
-			game._tut_col.add_child(F.box(Vector3(0.04, py - 2.5, 0.04), galv, Vector3(lx + 0.72 if sz == 0.0 else lx + 0.36, 2.5 + (py - 2.5) * 0.5, 0.12 + sz)))
-	ZBoom.dress_column(game._tut_col, length, 0.5, 1.0, 1.0, "531", py, 0.12, false, not bare or length > Main.TUT_COL - 0.1)
+			game._tut_col.add_child(F.box(Vector3(0.04, py - 2.5, 0.04), galv, Vector3(lx + 0.72 if sz == 0.0 else lx + 0.36, 2.5 + (py - 2.5) * 0.5, sz)))
+	ZBoom.dress_column(game._tut_col, length, 0.5, 1.0, 1.0, "531", py, false, not bare or length > Main.TUT_COL - 0.1)
 
 
 func on_mast_done() -> void:

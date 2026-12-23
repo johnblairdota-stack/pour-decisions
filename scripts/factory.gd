@@ -164,13 +164,16 @@ static func stretch(m: MeshInstance3D, a: Vector3, b: Vector3, min_len := 0.01) 
 	m.transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, -PI * 0.5), (a + b) * 0.5)
 	m.scale = Vector3(1, ln, 1)
 
-## One free-standing lattice tower section (SCP-style), base at y = 0.
-## Modelled 2.0 m square and 4.14 m tall (tools/blender/towers.py); its four
-## chords and four faces are separate parts, so a dropped one bends apart.
-static func lattice_section(height: float, width: float) -> Node3D:
+## One Liebherr HC tower section, base at y = 0. Modelled 2.3 m square and
+## 4.14 m tall (tools/blender/liebherr.py); its four posts, four faces and its
+## ladder are separate parts, so a dropped one bends apart. `bolted` puts the
+## joint's eight bolts through its foot: only for one that stands on another.
+static func lattice_section(height: float, width: float, bolted := false) -> Node3D:
 	var g := prop("MastSection", {}, TOWERS)
-	if not is_equal_approx(height, 4.14) or not is_equal_approx(width, 2.0):
-		g.scale = Vector3(width / 2.0, height / 4.14, width / 2.0)
+	if bolted:
+		g.add_child(prop("MastBolts", {}, TOWERS))
+	if not is_equal_approx(height, 4.14) or not is_equal_approx(width, 2.3):
+		g.scale = Vector3(width / 2.3, height / 4.14, width / 2.3)
 	return g
 
 ## A chibi crew member, about 1.3 m tall, facing +Z. Returns the root with
@@ -225,8 +228,11 @@ const PROP_COLORS := {
 	"cab": Color("f4f7fa"), "glass": Color("5b7fa8"), "chassis": Color("24324f"), "rim": Color("c9d1d8"),
 	"drum": Color("e8ebee"), "livery": Color("ff7a1a"), "light": Color("fff4c2"), "tail": Color("e5383b"),
 	"amber": Color("ffb020"), "machine_dark": Color("e0a800"), "water": Color("4f8fbf"), "grille": Color("2b2b2b"),
+	"agi_green": Color("0b6239"), "black": Color("24272b"), "steel": Color("afc0d2"), "lamp_glass": Color("fff4c2"),
+	"yellow": Color("f0b41e"), "pump_white": Color("eef0ee"), "pump_red": Color("c8202a"),
 	# The tall plant (tools/blender/towers.py)
-	"orange": Color("ff7a1a"), "ballast": Color("a7aaa6"),
+	"orange": Color("ff7a1a"), "ballast": Color("a7aaa6"), "hc_yellow": Color("e6a417"), "galv": Color("aeb6bb"),
+	"bolt": Color("3b3d40"),
 	# The site set-up (tools/blender/site.py)
 	"shed": Color("e8e6df"), "shed_roof": Color("5f7f9f"), "shed_trim": Color("9aa4ad"), "loo": Color("2f6fd1"),
 	"loo_roof": Color("f4f7fa"), "fence": Color("c9d1d8"), "fence_wire": Color("b9c2ca"), "cloth": Color("2e3a36"),
@@ -252,6 +258,7 @@ const PROP_COLORS := {
 	"sauce": Color("c8241c"), "sausage": Color("b86a4e"), "paper": Color("f4f7fa"), "coffee": Color("5a3a26"),
 }
 static var _libs := {}
+static var _paints := {}
 ## Props are small: a crew-weight outline would swallow a shovel handle
 const PROP_OUTLINE := 0.012
 
@@ -267,7 +274,7 @@ static func prop(prop_name: String, per := {}, glb := PROPS_GLB) -> Node3D:
 		return Node3D.new()
 	var n: Node3D = src.duplicate()
 	n.transform = Transform3D.IDENTITY
-	_paint(n, per, PROP_OUTLINE)
+	_paint(n, per, PROP_OUTLINE, glb)
 	return n
 
 const CREW_NO_SHADOW := ["Look_sunnies", "Look_moustache", "Look_beard", "Kit_Docket", "Kit_Whistle", "Kit_Radio", "Kit_SplatterL", "Kit_SplatterR"]
@@ -306,7 +313,7 @@ static func _crew_parts(n: Node) -> Array:
 
 ## Gives every surface of the crew model its toon material, by the name it
 ## has in Blender. `per` overrides by name (this person's vest, hat, skin).
-static func _paint(root: Node, per: Dictionary, outline := 0.0) -> void:
+static func _paint(root: Node, per: Dictionary, outline := 0.0, glb := "") -> void:
 	for n in [root] + _crew_parts(root):
 		if not n is MeshInstance3D:
 			continue
@@ -317,17 +324,30 @@ static func _paint(root: Node, per: Dictionary, outline := 0.0) -> void:
 			if per.has(key):
 				mi.set_surface_override_material(i, per[key])
 			elif mi.get_surface_override_material(i) == null:
-				mi.set_surface_override_material(i, _crew_mat(key, outline))
+				mi.set_surface_override_material(i, _crew_mat(key, outline, glb))
+
+## The painted surface baked for a model file (tools/blender/paint.py), or null: <file>_paint.webp beside it.
+static func paint_tex(glb: String) -> Texture2D:
+	if glb == "":
+		return null
+	if not _paints.has(glb):
+		var p := glb.replace(".glb", "_paint.webp")
+		_paints[glb] = load(p) if ResourceLoader.exists(p) else null
+	return _paints[glb]
 
 ## `outline` > 0 sets the outline's thickness (else the shader's own).
-static func _crew_mat(key: String, outline := 0.0) -> ShaderMaterial:
-	var ck := "crew_%s_%s" % [key, outline]
+static func _crew_mat(key: String, outline := 0.0, glb := "") -> ShaderMaterial:
+	var tex := paint_tex(glb)
+	var ck := "crew_%s_%s_%s" % [key, outline, glb if tex != null else ""]
 	if not _cache.has(ck):
 		var c: Color = CREW_COLORS.get(key, PROP_COLORS.get(key, Color.MAGENTA))
 		var m := color_mat(c, not key in CREW_NO_OUTLINE)
 		# (the modelled assets carry ambient occlusion baked into their
 		# vertex colours: tools/blender/kit.py bake_ao)
 		m.set_shader_parameter("vc_ao", VC_AO)
+		if tex != null:
+			m.set_shader_parameter("paint_tex", tex)
+			m.set_shader_parameter("paint", 1.0)
 		if outline > 0.0 and m.next_pass != null:
 			(m.next_pass as ShaderMaterial).set_shader_parameter("thickness", outline)
 		_cache[ck] = m

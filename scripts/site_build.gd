@@ -25,6 +25,7 @@ const SpireSite := preload("res://scripts/spire_site.gd")
 const SpireScaffold := preload("res://scripts/spire_scaffold.gd")
 const SpireBoxOut := preload("res://scripts/spire_boxout.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const RS850 := preload("res://scripts/rs850.gd")
 const SchwingBoom := preload("res://scripts/schwing_boom.gd")
 const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const HEAD_TARGET := 9.5
@@ -262,10 +263,10 @@ func _build_column(length: float, bare := false) -> void:
 		return
 	if bare:
 		# (a section or two stood, nothing on top yet: mast_erect.gd)
-		game._spire_mast.add_child(F.box(Vector3(SpireSite.COLUMN, length, SpireSite.COLUMN), F.color_mat(Color("eceeed")), Vector3(0, length * 0.5, 0)))
+		game._spire_mast.add_child(RS850.shaft(length, SpireSite.COLUMN * 0.5, F.color_mat(RS850.WHITE)))
 		for sx in [-0.16, 0.16]:
 			game._spire_mast.add_child(F.box(Vector3(0.05, 0.3, 0.22), F.color_mat(Color("d3202f")), Vector3(sx, length + 0.15, 0)))
-		ZBoom.dress_column(game._spire_mast, length, SpireSite.COLUMN * 0.5, 1.0, 1.0, "532", -100.0, 0.12, true, _col_nest > 0)
+		ZBoom.dress_column(game._spire_mast, length, SpireSite.COLUMN * 0.5, 1.0, 1.0, "532", -100.0, true, _col_nest > 0)
 		if _col_nest > 0:
 			_nest_platform(length - 1.15, _col_nest > 1)
 		return
@@ -275,8 +276,7 @@ func _build_column(length: float, bare := false) -> void:
 	var galv := F.color_mat(Color("b4bcc1"))
 	var rail := F.color_mat(Color("e3e5e2"))
 	var h := SpireSite.COLUMN * 0.5
-	game._spire_mast.add_child(F.box(Vector3(SpireSite.COLUMN, length, SpireSite.COLUMN), cream, Vector3(0, length * 0.5, 0)))
-	# (a smooth box, pinned at the joints: no corner angles or bands on the real one)
+	game._spire_mast.add_child(RS850.shaft(length, h, cream))
 	# The top: the two lifting lugs (under the adaptor), the adaptor plate with its red pin ears
 	var lugs := Node3D.new()
 	lugs.name = "Lugs"
@@ -291,10 +291,9 @@ func _build_column(length: float, bare := false) -> void:
 	game._spire_mast.add_child(lugs)
 	var adaptor := Node3D.new()
 	adaptor.name = "Adaptor"
-	adaptor.add_child(F.box(Vector3(1.2, 0.26, 1.2), cream, Vector3(0, length + 0.13, 0)))
-	for sx in [-0.42, 0.42]:
-		for sz in [-0.42, 0.42]:
-			adaptor.add_child(F.box(Vector3(0.1, 0.32, 0.24), red, Vector3(sx, length + 0.42, sz)))
+	var ad := RS850.adaptor(h)
+	ad.position.y = length
+	adaptor.add_child(ad)
 	game._spire_mast.add_child(adaptor)
 	# The work platform round the top, a body's height under it: chequer plate, hand rails, kick boards
 	var py := length - 1.15
@@ -324,7 +323,7 @@ func _build_column(length: float, bare := false) -> void:
 		if run > 0.5:
 			game._spire_mast.add_child(F.box(Vector3(0.04, run, 0.04), galv, Vector3(lx + 0.72 if sz == 0.0 else lx + 0.36, 2.0 * game.FH + 2.4 + run * 0.5, lz + sz)))
 	# The name down its street face, the pin holes, the red rail on the line's side
-	ZBoom.dress_column(game._spire_mast, length, h, 1.0, 1.0, "532", py, 0.12, true)
+	ZBoom.dress_column(game._spire_mast, length, h, 1.0, 1.0, "532", py, true)
 
 
 ## The crow's nest's platform on the bare column (the erection day): its U, three sides round the column

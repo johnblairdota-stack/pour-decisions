@@ -300,7 +300,7 @@ func pump_area_shot() -> String:
 			return "stepover"
 	if m.line.bay_truck == null or m._filled_ratio() < 0.12:
 		return ""
-	for key in ["padtop", "padcam", "rack", "rackwest", "pit", "stile"]:
+	for key in ["padtop", "padcam", "rack", "rackwest", "pit", "stile", "pumpside", "pumpback"]:
 		if want.call(key):
 			return key
 	return ""

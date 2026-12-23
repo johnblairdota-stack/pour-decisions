@@ -29,6 +29,7 @@ extends Node3D
 signal finished
 
 const CabRules := preload("res://scripts/cab_rules.gd")
+const ZBoom := preload("res://scripts/zboom.gd")
 const CabGauge := preload("res://scripts/cab_gauge.gd")
 const CabHands := preload("res://scripts/cab_hands.gd")
 const F := preload("res://scripts/factory.gd")
@@ -196,7 +197,7 @@ func start() -> void:
 	g.climb.borrow = Callable(self, "_crane")
 	hook_pos = Vector3(g.climb.trolley_xz.x, g.climb.CRANE_H - g.climb.cable_len, g.climb.trolley_xz.y)
 	_way = []
-	_boom_rest = _laydown(0)
+	_boom_rest = _laydown(0) + Vector3(0, 0.0 if g.schwing_kit() else ZBoom.FOOT_DROP, 0)      # (up on its foot's skirt)
 	_adaptor_rest = _laydown(1)
 	g.climb.park_stage = "slew"
 	g.climb.park_slew = 0.0

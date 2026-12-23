@@ -1130,7 +1130,7 @@ var _inset_layer: CanvasLayer
 
 
 func _add_section() -> void:
-	var s := F.lattice_section(LS, LW)
+	var s := F.lattice_section(LS, LW, section_count > 0)
 	s.position.y = section_count * LS
 	lattice.add_child(s)
 	section_count += 1

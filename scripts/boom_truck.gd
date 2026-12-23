@@ -10,6 +10,8 @@
 extends RefCounted
 
 const F := preload("res://scripts/factory.gd")
+const PLANT := "res://assets/plant/plant.glb"
+const Settings := preload("res://scripts/settings.gd")
 
 const WHITE := Color("eef0ee")
 const RED := Color("c8202a")
@@ -23,47 +25,28 @@ const REACH := 1.6      # m each leg's beam goes out past its stowed spot
 static func build(unit: Node3D, legs: Array, pour_side := 1.0) -> void:
 	var white := F.color_mat(WHITE, true)
 	var red := F.color_mat(RED)
-	var dark := F.color_mat(Color("3a3d42"))
 	var black := F.color_mat(BLACK)
 	var body := Node3D.new()
 	body.name = "TruckBody"
 	unit.add_child(body)
-	# Chassis rails, the cab out front with its windscreen and bumper, a beacon on the roof
-	body.add_child(F.box(Vector3(9.2, 0.42, 1.0), dark, Vector3(-0.4, 0.82, 0)))
-	body.add_child(F.box(Vector3(2.1, 2.1, 2.45), white, Vector3(-4.55, 2.0, 0)))
-	body.add_child(F.box(Vector3(0.06, 0.85, 2.15), F.color_mat(Color("27405e")), Vector3(-5.62, 2.45, 0)))
-	body.add_child(F.box(Vector3(0.25, 0.35, 2.45), black, Vector3(-5.6, 0.95, 0)))
-	body.add_child(F.cylinder(0.11, 0.16, F.color_mat(Color("ff9a1a"), false, Color("ff7a1a")), Vector3(-4.2, 3.12, 0), 10))
-	# Wheels: a steer axle under the cab and three at the back
-	for ax in [-4.5, 0.4, 1.6, 2.8]:
-		for sd in [-1.0, 1.0]:
-			var w := F.cylinder(0.52, 0.42, black, Vector3(ax, 0.52, sd * 1.05), 16)
-			w.rotation.x = PI * 0.5
-			body.add_child(w)
-	# The body over the rails: white, SCP's red band along each side, the boom's pedestal on top
-	body.add_child(F.box(Vector3(5.6, 0.95, 2.4), white, Vector3(-0.7, 1.52, 0)))
+	# The truck itself, modelled (tools/blender/plant.py): cab, side bins with SCP's red panel, the
+	# boom's pedestal (main.gd stands the boom's head on it), the black pump cover
+	body.add_child(F.prop("PumpTruck", {}, PLANT))
 	for sd in [-1.0, 1.0]:
-		body.add_child(F.box(Vector3(4.6, 0.42, 0.04), red, Vector3(-0.9, 1.5, sd * 1.22)))
 		var scp := Label3D.new()
-		scp.text = "SCP"
+		scp.text = Settings.brand("pumper")
+		scp.add_to_group("brand_pumper")
 		scp.font_size = 72
 		scp.pixel_size = 0.008
 		scp.modulate = Color.WHITE
 		scp.outline_size = 0
-		scp.position = Vector3(-0.3, 1.5, sd * 1.25)
+		scp.position = Vector3(-0.6, 1.82, sd * 1.24)
 		scp.rotation.y = 0.0 if sd > 0 else PI
 		body.add_child(scp)
-	# (the boom's pedestal: main.gd stands the boom's head on it)
-	body.add_child(F.box(Vector3(1.5, 1.3, 1.6), white, Vector3(-1.6, 2.6, 0)))
-	# The pump at the back: the trailer pump's model gives way to the truck's own (its hopper stays)
+	# The trailer pump's model gives way to the truck's own (its hopper stays)
 	var trailer := unit.get_node_or_null("LinePump") as Node3D
 	if trailer != null:
 		trailer.visible = false
-	body.add_child(F.box(Vector3(1.3, 1.1, 1.9), dark, Vector3(2.45, 1.35, 0)))
-	for sd in [-0.4, 0.4]:
-		var cyl := F.cylinder(0.16, 2.6, F.color_mat(Color("9ea3a8")), Vector3(1.2, 1.05, sd), 10)
-		cyl.rotation.z = PI * 0.5
-		body.add_child(cyl)
 	# Each leg: the outrigger box (white), a striped leg, a round black foot, its pad, and (on the
 	# pour side) timber dunnage under the pad
 	for c in LEGS:

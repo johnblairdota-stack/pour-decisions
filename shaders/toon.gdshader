@@ -1,7 +1,10 @@
 // Stylized cel shading: hard light bands from Godot's toon diffuse, plus a soft rim.
 shader_type spatial;
 render_mode diffuse_toon, specular_toon;
+// (a model with its own baked brushwork doesn't need the shared strokes as well)
+#define LOOK_BRUSH_K (1.0 - paint)
 #include "res://shaders/look.gdshaderinc"
+#include "res://shaders/paint.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
@@ -19,6 +22,7 @@ void fragment() {
 	ROUGHNESS = mix(0.85, 0.3, wet);
 	SPECULAR = mix(0.2, 0.55, wet);
 	lk_rim = rim_amount;
+	ALBEDO = paint_over(ALBEDO, UV);
 	if (vc_ao > 0.0) {
 		ALBEDO *= mix(vec3(1.0), sqrt(COLOR.rgb), vc_ao);
 	}

@@ -1,7 +1,10 @@
 // toon.gdshader with the see-through circle round the work cut out of it.
 shader_type spatial;
 render_mode diffuse_toon, specular_toon;
+// (a model with its own baked brushwork doesn't need the shared strokes as well)
+#define LOOK_BRUSH_K (1.0 - paint)
 #include "res://shaders/look.gdshaderinc"
+#include "res://shaders/paint.gdshaderinc"
 
 #include "res://shaders/cutaway.gdshaderinc"
 
@@ -20,6 +23,7 @@ void fragment() {
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;
 	lk_rim = rim_amount;
+	ALBEDO = paint_over(ALBEDO, UV);
 	if (vc_ao > 0.0) {
 		ALBEDO *= mix(vec3(1.0), sqrt(COLOR.rgb), vc_ao);
 	}

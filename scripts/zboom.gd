@@ -13,6 +13,7 @@ extends Node3D
 
 const F := preload("res://scripts/factory.gd")
 const Settings := preload("res://scripts/settings.gd")
+const RS850 := preload("res://scripts/rs850.gd")
 
 const L := [9.40, 8.41, 8.74, 8.56]                 # m, arm 1 to 4
 const H := [0.56, 0.48, 0.42, 0.34]                 # each arm's box, deep
@@ -67,6 +68,18 @@ static func white_kit() -> Dictionary:
 	return {"machine": F.color_mat(Color("e3e5e2"), true), "machine_dark": F.color_mat(Color("c3c7c6"), true),
 		"orange": F.color_mat(Color("d3d6d4"), true)}
 
+## How far the boom's foot hangs below the head's origin, m
+const FOOT_DROP := 0.37
+static func turret(white := true) -> Node3D:
+	return F.prop("BoomTurret", white_kit() if white else {}, F.TOWERS)
+
+## The boom's foot: a square skirt, flush with the column, that drops over the adaptor's upper tier and
+## takes the boom's pins, flaring up to the slewing ring.
+static func foot() -> Node3D:
+	var n := F.prop("BoomFoot", white_kit(), F.TOWERS)
+	n.name = "BoomFoot"
+	return n
+
 ## Swaps the slewing turret on a boom's head (`yaw`: main.yaw_node) for the Tannery's white one, or
 ## back to the tower kit's yellow, to match the boom on it. Stays first under `yaw`.
 static func paint_turret(yaw: Node3D, white: bool) -> void:
@@ -77,7 +90,16 @@ static func paint_turret(yaw: Node3D, white: bool) -> void:
 			yaw.remove_child(c)
 			c.queue_free()
 			break
-	var t := F.prop("BoomTurret", white_kit() if white else {}, F.TOWERS)
+	var t := turret(white)
+	# (the foot under it drops over the adaptor and doesn't slew: it stands on the head itself)
+	var head := yaw.get_parent()
+	if head != null:
+		var was := head.get_node_or_null("BoomFoot")
+		if was != null:
+			head.remove_child(was)
+			was.queue_free()
+		if white:
+			head.add_child(foot())
 	t.set_meta("white", white)
 	yaw.add_child(t)
 	yaw.move_child(t, 0)
@@ -170,39 +192,34 @@ static func section(length: float, h: float) -> Node3D:
 	var white := F.color_mat(Color("eceeed"))
 	var red := F.color_mat(Color("d3202f"))
 	var galv := F.color_mat(Color("b4bcc1"))
-	var dark := F.color_mat(Color("1d1f22"))
-	n.add_child(F.box(Vector3(h * 2.0, length, h * 2.0), white, Vector3(0, -length * 0.5, 0)))
-	n.add_child(F.cylinder(0.08, length, red, Vector3(h + 0.02, -length * 0.5, 0.12), 8))
+	# (built up from its foot, hung below the origin)
+	var col := Node3D.new()
+	col.position.y = -length
+	n.add_child(col)
+	col.add_child(RS850.shaft(length, h, white))
+	RS850.jacking(col, h, 1.0, 0.1, length - 0.1)
+	RS850.dress_joints(col, [0.0, length], h)
+	n.add_child(F.cylinder(RS850.PIPE_R, length, red, Vector3(RS850.pipe_x(h), -length * 0.5, 0), 10))
 	for sz in [-0.28, 0.28]:
-		n.add_child(F.box(Vector3(0.05, length, 0.05), galv, Vector3(h + 0.27, -length * 0.5, 0.12 + sz)))
+		n.add_child(F.box(Vector3(0.05, length, 0.05), galv, Vector3(h + 0.27, -length * 0.5, sz)))
 	var y := 0.3
 	while y < length:
-		n.add_child(F.box(Vector3(0.05, 0.05, 0.56), galv, Vector3(h + 0.27, -y, 0.12)))
+		n.add_child(F.box(Vector3(0.05, 0.05, 0.56), galv, Vector3(h + 0.27, -y, 0)))
 		y += 0.7
-	for ey in [0.25, length - 0.25]:
-		for sx in [-0.3, 0.3]:
-			for f in [-1.0, 1.0]:
-				n.add_child(F.box(Vector3(0.12, 0.12, 0.01), dark, Vector3(sx, -ey, f * (h + 0.005))))
 	for sx in [-0.16, 0.16]:
 		n.add_child(F.box(Vector3(0.05, 0.3, 0.22), red, Vector3(sx, 0.15, 0)))
 	return n
 
-## The paint and fittings an SCP column carries, from John's photos of unit 531: the four black pin
-## holes each side of every section joint (joints()), the upright
+## The paint and fittings an SCP column carries, from John's photos of unit 531: the pins
+## in the flat faces at every section joint (joints()), the jacking frame in the V away from the line, the upright
 ## name between two red bars and the unit number on the face looking `face` (+1/-1 along z), the red
 ## rail the delivery line clamps to on the side `side` (+1/-1 along x), and the hose and cable bundle
 ## coiled on the platform (`plat_y`). `col`: the column, built along +y from 0, `h` half its width.
-static func dress_column(col: Node3D, length: float, h: float, face: float, side: float, unit: String, plat_y: float, line_z := 0.12, top_down := false, logo := true) -> void:
+static func dress_column(col: Node3D, length: float, h: float, face: float, side: float, unit: String, plat_y: float, top_down := false, logo := true) -> void:
 	var red := F.color_mat(Color("d3202f"))
 	var black := F.color_mat(Color("1d2126"))
-	var seam := F.color_mat(Color("aeb3b3"))
-	for y in joints(length, top_down):
-		col.add_child(F.box(Vector3(h * 2.0 + 0.012, 0.025, h * 2.0 + 0.012), seam, Vector3(0, y, 0)))
-		for dy in [-0.2, 0.2]:
-			for a in [-0.3, 0.3]:
-				for f in [-1.0, 1.0]:
-					col.add_child(F.box(Vector3(0.1, 0.1, 0.02), black, Vector3(a, y + dy, f * (h + 0.006))))
-					col.add_child(F.box(Vector3(0.02, 0.1, 0.1), black, Vector3(f * (h + 0.006), y + dy, a)))
+	RS850.dress_joints(col, joints(length, top_down), h)
+	RS850.jacking(col, h, side, 0.6, length - 1.6)
 	# The name, read down the column
 	# (only the crow's nest section carries it: John, 25 Nov)
 	var name_y := length - 4.2
@@ -231,8 +248,6 @@ static func dress_column(col: Node3D, length: float, h: float, face: float, side
 		un.position = Vector3(0, name_y - half - 0.42, face * (h + 0.012))
 		un.rotation.y = 0.0 if face > 0.0 else PI
 		col.add_child(un)
-	# The V recess the line sits in, down the line's side (a shade darker: it's in shadow)
-	col.add_child(F.box(Vector3(0.012, length - 0.3, 0.5), seam, Vector3(side * (h + 0.006), length * 0.5, line_z)))
 	# The bundle on the platform
 	var coil := F.cylinder(0.3, 0.22, black, Vector3(-side * 0.75, plat_y + 0.16, face * 0.8), 10)
 	col.add_child(coil)
@@ -269,12 +284,13 @@ func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 		lens[i] = float(base_l[i]) * stretch
 	if not is_equal_approx(stretch, 1.0):
 		model = "PLACING BOOM"
-	# (the Tannery's, from John's photo of it on the hook: light grey arms, red line and rams)
+	# (the Tannery's, from John's photo of it on the hook: light grey arms and rams, red line)
 	var body := F.color_mat(body_col)
 	var dark := F.color_mat(Color("4a5058"))
 	var pipe := F.color_mat(Color("c4281c"))
 	var chrome := F.color_mat(Color("d5dade"))
-	var barrel := F.color_mat(Color("c4281c"))
+	var barrel := F.color_mat(body_col.darkened(0.08))
+	var plate := F.color_mat(body_col.darkened(0.14))
 	var parent: Node3D = self
 	for i in 4:
 		var a := Node3D.new()
@@ -290,15 +306,20 @@ func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 		arms.append(a)
 		parent = a
 		var ln: float = lens[i]
-		# The box section, its knuckle plates and pin, and the line along its side
-		a.add_child(F.box(Vector3(ln, arm_h[i], arm_w[i]), body, Vector3(ln * 0.5, 0, 0)))
+		# The arm itself, tapering to its tip, the knuckle's cheek plates and pins, the line along its side
+		a.add_child(RS850.arm(ln, arm_h[i], arm_w[i], body))
 		for side in [-1.0, 1.0]:
-			a.add_child(F.box(Vector3(0.7, arm_h[i] + 0.22, 0.04), dark, Vector3(0.2, 0, side * (arm_w[i] * 0.5 + 0.03))))
+			var cz: float = side * (arm_w[i] * 0.5 + 0.035)
+			var root := RS850.cheek(Vector2(0.75, 0), arm_h[i] * 0.62, arm_h[i] * 0.3, 0.04, plate)
+			root.position.z += cz
+			a.add_child(root)
 			if i < 3:
-				var nxt: float = _next_off(i)
-				a.add_child(F.box(Vector3(0.6, absf(nxt) + arm_h[i] * 0.5 + 0.2, 0.04), dark,
-					Vector3(ln - 0.05, nxt * 0.5, side * (arm_w[i] * 0.5 + 0.03))))
-		var pin := F.cylinder(0.09, arm_w[i] + 0.5, dark, Vector3.ZERO, 8)
+				# (from the next arm's pin back to this arm's own middle)
+				var off: float = _next_off(i)
+				var kn := RS850.cheek(Vector2(-0.95, -off), arm_h[i + 1] * 0.55, arm_h[i] * 0.42, 0.04, plate)
+				kn.position += Vector3(ln, off, cz)
+				a.add_child(kn)
+		var pin := F.cylinder(0.085, arm_w[i] + 0.2, dark, Vector3.ZERO, 12)
 		pin.rotation.x = PI * 0.5
 		a.add_child(pin)
 		var pz: float = arm_w[i] * 0.5 + 0.13
@@ -306,9 +327,11 @@ func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 		run.rotation.z = PI * 0.5
 		a.add_child(run)
 		for bx in [0.25, ln - 0.25]:
-			a.add_child(F.box(Vector3(0.16, 0.16, 0.16), pipe, Vector3(bx, 0, pz)))
+			var cup := F.cylinder(0.1, 0.12, F.color_mat(RS850.STEEL), Vector3(bx, 0, pz), 10)
+			cup.rotation.z = PI * 0.5
+			a.add_child(cup)
 		for cl in int(ln / 2.4):
-			a.add_child(F.box(Vector3(0.06, 0.2, 0.2), dark, Vector3(1.4 + cl * 2.4, 0, pz)))
+			a.add_child(F.box(Vector3(0.05, 0.19, 0.2), plate, Vector3(1.4 + cl * 2.4, 0, pz - 0.02)))
 	tip = Node3D.new()
 	tip.position.x = lens[3]
 	arms[3].add_child(tip)
