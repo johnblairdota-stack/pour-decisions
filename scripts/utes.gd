@@ -12,9 +12,9 @@ const TITLE := {"Hilux": "Toyota Hilux SR5", "Ranger": "Ford Ranger XLT", "Shark
 ## As tools/blender/utes.py: length, half width, wheelbase, front overhang,
 ## track and tyre radius (m)
 const SPEC := {
-	"Hilux": {"L": 5.33, "hw": 0.905, "wb": 3.085, "front": 0.93, "track": 1.54, "r": 0.39},
-	"Ranger": {"L": 5.36, "hw": 0.915, "wb": 3.22, "front": 0.93, "track": 1.56, "r": 0.39},
-	"Shark": {"L": 5.457, "hw": 0.96, "wb": 3.26, "front": 0.98, "track": 1.67, "r": 0.405},
+	"Hilux": {"L": 5.33, "hw": 0.9275, "wb": 3.085, "front": 0.985, "track": 1.55, "r": 0.39},
+	"Ranger": {"L": 5.37, "hw": 0.959, "wb": 3.27, "front": 0.925, "track": 1.62, "r": 0.395},
+	"Shark": {"L": 5.457, "hw": 0.9855, "wb": 3.26, "front": 0.98, "track": 1.67, "r": 0.405},
 }
 
 ## Each one's own paint when it's yours: Glacier White, Lightning Blue,
@@ -25,7 +25,7 @@ const COLORS := {
 	"glass": Color("26323d"), "tyre": Color("1e1e1e"), "rim": Color("b9bfc4"), "rim_dark": Color("3a3e44"),
 	"light": Color("eef3f6"), "drl": Color("ffffff"), "tail": Color("c8282a"), "tail_hi": Color("ff5a4a"), "glass_hi": Color("6f8494"), "amber": Color("ff9a1f"),
 	"trim": Color("25282c"), "chrome": Color("d8dde2"), "grille": Color("1a1c1f"), "plate": Color("f4f4f2"),
-	"liner": Color("2c2e31"), "skid": Color("9aa0a6"), "badge": Color("d8dde2"), "ford_blue": Color("1f4f9a"),
+	"liner": Color("2c2e31"), "skid": Color("9aa0a6"), "badge": Color("d8dde2"), "hook": Color("c23a2e"), "ford_blue": Color("1f4f9a"),
 	# underneath (<Name>Under, <Name>AxleR) and the arch wells
 	"chassis": Color("26282b"), "diff": Color("4a4d52"), "spring": Color("1b1d20"), "shock": Color("3a3e44"),
 	"drum": Color("6b6460"), "exhaust": Color("8a847b"), "battery": Color("39424d"), "well": Color("1c1d1f"), "lamp_in": Color("2e343b"),
@@ -87,6 +87,14 @@ static func drivable(name: String, paint: Color) -> Node3D:
 	bm.mesh = mesh(name + "Body")
 	bm.set_instance_shader_parameter("tint", paint)
 	body.add_child(bm)
+	# (its shadow's drawn from the light one the traffic uses: nobody can tell, and the sun draws it
+	# again for every split)
+	var shade := MeshInstance3D.new()
+	shade.name = "Shade"
+	shade.mesh = mesh(name + "Lite")
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	body.add_child(shade)
+	bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the sports bar over the tub (a canopy hides it: apply_kit)
 	var bar := mesh(name + "SportsBar")
 	if bar != null:
@@ -101,6 +109,7 @@ static func drivable(name: String, paint: Color) -> Node3D:
 	if under != null:
 		var um := MeshInstance3D.new()
 		um.name = "Under"
+		um.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		um.mesh = under
 		body.add_child(um)
 	var zf: float = s["L"] * 0.5 - s["front"]
@@ -206,6 +215,9 @@ static func apply_kit(node: Node3D, ute: String, kit: Array) -> void:
 				spin.add_child(tyre)
 			continue
 		for part in K.fit(it, ute, kit):
+			if it in ["winch", "spotlights", "drawers", "fridge", "jerrycans"] and part is GeometryInstance3D:
+				# (down in the tub or tucked in the bull bar: their shadows never land clear of its own)
+				(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			body.add_child(part)
 	node.set_meta("ride", ride)
 
