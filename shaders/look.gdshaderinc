@@ -21,6 +21,11 @@
 //   look_base   how much the bottom half-metre of walls, posts and wheels
 //               darkens where they meet the ground or the deck
 //   look_deck   the deck's top (m), the second "ground" things stand on
+//   look_brush  how much brushwork shows (0 none): the Painted look. Every
+//               surface breaks into flat strokes a little warmer or cooler,
+//               and the edge of the shade is broken up the same way. A
+//               shader can turn its own down with LOOK_BRUSH_K before the
+//               include (leaves, glass).
 //
 // Each shader also ends its fragment() with LOOK_END, which sets lk_w (the
 // world position) and darkens the base of things.
@@ -36,11 +41,61 @@ global uniform float look_clouds;
 global uniform vec2 look_wind;
 global uniform float look_base;
 global uniform float look_deck;
+global uniform float look_brush;
+// assets/looks/brush.png (tools/looks/brush.py): r broad strokes, g short ones, b bristle
+global uniform sampler2D look_brush_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+
+#ifndef LOOK_BRUSH_K
+#define LOOK_BRUSH_K 1.0
+#endif
 
 varying float lk_rim;
 varying vec3 lk_w;
+varying float lk_b;   // this spot's stroke, -1 to 1 (0 with no brushwork)
 
-#define LOOK_END lk_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; ALBEDO *= look_base_k(lk_w, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+#define LOOK_END lk_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; lk_b = 0.0; if (look_brush > 0.0) { lk_b = look_stroke(lk_w, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, MODEL_MATRIX); ALBEDO = look_paint(ALBEDO, lk_b * LOOK_BRUSH_K, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz.y); } ALBEDO *= look_base_k(lk_w, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+
+// The brushstroke at a spot. The strokes belong to the thing they're on (its
+// own axes, in metres), so they ride with a swinging boom or a walking
+// person; each face takes its strokes from the axis it faces most.
+float look_stroke(vec3 w, vec3 wn, mat4 mm) {
+	vec3 d = w - mm[3].xyz;
+	vec3 ax = normalize(mm[0].xyz);
+	vec3 ay = normalize(mm[1].xyz);
+	vec3 az = normalize(mm[2].xyz);
+	vec3 o = vec3(dot(d, ax), dot(d, ay), dot(d, az));
+	vec3 n = abs(vec3(dot(wn, ax), dot(wn, ay), dot(wn, az)));
+	vec2 u = n.y > max(n.x, n.z) ? o.xz : (n.x > n.z ? o.zy : o.xy);
+	// (the slopes come from all three axes, so the seam between two faces
+	// doesn't show as a line of blurred texture)
+	vec3 fx = dFdx(o);
+	vec3 fy = dFdy(o);
+	vec2 gx = vec2(length(fx) * 0.6, 0.0);
+	vec2 gy = vec2(0.0, length(fy) * 0.6);
+	float near = textureGrad(look_brush_tex, u * 0.36, gx * 0.36, gy * 0.36).g;
+	float mid = textureGrad(look_brush_tex, u * 0.21 + 0.3, gx * 0.21, gy * 0.21).r;
+	float far = textureGrad(look_brush_tex, u.yx * 0.055 + 0.6, gx * 0.055, gy * 0.055).r;
+	// (from across the site the small strokes would only be speckle: they
+	// give way to the broad ones)
+	float k = smoothstep(0.012, 0.05, max(gx.x, gy.y));
+	return (near * 0.3 * (1.0 - k) + mid * mix(0.4, 0.35, k) + far * mix(0.3, 0.65, k) - 0.5) * 2.2;
+}
+
+// A stroke's colour: the dark ones a touch cooler and richer, the light ones
+// warmer; what faces down goes to a soft violet, as in shade outdoors.
+vec3 look_paint(vec3 c, float b, float up) {
+	float g = dot(c, vec3(0.30, 0.59, 0.11));
+	// (pale things show every stroke, so theirs are gentler)
+	float k = b * look_brush * mix(1.0, 0.55, smoothstep(0.25, 0.8, g));
+	vec3 cool = mix(vec3(g), c, 1.12) * vec3(0.95, 0.98, 1.05);
+	vec3 warm = c * vec3(1.04, 1.01, 0.94);
+	c = mix(c, k < 0.0 ? cool : warm, min(abs(k), 1.0)) * (1.0 + 0.2 * k);
+	c = mix(c, c * vec3(0.66, 0.66, 0.92), smoothstep(-0.3, -1.0, up) * 0.45 * look_brush);
+	// (white paint keeps a little back from pure white, so its strokes and its
+	// shape still show in full sun)
+	c *= 1.0 - 0.14 * smoothstep(0.55, 0.95, g) * look_brush;
+	return max(c, vec3(0.0));
+}
 
 float lk_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -87,6 +142,8 @@ void light() {
 		// Godot's diffuse_toon, as it was
 		lit = smoothstep(-r, max(r, 0.01), ndl) * ATTENUATION;
 	} else {
+		// (the brush breaks up where the light turns to shade)
+		ndl = dot(NORMAL, LIGHT) + lk_b * look_brush * 0.10 * (1.0 - abs(ndl));
 		float w = clamp((ndl + look_wrap) / (1.0 + look_wrap), 0.0, 1.0) * ATTENUATION;
 		if (look_shade > 1.5) {
 			float b = max(look_bands, 1.0);

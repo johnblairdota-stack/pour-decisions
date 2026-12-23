@@ -1,5 +1,5 @@
 ## Looks: whole-picture styles to try on the game, side by side.
-## Site Toon is the default. Smoko > Settings > Look picks one (kept between sessions), F6 flicks through
+## Painted is the default (John, 23 Dec 2026). Smoko > Settings > Look picks one (kept between sessions), F6 flicks through
 ## them live, and `--look=N` (or a name: `--look=clay`) starts on one, for
 ## screenshots.
 ##
@@ -13,16 +13,17 @@
 ## saturation, ambient and haze multiply the day's.
 extends RefCounted
 
-const KEYS := ["toon", "cel", "clay", "golden", "ink", "true", "haze"]
-const NAMES := ["Site Toon", "Bold Cel", "Soft Clay", "Golden Hour", "Comic Ink", "True Light", "Warm Haze"]
+const KEYS := ["toon", "cel", "clay", "golden", "ink", "true", "haze", "painted"]
+const NAMES := ["Site Toon", "Bold Cel", "Soft Clay", "Golden Hour", "Comic Ink", "True Light", "Warm Haze", "Painted"]
 const BLURB := [
-	"How it's always looked: soft toon bands and a light rim.",
+	"The first look: soft toon bands and a light rim.",
 	"Hard two-tone cel shading, cool blue shadows, a bright rim, heavier ink on the crew.",
 	"Soft wrapped light like a clay model: pale, gentle shadows, little shine, no hard lines.",
 	"Warm film grade: teal shadows, golden highlights, a little bloom and more haze.",
 	"Three flat bands and ink lines round everything, like a comic panel. Costs a little.",
 	"Plain realistic light: no bands, no rim, no outlines, a neutral grade.",
 	"Soft, warm and pale like the cloud test pictures: creamy buildings, gentle shadows, every day leaning golden.",
+	"Hand-painted: brushstrokes on everything, soft real light, no ink lines.",
 ]
 
 ## Per look. shade: 0 toon, 1 smooth, 2 banded (look.gdshaderinc).
@@ -59,6 +60,12 @@ const P := {
 		"ink_w": 1.4, "ink": Color(0.02, 0.02, 0.03, 1.0), "tm": Environment.TONE_MAPPER_FILMIC, "exp": 1.08, "white": 1.0,
 		"grade": [], "con": 1.12, "sat": 1.3, "amb": 1.0, "haze": 0.7, "glow": 0.0, "bloom": 0.0, "edges": false,
 		"lut": "res://assets/looks/warm_haze_lut.png", "ssao": false, "warm": 0.7},
+	# Painted: the look John picked for the realistic models (22 Dec 2026).
+	# brush is how much of the brushwork shows (look.gdshaderinc look_paint).
+	"painted": {"shade": 1, "wrap": 0.12, "bands": 1, "edge": 0.05, "tint": Color(0.42, 0.45, 0.70, 0.10), "rim": 0.15, "spec": 0.8,
+		"ink_w": 0.0, "ink": Color(0, 0, 0, 0), "tm": Environment.TONE_MAPPER_FILMIC, "exp": 1.0, "white": 1.3,
+		"grade": [Color(0.012, 0.01, 0.02), Color(0.51, 0.50, 0.49), Color(1.0, 0.985, 0.95)], "con": 1.04, "sat": 1.0, "amb": 1.05, "haze": 1.0, "glow": 0.8, "bloom": 0.0, "edges": false,
+		"brush": 1.0},
 }
 
 const LUT_N := 32
@@ -98,6 +105,7 @@ static func apply(game, i: int) -> void:
 	g.global_shader_parameter_set("look_spec", float(l["spec"]))
 	g.global_shader_parameter_set("look_ink_w", float(l["ink_w"]))
 	g.global_shader_parameter_set("look_ink", l["ink"])
+	g.global_shader_parameter_set("look_brush", float(l.get("brush", 0.0)))
 	var env: Environment = game.env
 	env.tonemap_mode = l["tm"]
 	env.tonemap_exposure = float(l["exp"])

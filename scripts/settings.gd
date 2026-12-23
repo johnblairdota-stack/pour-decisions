@@ -33,7 +33,7 @@ const DOG_HELP_NAMES := ["First Day", "On Site", "Ticketed"]
 const GOLD_NAMES := ["fades as you learn", "full sparkle", "off"]
 const GRAPHICS_NAMES := ["Full", "Lite"]
 
-static var data := {"incidents": 1, "ui_scale": 1.25, "world_text": 1.25, "docket_help": false, "fullscreen": false, "gold_assist": true, "gold_mode": 0, "dog_help": 0, "real_names": true, "split": true, "band": true, "vol_site": 1.0, "vol_band": 1.0, "vol_alerts": 1.0, "ver": 3, "medals": [], "medals_spire": [], "site": "riverlight", "tut_done": false, "bowen_done": false, "tower_started": false, "graphics": 0, "look": 0, "room_code": "", "phones_seen": [], "spire_kit": "scp", "spire_climb": "crane"}
+static var data := {"incidents": 1, "ui_scale": 1.25, "world_text": 1.25, "docket_help": false, "fullscreen": false, "gold_assist": true, "gold_mode": 0, "dog_help": 0, "real_names": true, "split": true, "band": true, "vol_site": 1.0, "vol_band": 1.0, "vol_alerts": 1.0, "ver": 4, "medals": [], "medals_spire": [], "site": "riverlight", "tut_done": false, "bowen_done": false, "tower_started": false, "graphics": 0, "look": 7, "room_code": "", "phones_seen": [], "spire_kit": "scp", "spire_climb": "crane"}
 static var _loaded := false
 
 ## Camera test (not saved: it's for trying out the multiplayer cameras on
@@ -70,7 +70,10 @@ static func ensure() -> void:
 		# Site Toon became the default look (John, 22 Nov 2026): saves from before come over to it once
 		if ver < 3:
 			data["look"] = 0
-		data["ver"] = 3
+		# ... and Painted after it (John, 23 Dec 2026: "make everything into this new model style")
+		if ver < 4:
+			data["look"] = 7
+		data["ver"] = 4
 		# (the old on/off gold switch: off stays off)
 		if not cf.has_section_key("game", "gold_mode") and not bool(data["gold_assist"]):
 			data["gold_mode"] = 2

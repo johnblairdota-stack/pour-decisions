@@ -82,6 +82,7 @@ In the main game there's no step-by-step instruction text: every action is a pul
 - **Camera test:** try the multiplayer cameras on your own. The camera treats some bots as people playing, with their button prompts showing: Deck + street (boom, pump), Deck + ladder (boom, pump operator), Two on the deck (poker, screeder), Deck, ladder + street, Four players, or the Whole crew. Not saved: it's back to Off next time.
 - **Brand names:** real (SCP, Riverlight, Hamilton Reach, Watpac, the Putzmeister boom) or lookalike (PourCo, Rivermark, Harbour Reach), for streaming or showing the game round.
 - **Names & labels:** 100, 125 or 150%, for name tags, station names and sign captions in the world. They also grow as the camera pulls back.
+- **Look:** Painted (the default: brushstrokes on everything, soft real light, no ink lines), or one of seven others, Site Toon (the old default) among them. F6 flicks through them live.
 - Sound and screen shake.
 
 ### The HUD
