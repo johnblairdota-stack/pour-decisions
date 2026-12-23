@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## A look is a dictionary:
 ##   build   avg, lean, gym, belly or fem
-##   wear    Look_* parts: short, buzz, mullet, perm, ratstail, ponytail, bun,
+##   wear    Look_* parts (each build has the ones it uses: LOOKS in crew.py): short, buzz, mullet, perm, ratstail, ponytail, bun,
 ##           stubble, beard, longbeard, moustache, horseshoe, wispy, sunnies, earmuffs
 ##   ink     {"sleeveL": drawing, ...}, drawings by name in INK
 ##   long    long pants (not on the gym or lean builds)
@@ -43,7 +43,8 @@ static func wear(root: Node3D, ch: Dictionary, parts: Array) -> void:
 	for n in parts:
 		var nm := String(n.name)
 		if nm.begins_with("Look_"):
-			n.visible = nm.trim_prefix("Look_") in on
+			# (hair and whiskers are fitted to each build: Look_gym_beard. The rest fits everyone)
+			n.visible = nm.trim_prefix("Look_%s_" % build) in on or nm.trim_prefix("Look_") in on
 		elif nm.begins_with("Fit_"):
 			n.visible = nm.begins_with(fit) and not (long_pants and (nm.contains("_Thigh") or nm.contains("_Shin")))
 		elif nm.begins_with("Pants_"):

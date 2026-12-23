@@ -12,7 +12,7 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   (y up, +z = the way a character faces) so numbers match `scripts/factory.gd`.
 - `crew.py`: the crew: five real builds (average, lean, gym, beer belly, and a
   woman's) in hi-vis, stubbies or long pants and boots, their hair, beards and
-  mos, the skin their tattoos go on, and each job's kit. `scripts/crew_look.gd`
+  mos (fitted to each build: `LOOKS`), the skin their tattoos go on, and each job's kit. `scripts/crew_look.gd`
   and `scripts/roster.gd` say who wears what; `scripts/crew_rig.gd` bends the
   knees. The tattoos are drawn by `tools/looks/ink.py`. `--shape` skips the
   paint bake (about two minutes); `--preview DIR` draws the eight of them.

@@ -16,7 +16,8 @@ The joints the game animates (scripts/player.gd and friends):
 What a person wears is all in the file, hidden, and factory.gd turns on their
 own (roster.gd says who):
   Fit_<body>_*    the five bodies; Pants_<body>_* long pants over the top
-  Look_*          hair, beards, mos, speed dealers, earmuffs
+  Look_<body>_*   hair, beards and mos, fitted to that body's head (LOOKS)
+  Look_*          speed dealers, earmuffs
   Ink_<body>_*    skin the tattoos are drawn on (tools/looks/ink.py)
   Kit_*           what each job wears (radio, docket, belly box, earmuffs,
                   gumboots, splatter, harness, whistle)
@@ -34,6 +35,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import paint  # noqa: E402
+from line_gear import skin  # noqa: E402
 from kit import (Piece, arc_points, box, build, cylinder, empty, export_glb, lathe, panel, reset,  # noqa: E402
 	sphere, tri_count, tube)
 
@@ -56,8 +58,11 @@ def game_side(side):
 	return "L" if side < 0 else "R"
 
 
-BODIES = ["avg", "lean", "gym", "belly", "fem"]
 LIFT = 0.03          # the boots' soles
+EYE = (0.0318, 1.6716 + LIFT, 0.1301)     # the eyeball's middle, its size, and the opening between the lids
+EYE_R, LID_W, LID_H, LID_Y = 0.0142, 0.0126, 0.0054, 0.0
+
+BODIES = ["avg", "lean", "gym", "belly", "fem"]
 PARTS = ["torso", "head", "upperL", "foreL", "handL", "thighL", "shinL", "footL", "upperR", "foreR", "handR", "thighR", "shinR", "footR"]
 PW = DATA["part_w"].astype(np.float32) / 255.0
 for _i in np.nonzero(PW.sum(1) == 0)[0]:     # (a couple the base mesh leaves unweighted: as their nearest neighbour)
@@ -66,10 +71,11 @@ for _i in np.nonzero(PW.sum(1) == 0)[0]:     # (a couple the base mesh leaves un
 FACES = [[i for i in f if i >= 0] for f in DATA["faces"].tolist()]
 FI = np.array([f if len(f) == 4 else f + [f[0]] for f in FACES])
 N = len(PW)
+AVG_V = np.zeros((N, 3))      # the average body once it's stood and its eyes are open: what the face is marked out on
 HEAD_K = 1.06        # the head a touch over life size, for the TV
 NECK = Vector((0.0, 1.535 + LIFT, 0.013))
 HIP = Vector((0.116, 0.947 + LIFT, 0.0))
-KNEE = Vector((0.126, 0.52 + LIFT, 0.022))
+KNEE = Vector((0.1245, 0.52 + LIFT, 0.0175))     # (the middle of the leg, front to back: the joint turns there)
 HAND = 0.60
 
 
@@ -86,6 +92,8 @@ class Body:
 		self.v[:, 1] += LIFT
 		j = DATA["j_" + name] + np.array([0, LIFT, 0])
 		self.shoulder, self.elbow, self.wrist, self.hip, self.knee, self.ankle = [Vector(p) for p in j[:6].tolist()]
+		self.stand()
+		self.set_eyes()
 		if name == "belly":
 			# The gut: out over the belt, and a bit round the sides
 			y, z = self.v[:, 1] - LIFT, self.v[:, 2]
@@ -93,6 +101,47 @@ class Body:
 			self.v[:, 2] += 0.085 * g * ramp(z, 0.0, 0.10)
 			self.v[:, 0] *= 1 + 0.16 * g
 		self.n = self.normals(self.v)
+
+	def stand(self):
+		"""Every build's knees and ankles brought over the same joints, or the hinge shows."""
+		a, b = DATA["j_avg"], DATA["j_" + self.name]
+		kn, an = a[4] - b[4], a[5] - b[5]
+		kn[2] += 0.0 if self.name != "fem" else -0.004
+		y, w = self.v[:, 1] - LIFT, part("thighL", "shinL", "footL", "thighR", "shinR", "footR")
+		wk = np.interp(y, [0.08, 0.52, 0.88], [0.0, 1.0, 0.0]) * w
+		wa = np.interp(y, [0.08, 0.52], [1.0, 0.0]) * w
+		side = np.sign(self.v[:, 0])
+		for i in range(3):
+			self.v[:, i] += (wk * kn[i] + wa * an[i]) * (side if i == 0 else 1.0)
+		self.knee, self.ankle = Vector((KNEE.x, a[4][1] + LIFT, KNEE.z)), Vector((a[5][0], a[5][1] + LIFT, a[5][2]))
+
+	def set_eyes(self):
+		"""The face moved so the eyes are where the eyeballs go on everyone, and the lids opened round
+		them: the skin always clears the ball, and never hangs over the iris."""
+		a, b = DATA["j_avg"][8], DATA["j_" + self.name][8]
+		y = self.v[:, 1] - LIFT
+		w = smooth(part("head"), 3) * ramp(y, 1.50, 1.60)
+		self.v[:, 1] += w * (a[1] - b[1])
+		self.v[:, 2] += w * (a[2] - b[2])
+		for s in (-1, 1):
+			c = np.array([EYE[0] * s, EYE[1], EYE[2]])
+			if self.name != "avg":
+				k = np.exp(-(np.linalg.norm(AVG_V - c, axis=1) / 0.024) ** 2)[:, None]
+				self.v = self.v * (1 - k) + AVG_V * k
+				continue
+			d = self.v - c
+			near = (np.linalg.norm(d, axis=1) < 0.024) & (d[:, 2] > 0.0005)
+			q = d[near]
+			rho = np.sqrt((q[:, 0] / LID_W) ** 2 + ((q[:, 1] - LID_Y) / LID_H) ** 2)
+			grow_ = np.where(rho < 1.0, 1.0 / np.maximum(rho, 0.05), 1.0)
+			q[:, 0] *= grow_
+			q[:, 1] = LID_Y + (q[:, 1] - LID_Y) * grow_
+			flat_ = np.hypot(q[:, 0], q[:, 1])
+			clear = EYE_R + 0.0012
+			q[:, 2] = np.maximum(q[:, 2], np.sqrt(np.maximum(0.0, clear ** 2 - flat_ ** 2)))
+			self.v[near] = c + q
+		if self.name == "avg":
+			AVG_V[:] = self.v
 
 	def normals(self, v):
 		a, b, c = v[FI[:, 0]], v[FI[:, 1]], v[FI[:, 2]]
@@ -129,7 +178,41 @@ def smooth(v, n):
 	return v
 
 
-def cut_out(v, keep, tris, mat, at=(0, 0, 0)):
+def cut_field(v, field, mat, at=(0, 0, 0), only=None):
+	"""The skin where `field` (per vertex) is above 0, cut clean along the line where it crosses,
+	for things with an edge you can see: a beard, a brow, the lips, a hairline."""
+	p = Piece(mat)
+	p.wound = True
+	o = np.array(at)
+	made = {}
+
+	def vert(key, q):
+		if key not in made:
+			made[key] = p.bm.verts.new(tuple(q - o))
+		return made[key]
+	hot = (field[FI] > 0).any(1)
+	if only is not None:
+		hot &= only[FI].all(1)
+	for i in np.nonzero(hot)[0]:
+		f = FACES[i]
+		out = []
+		for a, b in zip(f, f[1:] + f[:1]):
+			fa, fb = field[a], field[b]
+			if fa > 0:
+				out.append(vert(a, v[a]))
+			if (fa > 0) != (fb > 0):
+				t = fa / (fa - fb)
+				lo, hi = min(a, b), max(a, b)
+				out.append(vert((lo, hi), v[a] + (v[b] - v[a]) * t))
+		if len(set(out)) >= 3:
+			try:
+				p.bm.faces.new(out)
+			except ValueError:
+				pass
+	return p
+
+
+def cut_out(v, keep, tris, mat, at=(0, 0, 0), fine=None):
 	"""The faces whose corners all pass `keep` (per vertex), thinned to about
 	`tris` triangles, as a piece relative to `at`."""
 	fs = [FACES[i] for i in np.nonzero(keep[FI].all(1))[0]]
@@ -145,6 +228,12 @@ def cut_out(v, keep, tris, mat, at=(0, 0, 0)):
 		m = ob.modifiers.new("d", "DECIMATE")
 		m.ratio = tris / have
 		m.use_collapse_triangulate = True
+		if fine is not None:         # (keep these as they are: the eyelids)
+			vg = ob.vertex_groups.new(name="thin")
+			for k, i in enumerate(ids):
+				vg.add([k], 0.0 if fine[i] else 1.0, "REPLACE")
+			m.vertex_group = "thin"
+			m.vertex_group_factor = 1000.0
 	bpy.context.view_layer.update()
 	ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
 	p = Piece(mat)
@@ -208,14 +297,17 @@ def ramp(x, a, b):
 def torso(b, root):
 	v, y, x = b.v, b.v[:, 1], np.abs(b.v[:, 0])
 	t = smooth(part("torso"), 4)
-	loose = 0.018 + (0.044 if b.name == "gym" else 0.032) * ramp(y, 1.12, 0.95) - 0.022 * ramp(t, 0.55, 0.2) * ramp(y, 1.2, 1.3)
+	loose = 0.018 + (0.044 if b.name == "gym" else 0.032) * ramp(y, 1.12, 0.95) - 0.022 * ramp(t, 0.55, 0.2) * ramp(y, 1.2, 1.3) * ramp(x, 0.09, 0.13) - 0.012 * ramp(y, 1.49 + LIFT, 1.53 + LIFT) * ramp(x, 0.11, 0.08)
 	shirt_v = b.cloth(loose, 14 if b.name != "gym" else 8)
 	b.shirt_v = shirt_v
 	sy, sx = shirt_v[:, 1], np.abs(shirt_v[:, 0])
-	keep = (t > 0.2) & (sy > HEM - 0.05) & (sy < 1.62 + LIFT) & ((part("thighL", "thighR") < 0.9) | (sy > HEM))
+	keep = ((t > 0.2) | ((sy > 1.44 + LIFT) & (sx < 0.10))) & (sy > HEM - 0.05) & (sy < 1.62 + LIFT) & ((part("thighL", "thighR") < 0.9) | (sy > HEM))
 	shirt = cut_out(shirt_v, keep, 900, "vest")
 	clip(shirt, 1, HEM)
-	clip(shirt, 1, (1.565 if b.name == "gym" else 1.55) + LIFT, False)
+	# (the neck's cut on a slope, lower at the throat, so the collar sits on a clean edge)
+	n = Vector((0, 1, 0.30)).normalized()
+	bmesh.ops.bisect_plane(shirt.bm, geom=shirt.bm.verts[:] + shirt.bm.edges[:] + shirt.bm.faces[:],
+		plane_co=(0, (1.563 if b.name == "gym" else 1.55) + LIFT, 0.0), plane_no=n, dist=0.0002, clear_outer=True)
 	bands(shirt, 1, *[a for h in HOOPS for a in h])
 	bands(shirt, 0, -0.135, -0.085, -0.016, 0.016, 0.085, 0.135)
 	shirt.paint("tape", lambda c: any(l < c.y < h for l, h in HOOPS))
@@ -287,28 +379,121 @@ def leg(b, hip, knee, side):
 	k = Vector((KNEE.x * side, KNEE.y, KNEE.z))
 	v, y = b.v, b.v[:, 1]
 	th, sh = part("thigh" + s), part("shin" + s)
+
 	pv = b.cloth(0.008 + 0.028 * ramp(y, 0.95, 0.66), 8)
 	shorts = cut_out(pv, (th > 0.12) & (pv[:, 1] > SHORTS_Y - 0.05), 260, "pants", h)
 	clip(clip(shorts, 1, SHORTS_Y - h.y), 1, HEM + 0.012 - h.y, False)
-	thigh = clip(cut_out(v - b.n * 0.0015, (th + sh > 0.5) & (y < SHORTS_Y + 0.10) & (y > 0.44), 170, "skin", h), 1, k.y - 0.03 - h.y)
-	ball = sphere(0.046 if b.name != "gym" else 0.056, "skin", 10, 6, at=tuple(k - h - Vector((0, 0, 0.008))))
-	put("Fit_%s_Thigh%s" % (b.name, game_side(side)), [shorts, thigh, ball], hip)
-	shin = clip(clip(cut_out(v, (sh + th > 0.5) & (y > 0.10 + LIFT) & (y < 0.66), 260, "skin", k), 1, 0.035, False), 1, 0.17 - k.y)
+	leg_ = th + sh > 0.5
+	an = Vector((b.ankle.x * side, b.ankle.y, b.ankle.z))
+	thigh = limb(v, leg_, k, an, SHORTS_Y + 0.09, None, "skin", h)
+	put("Fit_%s_Thigh%s" % (b.name, game_side(side)), [shorts, thigh], hip)
+	shin = limb(v, leg_, k, an, None, 0.17, "skin", k)
 	so = b.cloth(np.full(N, 0.011), 4)
 	sock = clip(clip(cut_out(so, (sh > 0.4) & (y < 0.34), 90, "sock", k), 1, 0.255 - k.y, False), 1, 0.17 - k.y)
 	put("Fit_%s_Shin%s" % (b.name, game_side(side)), [shin, sock, ring(so, sh > 0.5, 0.254, 0.006, "sock", k)], knee)
 	if b.name in ("fem", "avg", "belly"):
 		# Long pants, worn in place of the shorts and shins above
 		lv = b.cloth(0.008 + 0.022 * ramp(y, 0.95, 0.7) + 0.010 * ramp(y, 0.5, 0.2), 12)
-		up = cut_out(lv, (th + sh > 0.12) & (lv[:, 1] > 0.44), 320, "pants", h)
-		clip(clip(up, 1, k.y - 0.02 - h.y), 1, HEM + 0.012 - h.y, False)
-		up2 = sphere(0.066, "pants", 10, 6, at=tuple(k - h - Vector((0, 0, 0.004))))
-		lo = cut_out(lv, (sh + th + part("foot" + s) > 0.5) & (lv[:, 1] < 0.68) & (y > 0.05 + LIFT), 280, "pants", k)
-		clip(clip(lo, 1, 0.03, False), 1, 0.125 - k.y)
-		pad = panel(0.10, 0.15, 0.02, "belt", 0.016, at=(0, -0.015, 0.072))
-		put("Pants_%s_Thigh%s" % (b.name, game_side(side)), [up, up2], hip, hidden=True)
-		put("Pants_%s_Shin%s" % (b.name, game_side(side)), [lo, pad], knee, hidden=True)
+		seam = k.y + 0.11
+		up = cut_out(lv, (th + sh > 0.12) & (lv[:, 1] > seam - 0.05), 420, "pants", h, fine=lv[:, 1] < seam + 0.03)
+		clip(clip(up, 1, seam - h.y), 1, HEM + 0.012 - h.y, False)
+		up_ = limb(lv, leg_, k, an, seam + 0.004, None, "pants", h, sink=0.0008)
+		lo = limb(lv, (sh + th + part("foot" + s) > 0.5), k, an, None, 0.128, "pants", k, over=(0.074, 0.093, 0.090))
+		put("Pants_%s_Thigh%s" % (b.name, game_side(side)), [up, up_], hip, hidden=True)
+		put("Pants_%s_Shin%s" % (b.name, game_side(side)), [lo, *knee_pad(lv, leg_, k)], knee, hidden=True)
 	return shin, k
+
+
+def limb(v, mask, k, an, top, bottom, mat, o, over=None, sink=0.0):
+	"""A leg above or below the knee, laid out in rings round it so the joint is clean: the thigh (`top`
+	to the knee) and the shin (the knee to `bottom`) end in the same barrel, turning on the knee's own
+	axis, so one rolls inside the other as it bends. `over`: how far out it has to be to clear the boot
+	(across, behind, in front)."""
+	fs = [FACES[i] for i in np.nonzero(mask[FI].all(1))[0]]
+	tree = BVHTree.FromPolygons([tuple(q) for q in v], fs)
+	nu = 16
+
+	def mid(y):
+		t = min(1.0, max(0.0, (k.y - y) / (k.y - an.y)))
+		return Vector((k.x + (an.x - k.x) * t, y, k.z + (an.z + 0.004 - k.z) * t))
+
+	def spoke(y):
+		c, r = mid(y), []
+		for i in range(nu):
+			a = 2 * math.pi * i / nu
+			d = Vector((math.sin(a), 0.0, math.cos(a)))
+			hit = tree.ray_cast(c + d * 0.3, -d)
+			r.append(0.3 - hit[3] if hit[0] is not None else None)
+		for i in range(nu):
+			if r[i] is None or r[i] < 0.02:
+				near = [r[(i + j) % nu] for j in (-2, -1, 1, 2) if r[(i + j) % nu] and r[(i + j) % nu] > 0.02]
+				r[i] = sum(near) / len(near) if near else 0.05
+			if over:
+				a = 2 * math.pi * i / nu
+				w = float(ramp(y, 0.36, 0.25))
+				e = 1.0 / math.hypot(math.sin(a) / over[0], math.cos(a) / (over[2] if math.cos(a) > 0 else over[1]))
+				r[i] = max(r[i], r[i] + (e - r[i]) * w)
+			r[i] -= sink
+		return r
+	at_knee = spoke(k.y)
+	rr = (at_knee[0] + at_knee[nu // 2]) / 2
+	for i in range(nu):         # (as deep in front as behind, or the barrel wobbles)
+		c = abs(math.cos(2 * math.pi * i / nu))
+		at_knee[i] += (rr - (at_knee[0] if math.cos(2 * math.pi * i / nu) > 0 else at_knee[nu // 2])) * c if i not in (0, nu // 2) else 0.0
+	at_knee[0] = at_knee[nu // 2] = rr
+	hide = 0.982 if top is not None else 1.0       # (the thigh's end just inside the shin's)
+	end = top if top is not None else bottom
+	n = max(4, round(abs(end - k.y) / 0.032))
+	rows = []
+	for j in range(n, 0, -1):
+		y = k.y + (end - k.y) * j / n
+		w = max(0.0, 1.0 - abs(y - k.y) / 0.10) ** 2
+		c = mid(y)
+		rows.append([c + Vector((math.sin(2 * math.pi * i / nu), 0, math.cos(2 * math.pi * i / nu))) * (q * (1 - w) + at_knee[i] * w * (1 - (1 - hide) * w))
+			for i, q in enumerate(spoke(y))])
+	way = -1.0 if top is not None else 1.0
+	for j in range(7):
+		t = math.pi / 2 * j / 6
+		rows.append([Vector((k.x + math.sin(2 * math.pi * i / nu) * at_knee[i] * hide * (0.72 + 0.28 * math.cos(t)), k.y + way * rr * hide * math.sin(t),
+			k.z + math.cos(2 * math.pi * i / nu) * at_knee[i] * hide * math.cos(t))) for i in range(nu)])
+	p = Piece(mat)
+	p.wound = True
+	grid = [[p.bm.verts.new(tuple(q - o)) for q in row] for row in rows]
+	for a, b in zip(grid, grid[1:]):
+		for i in range(nu):
+			q = (a[i], a[(i + 1) % nu], b[(i + 1) % nu], b[i])
+			p.bm.faces.new(q if top is None else q[::-1])
+	bmesh.ops.remove_doubles(p.bm, verts=p.bm.verts[:], dist=0.0003)
+	return p
+
+
+def knee_pad(lv, mask, k):
+	"""A strap-on knee pad, moulded round the front of the pants: laid on the cloth itself, all of it
+	clear of it, with a ribbed cap and two straps round the back."""
+	fs = [FACES[i] for i in np.nonzero(mask[FI].all(1) & (np.abs(lv[FI][:, :, 1] - k.y) < 0.2).all(1))[0]]
+	tree = BVHTree.FromPolygons([tuple(q) for q in lv], fs)
+
+	def out(a, y, off):
+		d = Vector((math.sin(a), 0.0, math.cos(a)))
+		best = 0.0
+		for dy in (-0.012, 0.0, 0.012):
+			hit = tree.ray_cast(Vector((k.x, k.y + y + dy, k.z)) + d * 0.3, -d)
+			if hit[0] is not None:
+				best = max(best, 0.3 - hit[3])
+		return d * (best + off) + Vector((0.0, y, 0.0))
+
+	def cap(half, y0, y1, off, thick):
+		def fn(u, v):
+			# (a rounded rectangle: the corners pulled in)
+			a, c = 2 * u - 1, 2 * v - 1
+			a *= 1.0 - 0.28 * abs(c) ** 5
+			edge = max(abs(a), abs(c))
+			return out(a * half, (y0 + y1) / 2 + c * (y1 - y0) / 2, off + thick * (1.0 - max(0.0, edge - 0.6) / 0.4) ** 0.5)
+		return skin(fn, 10, 8, 0.009, "belt")
+	pcs = [cap(0.98, -0.105, 0.062, 0.006, 0.008), cap(0.62, -0.065, 0.034, 0.012, 0.012)]
+	for y in (-0.082, 0.036):
+		pcs.append(flat([out(0.9 + (2 * math.pi - 1.8) * i / 12, y, 0.004) for i in range(13)], 0.011, 0.005, "belt"))
+	return pcs
 
 
 def last(rows, mat, grow_=0.0):
@@ -366,18 +551,24 @@ def boots(b, knee, side):
 
 # ---------------------------------------------------------------- heads
 
-EYE = (0.032, 1.669 + LIFT, 0.1295)
-
 
 def head_of(b, h):
 	"""The face and neck. Each build has its own; hair and hats sit on the lot."""
 	v = b.v
 	y, z, x = v[:, 1] - LIFT, v[:, 2], np.abs(v[:, 0])
-	skin = cut_out(v, (part("head", "torso") > 0.6) & (y > 1.485) & (x < 0.105) & (part("upperL", "upperR") < 0.05), 1500, "skin", NECK)
-	lips = cut_out(v + b.n * 0.0015, (x < 0.027) & (y > 1.590) & (y < 1.611) & (z > 0.135), 0, "lips", NECK)
-	brows = cut_out(v + b.n * 0.0045, (x > 0.010) & (x < 0.054) & (y > 1.686 - 0.004 * ramp(x, 0.03, 0.055)) & (y < 1.7005 - 0.006 * ramp(x, 0.03, 0.055)) & (z > 0.09), 0, "brow", NECK)
-	lids = [sphere(0.0128, "skin", 12, 8, at=tuple(Vector((EYE[0] * s, EYE[1], EYE[2] - 0.001)) - NECK)) for s in (-1, 1)]
-	pcs = [skin, lips, brows, *lids]
+	near = np.minimum(np.linalg.norm(AVG_V - np.array(EYE), axis=1), np.linalg.norm(AVG_V - np.array([-EYE[0], EYE[1], EYE[2]]), axis=1))
+	hide = cut_out(v, (part("head", "torso") > 0.6) & (y > 1.485) & (x < 0.105) & (part("upperL", "upperR") < 0.05), 2700, "skin", NECK,
+		fine=near < 0.021)
+	# (the marks on the face are drawn on the average one: the same spot on the mesh is the same spot on everyone)
+	ay, az, ax = AVG_V[:, 1] - LIFT, AVG_V[:, 2], np.abs(AVG_V[:, 0])
+	lips = cut_field(v + b.n * 0.0018, np.where(az > 0.12, 1.0 - np.sqrt((ax / 0.027) ** 2 + ((ay - 1.6005) / 0.0105) ** 2), -1.0) * 0.01, "lips", NECK)
+	arch = 1.6905 + 0.0045 * np.sin(np.clip((ax - 0.010) / 0.044, 0, 1) * 2.3) - 0.004 * ramp(ax, 0.040, 0.056)
+	thick = 0.0052 * (1.0 - 0.55 * ramp(ax, 0.030, 0.056)) * (0.6 + 0.4 * ramp(ax, 0.010, 0.022)) * (0.8 if b.name == "fem" else 1.0)
+	bf = np.minimum(np.minimum(thick - np.abs(ay - arch), (ax - 0.011) * 0.6), (0.055 - ax) * 0.6)
+	brows = cut_field(v + b.n * (0.0018 + 0.0022 * ramp(bf, 0.0, 0.004)).reshape(-1, 1), np.where(az > 0.09, bf, -1.0), "brow", NECK)
+	lids = [sphere(EYE_R - 0.0008, "skin", 14, 10, at=tuple(Vector((EYE[0] * s, EYE[1], EYE[2])) - NECK)) for s in (-1, 1)]
+	pcs = [hide, lips, brows, *lids]
+	b.head_faces = [f for f in FACES if all(PW[i, 1] > 0.3 and AVG_V[i, 1] > 1.5 for i in f)]
 	for p in pcs:
 		grow(p)
 	put("Fit_%s_Head" % b.name, pcs, h)
@@ -397,8 +588,8 @@ def hv(x, y, z):
 
 def eyes(h):
 	for s, nm in ((-1, "EyeL"), (1, "EyeR")):
-		ball = sphere(0.0156, "eye_white", 12, 8)
-		iris = sphere(0.0078, "eye", 10, 6, at=(-0.0008 * s, 0.0005, 0.0102), s=(1, 1.05, 0.72))
+		ball = sphere(EYE_R, "eye_white", 16, 12)
+		iris = sphere(0.0068, "eye", 12, 8, at=(-0.0006 * s, 0.0002, EYE_R - 0.0036), s=(1, 1, 0.75))
 		put(nm, [grow(ball), grow(iris)], h, at=hv(EYE[0] * s, EYE[1] - LIFT, EYE[2]))
 
 
@@ -423,26 +614,57 @@ def hat(h):
 	put("Hat", [dome, *ribs, brim, under], h, at=hv(0, 1.708, 0.052))
 
 
-def hairline(z):
-	"""How low the hair comes at depth z on the side of the head."""
-	return np.interp(z, [-0.03, 0.005, 0.035, 0.075, 0.10, 0.14], [1.588, 1.612, 1.69, 1.70, 1.725, 1.745])
+# Whose hair and whiskers: made to each build's own head (roster.gd and crew_look.gd say who wears what)
+LOOKS = {
+	"avg": ["short", "buzz", "mullet", "ratstail", "stubble", "moustache"],
+	"lean": ["short", "mullet", "ratstail", "wispy"],
+	"gym": ["short", "buzz", "mullet", "perm", "beard", "stubble", "horseshoe"],
+	"belly": ["short", "beard", "longbeard", "horseshoe"],
+	"fem": ["short", "ponytail", "bun"],
+}
+
+
+def hair_field(burns=True):
+	"""How far inside the hairline each spot is: down to the collar at the back, round the ears, and a
+	sideburn in front of them."""
+	y, z, x = AVG_V[:, 1] - LIFT, AVG_V[:, 2], np.abs(AVG_V[:, 0])
+	line = np.interp(z, [-0.03, 0.005, 0.030, 0.062, 0.076, 0.086, 0.096, 0.14], [1.588, 1.610, 1.640, 1.648, 1.652, 1.694, 1.722, 1.745])
+	if not burns:
+		line = np.interp(z, [-0.03, 0.005, 0.030, 0.060, 0.076, 0.088, 0.14], [1.588, 1.610, 1.640, 1.668, 1.688, 1.712, 1.745])
+	ear = np.maximum(np.maximum(np.abs(z - 0.031) - 0.031, np.abs(y - 1.6625) - 0.0375), 0.0785 - x)
+	return np.where(part("head") > 0.5, np.minimum(y - line, ear), -1.0)
+
+
+def beard_field():
+	"""How far inside the beard's edge: the sideburn, along the cheek, over the lip and under the jaw,
+	with the mouth left out."""
+	y, z, x = AVG_V[:, 1] - LIFT, AVG_V[:, 2], np.abs(AVG_V[:, 0])
+	top = np.interp(z, [0.02, 0.062, 0.075, 0.090, 0.110, 0.128, 0.150], [1.632, 1.668, 1.664, 1.636, 1.622, 1.624, 1.6235])
+	back = np.interp(y, [1.545, 1.600, 1.625, 1.640], [0.030, 0.018, 0.026, 0.063])
+	f = np.minimum(np.minimum(top - y, z - back), y - 1.545)
+	f = np.minimum(f, np.maximum(np.maximum(np.abs(z - 0.031) - 0.031, np.abs(y - 1.6625) - 0.050), 0.0765 - x))      # (not on the ears)
+	mouth = (np.sqrt((x / 0.0265) ** 2 + ((y - 1.6005) / 0.0115) ** 2) - 1.0) * 0.0115
+	return np.where(part("head") > 0.4, np.minimum(f, np.where(z > 0.11, mouth, 1.0)), -1.0)
 
 
 def looks(b, h):
 	v = b.v
-	y, z, x = v[:, 1] - LIFT, v[:, 2], np.abs(v[:, 0])
-	hd = part("head") > 0.5
-	ear = (x > 0.0785) & (z > 0.0) & (z < 0.062) & (y > 1.625) & (y < 1.70)
-	scalp = hd & (y > hairline(z)) & ~ear
+	ay, az = AVG_V[:, 1] - LIFT, AVG_V[:, 2]
+	hf, bf = hair_field(b.name != "fem"), beard_field()
+	nb = b.normals(smooth(v, 4))
 
-	def shell(keep, off, tris, mat="hair", relax=2):
-		w = v + b.normals(smooth(v, 4)) * np.asarray(off).reshape(-1, 1)
-		w = v + (smooth(w - v, relax))
-		return grow(cut_out(w, keep, tris, mat, NECK))
-	buzz = lambda: shell(scalp, np.full(N, 0.0022), 420)
-	short = lambda: shell(scalp, 0.004 + 0.007 * ramp(y, 1.62, 1.72), 420)
-	put("Look_buzz", [buzz()], h, hidden=True)
-	put("Look_short", [short()], h, hidden=True)
+	def shell(field, off, mat="hair"):
+		"""Hair standing off the skin by `off`, feathered down to it at its edge."""
+		w = v + nb * (np.asarray(off) * ramp(field, -0.001, 0.010) + 0.0008).reshape(-1, 1)
+		return grow(cut_field(w, field, mat, NECK))
+	buzz = lambda: shell(hf, np.full(N, 0.0022))
+	short = lambda: shell(hf, 0.004 + 0.007 * ramp(ay, 1.62, 1.72))
+
+	def wear(nm, pieces):
+		if nm in LOOKS[b.name]:
+			put("Look_%s_%s" % (b.name, nm), pieces(), h, hidden=True)
+	wear("buzz", lambda: [buzz()])
+	wear("short", lambda: [short()])
 
 	def drape(y0, y1, w0, w1, z0, z1, wave, seed, cols=15, rows=8, spread=1.25):
 		"""Hair hanging down the back from under the hat: a thick curtain with a ragged end."""
@@ -477,7 +699,7 @@ def looks(b, h):
 		p.warp(lambda q: hv(q.x, q.y, q.z))
 		return p
 	# The mullet: business in the front, party down past the collar
-	put("Look_mullet", [short(), drape(1.70, 1.415, 0.078, 0.098, -0.060, -0.118, 7.0, 3)], h, hidden=True)
+	wear("mullet", lambda: [short(), drape(1.70, 1.415, 0.078, 0.098, -0.060, -0.118, 7.0, 3)])
 	# The permed one: wider, curlier, shorter
 	curls = [short(), drape(1.70, 1.455, 0.082, 0.112, -0.066, -0.118, 15.0, 5)]
 	rng = random.Random(9)
@@ -485,7 +707,7 @@ def looks(b, h):
 		a, yy = rng.uniform(-1.25, 1.25), rng.uniform(1.45, 1.64)
 		u = (1.70 - yy) / 0.245
 		curls.append(sphere(rng.uniform(0.013, 0.02), "hair", 7, 5).move(math.sin(a) * (0.084 + 0.03 * u), yy, 0.035 - (0.101 + 0.052 * u ** 1.4) * math.cos(a)).warp(lambda q: hv(q.x, q.y, q.z)))
-	put("Look_perm", curls, h, hidden=True)
+	wear("perm", lambda: curls)
 	# The rats tail: clipped all over, one thin plait off the nape
 	tail = []
 	pts = [(0.0, 1.60, -0.050), (0.0, 1.575, -0.066), (0.002, 1.54, -0.082), (0.005, 1.50, -0.100), (0.008, 1.455, -0.117), (0.010, 1.41, -0.128), (0.011, 1.365, -0.135)]
@@ -496,43 +718,61 @@ def looks(b, h):
 		q.x += 0.004 * (1 if i % 2 else -1)
 		tail.append(sphere(0.0125 - 0.006 * i / 18, "hair", 7, 5, s=(1, 1.25, 0.9)).move(*hv(*q)))
 	tail.append(cylinder(0.008, 0.014, "red", 8).move(*hv(0.011, 1.352, -0.136)))
-	put("Look_ratstail", [buzz(), *tail], h, hidden=True)
+	wear("ratstail", lambda: [buzz(), *tail])
 	tie = sphere(0.018, "red", 10, 6).move(*hv(0, 1.655, -0.066))
 	pony = tube([hv(0, 1.655, -0.062), hv(0, 1.655, -0.095), hv(0, 1.61, -0.125), hv(0.004, 1.54, -0.138), hv(0.008, 1.46, -0.136), hv(0.01, 1.41, -0.13)],
 		lambda u: 0.012 + 0.020 * math.sin(math.pi * min(1.0, u * 1.15)) ** 0.7 * (1 - 0.35 * u), "hair", 10)
-	put("Look_ponytail", [short(), tie, pony], h, hidden=True)
-	put("Look_bun", [short(), sphere(0.038, "hair", 14, 9, s=(1.1, 1.0, 0.85)).move(*hv(0, 1.635, -0.078))], h, hidden=True)
+	wear("ponytail", lambda: [short(), tie, pony])
+	wear("bun", lambda: [short(), sphere(0.038, "hair", 14, 9, s=(1.1, 1.0, 0.85)).move(*hv(0, 1.635, -0.078))])
 
-	# Faces. The beard's patch: jaw and cheek up to the sideburn, clear of the lips
-	jaw = hd & (z > 0.018) & (y > 1.545) & (y < np.interp(z, [0.02, 0.06, 0.10, 0.14], [1.668, 1.645, 1.618, 1.627])) & ~ear
-	mouth = (x < 0.029) & (y > 1.588) & (y < 1.613) & (z > 0.12)
-	put("Look_stubble", [shell(jaw & ~mouth, np.full(N, 0.0032), 420, relax=0)], h, hidden=True)
-	patch = lambda: sphere(0.026, "hair", 10, 6, at=hv(0, 1.574, face(b, 0, 1.574, 0)[2] - 0.012), s=(1.0, 0.72, 0.85))   # under the lip
-	full = shell(jaw & ~mouth, 0.004 + 0.018 * ramp(y, 1.64, 1.575) * ramp(z, 0.02, 0.09), 420)
-	put("Look_beard", [full, patch(), mo(b, 0.040, 0.0085, 0.012)], h, hidden=True)
-	long_ = shell(jaw & ~mouth, 0.004 + 0.020 * ramp(y, 1.64, 1.575) * ramp(z, 0.02, 0.09), 460)
-	c0 = hv(0, 1.583, 0)[1]
-	long_.warp(lambda q: (q.x * (1 - 1.2 * max(0.0, c0 - q.y)), q.y - 3.6 * max(0.0, c0 - q.y), q.z - 0.2 * max(0.0, c0 - q.y)))
-	put("Look_longbeard", [long_, patch(), mo(b, 0.044, 0.010, 0.014)], h, hidden=True)
-	put("Look_moustache", [mo(b, 0.040, 0.0095, 0.012)], h, hidden=True)
-	# The horseshoe: over the lip and down both sides to the jaw
-	legs = []
-	for s in (-1, 1):
-		pts = [face(b, 0.030 * s, 1.612, 0.004), face(b, 0.036 * s, 1.600, 0.004), face(b, 0.037 * s, 1.585, 0.004), face(b, 0.034 * s, 1.566, 0.003)]
-		legs.append(tube([hv(*q) for q in pts], lambda u: 0.0095 - 0.002 * u, "hair", 8))
-	put("Look_horseshoe", [mo(b, 0.036, 0.010, 0.004), *legs], h, hidden=True)
-	put("Look_wispy", [mo(b, 0.030, 0.0042, 0.004)], h, hidden=True)
+	# Faces: a full beard is all one piece, sideburns to chin, with the lip's hair in it
+	chin = ramp(ay, 1.632, 1.575) * ramp(az, 0.02, 0.09)
+	lip = np.exp(-((ay - 1.617) / 0.006) ** 2) * ramp(az, 0.115, 0.13)
+	wear("stubble", lambda: [shell(bf, np.full(N, 0.0028))])
+	wear("beard", lambda: [shell(bf, 0.0035 + 0.017 * chin + 0.004 * lip)])
+
+	def long_():
+		q = shell(bf, 0.004 + 0.018 * chin + 0.005 * lip)
+		c0 = hv(0, 1.588, 0)[1]
+
+		def hang(p):
+			t = max(0.0, c0 - p.y) / 0.055
+			return (p.x * (1.0 - 0.42 * min(1.0, t) ** 2), p.y - 0.115 * t ** 1.2, p.z + 0.014 * t - 0.010 * t * t)
+		q.warp(hang)
+		return q
+	wear("longbeard", lambda: [long_()])
+	wear("moustache", lambda: [mo(b, 0.038, 0.0088, 0.013)])
+
+	def horseshoe():
+		# over the lip and down both sides to the jaw
+		legs = []
+		for s in (-1, 1):
+			pts = [on_face(b, 0.030 * s, 1.6135, 0.0025), on_face(b, 0.0345 * s, 1.604, 0.0025), on_face(b, 0.036 * s, 1.590, 0.0025),
+				on_face(b, 0.0345 * s, 1.575, 0.002), on_face(b, 0.032 * s, 1.563, 0.001)]
+			legs.append(tube(pts, lambda u: 0.0085 - 0.002 * u, "hair", 8))
+		return [mo(b, 0.034, 0.0088, 0.006), *legs]
+	wear("horseshoe", horseshoe)
+	wear("wispy", lambda: [mo(b, 0.028, 0.0036, 0.004)])
+	if b.name != "avg":
+		return
 	put("Look_sunnies", speed_dealers(), h, hidden=True)
 	put("Look_earmuffs", muffs("muff"), h, hidden=True)
 	put("Kit_Earmuffs", muffs("kit_muff"), h, hidden=True)
 
 
-def face(b, x, y, out):
-	"""A spot on the front of the face, pushed out a bit."""
-	v = b.v
-	d = (v[:, 0] - x) ** 2 + (v[:, 1] - LIFT - y) ** 2 + (v[:, 2] < 0.06) * 1.0
-	near = np.argsort(d)[:4]
-	return (x, y, float(v[near, 2].max()) + out)
+def on_face(b, x, y, out):
+	"""A spot on the front of the face at (x, y) of the average one, found on this one and pushed out a bit."""
+	if not hasattr(b, "tri"):
+		b.tri = [t for f in b.head_faces for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3])) if len(f) == 4]
+		b.map = BVHTree.FromPolygons([tuple(q) for q in AVG_V], b.tri)
+	hit = b.map.ray_cast(Vector((x, y + LIFT, 0.5)), Vector((0, 0, -1)))
+	t = b.tri[hit[2]]
+	from mathutils.geometry import barycentric_transform
+	A = [Vector(AVG_V[i]) for i in t]
+	B = [Vector(b.v[i]) for i in t]
+	n = Vector(sum(b.n[i] for i in t)).normalized()
+	q = barycentric_transform(hit[0], *A, *B) + n * out
+	return tuple((q - NECK) * HEAD_K)
 
 
 def mo(b, half, r, droop):
@@ -540,9 +780,8 @@ def mo(b, half, r, droop):
 	pts = []
 	for k in range(13):
 		t = -1 + 2 * k / 12
-		pts.append(hv(*face(b, half * t, 1.6195 - droop * abs(t) ** 2.2, r * 0.35)))
-	p = tube(pts, lambda u: r * (0.35 + 0.65 * math.cos((u * 2 - 1) * 1.35) ** 0.8) * (0.86 if abs(u - 0.5) < 0.04 else 1.0), "hair", 8)
-	return p
+		pts.append(on_face(b, half * t, 1.6185 - droop * abs(t) ** 2.2, r * 0.25))
+	return tube(pts, lambda u: r * (0.35 + 0.65 * math.cos((u * 2 - 1) * 1.35) ** 0.8) * (0.86 if abs(u - 0.5) < 0.04 else 1.0), "hair", 8)
 
 
 def speed_dealers():
@@ -559,12 +798,14 @@ def speed_dealers():
 		for k in range(rows + 1):
 			w = -1 + 2 * k / rows
 			bulge = 0.004 * (1 - w * w)
-			col.append(p.bm.verts.new(hv(math.sin(a) * (0.080 + bulge), cy + half * w, 0.068 + math.cos(a) * (0.096 + bulge))))
+			col.append(p.bm.verts.new(hv(math.sin(a) * (0.080 + bulge), cy + half * w, 0.071 + math.cos(a) * (0.096 + bulge))))
 		g.append(col)
 	for i in range(cols - 1):
 		for k in range(rows):
 			p.bm.faces.new((g[i][k], g[i + 1][k], g[i + 1][k + 1], g[i][k + 1]))
-	p.paint("lens", lambda c: c.y > hv(0, 1.676, 0)[1])
+	for i in range(len(p.bm.faces)):
+		if i % rows >= 2:
+			p.face_mats[i] = "lens"
 	top = [tuple(c[-1].co + Vector((0, 0.001, 0.001))) for c in g]
 	bot = [tuple(c[0].co) for c in g]
 	out = [p, tube(top, 0.0038, "frame", 6), tube(bot, 0.002, "frame", 5)]
@@ -748,7 +989,7 @@ def look(folder):
 			long_ = nm in ("priya", "nev")
 			show = n in ("Hat", "BootL", "BootR", "EyeL", "EyeR") or (n.startswith("Fit_%s_" % body) and ("Kit_" not in n or (nm in ("kiri", "tash") and "Harness" in n) or (nm == "jules" and "BellyBox" in n)))
 			show = show and not (long_ and ("_Thigh" in n or "_Shin" in n))
-			show = show or any(n == "Look_" + l for l in ls) or (long_ and n.startswith("Pants_%s_" % body))
+			show = show or any(n in ("Look_" + l, "Look_%s_%s" % (body, l)) for l in ls) or (long_ and n.startswith("Pants_%s_" % body))
 			if show:
 				q = bpy.data.objects.new("s", o.data)
 				q.matrix_world = o.matrix_world.copy()
@@ -795,7 +1036,8 @@ def main():
 		boots(avg, k, side)
 	eyes(h)
 	hat(h)
-	looks(avg, h)
+	for b in bodies:
+		looks(b, h)
 	kits(bodies, root)
 	objs = [o for o in bpy.context.scene.objects]
 	print("triangles, everything:", tri_count(objs))
