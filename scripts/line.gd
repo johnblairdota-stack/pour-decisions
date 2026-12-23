@@ -138,8 +138,8 @@ const KERB_CALL_M3 := 3.0      # m3 left in the truck on the hopper when the nex
 ## pipe in the column's +x face and the galvanised ladder over it, as on Spire's.
 static func use_column(c: Vector2) -> void:
 	COLUMN = true
-	RISER = Vector3(c.x + 0.52, 0, c.y + 0.12)
-	LADDER = Vector3(c.x + 0.62, 0, c.y + 0.12)
+	RISER = Vector3(c.x + 0.5 - 0.11, 0, c.y)      # (in the V: rs850.gd pipe_x)
+	LADDER = Vector3(c.x + 0.62, 0, c.y)
 
 ## Sets the site's layout. Riverlight: the yard, at 45 degrees. Spire: along the kerb.
 static func use_site(kerb: bool, wall_z := 0.0, roof_y := 1.0e9, set_back := 0.0, stack := Vector2.INF) -> void:
@@ -164,8 +164,9 @@ static func use_site(kerb: bool, wall_z := 0.0, roof_y := 1.0e9, set_back := 0.0
 		var h := 0.95 * 0.5
 		# (John's photo of unit 531, 24 Nov: ONE red pipe up the column, sat in the V recess down its
 		# face, and the galvanised ladder bolted over it. Not a pipe beside the ladder.)
-		RISER = Vector3(stack.x + h + 0.02, 0, stack.y + 0.12)
-		LADDER = Vector3(stack.x + h + 0.12, 0, stack.y + 0.12)
+		# (John, 23 Dec: right inside the V, on the column's own middle line, not on its edge.)
+		RISER = Vector3(stack.x + h - 0.11, 0, stack.y)
+		LADDER = Vector3(stack.x + h + 0.12, 0, stack.y)
 		LADDER_FOOT = Vector3(LADDER.x + 0.6, 0, stack.y + 1.45)
 		HAUL = Vector3(stack.x + 1.2, 0, stack.y - 0.42)
 		PIPE_IN = Vector3(RISER.x, 0, wall_z + 0.22)
@@ -1200,7 +1201,7 @@ func rebuild_riser() -> void:
 			# (the pipe that turns back across the podium's roof: up to it here; _riser_step draws
 			# the run across and the rest)
 			b = Vector3(a.x, STEP_Y + 0.35, a.z)
-		_line(sm, a + (b - a).normalized() * 0.08, b - (b - a).normalized() * 0.08, 0.16)
+		_line(sm, a + (b - a).normalized() * 0.08, b - (b - a).normalized() * 0.08, 0.11 if STACK or COLUMN else 0.16)
 		if STACK or COLUMN:
 			sm.material_override = F.color_mat(Color("c4281c"))     # (SCP's line up the column is red)
 		sections.append({"a": a, "b": b, "node": sm})
@@ -1212,7 +1213,7 @@ func rebuild_riser() -> void:
 		while by < top - 0.5:
 			# (Spire: the ladder's own bracket, across the pipe)
 			var br := F.box(Vector3(0.14, 0.12, 0.55), F.mat("yellow_dark"), riser_at(by) + Vector3(0, 0, -0.38)) if not (STACK or COLUMN) \
-				else F.box(Vector3(0.08, 0.1, 0.62), F.color_mat(Color("b4bcc1")), riser_at(by) + Vector3(0.19, 0, 0))
+				else F.box(Vector3(0.08, 0.1, 0.62), F.color_mat(Color("b4bcc1")), riser_at(by) + Vector3(0.32, 0, 0))
 			add_child(br)
 			brackets.append(br)
 			by += PIPE

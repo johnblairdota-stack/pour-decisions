@@ -424,11 +424,18 @@ def bake_ao(objects=None, samples=32, distance=0.5):
 		o.hide_set(False)
 		bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
 		o.hide_set(hid)
+		lift = o.get("ao_floor", 0.0)
+		if lift:
+			# (open steelwork: a bar's only corners are buried in the joints at its ends, so the whole
+			# bar bakes dark. Lifted, it keeps a hint of it)
+			for d in ca.data:
+				c = d.color
+				d.color = [lift + (1.0 - lift) * c[k] for k in range(3)] + [1.0]
 	for o, h in was.items():
 		o.hide_render = h
 
 
-def export_glb(path, objects=None, ao=False):
+def export_glb(path, objects=None, ao=False, uv=False):
 	os.makedirs(os.path.dirname(path), exist_ok=True)
 	if ao:
 		bake_ao(objects)
@@ -443,7 +450,7 @@ def export_glb(path, objects=None, ao=False):
 		export_extras=True,
 		export_materials="EXPORT",
 		export_normals=True,
-		export_texcoords=False,
+		export_texcoords=uv,
 		export_animations=False,
 		export_vertex_color="ACTIVE" if ao else "MATERIAL",
 	)

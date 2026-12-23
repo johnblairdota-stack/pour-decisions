@@ -330,7 +330,7 @@ func _cut_of(src: Material, near := false) -> Material:
 		return null
 	var m := ShaderMaterial.new()
 	m.shader = TOON_CUT
-	for k in ["albedo", "emission_color", "rim_amount", "vc_ao"]:
+	for k in ["albedo", "emission_color", "rim_amount", "vc_ao", "paint_tex", "paint"]:
 		var v = (src as ShaderMaterial).get_shader_parameter(k)
 		if v != null:
 			m.set_shader_parameter(k, v)

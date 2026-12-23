@@ -139,7 +139,7 @@ func _menu_build() -> void:
 	_menu_mast.position = m.lattice.position
 	m._menu_floors.add_child(_menu_mast)
 	for n in range(4, (4 + Main.CLIMB_LEVELS.size() * Main.SECTIONS_PER_CLIMB) if not m.spire else 4):
-		var sec := F.lattice_section(Main.LS, Main.LW)
+		var sec := F.lattice_section(Main.LS, Main.LW, true)
 		sec.position.y = n * Main.LS
 		_menu_mast.add_child(sec)
 	m.site_build.build_boom(18.0, 18.0, true, 1.0 if m.spire else Main.RL_STRETCH)

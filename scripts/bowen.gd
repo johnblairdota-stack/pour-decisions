@@ -52,12 +52,7 @@ static func site(g) -> void:
 	if g.poker != null:
 		g.poker.use_engine()
 	# (SCP's boom is white: the turret too)
-	for c in g.yaw_node.get_children():
-		if String(c.name).begins_with("BoomTurret"):
-			c.queue_free()
-			var t := F.prop("BoomTurret", ZBoom.white_kit(), F.TOWERS)
-			g.yaw_node.add_child(t)
-			break
+	ZBoom.paint_turret(g.yaw_node, true)
 	# (the steps out of the dig stand where the hoist did)
 	for key in ["hoist", "hoist_g"]:
 		var st: Dictionary = g.stations.get(key, {})

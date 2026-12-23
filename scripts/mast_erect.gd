@@ -23,6 +23,7 @@ const UI := preload("res://scripts/ui.gd")
 const Trades := preload("res://scripts/trades.gd")
 const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const RS850 := preload("res://scripts/rs850.gd")
 const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SchwingErect := preload("res://scripts/schwing_erect.gd")
 
@@ -151,7 +152,7 @@ func _adaptor_rest() -> Vector3:
 
 func _boom_rest() -> Vector3:
 	var p := _on_deck(_m() + _lay("boom"))
-	return Vector3(p.x, foot + 0.1, p.z)
+	return Vector3(p.x, foot + 0.1 + (0.0 if schwing else ZBoom.FOOT_DROP), p.z)      # (up on its foot's skirt)
 
 func _dog_spot() -> Vector3:
 	return _on_deck(_m() + _lay("dog"))
@@ -236,13 +237,9 @@ func start() -> void:
 		n.set_meta("att", [Vector3(0.16, 0.25, 0), Vector3(-0.16, 0.25, 0)])
 		add_child(n)
 		_secs.append({"node": n, "len": float(lens[i])})
-	_adaptor = Node3D.new()
-	_adaptor.add_child(F.box(Vector3(1.2, 0.26, 1.2), F.color_mat(Color("eceeed"))))
-	for sx in [-0.42, 0.42]:
-		for sz in [-0.42, 0.42]:
-			_adaptor.add_child(F.box(Vector3(0.1, 0.32, 0.24), F.color_mat(Color("d3202f")), Vector3(sx, 0.29, sz)))
+	_adaptor = _scp_adaptor()
 	_adaptor.position = _adaptor_rest()
-	_adaptor.set_meta("att", [Vector3(0.45, 0.3, 0.0), Vector3(-0.45, 0.3, 0.0)])
+	_adaptor.set_meta("att", [Vector3(0.45, 0.3, 0.0), Vector3(-0.45, 0.3, 0.0)] if schwing else RS850.LIFT.map(func(v): return v - Vector3(0, 0.13, 0)))
 	add_child(_adaptor)
 	g.head.set_meta("att", [Vector3(0.7, 1.0, 0.5), Vector3(-0.7, 1.0, 0.5), Vector3(0.7, 1.0, -0.5), Vector3(-0.7, 1.0, -0.5)])
 	_saved_borrow = g.climb.borrow
@@ -329,7 +326,7 @@ func _start_pen(length: float) -> void:
 	add_child(_nest_part)
 	_adaptor = SchwingMast.top_part() if schwing else _scp_adaptor()
 	_adaptor.position = _adaptor_rest()
-	_adaptor.set_meta("att", [Vector3(0.45, 0.3, 0.0), Vector3(-0.45, 0.3, 0.0)])
+	_adaptor.set_meta("att", [Vector3(0.45, 0.3, 0.0), Vector3(-0.45, 0.3, 0.0)] if schwing else RS850.LIFT.map(func(v): return v - Vector3(0, 0.13, 0)))
 	add_child(_adaptor)
 	_pen_rest(length, lens)
 
@@ -347,10 +344,10 @@ func _nest_side(grate: Material) -> void:
 ## The Putzmeister's adaptor plate as it lies on the roof.
 func _scp_adaptor() -> Node3D:
 	var a := Node3D.new()
-	a.add_child(F.box(Vector3(1.2, 0.26, 1.2), F.color_mat(Color("eceeed"))))
-	for sx in [-0.42, 0.42]:
-		for sz in [-0.42, 0.42]:
-			a.add_child(F.box(Vector3(0.1, 0.32, 0.24), F.color_mat(Color("d3202f")), Vector3(sx, 0.29, sz)))
+	# (its origin's the middle of its lower tier)
+	var ad := RS850.adaptor(SpireSite.COLUMN * 0.5)
+	ad.position.y = -0.13
+	a.add_child(ad)
 	return a
 
 func _pen_rest(length: float, lens: Array) -> void:

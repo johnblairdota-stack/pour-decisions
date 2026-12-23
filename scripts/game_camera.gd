@@ -147,7 +147,9 @@ func _spire_views() -> Array:
 	var dk := game.deck_top()
 	var at := Vector3(c.x, dk, c.y)
 	var bc: Vector3 = game._spire_b.crew_centre() if game._spire_b != null else at
+	var mx := SpireSite.mast_xz()
 	return [
+		["column", Vector3(mx.x + 10.0, dk + 8.0, mx.y + 13.0), Vector3(mx.x, dk + 8.5, mx.y)],
 		["air_ann", at + Vector3(10, 55, 62), at],
 		["air_top", at + Vector3(0.1, 75, 3), at],
 		["air_back", at + Vector3(-25, 45, -60), at],

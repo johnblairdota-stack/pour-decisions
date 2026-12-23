@@ -113,7 +113,7 @@ func spire_crane(deck: float) -> void:
 			n += 1
 	var added := false
 	while n * Main.LS < want:
-		var sec := F.lattice_section(Main.LS, 2.2)
+		var sec := F.lattice_section(Main.LS, 2.2, n > 0)
 		sec.position.y = n * Main.LS
 		m.climb.crane.add_child(sec)
 		n += 1

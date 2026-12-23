@@ -167,7 +167,7 @@ var _last_dir := Vector2.ZERO
 var _puff_t := 3.0          # little gust bursts while guiding
 var _hand_off := Vector2.ZERO
 
-# The bolting: flanges, bolts, nuts, podgers, wrenches and pens, and who's on
+# The bolting: sleeves, bolts, nuts, podgers, wrenches and pens, and who's on
 # which bolt (mast_bolts.gd). A second person can bolt alongside: busy "mate".
 const MastBolts := preload("res://scripts/mast_bolts.gd")
 var bolts: MastBolts
@@ -322,7 +322,7 @@ func build(owner_game) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var post := F.box(Vector3(0.18, 1.0, 0.18), yellow)
-			# (on the x faces, in from the corners: the corner legs and their bolted flanges stay clear to work and to see)
+			# (on the x faces, in from the corners: the corner legs and their bolted sleeves stay clear to work and to see)
 			post.set_meta("off", Vector2(sx * (LW * 0.5 + 0.15), sz * (LW * 0.5 - 0.45)))
 			add_child(post)
 			frame_posts.append(post)
@@ -663,7 +663,7 @@ func _build_crane() -> void:
 	add_child(crane)
 	var n := int(ceil(CRANE_H / LS))
 	for i in n:
-		var s := F.lattice_section(LS, 2.2)
+		var s := F.lattice_section(LS, 2.2, i > 0)
 		s.position.y = i * LS
 		crane.add_child(s)
 	crane_slew = Node3D.new()
@@ -1946,7 +1946,7 @@ func _pump() -> void:
 		game.sfx.hit("hiss")
 		game.hud.toast("Too quick: let the ram come back before the next stroke", 1.4)
 
-## The joint between the new section and the one below: Liebherr HC flanges
+## The joint between the new section and the one below: Liebherr HC sleeves
 ## at each corner leg, two bolts through each, worked in passes by the rigger
 ## and whoever's bolting alongside (mast_bolts.gd), and the arrow for sitting
 ## the section down.
@@ -1986,7 +1986,7 @@ func _show_pins() -> void:
 	bolts.show_joint(gap_bottom())
 	_update_pins(0.0)
 
-## The flanges, bolts, nuts, wrenches and pens, every frame.
+## The sleeves, bolts, nuts, wrenches and pens, every frame.
 func _update_pins(delta: float) -> void:
 	if stage != "pin" or lugs.is_empty():
 		return
@@ -2007,8 +2007,8 @@ func _update_pins(delta: float) -> void:
 		_pinning.position.y = gap_bottom() + (maxf(hole_off, 0.0) if not bolts.seated else 0.0)
 
 ## Close-up camera eye for the bolting: outside the corner, on the far side of
-## the flange from whoever's bolting, a little above the nut and looking across
-## the flange face at their hands. (4 Dec critics: from behind them their hard
+## the sleeve from whoever's bolting, a little above the nut and looking across
+## the sleeve face at their hands. (4 Dec critics: from behind them their hard
 ## hat hid the joint; from inside the tower the lattice filled the shot.)
 func close_eye(target: Vector3, p = null) -> Vector3:
 	var key := "rigger"

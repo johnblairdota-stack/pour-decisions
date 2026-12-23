@@ -1,10 +1,10 @@
 ## The joint between two Liebherr HC tower sections, done up the real way
 ## (John, 3 Dec 2026, thread "Match the real Liebherr tower sections"; passes
-## after the 4 Dec critics). Each corner leg of both sections ends in a flange,
-## and two high-tensile bolts go up through each pair of flanges: 8 a joint.
+## after the 4 Dec critics). Each corner leg of both sections ends in two bolt sleeves,
+## and two high-tensile bolts go up through each pair of sleeves: 8 a joint.
 ##
 ## The section sits down ONCE, at the first corner: inch the frame's rams till
-## the new section's flanges sit on the old ones and the holes line up, then
+## the new section's sleeves sit on the old ones and the holes line up, then
 ## the podger. After that the work goes in passes, as on site:
 ##   PASS 1  every bolt in and nipped up, a corner at a time: the corner's bolt
 ##           set off the tray, podger the holes true, then each bolt up through
@@ -13,7 +13,7 @@
 ##           hydraulic wrench on the nut, hold while its pump runs and the dial
 ##           climbs, let go in the green (Motion TORQUE, or hold A). Short of
 ##           it: hold again. Past it: over-tight, back it off and do it again.
-##   PASS 3  a paint-pen stripe across nut, bolt end and flange (PULL, or hold A)
+##   PASS 3  a paint-pen stripe across nut, bolt end and sleeve (PULL, or hold A)
 ##   WALK-ROUND  before the boom settles: any bolt with no paint mark is ringed
 ##           on the tower and the chart, and someone goes back to mark it.
 ## A second person (a player at the rigger's frame, or the poker hand's bot
@@ -30,6 +30,13 @@ const Motion := preload("res://scripts/motion.gd")
 const BoltChart := preload("res://scripts/bolt_chart.gd")
 
 const PER := 2              # bolts per corner
+## A corner's two bolts go through sleeves on the post's two outer faces: SLEEVE long and SLEEVE_R round,
+## OUT out from the middle of the face, ALONG along it (tools/blender/liebherr.py has the same numbers)
+const SLEEVE := 0.17
+const SLEEVE_R := 0.066
+const OUT := 0.044          # out past the tower's face
+const ALONG := 0.155        # in from the tower's corner
+const HALF := (OUT + ALONG) * 0.5 * 1.41421   # half the gap between a corner's two bolts
 const N := 8                # bolts per joint
 const NUT_T := 1.3          # s of held A (or a few thumb circles) to run a nut down and nip it up
 const TORQUE_T := 1.6       # s of the wrench's pump running for the dial to reach full scale
@@ -76,29 +83,29 @@ func build(owner_climb) -> void:
 	for i in climb.PINS:
 		var c := {}
 		var hm := StandardMaterial3D.new()
-		hm.albedo_color = Color("101418")
+		hm.albedo_color = Color("a87408")
 		hm.emission_enabled = true
 		hm.emission = Color.BLACK
 		c["hole_mat"] = hm
-		# The flanges: the old section's top (painted) and the new one's foot
-		c["lower"] = F.box(Vector3(0.46, 0.07, 0.46), yellow)
-		c["upper"] = F.box(Vector3(0.46, 0.07, 0.46), steel)
+		# The bolt sleeves: a pair on the old section's top, a pair on the new one's foot. Each has a
+		# collar at the joint that lights while the holes are being lined up
 		for key in ["lower", "upper"]:
-			var fl: Node3D = c[key]
+			var fl := Node3D.new()
+			c[key] = fl
 			for k in PER:
-				var hole := F.cylinder(0.045, 0.075, hm, Vector3(0, 0, 0), 10)
-				hole.set_meta("k", k)
-				fl.add_child(hole)
+				var at := Vector3(HALF if k == 0 else -HALF, 0, 0)
+				fl.add_child(F.cylinder(SLEEVE_R, SLEEVE, yellow, at, 12))
+				fl.add_child(F.cylinder(SLEEVE_R + 0.006, 0.03, hm, at + Vector3(0, SLEEVE * (0.5 if key == "lower" else -0.5), 0), 12))
 			fl.visible = false
 			add_child(fl)
 		var bs: Array = []
 		var ns: Array = []
 		var ms: Array = []
 		for k in PER:
-			# A bolt (drawn a touch bigger than an M45 so it reads on a TV):
-			# hex head under the flange, the shank up through it
+			# A bolt (drawn a touch bigger than an M45 so it reads on a TV): hex head
+			# hard up under the lower sleeve, the shank up through both
 			var b := Node3D.new()
-			b.add_child(F.cylinder(0.034, 0.34, steel, Vector3(0, 0.17, 0), 8))
+			b.add_child(F.cylinder(0.034, SLEEVE * 2.0 + 0.12, steel, Vector3(0, SLEEVE + 0.06, 0), 8))
 			b.add_child(F.cylinder(0.072, 0.05, black, Vector3(0, -0.025, 0), 6))
 			b.visible = false
 			add_child(b)
@@ -107,7 +114,7 @@ func build(owner_climb) -> void:
 			n.visible = false
 			add_child(n)
 			ns.append(n)
-			# The paint mark: a stripe down the nut, the bolt's end and onto the flange
+			# The paint mark: a stripe down the nut, the bolt's end and onto the sleeve
 			var m := F.box(Vector3(0.03, 0.17, 0.03), F.color_mat(Color("ffd23f")))
 			m.visible = false
 			add_child(m)
@@ -247,6 +254,7 @@ func show_joint(gb: float) -> void:
 		# The corner leg (the frame's posts are just outside it)
 		c["leg"] = Vector3(climb.LAT_X, gb, 0) + d * (climb.LW * 0.5 * 1.414 - 0.12)
 		c["base"] = (c["leg"] as Vector3) + d * 0.12
+		c["mid"] = Vector3(climb.LAT_X, gb, 0) + d * ((climb.LW + OUT - ALONG) * 0.5 * 1.41421)
 		for key in ["lower", "upper"]:
 			var fl: Node3D = c[key]
 			fl.visible = true
@@ -519,12 +527,12 @@ func pass_word() -> String:
 
 # ------------------------------------------------------------------ where things are
 
-## Where bolt k of corner i goes through (on the joint's face, flange level).
+## Where bolt k of corner i goes through (level with the joint).
 func hole(i: int, k: int) -> Vector3:
 	var c: Dictionary = corners[i]
 	var d: Vector3 = c["dir"]
 	var s := d.cross(Vector3.UP).normalized()
-	return (c["base"] as Vector3) + d * 0.05 + s * (0.12 if k == 0 else -0.12)
+	return (c["mid"] as Vector3) + s * (HALF if k == 0 else -HALF)
 
 func bolt_pos(b: int) -> Vector3:
 	return hole(corner_of(b), b % PER)
@@ -548,7 +556,7 @@ func work_point(key := "rigger") -> Vector3:
 	if j["sub"] in ["align", "podger"]:
 		return (corners[c]["base"] as Vector3) + (corners[c]["dir"] as Vector3) * 0.1
 	var nu: float = j["nut"] if j["sub"] in ["bolt", "nut"] else 1.0
-	return bolt_pos(b) + Vector3(0, 0.07 + 0.13 * (1.0 - nu), 0)
+	return bolt_pos(b) + Vector3(0, SLEEVE + 0.13 * (1.0 - nu), 0)
 
 ## The corner this job's at (or -1).
 func corner_at(key: String) -> int:
@@ -592,7 +600,7 @@ func podger(key: String) -> void:
 		climb.game.haptic(j["who"], "30")
 	j["sub"] = "bolt"
 
-## Up through both flanges.
+## Up through both sleeves.
 func bolt_in(key: String) -> void:
 	var j: Dictionary = jobs[key]
 	if j["bolt_t"] >= 0.0 or j["cool"] > 0.0:
@@ -726,7 +734,7 @@ func handle(p, key: String, delta: float) -> void:
 				podger(key)
 				p.bounce()
 		"bolt":
-			# Push the bolt up through both flanges (Motion STAB: flick up)
+			# Push the bolt up through both sleeves (Motion STAB: flick up)
 			Motion.ask(p, Motion.STAB)
 			p.cue("action", "bolt in" + Motion.how(p, Motion.STAB), -1.0, true)
 			p.gold(not p.bot)
@@ -761,7 +769,7 @@ func handle(p, key: String, delta: float) -> void:
 				var word := "let go!" if j["winding"] and in_zone else ("torquing…" if j["winding"] else ("hold: torque it" if pw <= 0.01 else "hold again: not there yet"))
 				p.cue("action", word + ("" if j["winding"] else how), pw, in_zone, Vector2(climb.SWEET, climb.SWEET + climb.SWEET_W))
 		"mark":
-			# The paint pen across nut, bolt and flange (Motion PULL: drag down)
+			# The paint pen across nut, bolt and sleeve (Motion PULL: drag down)
 			Motion.ask(p, Motion.PULL)
 			var drawn := Motion.work(p, Motion.PULL, delta, MARK_T)
 			if drawn <= 0.0 and not p.bot_hands() and Motion.held(p, Motion.PULL):
@@ -819,7 +827,7 @@ func _stand(who, j: Dictionary, delta: float) -> void:
 # ------------------------------------------------------------------ poses
 
 ## A pose for each step, so the steps read apart from across the room: lean
-## in and lever the podger; crouch and push the bolt up from under the flange;
+## in and lever the podger; crouch and push the bolt up from under the sleeve;
 ## both hands at the nut, head down, spinning it; stood back on the wrench's
 ## handle; bent right over with the paint pen.
 func pose(who, key: String) -> void:
@@ -854,9 +862,9 @@ func pose(who, key: String) -> void:
 			_aim(ar, top + Vector3(0, 0.05 * sin(t * 9.0), 0))
 			lean = 0.12
 		"bolt":
-			# Crouched, the bolt pushed up from under the flange
+			# Crouched, the bolt pushed up from under the sleeve
 			crouch = 1.0
-			var under: Vector3 = bolt_pos(b) + Vector3(0, -0.3 + 0.15 * clampf(float(j["bolt_t"]) / BOLT_T, 0.0, 1.0), 0)
+			var under: Vector3 = bolt_pos(b) + Vector3(0, -SLEEVE - 0.26 + 0.2 * clampf(float(j["bolt_t"]) / BOLT_T, 0.0, 1.0), 0)
 			_aim(ar, under)
 			_aim(al, base + d * 0.15 + Vector3(0, -0.05, 0))
 			lean = 0.05
@@ -876,7 +884,7 @@ func pose(who, key: String) -> void:
 			if j["click"] > 0.0:
 				lean = -0.2
 		"mark":
-			# Bent right over the nut with the pen, the other hand on the flange
+			# Bent right over the nut with the pen, the other hand on the sleeve
 			var pen: Node3D = kit["pen"]
 			_aim(ar, pen.global_position if pen.visible else at)
 			_aim(al, base + d * 0.25 + Vector3(0, 0.05, 0))
@@ -957,17 +965,13 @@ func update(delta: float) -> void:
 	for i in corners.size():
 		var c: Dictionary = corners[i]
 		var d: Vector3 = c["dir"]
-		var base: Vector3 = c["base"]
 		var s := d.cross(Vector3.UP).normalized()
-		(c["lower"] as Node3D).position = base + Vector3(0, -0.035, 0)
-		# Until it's sat down, the new section's flanges hang up off the old
+		var mid: Vector3 = c["mid"]
+		(c["lower"] as Node3D).position = mid + Vector3(0, -SLEEVE * 0.5, 0)
+		# Until it's sat down, the new section's sleeves hang up off the old
 		# ones (drawn a touch larger than life so you can see it)
 		var o := off * 2.5 if not seated else 0.0
-		(c["upper"] as Node3D).position = base + Vector3(0, 0.035 + maxf(o, 0.0), 0) + s * minf(o, 0.0)
-		for key in ["lower", "upper"]:
-			for h in (c[key] as Node3D).get_children():
-				if h.has_meta("k"):
-					h.position = Vector3(0.12 if int(h.get_meta("k")) == 0 else -0.12, 0, -0.05)
+		(c["upper"] as Node3D).position = mid + Vector3(0, SLEEVE * 0.5 + maxf(o, 0.0), 0) + s * minf(o, 0.0)
 		var hm: StandardMaterial3D = c["hole_mat"]
 		hm.emission = Color.BLACK
 		for k in PER:
@@ -992,12 +996,12 @@ func update(delta: float) -> void:
 				nu = j["nut"]
 				going = true
 			bolt.visible = sb >= 1 or going
-			bolt.position = hp + Vector3(0, -0.28 + 0.2 * up, 0)
+			bolt.position = hp + Vector3(0, -SLEEVE - 0.24 * (1.0 - up), 0)
 			nn.visible = sb >= 1 or sub == "nut"
-			nn.position = hp + Vector3(0, 0.1 + 0.15 * (1.0 - nu), 0)
+			nn.position = hp + Vector3(0, SLEEVE + 0.033 + 0.12 * (1.0 - nu), 0)
 			nn.rotation.y = nu * TAU * 3.0
 			var mk: Node3D = c["marks"][k]
-			mk.position = hp + Vector3(0, 0.08, 0) + d * 0.072
+			mk.position = hp + Vector3(0, SLEEVE + 0.01, 0) + d * 0.068
 			mk.basis = Basis.looking_at(-d, Vector3.UP)
 			if sub == "mark":
 				mk.visible = float(j["mark"]) > 0.05
@@ -1013,10 +1017,10 @@ func update(delta: float) -> void:
 			(rg["tag"] as Node3D).visible = bare
 			if bare:
 				var pulse := 1.0 + 0.2 * sin(climb._t * 8.0)
-				(rg["ring"] as Node3D).position = hp + Vector3(0, 0.11, 0)
+				(rg["ring"] as Node3D).position = hp + Vector3(0, SLEEVE + 0.04, 0)
 				(rg["ring"] as Node3D).scale = Vector3.ONE * pulse
 				var ar: Node3D = rg["arrow"]
-				ar.position = hp + Vector3(0, 0.45 + 0.08 * sin(climb._t * 6.0), 0)
+				ar.position = hp + Vector3(0, SLEEVE + 0.38 + 0.08 * sin(climb._t * 6.0), 0)
 				climb._point(ar, Vector3.DOWN)
 				(rg["tag"] as Node3D).position = hp + Vector3(0, 0.85, 0)
 	# Each person's kit: the podger, the wrench and the pen
@@ -1042,7 +1046,7 @@ func update(delta: float) -> void:
 			# The podger's tip in the first bolt hole, levered
 			pg.visible = true
 			var lift := maxf(off, 0.0) * 2.5 if sub == "align" else 0.0
-			pg.position = top + Vector3(0, 0.33 + lift, 0)
+			pg.position = top + Vector3(0, SLEEVE + 0.26 + lift, 0)
 			var lv: float = j["lever"]
 			pg.basis = Basis(sa, lv * 0.3 + 0.04 * sin(climb._t * 9.0) * absf(lv)) * Basis.looking_at(Vector3.DOWN, d)
 		elif j["podger_t"] >= 0.0:
@@ -1050,13 +1054,13 @@ func update(delta: float) -> void:
 			var u: float = float(j["podger_t"]) / PODGER_T
 			var depth_in := sin(clampf(u, 0.0, 1.0) * PI) * (0.06 if j["jam"] else 0.27)
 			pg.visible = true
-			pg.position = top + Vector3(0, 0.36 - depth_in, 0)
+			pg.position = top + Vector3(0, SLEEVE + 0.29 - depth_in, 0)
 			pg.basis = Basis.looking_at(Vector3.DOWN, d)
 		if sub == "torque":
 			# On the nut, its reaction arm against the bolt beside it; the
 			# needle climbs, the face glows green in the window and red past it
 			w.visible = true
-			w.position = bolt_pos(b) + Vector3(0, 0.085, 0)
+			w.position = bolt_pos(b) + Vector3(0, SLEEVE + 0.02, 0)
 			var kk := b % PER
 			w.basis = Basis.looking_at(-d, Vector3.UP) * Basis(Vector3.UP, PI if kk == 1 else 0.0)
 			var pw: float = 1.0 if j["click"] > 0.0 else float(j["power"])
@@ -1078,5 +1082,5 @@ func update(delta: float) -> void:
 		if sub == "mark":
 			pen.visible = true
 			var u2: float = j["mark"]
-			pen.position = bolt_pos(b) + d * 0.09 + Vector3(0, 0.22 - 0.17 * u2, 0)
+			pen.position = bolt_pos(b) + d * 0.09 + Vector3(0, SLEEVE + 0.14 - 0.17 * u2, 0)
 			pen.basis = Basis(sa, 0.5)

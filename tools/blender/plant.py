@@ -25,6 +25,8 @@ from kit import (box, build, cylinder, export_glb, extrude, lathe, loft, panel, 
 	tri_count, torus, tube)
 from kit import Piece  # noqa: E402
 
+import paint  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "plant", "plant.glb")
 
@@ -453,7 +455,10 @@ def main():
 	if "--preview" in sys.argv:
 		look(sys.argv[sys.argv.index("--preview") + 1])
 		return
-	export_glb(OUT, ao=True)
+	bpy.data.objects["TruckDrum"]["lift"] = 2.4
+	bpy.data.objects["ChuteExt"]["lift"] = 1.6
+	paint.bake(OUT.replace(".glb", "_paint.webp"))
+	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 
 

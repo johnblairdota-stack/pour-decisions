@@ -12,6 +12,7 @@ extends Node3D
 
 const F := preload("res://scripts/factory.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
+const RS850 := preload("res://scripts/rs850.gd")
 const PourScript := preload("res://scripts/pour.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
 const PlayerScript := preload("res://scripts/player.gd")
@@ -120,7 +121,7 @@ func build(owner_game) -> void:
 	add_child(pen_rail)
 	yaw = Node3D.new()
 	head.add_child(yaw)
-	yaw.add_child(F.prop("BoomTurret", ZBoom.white_kit(), F.TOWERS))
+	ZBoom.paint_turret(yaw, true)
 	zboom = ZBoom.new()
 	zboom.name = "ZBoom"
 	yaw.add_child(zboom)
@@ -266,11 +267,10 @@ func _build_column(length: float) -> void:
 	var red := F.color_mat(Color("d3202f"))
 	var rail := F.color_mat(Color("e3e5e2"))
 	var h := SpireSite.COLUMN * 0.5
-	mast.add_child(F.box(Vector3(SpireSite.COLUMN, length, SpireSite.COLUMN), cream, Vector3(0, length * 0.5, 0)))
-	mast.add_child(F.box(Vector3(1.2, 0.26, 1.2), cream, Vector3(0, length + 0.13, 0)))
-	for sx in [-0.42, 0.42]:
-		for sz in [-0.42, 0.42]:
-			mast.add_child(F.box(Vector3(0.1, 0.32, 0.24), red, Vector3(sx, length + 0.42, sz)))
+	mast.add_child(RS850.shaft(length, h, cream))
+	var ad := RS850.adaptor(h)
+	ad.position.y = length
+	mast.add_child(ad)
 	# The work platform
 	var py := length - 1.15
 	var w := 2.5
@@ -286,12 +286,12 @@ func _build_column(length: float) -> void:
 			mast.add_child(F.box(Vector3(0.06, 1.1, 0.06), rail, Vector3(-0.25 + cx * w * 0.5, py + 0.55, cz * w * 0.5)))
 	# The delivery line: one red pipe sat in the V recess down the column's far face, and the
 	# galvanised ladder bolted over it, caged from a man's height over the deck to the platform
-	var px := -h - 0.02
-	var lz := 0.12
-	mast.add_child(F.cylinder(0.16, length, red, Vector3(px, length * 0.5, lz), 10))
+	var px := -RS850.pipe_x(h)
+	var lz := 0.0
+	mast.add_child(F.cylinder(RS850.PIPE_R, length, red, Vector3(px, length * 0.5, lz), 10))
 	var y := 2.1
 	while y < length:
-		mast.add_child(F.box(Vector3(0.08, 0.1, 0.62), galv, Vector3(px - 0.19, y, lz)))
+		mast.add_child(F.box(Vector3(0.08, 0.1, 0.62), galv, Vector3(px - 0.32, y, lz)))
 		y += 3.0
 	var lx := -h - 0.27
 	for sz in [-0.28, 0.28]:
