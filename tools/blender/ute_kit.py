@@ -1,7 +1,7 @@
 """4x4 and camping gear for the three utes (assets/cars/ute_kit.glb), bought
 with the crew's cash from the shop in their phone wallet.
 
-Run:  python tools/blender/ute_kit.py [--preview DIR]
+Run:  python tools/blender/ute_kit.py [--shape] [--preview DIR]
 
 Every part is fitted to each ute and named kit_<item>_<ute> (ute: hilux,
 ranger, shark). Each has the same origin, scale and facing as the utes in
@@ -50,6 +50,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import paint  # noqa: E402
 from kit import box as _box, build, cylinder, export_glb, lathe, reset, tri_count, tube  # noqa: E402
 from utes import air_down, bulge  # noqa: E402
 
@@ -90,7 +91,9 @@ def box(sx, sy, sz, mat="white", bevel=0.0, at=(0, 0, 0)):
 
 
 def put(name, pieces):
-	return build(name, pieces, PALETTE, None, smooth=False)
+	o = build(name, pieces, PALETTE, None, smooth=True, crease=38)
+	o["ao_floor"] = 0.4
+	return o
 
 
 class Ute:
@@ -109,7 +112,8 @@ class Ute:
 		self.bz = s["back_z"] + 0.03              # the cab's back
 		self.t0 = s["back_z"] - 0.08              # the tub, front to back
 		self.t1 = self.tz + 0.08
-		self.tub = s["tub"]                       # the tub's floor (as modelled: level with its rails)
+		self.tub = s["tub"]                       # the tub's rails
+		self.floor = 0.805                        # ...and its floor (utes.py: the tray's 0.80 m up)
 		self.tw = 2 * self.hw - 0.14              # the tub's inside width
 		self.bar_z = self.t0 - 0.12               # the sports bar
 
@@ -421,11 +425,11 @@ DRAWER_H = 0.30
 
 
 def drawers(u):
-	w = u.tw - 0.04
+	w = u.tw - 0.16
 	length = 0.95
 	z1 = u.t1 + 0.02
 	zc = z1 + length / 2
-	y = u.tub
+	y = u.floor
 	p = [box(w, DRAWER_H, length, "drawer", bevel=0.01, at=(0, y + DRAWER_H / 2, zc)),
 		box(w - 0.02, 0.012, length - 0.02, "carpet", at=(0, y + DRAWER_H + 0.004, zc))]
 	# two drawer fronts with their handles, the tie down rails on top
@@ -440,9 +444,9 @@ def drawers(u):
 def fridge(u):
 	"""Across the tub's front left corner, side on, so it clears the drawers."""
 	w, h, d = 0.62, 0.47, 0.38
-	x = u.tw / 2 - w / 2 - 0.04
+	x = u.tw / 2 - w / 2 - 0.09
 	z = u.t0 - d / 2 - 0.04
-	y = u.tub
+	y = u.floor
 	p = [box(w, h - 0.06, d, "fridge", bevel=0.03, at=(x, y + (h - 0.06) / 2, z)),
 		box(w + 0.01, 0.07, d + 0.01, "fridge_lid", bevel=0.025, at=(x, y + h - 0.035, z))]
 	# handles at each end, the control panel facing back, the tie down strap
@@ -457,10 +461,10 @@ def fridge(u):
 def jerrycans(u):
 	cw, ch, cd = 0.165, 0.47, 0.345
 	z = u.t0 - cd / 2 - 0.04
-	y = u.tub
+	y = u.floor
 	p = []
 	for i, m in enumerate(("jerry", "jerry_d")):
-		x = -(u.tw / 2 - 0.06 - cw / 2) + i * (cw + 0.02)
+		x = -(u.tw / 2 - 0.10 - cw / 2) + i * (cw + 0.02)
 		p.append(box(cw, ch - 0.06, cd, m, bevel=0.015, at=(x, y + (ch - 0.06) / 2 + 0.02, z)))
 		# the X pressed into each side, the three handles, the spout
 		for side in (1, -1):
@@ -469,7 +473,7 @@ def jerrycans(u):
 			p.append(box(0.025, 0.05, 0.05, m, at=(x, y + ch - 0.03, z + hz)))
 		p.append(cylinder(0.03, 0.05, "fridge_lid", 10, at=(x, y + ch - 0.05, z + cd / 2 - 0.05)))
 	# the holder: a base and a strap over the top
-	x0 = -(u.tw / 2 - 0.06)
+	x0 = -(u.tw / 2 - 0.10)
 	x1 = x0 + 2 * cw + 0.02
 	p.append(box(x1 - x0 + 0.04, 0.02, cd + 0.04, "bar", at=((x0 + x1) / 2, y + 0.01, z)))
 	p.append(box(x1 - x0 + 0.05, 0.03, 0.05, "strap", at=((x0 + x1) / 2, y + ch - 0.01, z)))
@@ -491,7 +495,7 @@ def swag(u, roof=False):
 		y = y1 + 0.04 + r
 	else:
 		z = u.t1 + 0.12 + r
-		y = u.tub + r
+		y = u.floor + r
 	p = [tube([(-w / 2, y, z), (w / 2, y, z)], r, "swag", 14)]
 	for x in (-w / 2, w / 2):
 		p.append(cylinder(r * 0.82, 0.02, "canvas", 14).rot("z", math.pi / 2).move(x + (0.01 if x > 0 else -0.01), y, z))
@@ -532,12 +536,14 @@ def main():
 			print("  %-22s %6d triangles" % (o.name, t))
 		# the canopy's gull wing door, its origin on the hinge (the game
 		# reads where that is off the node)
-		o = build("kit_canopywing_%s" % ute, canopy_wing(u), PALETTE, None, at=wing_hinge(u), smooth=False)
+		o = build("kit_canopywing_%s" % ute, canopy_wing(u), PALETTE, None, at=wing_hinge(u), smooth=True, crease=38)
 		tot += tri_count([o])
 	print("  total %d" % tot)
 	if "--preview" in sys.argv:
 		_preview(sys.argv[sys.argv.index("--preview") + 1])
-	export_glb(OUT)
+	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
+		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.35, scale=1.0)
+	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 
 

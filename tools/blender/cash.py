@@ -1,6 +1,6 @@
 """Site Cash: the money the crew earn for the work (assets/props/cash.glb).
 
-Run:  python tools/blender/cash.py [--preview DIR]
+Run:  python tools/blender/cash.py [--shape] [--preview DIR]
 
   cash_bill       one banknote, 0.30 x 0.15 m, standing up facing +z (and
                   printed the same on the back). A made-up note, not a copy of
@@ -20,6 +20,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+import paint  # noqa: E402
 from kit import box, build, cylinder, export_glb, reset, rounded_rect, tri_count, tube  # noqa: E402
 from kit import Piece  # noqa: E402
 
@@ -37,7 +38,9 @@ W, H, T = 0.30, 0.15, 0.003
 
 
 def put(name, pieces):
-	return build(name, pieces, PALETTE, None, smooth=False)
+	o = build(name, pieces, PALETTE, None, smooth=True, crease=38)
+	o["ao_floor"] = 0.4
+	return o
 
 
 def slab(outline, z0, z1, mat):
@@ -219,7 +222,9 @@ def main():
 		print("  %-14s %6d triangles" % (o.name, tri_count([o])))
 	if "--preview" in sys.argv:
 		_preview(sys.argv[sys.argv.index("--preview") + 1])
-	export_glb(OUT)
+	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
+		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.0, scale=1.0)
+	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 
 
