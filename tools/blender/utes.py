@@ -45,7 +45,13 @@ import math
 import os
 import sys
 
+import bpy  # noqa: F401  (before bmesh, which it provides)
+import bmesh
+
 sys.path.insert(0, os.path.dirname(__file__))
+import autobody  # noqa: E402
+import paint  # noqa: E402
+from autobody import Car  # noqa: E402
 from kit import Piece, box, build, cylinder, export_glb, lathe, reset, sphere, tri_count, tube  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -76,7 +82,9 @@ SPECS = {
 
 
 def put(name, pieces):
-	return build(name, pieces, PALETTE, None, smooth=False)
+	o = build(name, pieces, PALETTE, None, crease=32)
+	o["ao_floor"] = 0.7       # (paint is smooth panels between few corners: full shading would smear)
+	return o
 
 
 # ------------------------------------------------------------------ shapes
@@ -226,35 +234,21 @@ def body(name, s, lite=False, bar=True):
 	zr = zf - s["wb"]
 	R = r + 0.075                      # the arch opening
 	arch = r + R                       # its top
+	bot_m = 0.47                       # the doors' bottom edge
 	top = arch + 0.03                  # where the lower panels meet the upper body
 	p = []
 	steps = 2 if lite else 3
 
-	# --- upper body, nose to tail: bonnet and guards, the doors' tops, the tub
-	st = [
-		(nz, hw - 0.1, s["nose"], 0.07, 0.06),
-		(nz - 0.08, hw - 0.05, s["nose"] + 0.03, 0.1, 0.04),     # (inside the nose's rounded corners)
-		(nz - 0.35, hw, s["lamp"] + 0.02, 0.1, 0.03),
-		(s["cowl_z"] + 0.05, hw, s["cowl"], 0.08, 0.03),
-		(s["back_z"], hw + 0.005, s["belt"], 0.06, 0.03),
-		(s["back_z"] - 0.04, hw + 0.005, s["tub"], 0.05, 0.02),
-		(tz + 0.1, hw, s["tub"], 0.05, 0.02),
-		(tz, hw - 0.03, s["tub"] - 0.02, 0.04, 0.02),
-	]
-	p.append(loft([section(z, w, top - 0.05, y, rt, 0.02, ins, steps) for z, w, y, rt, ins in st], "body"))
-
-	# --- lower panels with the arches cut out of them: the front apron and
-	# bumper, the doors and sills between the wheels, the back under the tub
-	bot_f, bot_m, bot_r = 0.42, 0.47, 0.52
-	ang = lambda y: math.degrees(math.acos(max(-1.0, min(1.0, (y - r) / R))))
-	a_f, a_m, a_r = ang(bot_f), ang(bot_m), ang(bot_r)
-	front = [(nz - 0.02, bot_f + 0.06), (nz, top - 0.03), (zf, top)] + arc(zf, r, R, 0, a_f, 8)[1:] + \
-		[(nz - 0.12, bot_f)]
-	p.append(profile_x(_ccw(front), -hw + 0.01, hw - 0.01, "body").warp(lambda v: _nose_taper(v, nz)))
-	mid = [(zf, top)] + arc(zf, r, R, 0, -a_m, 8)[1:] + arc(zr, r, R, a_m, 0, 8)[:-1] + [(zr, top)]
-	p.append(profile_x(_ccw(mid), -hw - 0.002, hw + 0.002, "body"))
-	rear = [(zr, top)] + arc(zr, r, R, 0, -a_r, 8)[1:] + [(tz + 0.06, bot_r), (tz, bot_r + 0.08), (tz, top)]
-	p.append(profile_x(_ccw(rear), -hw + 0.005, hw - 0.005, "body"))
+	# --- the skin: nose to tail in one, the arches cut up into it, the tray let down into the back
+	autobody.LITE = lite
+	bz = s["back_z"] + 0.03
+	c = Car(L, 2 * hw, (zf, zr), r, 0.46,
+		[(nz, s["nose"] + 0.01), (nz - 0.30, s["lamp"] + 0.005), (s["cowl_z"], s["belt"] - 0.055), (bz, s["tub"]), (tz, s["tub"])],
+		[(nz, s["nose"] + 0.085), (nz - 0.22, s["lamp"] + 0.075), (s["cowl_z"] + 0.1, s["cowl"] + 0.035), (s["cowl_z"] - 0.4, s["belt"] + 0.02), (bz, s["tub"]), (tz, s["tub"])],
+		plan=0.075, plan_t=0.02, nose=0.36, tail=0.12, flare=0.006, gap=0.075, tub=(s["back_z"] - 0.10, tz + 0.07, 0.80), open_arch=True)
+	c.shell()
+	for side in (1, -1):
+		p.append(box(0.29, 0.21, 2 * R - 0.05, "liner", bevel=0.05, at=(side * (hw - 0.20), 0.89, zr)))      # (the wheel boxes)
 
 	# arch liners (dark, so you don't see through to the far wheel) and flares
 	for z in (zf, zr):
@@ -267,54 +261,20 @@ def body(name, s, lite=False, bar=True):
 			x1 = side * (hw + s["flare_w"])
 			p.append(profile_x(_ccw(poly), min(x0, x1), max(x0, x1), s["flare"]))
 
-	# --- the glasshouse: windscreen raked back from the cowl, side glass with
-	# tumblehome, the back window; roof skin over it
+	# --- the glasshouse
 	gb, gt = hw - 0.04, s["glass_top"]
-	yb, yt = s["belt"] - 0.02, s["H"] - 0.04
-	cz, rz, bz = s["cowl_z"], s["roof_z"], s["back_z"] + 0.03
-	ring = lambda z, wb_, wt, y0, y1: [(wb_, y0, z), (wt, y1, z), (-wt, y1, z), (-wb_, y0, z)]
-	p.append(loft([ring(cz, gb, gb - 0.04, yb, yb + 0.03), ring(rz + 0.12, gb, gt + 0.03, yb, yt - 0.03),
-		ring(rz, gb, gt, yb, yt), ring(bz, gb, gt, yb, yt)], "glass"))
-	# roof skin
-	p.append(loft([section(z, gt + 0.03, yt - 0.03, s["H"], 0.04, 0.0, 0.02, steps)
-		for z in (rz + 0.06, rz - 0.02, bz - 0.01)], "body"))
-	# pillars: A in body colour, B and C black
+	yb = s["belt"] - 0.02
+	cz, rz = s["cowl_z"], s["roof_z"]
+	c.cabin(cz + 0.10, bz - 0.03, yb, s["H"] - 0.035, rz + 0.10, bz + 0.05, lean=gb - gt - 0.02, inset=0.045, bpillar=0.51, corner=0.12, crown=0.035)
 	for side in (1, -1):
-		p.append(tube([(side * (gb - 0.005), yb, cz - 0.02), (side * (gt + 0.02), yt - 0.01, rz + 0.08)], 0.04, "body", 6))
-		bpz = (rz + bz) / 2 - 0.05
-		p.append(tube([(side * (gb + 0.005), yb, bpz), (side * (gt + 0.01), yt - 0.02, bpz)], 0.045, "trim", 6))
-		p.append(tube([(side * (gb + 0.005), yb, bz + 0.02), (side * (gt + 0.01), yt - 0.02, bz + 0.02)], 0.05, "body", 6))
-	# window line chrome / black
-	for side in (1, -1):
-		p.append(box(0.015, 0.02, cz - bz, "chrome" if name == "Hilux" else "trim",
-			at=(side * (gb + 0.01), yb + 0.005, (cz + bz) / 2)))
-
-	# a shoulder crease down each side, guard to tail lamp, catching the light
-	for side in (1, -1):
-		cy = s["belt"] - 0.19
-		p.append(box(0.014, 0.022, (nz - 0.45) - (tz + 0.12), "body",
-			at=(side * (hw + 0.004), cy, ((nz - 0.45) + (tz + 0.12)) / 2)))
-	# sheen on the glass: two slanting streaks on the windscreen, one on each
-	# door's window
-	wz = rz + 0.12
-	dy, dz = (yt - 0.03) - yb, wz - cz
-	ln = math.hypot(dy, dz)
-	oy, oz = -dz / ln * 0.012, dy / ln * 0.012
-	ws = lambda x, u: (x, yb + u * dy + oy, cz + u * dz + oz)
-	for x0, x1, w in ((-0.38, -0.12, 0.03), (-0.2, 0.04, 0.016)):
-		p.append(tube([ws(x0, 0.12), ws(x1, 0.88)], w, "glass_hi", 4))
-	for side in (1, -1):
-		for zz, w in ((rz - 0.12, 0.022), (bz + 0.32, 0.016)):
-			a = (side * (gb + 0.012), yb + 0.06, zz + 0.12)
-			b = (side * (gt + 0.022), yt - 0.08, zz - 0.06)
-			p.append(tube([a, b], w, "glass_hi", 4))
+		p.append(tube([(c.side(yb + 0.045, z, side, 0.0, c.cab)) for z in (cz - 0.30, (cz + bz) / 2 - 0.1, bz + 0.12)], 0.010, "chrome" if name == "Hilux" else "trim", 4))
 
 	# --- doors: shut lines, handles; mirrors; side steps
 	for side in (1, -1):
-		x = side * (hw + 0.004)
+		x = side * (hw - 0.006)
 		bpz = (rz + bz) / 2 - 0.05
-		for z in (cz - 0.04, bpz, bz):
-			p.append(box(0.01, top + 0.25 - bot_m, 0.012, "trim", at=(x, (top + 0.25 + bot_m) / 2 - 0.05, z)))
+		for z in (cz - 0.10, bpz, bz):
+			c.line([(0.52, z), (s["tub"] - 0.05, z)], 0.0045, "trim", side)
 		for z in (bpz + 0.18, bz + 0.2):
 			p.append(box(0.02, 0.035, 0.16, "chrome" if name == "Hilux" else ("trim" if name == "Ranger" else "body"),
 				at=(x + side * 0.01, s["belt"] - 0.12, z)))
@@ -330,21 +290,17 @@ def body(name, s, lite=False, bar=True):
 			# black cladding along the doors' bottoms
 			p.append(box(0.02, 0.14, (zf - R) - (zr + R), "trim", at=(side * (hw + 0.006), bot_m + 0.08, (zf + zr) / 2)))
 
-	# --- the gap between the cab and the tub down each side, black caps
-	# along the tub's rails, the fuel flap on the tub's left side
+	# --- the gap between the cab and the tub, black caps along the tub's rails, the fuel flap on the left
 	for side in (1, -1):
-		p.append(box(0.012, s["tub"] - bot_r + 0.02, 0.016, "trim",
-			at=(side * (hw + 0.006), (s["tub"] + bot_r) / 2, s["back_z"] - 0.025)))
-		p.append(box(0.07, 0.012, (s["back_z"] - 0.06) - (tz + 0.05), "trim",
-			at=(side * (hw - 0.03), s["tub"] + 0.006, ((s["back_z"] - 0.06) + (tz + 0.05)) / 2)))
-	fz = zr + R + 0.3
-	for dy, dz, sy, sz in ((0.07, 0, 0.012, 0.15), (-0.07, 0, 0.012, 0.15), (0, 0.07, 0.15, 0.012), (0, -0.07, 0.15, 0.012)):
-		p.append(box(0.008, sy, sz, "trim", at=(hw + 0.006, s["tub"] - 0.17 + dy, fz + dz)))
+		c.line([(0.54, s["back_z"] - 0.03), (s["tub"] - 0.03, s["back_z"] - 0.03)], 0.009, "trim", side)
+		p.append(box(0.07, 0.014, (s["back_z"] - 0.10) - (tz + 0.07), "trim", bevel=0.004,
+			at=(side * (hw - 0.085), s["tub"] + 0.004, ((s["back_z"] - 0.10) + (tz + 0.07)) / 2)))
+	fz = zr + 0.24
+	fy = s["tub"] - 0.14
+	c.line([(fy - 0.07, fz - 0.07), (fy + 0.07, fz - 0.07), (fy + 0.07, fz + 0.07), (fy - 0.07, fz + 0.07), (fy - 0.07, fz - 0.07)], 0.004, "trim", 1)
 
-	# --- the tub: liner, tailgate, sports bar
-	t0, t1 = s["back_z"] - 0.08, tz + 0.08
-	p.append(box(2 * hw - 0.14, 0.012, t0 - t1, "liner", at=(0, s["tub"] + 0.003, (t0 + t1) / 2)))
-	p.append(box(2 * hw - 0.02, 0.02, 0.06, "trim", at=(0, s["tub"] + 0.005, tz + 0.03)))
+	# --- the tub's sports bar
+	t0 = s["back_z"] - 0.08
 	if bar:
 		_sports_bar(p, s, hw, t0)
 	if s.get("rails"):
@@ -357,11 +313,27 @@ def body(name, s, lite=False, bar=True):
 	# --- the face and the back, per ute
 	n0 = len(p)
 	{"Hilux": _hilux_face, "Ranger": _ranger_face, "Shark": _shark_face}[name](p, s, hw, nz, tz, top, lite)
-	# (the face follows the nose's rounded corners in plan, so the lamps
-	# don't stick out past the guards)
+	# (the face lies on the nose and the tailgate, round their corners, so the lamps wrap into the guards)
 	for pc in p[n0:]:
-		pc.warp(lambda v: _nose_taper(v, nz))
-	return p
+		_lay_on(pc, c, nz)
+	autobody.LITE = False
+	return p + c.p
+
+
+def _lay_on(pc, c, nz):
+	"""Moves a piece drawn flat at the nose (or the tail) onto the body's own shape there."""
+	bm = pc.bm
+	for x in (0.3, 0.55, 0.68, 0.76, 0.82, 0.87):
+		for s in (-1, 1):
+			bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x * s, 0, 0), plane_no=(1, 0, 0))
+	front = 1 if sum(v.co.z for v in bm.verts) > 0 else -1
+
+	def fn(v):
+		y = min(max(v[1], 0.56), c.top[0 if front > 0 else -1][1] - 0.07)
+		x = max(-c.W / 2 + 0.02, min(c.W / 2 - 0.02, v[0]))
+		d = c.on(x, y, front, 0.0).z - nz * front
+		return (v[0], v[1], v[2] + max(-0.30, min(0.0, d * front)) * front)
+	pc.warp(fn)
 
 
 def _ccw(poly):
@@ -373,12 +345,6 @@ def _ccw(poly):
 	if len(out) > 2 and abs(out[0][0] - out[-1][0]) < 1e-4 and abs(out[0][1] - out[-1][1]) < 1e-4:
 		out.pop()
 	return out
-
-
-def _nose_taper(v, nz):
-	"""Rounds the bumper's corners in plan."""
-	k = max(0.0, (v[2] - (nz - 0.35)) / 0.35)
-	return (v[0] * (1.0 - 0.09 * k * k), v[1], v[2])
 
 
 def _sports_bar(p, s, hw, t0):
@@ -795,7 +761,9 @@ def main():
 	print("  total %d" % tot)
 	if "--preview" in sys.argv:
 		_preview(sys.argv[sys.argv.index("--preview") + 1])
-	export_glb(OUT)
+	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
+		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.6, scale=0.8)
+	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 
 

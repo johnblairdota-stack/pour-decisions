@@ -16,7 +16,8 @@ const Terrain := preload("res://scripts/terrain.gd")
 const LIB := "res://assets/cars/cars.glb"
 const ESTATE := "res://data/hamilton_reach.json"
 const TILE := 80.0
-const DETAIL := 260.0        # parked cars are full models this close to the camera, boxes past it
+const CLOSE := 100.0         # parked cars are full models this close to the camera,
+const DETAIL := 260.0        # lighter ones (<Name>Mid) to here, boxes past it
 const DRIVE_R := 700.0       # roads this close to the site get traffic
 const KERB_R := 380.0        # local streets this close get cars parked along them
 const DRIVERS := 26
@@ -141,16 +142,17 @@ static func mesh(name: String) -> Mesh:
 static func _mat(key: String) -> Material:
 	if _mats.has(key):
 		return _mats[key]
-	var m: Material
+	var m: ShaderMaterial
 	if key == "body":
-		var s := ShaderMaterial.new()
-		s.shader = preload("res://shaders/car_paint.gdshader")
-		m = s
+		m = ShaderMaterial.new()
+		m.shader = preload("res://shaders/car_paint.gdshader")
 	else:
-		var c: Color = {"glass": Color("2c3a46"), "tyre": Color("222222"), "rim": Color("a9b0b5"), "light": Color("fff4d0"),
+		var c: Color = {"glass": Color("2c3a46"), "tyre": Color("222222"), "rim": Color("a9b0b5"), "rotor": Color("6d7276"),
+			"well": Color("141517"), "liner": Color("2c2e31"), "amber": Color("ff9a1f"), "light": Color("eef3f6"),
 			"tail": Color("c8282a"), "trim": Color("2a2d31"), "plate": Color("f4f4f2"), "rack": Color("8d9196"),
-			"bus_band": Color("f2c14e")}.get(key, Color.MAGENTA)
+			"bus_band": Color("f2c14e"), "bus_blue": Color("1c4f9c"), "dest": Color("ffb52e")}.get(key, Color.MAGENTA)
 		m = F.color_mat(c, false)
+	F.painted(m, LIB, 0.5 if key == "body" else 1.0)      # (car paint is smooth: less brush on it)
 	_mats[key] = m
 	return m
 
@@ -213,8 +215,8 @@ func _place_parked(items: Array) -> void:
 	for key in groups:
 		var name: String = (key as String).split("|")[0]
 		var far := {"Sedan": "SedanFar", "Hatch": "SedanFar", "SUV": "SUVFar", "Ute": "UteFar", "Van": "SUVFar"}.get(name, "UteFar") as String
-		var near := name + "Lite" if name in Utes.NAMES else name
-		for lod in [[near, 0.0, DETAIL], [far, DETAIL, 2500.0]]:
+		var mid := name + ("Lite" if name in Utes.NAMES else "Mid")
+		for lod in [[name, 0.0, CLOSE], [mid, CLOSE, DETAIL], [far, DETAIL, 2500.0]]:
 			var m := mesh(lod[0])
 			if m == null:
 				continue
@@ -232,7 +234,7 @@ func _place_parked(items: Array) -> void:
 					parked.append([list[i][0], list[i][1], list[i][3]])
 				list[i][3].append([mm, i])
 			var mi := MultiMeshInstance3D.new()
-			mi.name = "Parked_" + (key as String).replace("|", "_") + ("_far" if lod[1] > 0.0 else "")
+			mi.name = "Parked_" + (key as String).replace("|", "_") + {0.0: "", CLOSE: "_mid"}.get(lod[1], "_far")
 			mi.multimesh = mm
 			mi.visibility_range_begin = lod[1]
 			mi.visibility_range_end = lod[2]

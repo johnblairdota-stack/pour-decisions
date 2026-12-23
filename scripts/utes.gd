@@ -61,15 +61,15 @@ static func mesh(name: String) -> Mesh:
 static func _mat(key: String) -> Material:
 	if _mats.has(key):
 		return _mats[key]
-	var m: Material
+	var m: ShaderMaterial
 	if key == "body":
-		var s := ShaderMaterial.new()
-		s.shader = preload("res://shaders/car_paint.gdshader")
-		m = s
+		m = ShaderMaterial.new()
+		m.shader = preload("res://shaders/car_paint.gdshader")
 	elif key in ["light", "drl"]:
 		m = F.color_mat(COLORS[key], false, Color(1.0, 0.97, 0.9) * (0.5 if key == "drl" else 0.25))
 	else:
 		m = F.color_mat(COLORS.get(key, Color.MAGENTA), false)
+	F.painted(m, LIB, 0.5 if key == "body" else 1.0)      # (car paint is smooth: less brush on it)
 	_mats[key] = m
 	return m
 
