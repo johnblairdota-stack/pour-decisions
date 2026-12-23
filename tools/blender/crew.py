@@ -404,14 +404,13 @@ def leg(b, hip, knee, side):
 	return shin, k
 
 
-def limb(v, mask, k, an, top, bottom, mat, o, over=None, sink=0.0):
+def limb(v, mask, k, an, top, bottom, mat, o, over=None, sink=0.0, nu=16):
 	"""A leg above or below the knee, laid out in rings round it so the joint is clean: the thigh (`top`
 	to the knee) and the shin (the knee to `bottom`) end in the same barrel, turning on the knee's own
 	axis, so one rolls inside the other as it bends. `over`: how far out it has to be to clear the boot
 	(across, behind, in front)."""
 	fs = [FACES[i] for i in np.nonzero(mask[FI].all(1))[0]]
 	tree = BVHTree.FromPolygons([tuple(q) for q in v], fs)
-	nu = 16
 
 	def mid(y):
 		t = min(1.0, max(0.0, (k.y - y) / (k.y - an.y)))
@@ -425,8 +424,8 @@ def limb(v, mask, k, an, top, bottom, mat, o, over=None, sink=0.0):
 			hit = tree.ray_cast(c + d * 0.3, -d)
 			r.append(0.3 - hit[3] if hit[0] is not None else None)
 		for i in range(nu):
-			if r[i] is None or r[i] < 0.02:
-				near = [r[(i + j) % nu] for j in (-2, -1, 1, 2) if r[(i + j) % nu] and r[(i + j) % nu] > 0.02]
+			if r[i] is None or r[i] < 0.012:
+				near = [r[(i + j) % nu] for j in (-2, -1, 1, 2) if r[(i + j) % nu] and r[(i + j) % nu] > 0.012]
 				r[i] = sum(near) / len(near) if near else 0.05
 			if over:
 				a = 2 * math.pi * i / nu
@@ -553,11 +552,15 @@ def boots(b, knee, side):
 
 
 def head_of(b, h):
+	put("Fit_%s_Head" % b.name, head_parts(b), h)
+
+
+def head_parts(b, tris=2700):
 	"""The face and neck. Each build has its own; hair and hats sit on the lot."""
 	v = b.v
 	y, z, x = v[:, 1] - LIFT, v[:, 2], np.abs(v[:, 0])
 	near = np.minimum(np.linalg.norm(AVG_V - np.array(EYE), axis=1), np.linalg.norm(AVG_V - np.array([-EYE[0], EYE[1], EYE[2]]), axis=1))
-	hide = cut_out(v, (part("head", "torso") > 0.6) & (y > 1.485) & (x < 0.105) & (part("upperL", "upperR") < 0.05), 2700, "skin", NECK,
+	hide = cut_out(v, (part("head", "torso") > 0.6) & (y > 1.485) & (x < 0.105) & (part("upperL", "upperR") < 0.05), tris, "skin", NECK,
 		fine=near < 0.021)
 	# (the marks on the face are drawn on the average one: the same spot on the mesh is the same spot on everyone)
 	ay, az, ax = AVG_V[:, 1] - LIFT, AVG_V[:, 2], np.abs(AVG_V[:, 0])
@@ -571,7 +574,7 @@ def head_of(b, h):
 	b.head_faces = [f for f in FACES if all(PW[i, 1] > 0.3 and AVG_V[i, 1] > 1.5 for i in f)]
 	for p in pcs:
 		grow(p)
-	put("Fit_%s_Head" % b.name, pcs, h)
+	return pcs
 
 
 def grow(p):
@@ -647,16 +650,54 @@ def beard_field():
 	return np.where(part("head") > 0.4, np.minimum(f, np.where(z > 0.11, mouth, 1.0)), -1.0)
 
 
+def stand_off(b, field, off, mat="hair", edge=0.010):
+	"""Hair standing off the skin by `off` wherever `field` is above 0, feathered down to it at its edge."""
+	if not hasattr(b, "soft"):
+		b.soft = b.normals(smooth(b.v, 4))
+	w = b.v + b.soft * (np.asarray(off) * ramp(field, -0.001, edge) + 0.0008).reshape(-1, 1)
+	return grow(cut_field(w, field, mat, NECK))
+
+
+def drape(y0, y1, w0, w1, z0, z1, wave, seed, cols=15, rows=8, spread=1.25):
+	"""Hair hanging down the back from under the hat: a thick curtain with a ragged end."""
+	rng = random.Random(seed)
+	end = [rng.uniform(-1, 1) for _ in range(cols)]
+	p = Piece("hair")
+	grids = []
+	for inner in (0, 1):
+		g = []
+		for i in range(rows + 1):
+			u = i / rows
+			row = []
+			for j in range(cols):
+				t = -1 + 2 * j / (cols - 1)
+				a = t * spread
+				drop = (y1 - y0) * u * (1.0 - 0.22 * abs(t) ** 2) + (0.016 * end[j] * u * u)
+				rx = w0 + (w1 - w0) * u + 0.004 * math.sin(j * 2.1 + u * wave) * (0.3 + u)
+				zz = z0 + (z1 - z0) * u ** 1.4 + 0.004 * math.sin(j * 1.7 + u * wave * 1.3)
+				k = 1.0 - inner * (0.16 - 0.10 * u)
+				row.append(p.bm.verts.new((math.sin(a) * rx * k, y0 + drop, 0.035 - (0.035 - zz) * math.cos(a) * k)))
+			g.append(row)
+		grids.append(g)
+	o, n_ = grids
+	for i in range(rows):
+		for j in range(cols - 1):
+			p.bm.faces.new((o[i][j], o[i][j + 1], o[i + 1][j + 1], o[i + 1][j]))
+			p.bm.faces.new((n_[i][j], n_[i + 1][j], n_[i + 1][j + 1], n_[i][j + 1]))
+		for j, fl in ((0, 0), (cols - 1, 1)):
+			p.bm.faces.new((o[i][j], o[i + 1][j], n_[i + 1][j], n_[i][j]))
+	for j in range(cols - 1):
+		p.bm.faces.new((o[rows][j], o[rows][j + 1], n_[rows][j + 1], n_[rows][j]))
+	p.warp(lambda q: hv(q.x, q.y, q.z))
+	return p
+
+
 def looks(b, h):
 	v = b.v
 	ay, az = AVG_V[:, 1] - LIFT, AVG_V[:, 2]
 	hf, bf = hair_field(b.name != "fem"), beard_field()
-	nb = b.normals(smooth(v, 4))
 
-	def shell(field, off, mat="hair"):
-		"""Hair standing off the skin by `off`, feathered down to it at its edge."""
-		w = v + nb * (np.asarray(off) * ramp(field, -0.001, 0.010) + 0.0008).reshape(-1, 1)
-		return grow(cut_field(w, field, mat, NECK))
+	shell = lambda field, off: stand_off(b, field, off)
 	buzz = lambda: shell(hf, np.full(N, 0.0022))
 	short = lambda: shell(hf, 0.004 + 0.007 * ramp(ay, 1.62, 1.72))
 
@@ -666,38 +707,6 @@ def looks(b, h):
 	wear("buzz", lambda: [buzz()])
 	wear("short", lambda: [short()])
 
-	def drape(y0, y1, w0, w1, z0, z1, wave, seed, cols=15, rows=8, spread=1.25):
-		"""Hair hanging down the back from under the hat: a thick curtain with a ragged end."""
-		rng = random.Random(seed)
-		end = [rng.uniform(-1, 1) for _ in range(cols)]
-		p = Piece("hair")
-		grids = []
-		for inner in (0, 1):
-			g = []
-			for i in range(rows + 1):
-				u = i / rows
-				row = []
-				for j in range(cols):
-					t = -1 + 2 * j / (cols - 1)
-					a = t * spread
-					drop = (y1 - y0) * u * (1.0 - 0.22 * abs(t) ** 2) + (0.016 * end[j] * u * u)
-					rx = w0 + (w1 - w0) * u + 0.004 * math.sin(j * 2.1 + u * wave) * (0.3 + u)
-					zz = z0 + (z1 - z0) * u ** 1.4 + 0.004 * math.sin(j * 1.7 + u * wave * 1.3)
-					k = 1.0 - inner * (0.16 - 0.10 * u)
-					row.append(p.bm.verts.new((math.sin(a) * rx * k, y0 + drop, 0.035 - (0.035 - zz) * math.cos(a) * k)))
-				g.append(row)
-			grids.append(g)
-		o, n_ = grids
-		for i in range(rows):
-			for j in range(cols - 1):
-				p.bm.faces.new((o[i][j], o[i][j + 1], o[i + 1][j + 1], o[i + 1][j]))
-				p.bm.faces.new((n_[i][j], n_[i + 1][j], n_[i + 1][j + 1], n_[i][j + 1]))
-			for j, fl in ((0, 0), (cols - 1, 1)):
-				p.bm.faces.new((o[i][j], o[i + 1][j], n_[i + 1][j], n_[i][j]))
-		for j in range(cols - 1):
-			p.bm.faces.new((o[rows][j], o[rows][j + 1], n_[rows][j + 1], n_[rows][j]))
-		p.warp(lambda q: hv(q.x, q.y, q.z))
-		return p
 	# The mullet: business in the front, party down past the collar
 	wear("mullet", lambda: [short(), drape(1.70, 1.415, 0.078, 0.098, -0.060, -0.118, 7.0, 3)])
 	# The permed one: wider, curlier, shorter
