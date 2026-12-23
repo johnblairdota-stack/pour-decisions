@@ -7,9 +7,9 @@ extends RefCounted
 
 const F := preload("res://scripts/factory.gd")
 const LIB := "res://assets/street/street.glb"
-const FarOff := preload("res://scripts/far_off.gd")
 const TILE := 160.0
-const PLAIN := 140.0     # the lights, benches and shelters are plainer past this
+const FarOff := preload("res://scripts/far_off.gd")
+const PLAIN := 70.0      # the lights, benches and shelters are plainer past this
 
 const COLORS := {
 	"galv": Color("a9b0b5"), "galv_dark": Color("7d858b"), "lamp_head": Color("5a6168"), "lamp_glow": Color("fff4d0"),
@@ -89,8 +89,7 @@ static func place(root: Node3D, items: Array) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 		if name in ["StreetLight", "ParkLight", "ParkBench", "BBQShelter"]:
-			for c in FarOff.levels(mi, [[mesh(name + "Low"), PLAIN]]):
-				root.add_child(c)
+			FarOff.levels(mi, [[mesh(name + "Low"), PLAIN]])
 
 ## A model standing at `p` (ground), its front (+z) towards `face`.
 static func at(p: Vector2, face: Vector2, y := 0.0, sx := 1.0) -> Transform3D:

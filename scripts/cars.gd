@@ -18,10 +18,10 @@ const LIB := "res://assets/cars/cars.glb"
 const ESTATE := "res://data/hamilton_reach.json"
 const PAINT_ONE := preload("res://shaders/car_paint.gdshader")
 const PAINT_MANY := preload("res://shaders/car_paint_many.gdshader")
-const LOT := 40.0            # parked cars are batched in tiles this wide,
-const CLOSE := 55.0          # full models this close to the camera,
-const MIDDLE := 130.0        # lighter ones (<Name>Mid) to here,
-const DETAIL := 300.0        # lighter again (<Name>Low) to here, boxes past it
+const TILE := 80.0
+const CLOSE := 45.0          # cars are full models this close to a camera,
+const MIDDLE := 110.0        # lighter ones (<Name>Mid) to here,
+const DETAIL := 260.0        # lighter again (<Name>Low) to here, boxes past it
 const DRIVE_R := 700.0       # roads this close to the site get traffic
 const KERB_R := 380.0        # local streets this close get cars parked along them
 const DRIVERS := 26
@@ -102,9 +102,7 @@ func setup(d: Dictionary, keep_clear: Callable, taken: Callable, road: Callable,
 		mi.set_instance_shader_parameter("tint", BUS if bus else PAINT[rng.randi() % PAINT.size()])
 		mi.visibility_range_end = 900.0
 		add_child(mi)
-		for c in FarOff.levels(mi, [[mesh(_mid(name)), CLOSE], [mesh(_low(name)), MIDDLE]]):
-			c.set_instance_shader_parameter("tint", mi.get_instance_shader_parameter("tint"))
-			mi.add_child(c)
+		FarOff.levels(mi, [[mesh(_mid(name)), CLOSE], [mesh(_low(name)), MIDDLE]], false)
 		var limit := 12.5 if r["kind"] == "trunk" else 10.0
 		var cruise := limit * rng.randf_range(0.75, 1.0) * (0.8 if bus else 1.0)
 		var size := mi.mesh.get_aabb().size
@@ -233,47 +231,39 @@ static func _near_any(p: Vector2, segs: Array, dist: float) -> bool:
 			return true
 	return false
 
-## Parked cars as multimeshes by tile: the models close up, boxes further off.
+## Parked cars as one multimesh for each model in a tile: the full models close up, lighter ones and then
+## boxes further off (far_off.gd).
 func _place_parked(items: Array) -> void:
 	var groups := {}
 	for it in items:
 		var t: Transform3D = it[1]
-		var key := "%s|%d|%d" % [it[0], floori(t.origin.x / LOT), floori(t.origin.z / LOT)]
+		var key := "%s|%d|%d" % [it[0], floori(t.origin.x / TILE), floori(t.origin.z / TILE)]
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append(it)
 	for key in groups:
 		var name: String = (key as String).split("|")[0]
 		var far := {"Sedan": "SedanFar", "Hatch": "SedanFar", "SUV": "SUVFar", "Ute": "UteFar", "Van": "SUVFar"}.get(name, "UteFar") as String
-		var box := AABB()
-		for lod in [[name, 0.0, CLOSE], [_mid(name), CLOSE, MIDDLE], [_low(name), MIDDLE, DETAIL], [far, DETAIL, 2500.0]]:
-			var m := _parked_mesh(lod[0])
-			if m == null:
-				continue
-			var list: Array = groups[key]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = m
-			mm.instance_count = list.size()
-			for i in list.size():
-				mm.set_instance_transform(i, list[i][1])
-				mm.set_instance_color(i, list[i][2])
-				if list[i].size() < 4:
-					list[i].append([])
-					parked.append([list[i][0], list[i][1], list[i][3]])
-				list[i][3].append([mm, i])
-			var mi := MultiMeshInstance3D.new()
-			mi.name = "Parked_" + (key as String).replace("|", "_") + {0.0: "", CLOSE: "_mid", MIDDLE: "_low"}.get(lod[1], "_far")
-			mi.multimesh = mm
-			# (one box for every level, so they all swap at the same distance)
-			if lod[1] == 0.0:
-				box = mi.get_aabb()
-			mi.custom_aabb = box
-			mi.visibility_range_begin = lod[1]
-			mi.visibility_range_end = lod[2]
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(mi)
+		var m := _parked_mesh(name)
+		if m == null:
+			continue
+		var list: Array = groups[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = m
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i][1])
+			mm.set_instance_color(i, list[i][2])
+			parked.append([list[i][0], list[i][1], [[mm, i]]])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Parked_" + (key as String).replace("|", "_")
+		mi.multimesh = mm
+		mi.visibility_range_end = 2500.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		FarOff.levels(mi, [[_parked_mesh(_mid(name)), CLOSE], [_parked_mesh(_low(name)), MIDDLE], [_parked_mesh(far), DETAIL]])
 
 # ------------------------------------------------------------------ driving
 

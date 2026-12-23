@@ -71,6 +71,7 @@ func build_band() -> void:
 	game.band_box.visible = false
 	layer.add_child(game.band_box)
 	game.band_view = SubViewport.new()
+	game.band_view.add_to_group("views")      # (far_off.gd)
 	game.band_view.world_3d = game.get_viewport().world_3d
 	# (off till its frame's shown: the container turns it on and off with its
 	# own visibility from then on, but not for a view added while it's hidden,
@@ -221,6 +222,7 @@ func build_insets() -> void:
 		box.visible = false
 		layer.add_child(box)
 		var view := SubViewport.new()
+		view.add_to_group("views")
 		view.size = Vector2i(int(INSET.x), int(INSET.y))
 		view.world_3d = game.get_viewport().world_3d
 		# (off till its frame's shown, as the street band's)
@@ -291,6 +293,7 @@ func _build_gauge_pop(layer: CanvasLayer) -> void:
 	gauge_pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(gauge_pop)
 	var view := SubViewport.new()
+	view.add_to_group("views")
 	view.size = Vector2i(int(GAUGE_POP.x), int(GAUGE_POP.y))
 	view.world_3d = game.get_viewport().world_3d
 	# (off till its frame's shown, as the street band's)

@@ -13,8 +13,8 @@ const LEAF := preload("res://shaders/foliage_leaf.gdshader")
 
 const NEAR := 520.0      # m from the site: past this a tree's drawn as its far stand-in
 const SHADOW := 320.0    # ...and only trees this close cast shadows
-const TILE := 120.0      # near trees are batched in tiles this wide,
-const FULL := 120.0      # drawn in full this close to the camera and lighter (<Name>Mid) past it
+const TILE := 160.0      # near trees are batched in tiles this wide,
+const FULL := 70.0       # drawn in full this close to a camera and lighter (<Name>Mid) past it
 ## The leafy ones that have a <Name>Mid
 const MIDS := ["Fig", "Jacaranda", "Poinciana", "PoincianaBloom", "Gum", "Paperbark", "Tuckeroo", "SheOak", "Mangrove", "Bottlebrush"]
 
@@ -177,5 +177,4 @@ static func plant(root: Node3D, trees: Array, rng: RandomNumberGenerator, clear_
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 		if sp in MIDS:
-			for c in FarOff.levels(mi, [[mesh(sp + "Mid"), FULL]]):
-				root.add_child(c)
+			FarOff.levels(mi, [[mesh(sp + "Mid"), FULL]])
