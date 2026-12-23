@@ -17,9 +17,7 @@ static func levels(mi: GeometryInstance3D, lighter: Array) -> Array:
 		var c: GeometryInstance3D
 		if mi is MultiMeshInstance3D:
 			c = MultiMeshInstance3D.new()
-			var mm: MultiMesh = (mi as MultiMeshInstance3D).multimesh.duplicate()
-			mm.mesh = lv[0]
-			(c as MultiMeshInstance3D).multimesh = mm
+			(c as MultiMeshInstance3D).multimesh = _same_places((mi as MultiMeshInstance3D).multimesh, lv[0])
 		else:
 			c = MeshInstance3D.new()
 			(c as MeshInstance3D).mesh = lv[0]
@@ -37,6 +35,21 @@ static func levels(mi: GeometryInstance3D, lighter: Array) -> Array:
 	mi.set_meta("copies", out.map(func(x: GeometryInstance3D) -> Variant:
 		return (x as MultiMeshInstance3D).multimesh if x is MultiMeshInstance3D else null))
 	return out
+
+## `mesh` at every place, colour and custom value `from` has. (Not duplicate():
+## a headless run keeps no instance buffer, and copying the empty one errors.)
+static func _same_places(from: MultiMesh, mesh: Mesh) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = from.transform_format
+	mm.use_colors = from.use_colors
+	mm.use_custom_data = from.use_custom_data
+	mm.mesh = mesh
+	mm.instance_count = from.instance_count
+	mm.visible_instance_count = from.visible_instance_count
+	var places := from.buffer
+	if not places.is_empty():
+		mm.buffer = places
+	return mm
 
 ## Moves instance `i` in every one of `mms`: a multimesh and its lighter
 ## copies (the "copies" meta levels() leaves on it).
