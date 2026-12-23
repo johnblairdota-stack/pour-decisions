@@ -34,6 +34,7 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   name (`factory.gd paint_tex`) and lays it over its own colours
   (`shaders/paint.gdshaderinc`). To give a file one, call `paint.bake()` before
   `export_glb(..., uv=True)`, then set its `.import` to VRAM compressed with mipmaps.
+  Most scripts take `--shape`, which skips the bake while you work on a shape.
 - `site.py`: the site set-up (sheds, loos, fencing, skip and bins, laydown, gas,
   genset, light tower, safety kit, crib corner, washout bay) -> `assets/site/site.glb`,
   placed by `scripts/yard.gd`; also the blue edge screens round the top floors.
@@ -42,7 +43,9 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   pandanus, grey mangrove, bottlebrush, lomandra), each with a `...Far`
   stand-in -> `assets/nature/trees.glb`, drawn as multimeshes by
   `scripts/flora.gd` (materials there, not in `factory.gd`) where
-  `scripts/surrounds.gd` plants them.
+  `scripts/surrounds.gd` plants them. The crowns are cards with leaves cut
+  out of `assets/nature/leaves.png` (drawn by `tools/looks/leaves.py`, one
+  square per species, `CARDS` in `flora.gd`).
 - `street.py`: street and park furniture (street and park lights, bus shelter,
   benches, bins, bubbler, BBQ shelter, picnic tables, signs, bike hoops, the
   riverwalk railing) -> `assets/street/street.glb`, drawn by `scripts/street.gd`
@@ -59,15 +62,18 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   estate next door (`data/hamilton_reach.json`, traced off the 2017
   and 2022 aerials by `tools/estate_to_game.py`) and the corrugated sheds
   (`shaders/cladding.gdshader`).
-- `people.py`: the public (a chibi in civvies with the crew's joints, and
-  extras for hair, hats, sunnies, backpacks, a coffee, a phone, a dog lead;
+- `people.py`: the public (`civvies.py` dresses the crew's five real bodies in street
+  clothes, on the crew's joints, with extras for hair, hats, sunnies, backpacks, a coffee, a phone, a dog lead;
   a dog, a bicycle, a pram) -> `assets/people/people.glb`, walked along the
   map's paths by `scripts/people.gd`.
 - `cars.py`: the traffic (sedan, hatch, SUV, dual-cab ute with a rack, van,
   a city bus, and 24-triangle far boxes) -> `assets/cars/cars.glb`. The
   body is white so `scripts/cars.gd` gives each car its own colour; it
-  drives them along the real roads and parks the riverside car park traced in
+  drives them along the real roads (parked ones share one mesh and
+  `shaders/car_paint_many.gdshader`) and parks the riverside car park traced in
   `tools/estate_to_game.py`.
+- `autobody.py`: the car body builder `cars.py`, `utes.py` and `smoko.py` share:
+  a side profile and cross sections in, panels, glass, arches and lights out.
 - `utes.py`: the Hilux, Ranger and Shark you drive at knock off, each
   whole, as a Body plus one Wheel, and a Lite one for the traffic; under
   each, `<Name>Under` (chassis, front diff and suspension, sump guard or
