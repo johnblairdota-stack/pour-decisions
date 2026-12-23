@@ -127,7 +127,7 @@ static func model(name: String) -> Node3D:
 				var key := src.resource_name if src != null else ""
 				var k := key + str(outlined)
 				if not _mats.has(k):
-					_mats[k] = F.color_mat(COLORS.get(key, Color.MAGENTA), outlined)
+					_mats[k] = F.painted(F.color_mat(COLORS.get(key, Color.MAGENTA), outlined), LIB)
 				mi.set_surface_override_material(i, _mats[k])
 		if c is GeometryInstance3D:
 			(c as GeometryInstance3D).visibility_range_end = SEE

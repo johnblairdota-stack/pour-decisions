@@ -40,7 +40,7 @@ static func mesh(name: String) -> Mesh:
 		var key := src.resource_name if src != null else ""
 		if key == "lamp_glow":
 			if _glow == null:
-				_glow = F.color_mat(COLORS[key], false)
+				_glow = F.painted(F.color_mat(COLORS[key], false), LIB)
 			m.surface_set_material(i, _glow)
 		else:
 			m.surface_set_material(i, _mat(key))
@@ -50,7 +50,7 @@ static func mesh(name: String) -> Mesh:
 static var _mats := {}
 static func _mat(key: String) -> Material:
 	if not _mats.has(key):
-		_mats[key] = F.color_mat(COLORS.get(key, Color.MAGENTA), false)
+		_mats[key] = F.painted(F.color_mat(COLORS.get(key, Color.MAGENTA), false), LIB, 0.6)
 	return _mats[key]
 
 ## The street lights' glow, 0 (day) to 1 (before sunrise on a dawn pour).
