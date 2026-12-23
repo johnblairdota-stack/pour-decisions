@@ -352,27 +352,101 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
 
 class Verge:
     """Posts and poles never stand on the road: they stand on the footpath just behind the kerb (John, 7 Dec).
-    off(x, y) moves a spot that landed on asphalt to 'back' metres behind the nearest edge of it, when one is within reach."""
+    off(x, y) moves a spot that landed on asphalt to 'back' metres behind the nearest edge of it, when one is within reach.
+    With the mapped roads it also holds the spot outside each street's usual kerb, measured along the whole street, because
+    the photo reading can lose 2-3 m of road in one place (a shadow, a pale patch)."""
 
-    def __init__(self, surf):
+    def __init__(self, surf, roads=()):
         from PIL import Image
         Image.MAX_IMAGE_PIXELS = None
         self.tiles = []
         for bx0, by1, path in surf:
             a = np.asarray(Image.open(path))[..., 0] > 140
             self.tiles.append([bx0, by1, a.shape[0] / 1000.0, a, None])
+        self.kerbs = self._kerbs(roads) if roads else None
+
+    def _kerbs(self, roads, step=2.0, far=10.0):
+        """[x0, y0, x1, y1, left, right] per road segment: the street's usual distance from centre line to kerb on each
+        side (a reading every 'step' metres; three in four fall short of it, as misreads mostly lose road), never less than half the mapped width."""
+        out = []
+        ds = np.arange(0.0, far, 0.25)
+        for w in roads:
+            if w["cls"] == "service":
+                continue
+            p, sides = w["pts"], ([], [])
+            for (ax, ay), (bx, by) in zip(p, p[1:]):
+                ln = math.hypot(bx - ax, by - ay)
+                if ln < 0.5:
+                    continue
+                nx, ny = -(by - ay) / ln, (bx - ax) / ln
+                for s in np.arange(step / 2, ln, step):
+                    x, y = ax + (bx - ax) * s / ln, ay + (by - ay) * s / ln
+                    for got, sd in zip(sides, (1, -1)):
+                        on = self._asphalt(x + nx * sd * ds, y + ny * sd * ds)
+                        if on is not None and on[:4].any():      # a reading where the centre line itself is road
+                            off = np.nonzero(~on[4:])[0]
+                            if len(off):                         # none: a junction mouth or a car park, no kerb here
+                                got.append(ds[4 + off[0]])
+            half = w["width"] / 2
+            l, r = (min(max(half, float(np.percentile(g, 75))), half + 4.0) if len(g) >= 5 else half for g in sides)
+            out += [(ax, ay, bx, by, l, r) for (ax, ay), (bx, by) in zip(p, p[1:]) if math.hypot(bx - ax, by - ay) >= 0.5]
+        return np.array(out, "f8").reshape(-1, 6)
+
+    def _asphalt(self, xs, ys):
+        for bx0, by1, sc, a, _ in self.tiles:
+            if bx0 <= xs[0] < bx0 + 1000 and by1 - 1000 < ys[0] <= by1:
+                return a[np.clip(((by1 - ys) * sc).astype(int), 0, a.shape[0] - 1), np.clip(((xs - bx0) * sc).astype(int), 0, a.shape[1] - 1)]
+        return None
+
+    def outside(self, x, y, back=0.45):
+        """The spot pushed straight out from any street it is inside the usual kerbs of (both streets, at a corner)."""
+        if self.kerbs is None or not len(self.kerbs):
+            return x, y
+        k = self.kerbs
+        k = k[(np.minimum(k[:, 0], k[:, 2]) - 15 < x) & (np.maximum(k[:, 0], k[:, 2]) + 15 > x) & (np.minimum(k[:, 1], k[:, 3]) - 15 < y) & (np.maximum(k[:, 1], k[:, 3]) + 15 > y)]
+        for _ in range(12):
+            worst = None
+            for ax, ay, bx, by, l, r in k:
+                ln = math.hypot(bx - ax, by - ay)
+                ux, uy = (bx - ax) / ln, (by - ay) / ln
+                t, v = (x - ax) * ux + (y - ay) * uy, (y - ay) * ux - (x - ax) * uy
+                need = l if v >= 0 else r
+                if 0 <= t <= ln and abs(v) < need and (worst is None or need - abs(v) > worst[0]):
+                    m = (need + back - abs(v)) * (1 if v >= 0 else -1)
+                    worst = (need - abs(v), x - uy * m, y + ux * m)
+            if worst is None:
+                break
+            x, y = worst[1:]
+        return x, y
+
+    @staticmethod
+    def _solid(a, sc, least=12.0):
+        """The asphalt with its specks filled: a stop line, a patch or a painted-out car (under 'least' m2) is still road,
+        not a footpath to stand a sign on (24 Dec: the Ryan St corner's signs stood on the stop line)."""
+        from scipy import ndimage
+        lab, n = ndimage.label(~a)
+        if not n:
+            return a
+        size = np.bincount(lab.ravel())
+        small = size < least * sc * sc
+        small[0] = False
+        return a | small[lab]
 
     def off(self, x, y, back=0.45, reach=6.0):
+        return self.outside(*self._off(x, y, back, reach), back)
+
+    def _off(self, x, y, back, reach):
         for t in self.tiles:
             bx0, by1, sc, a, near = t
             if not (bx0 <= x < bx0 + 1000 and by1 - 1000 < y <= by1):
                 continue
             i, j = min(int((by1 - y) * sc), a.shape[0] - 1), min(int((x - bx0) * sc), a.shape[1] - 1)
-            if not a[i, j]:
-                return x, y
             if near is None:
                 from scipy import ndimage
+                a = t[3] = self._solid(a, sc)
                 near = t[4] = ndimage.distance_transform_edt(a, return_distances=False, return_indices=True).astype("i4")
+            if not a[i, j]:
+                return x, y
             ex, ey = bx0 + (near[1, i, j] + 0.5) / sc, by1 - (near[0, i, j] + 0.5) / sc
             d = math.hypot(ex - x, ey - y)
             if d > reach or d < 1e-6:
@@ -386,6 +460,12 @@ VERGE = None
 
 def kerbside(x, y):
     return VERGE.off(x, y) if VERGE else (x, y)
+
+
+def off_road(t, R):
+    """A tree whose LiDAR top hangs over a mapped road grows from the footpath: its trunk moves behind the kerb too."""
+    d, _, _, half, _, _ = R.near(t[0], t[1])
+    return [*kerbside(t[0], t[1]), *t[2:]] if d < half + 4.0 and VERGE and VERGE.outside(t[0], t[1], 0.0) != (t[0], t[1]) else t
 
 
 def signal_head(B, x, y, z, a):
@@ -451,6 +531,9 @@ def signals(B, pts, G, arms):
     return n
 
 
+SIGN_POSTS = []                                             # where control_signs stood its posts, so a name post stands clear
+
+
 def control_signs(B, T, pts, G):
     """Stop (red octagon) and give way (white triangle, red edge) signs facing their approach, on its left."""
     n = 0
@@ -463,6 +546,7 @@ def control_signs(B, T, pts, G):
         o = p["width"] / 2 + 0.9
         x, y = p["x"] + lx * o, p["y"] + ly * o
         x, y = kerbside(x, y)
+        SIGN_POSTS.append((x, y))
         z = G.z(x, y)
         a = h + math.pi
         ca, sa = math.cos(a), math.sin(a)
@@ -496,6 +580,8 @@ def name_blades(B, T, junctions, G):
         x = j["x"] + math.cos(a1["h"]) * (a2["width"] / 2 + 1.0) + math.cos(a2["h"]) * (a1["width"] / 2 + 1.0)
         y = j["y"] + math.sin(a1["h"]) * (a2["width"] / 2 + 1.0) + math.sin(a2["h"]) * (a1["width"] / 2 + 1.0)
         x, y = kerbside(x, y)
+        if any(math.hypot(x - q[0], y - q[1]) < 0.4 for q in SIGN_POSTS):    # two posts in one spot draw as a black pole
+            x, y = kerbside(x + math.cos(a1["h"]) * 0.7, y + math.sin(a1["h"]) * 0.7)
         z = G.z(x, y)
         B["galv"].beam((x, y, z), (x, y, z + 3.1), 0.06)
         for q, nm in enumerate(names[:3]):
@@ -889,7 +975,7 @@ def build(col=None, d=None, near=None):
     out["council_lines"] = street_council_lines.build(B, cn.get("parking-line-locations", []), np.concatenate(kerbs) if kerbs else None, laid, R, G, surf, doc["roads"])
     out["paint_marks"] = len(paint)
     global VERGE
-    VERGE = Verge(surf)
+    VERGE = Verge(surf, doc["roads"])
     street_poles_verge = VERGE.off
     out["signal_posts"] = signals(B, doc["points"], G, arms_of(doc["roads"]))
     out["stop_give_way_signs"] = control_signs(B, T, doc["points"], G)
@@ -913,6 +999,7 @@ def build(col=None, d=None, near=None):
     import street_houses
     roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs() + street_houses.boxes() + NO_TREES   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
+    trees = [off_road(t, R) for t in trees]
     out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R)
     import street_fronts
     rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms()
