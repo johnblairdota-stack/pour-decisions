@@ -187,6 +187,7 @@ static func lattice_section(height: float, width: float, bolted := false) -> Nod
 const CREW_GLB := "res://assets/crew/crew.glb"
 const HAND := 0.60
 const HEAD_Y := 1.565
+const CREW_PLAIN := 17.0     # m from the camera: past this the crew's bodies are the lighter ones
 const CrewRig := preload("res://scripts/crew_rig.gd")
 const CrewLook := preload("res://scripts/crew_look.gd")
 const INK_SHEET := "res://assets/crew/ink.png"
@@ -308,6 +309,13 @@ static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
 		# drawn again for every split of the sun's)
 		if n is GeometryInstance3D and (String(n.name).begins_with("Eye") or String(n.name).begins_with("Ink_") or n.name in CREW_NO_SHADOW or String(n.name).get_slice("_", 2) in WHISKERS):
 			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# (from across the site each big part swaps for the plain one inside it: tools/blender/crew.py)
+		if String(n.name).begins_with("Low_"):
+			var full := n.get_parent() as MeshInstance3D
+			(n as MeshInstance3D).visibility_range_begin = CREW_PLAIN
+			(n as MeshInstance3D).custom_aabb = full.get_aabb()
+			(n as MeshInstance3D).cast_shadow = full.cast_shadow
+			full.visibility_range_end = CREW_PLAIN
 	CrewLook.wear(root, {}, parts)
 	# Arms hang a little out from the body
 	(root.get_node("ArmL") as Node3D).rotation.z = -0.12

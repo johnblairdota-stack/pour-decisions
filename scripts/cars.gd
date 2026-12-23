@@ -13,13 +13,15 @@ const F := preload("res://scripts/factory.gd")
 const Utes := preload("res://scripts/utes.gd")
 const ParkWays := preload("res://scripts/park_ways.gd")
 const Terrain := preload("res://scripts/terrain.gd")
+const FarOff := preload("res://scripts/far_off.gd")
 const LIB := "res://assets/cars/cars.glb"
 const ESTATE := "res://data/hamilton_reach.json"
 const PAINT_ONE := preload("res://shaders/car_paint.gdshader")
 const PAINT_MANY := preload("res://shaders/car_paint_many.gdshader")
-const TILE := 80.0
-const CLOSE := 100.0         # parked cars are full models this close to the camera,
-const DETAIL := 260.0        # lighter ones (<Name>Mid) to here, boxes past it
+const LOT := 40.0            # parked cars are batched in tiles this wide,
+const CLOSE := 55.0          # full models this close to the camera,
+const MIDDLE := 130.0        # lighter ones (<Name>Mid) to here,
+const DETAIL := 300.0        # lighter again (<Name>Low) to here, boxes past it
 const DRIVE_R := 700.0       # roads this close to the site get traffic
 const KERB_R := 380.0        # local streets this close get cars parked along them
 const DRIVERS := 26
@@ -100,6 +102,9 @@ func setup(d: Dictionary, keep_clear: Callable, taken: Callable, road: Callable,
 		mi.set_instance_shader_parameter("tint", BUS if bus else PAINT[rng.randi() % PAINT.size()])
 		mi.visibility_range_end = 900.0
 		add_child(mi)
+		for c in FarOff.levels(mi, [[mesh(_mid(name)), CLOSE], [mesh(_low(name)), MIDDLE]]):
+			c.set_instance_shader_parameter("tint", mi.get_instance_shader_parameter("tint"))
+			mi.add_child(c)
 		var limit := 12.5 if r["kind"] == "trunk" else 10.0
 		var cruise := limit * rng.randf_range(0.75, 1.0) * (0.8 if bus else 1.0)
 		var size := mi.mesh.get_aabb().size
@@ -116,6 +121,13 @@ static func _kind(rng: RandomNumberGenerator) -> String:
 	return "Sedan"
 
 # ------------------------------------------------------------------ models
+
+## A model's lighter ones, for past CLOSE and past MIDDLE.
+static func _mid(name: String) -> String:
+	return name + ("Lite" if name in Utes.NAMES else "Mid")
+
+static func _low(name: String) -> String:
+	return ("Ute" if name in Utes.NAMES else name) + "Low"
 
 ## A model's mesh, painted by part; "body" takes each car's own colour.
 static func mesh(name: String) -> Mesh:
@@ -226,15 +238,15 @@ func _place_parked(items: Array) -> void:
 	var groups := {}
 	for it in items:
 		var t: Transform3D = it[1]
-		var key := "%s|%d|%d" % [it[0], floori(t.origin.x / TILE), floori(t.origin.z / TILE)]
+		var key := "%s|%d|%d" % [it[0], floori(t.origin.x / LOT), floori(t.origin.z / LOT)]
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append(it)
 	for key in groups:
 		var name: String = (key as String).split("|")[0]
 		var far := {"Sedan": "SedanFar", "Hatch": "SedanFar", "SUV": "SUVFar", "Ute": "UteFar", "Van": "SUVFar"}.get(name, "UteFar") as String
-		var mid := name + ("Lite" if name in Utes.NAMES else "Mid")
-		for lod in [[name, 0.0, CLOSE], [mid, CLOSE, DETAIL], [far, DETAIL, 2500.0]]:
+		var box := AABB()
+		for lod in [[name, 0.0, CLOSE], [_mid(name), CLOSE, MIDDLE], [_low(name), MIDDLE, DETAIL], [far, DETAIL, 2500.0]]:
 			var m := _parked_mesh(lod[0])
 			if m == null:
 				continue
@@ -252,8 +264,12 @@ func _place_parked(items: Array) -> void:
 					parked.append([list[i][0], list[i][1], list[i][3]])
 				list[i][3].append([mm, i])
 			var mi := MultiMeshInstance3D.new()
-			mi.name = "Parked_" + (key as String).replace("|", "_") + {0.0: "", CLOSE: "_mid"}.get(lod[1], "_far")
+			mi.name = "Parked_" + (key as String).replace("|", "_") + {0.0: "", CLOSE: "_mid", MIDDLE: "_low"}.get(lod[1], "_far")
 			mi.multimesh = mm
+			# (one box for every level, so they all swap at the same distance)
+			if lod[1] == 0.0:
+				box = mi.get_aabb()
+			mi.custom_aabb = box
 			mi.visibility_range_begin = lod[1]
 			mi.visibility_range_end = lod[2]
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

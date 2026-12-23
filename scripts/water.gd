@@ -7,6 +7,9 @@ extends RefCounted
 
 const F := preload("res://scripts/factory.gd")
 const LIB := "res://assets/water/water.glb"
+const FarOff := preload("res://scripts/far_off.gd")
+const ROCK_TILE := 100.0  # the bank's rocks are batched in tiles this wide,
+const ROCKS_FAR := 110.0  # plain ones past this
 
 const COLORS := {
 	"hull_white": Color("f2f2ee"), "hull_navy": Color("1f3550"), "alloy": Color("b8c0c6"), "alloy_dark": Color("8a949b"),
@@ -196,28 +199,37 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 		st.add_vertex(v)
 
 ## Many copies of the models in `items` ([name, Transform3D]), one multimesh each.
+## The rocks go by tile, plain ones past ROCKS_FAR.
 static func _multi(root: Node3D, items: Array, shadows: bool) -> void:
 	var groups := {}
 	for it in items:
-		if not groups.has(it[0]):
-			groups[it[0]] = []
-		groups[it[0]].append(it[1])
-	for name in groups:
+		var key: String = it[0]
+		if key.begins_with("Rock"):
+			var o: Vector3 = (it[1] as Transform3D).origin
+			key += "|%d|%d" % [floori(o.x / ROCK_TILE), floori(o.z / ROCK_TILE)]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(it[1])
+	for key in groups:
+		var name: String = (key as String).split("|")[0]
 		var m := mesh(name)
 		if m == null:
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = m
-		mm.instance_count = groups[name].size()
+		mm.instance_count = groups[key].size()
 		for i in mm.instance_count:
-			mm.set_instance_transform(i, groups[name][i])
+			mm.set_instance_transform(i, groups[key][i])
 		var mi := MultiMeshInstance3D.new()
-		mi.name = "Water_" + name
+		mi.name = "Water_" + (key as String).replace("|", "_")
 		mi.multimesh = mm
 		if not shadows:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+		if name.begins_with("Rock"):
+			for c in FarOff.levels(mi, [[mesh(name + "Low"), ROCKS_FAR]]):
+				root.add_child(c)
 
 # ------------------------------------------------------------------ on the water
 

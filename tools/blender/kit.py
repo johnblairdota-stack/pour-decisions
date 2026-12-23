@@ -395,6 +395,51 @@ def build(name, pieces, palette, parent=None, at=(0, 0, 0), smooth=True, subsurf
 	return o
 
 
+def lower(name, new, tris, merge=None):
+	"""A lighter copy of a finished model for far off: `name` worn down to about `tris` triangles, called
+	`new`. After the paint bake it wears the same strokes. `merge` {material: the one to wear instead}
+	saves draws: small parts nobody can tell apart from there."""
+	src = bpy.data.objects[name]
+	o = src.copy()
+	o.name = new
+	bpy.context.scene.collection.objects.link(o)
+	m = o.modifiers.new("Lower", "DECIMATE")
+	m.ratio = min(1.0, tris / max(1, tri_count([src])))
+	# (the lines between two colours, a vest's tape or a lamp's edge, are what reads from there: they go last)
+	src.data.update()
+	at = {}
+	for p in src.data.polygons:
+		for v in p.vertices:
+			at.setdefault(v, set()).add(p.material_index)
+	# (...and so does an open edge, a shirt's hem or a sleeve, or it creeps up and shows the gap)
+	sides = {}
+	for p in src.data.polygons:
+		for e in p.edge_keys:
+			sides[e] = sides.get(e, 0) + 1
+	hem = {v for e, n in sides.items() if n == 1 for v in e}
+	edge = [v for v, ms in at.items() if len(ms) > 1 or v in hem]
+	if edge:
+		g = o.vertex_groups.new(name="keep")
+		g.add(edge, 1.0, "REPLACE")
+		m.vertex_group = "keep"
+		m.invert_vertex_group = True
+		m.vertex_group_factor = 10.0
+	me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+	o.modifiers.clear()
+	o.data = me
+	me.name = new
+	if merge:
+		names = [mt.name for mt in me.materials]
+		keep = [n for n in names if n not in merge]
+		idx = [keep.index(merge.get(names[p.material_index], names[p.material_index])) for p in me.polygons]
+		mats = [me.materials[n] for n in keep]
+		me.materials.clear()
+		for mt in mats:
+			me.materials.append(mt)
+		me.polygons.foreach_set("material_index", idx)
+	return o
+
+
 def bake_ao(objects=None, samples=32, distance=0.5):
 	"""Bakes ambient occlusion into each mesh's vertex colours ("AO", one
 	value in r/g/b): dark in the tower's lattice, under guards, where an arm
