@@ -6,6 +6,8 @@ extends RefCounted
 
 const LIB := "res://assets/nature/trees.glb"
 const FOLIAGE := preload("res://shaders/foliage.gdshader")
+const CARD := preload("res://shaders/foliage_card.gdshader")
+const LEAVES := preload("res://assets/nature/leaves.png")
 const LEAF := preload("res://shaders/foliage_leaf.gdshader")
 
 const NEAR := 520.0      # m from the site: past this a tree's drawn as its far stand-in
@@ -27,6 +29,9 @@ const COLORS := {
 }
 ## Strap leaves and fronds: thin, so drawn from both sides, and they shimmer
 const STRAP := ["palm", "palm_dead", "foxtail", "pandanus", "lomandra"]
+## Crowns of leaf cards (tools/blender/trees.py LEAVES), each a spray from LEAVES
+const CARDS := ["fig", "fig_dark", "jacaranda", "jacaranda_leaf", "poinciana", "poinciana_red", "gum_leaf",
+	"paperbark_leaf", "tuckeroo", "sheoak", "mangrove", "bottlebrush_leaf"]
 
 ## Per species: how much it moves in the breeze, and its range of sizes
 const SPECIES := {
@@ -83,6 +88,9 @@ static func mesh(sp: String) -> Mesh:
 		var key := src.resource_name if src != null else ""
 		var mat := ShaderMaterial.new()
 		mat.shader = LEAF if key in STRAP else FOLIAGE
+		if key in CARDS and base == sp:
+			mat.shader = CARD
+			mat.set_shader_parameter("leaves", LEAVES)
 		mat.set_shader_parameter("albedo", COLORS.get(key, Color.MAGENTA))
 		mat.set_shader_parameter("sway", sway)
 		mat.set_shader_parameter("flutter", 0.03 if key in STRAP else 0.0)

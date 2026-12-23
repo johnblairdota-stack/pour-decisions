@@ -8,7 +8,8 @@ Run:  python tools/blender/trees.py
 
 Each species is one mesh (one object, a material slot per part) with its
 origin at the foot of the trunk, so the game can draw thousands of them as
-multimeshes (scripts/flora.gd). Every species has a `<Name>Far` stand-in of a
+multimeshes (scripts/flora.gd). The crowns are lumps under a coat of leaf cards
+(assets/nature/leaves.png, tools/looks/leaves.py). Every species has a `<Name>Far` stand-in of a
 few dozen triangles for the ones out past the park.
 """
 import math
@@ -38,7 +39,45 @@ UP = (0.0, 1.0, 0.0)
 
 
 def put(name, pieces):
-	return build(name, pieces, PALETTE, None, smooth=True)
+	o = build(name, pieces, PALETTE, None, smooth=True)
+	me = o.data
+	# (build() keeps the pieces' faces in order, so each can be dressed here)
+	me.uv_layers.new(name="UVMap")
+	col = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER")
+	me.color_attributes.active_color = col
+	me.color_attributes.render_color_index = me.color_attributes.active_color_index
+	uv = me.uv_layers["UVMap"].data
+	col = me.color_attributes["AO"]
+	nors = [tuple(c.vector) for c in me.corner_normals]
+	fi = 0
+	for pc in pieces:
+		at, sc, solid = getattr(pc, "lump", (None, None, 0))
+		for k in range(len(pc.bm.faces)):
+			pol = me.polygons[fi]
+			fi += 1
+			for li in pol.loop_indices:
+				vi = me.loops[li].vertex_index
+				shade = 1.0
+				uv[li].uv = (-1.0, -1.0)      # no leaves here
+				if solid:
+					co = me.vertices[vi].co
+					# lit as part of the lump, not as a flat card
+					q = [(co.x - at[0]) / sc[0], (co.z - at[1]) / sc[1], (-co.y - at[2]) / sc[2]]
+					nx = norm((q[0] / sc[0], q[1] / sc[1], q[2] / sc[2]))
+					nors[li] = (nx[0], -nx[2], nx[1])
+					shade = 0.68
+					if k >= solid:
+						kind, r = pc.cards
+						j = vi - pol_first(me, pol)
+						uv[li].uv = ((kind + (0.02 if j in (0, 3) else 0.98)) / 4, 0.02 if j < 2 else 0.98)
+						shade = min(1.0, 0.72 + 0.32 * max(0.0, math.sqrt(sum(c * c for c in q)) / r - 0.75) / 0.4)
+				col.data[li].color = (shade, shade, shade, 1.0)
+	me.normals_split_custom_set(nors)
+	return o
+
+
+def pol_first(me, pol):
+	return min(me.loops[i].vertex_index for i in pol.loop_indices)
 
 
 # ---------------------------------------------------------------- helpers
@@ -56,13 +95,59 @@ def cross(a, b):
 	return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
-def clump(r, mat, at, s=(1, 1, 1), rng=None, sub=2, jitter=0.16):
-	"""A lump of foliage: a jittered icosphere (the toon light bands it)."""
+# Which leaf spray each foliage wears (tools/looks/leaves.py), how many cards
+# per lump (times its radius squared), how big a card is (m) and how far it
+# hangs (0 straight out, 1 down)
+LEAVES = {
+	"fig": (0, 7.0, 1.7, 0.1), "fig_dark": (0, 7.0, 1.7, 0.1),
+	"jacaranda": (1, 13, 1.25, 0.0), "jacaranda_leaf": (1, 13, 1.3, 0.1),
+	"poinciana": (1, 11, 1.5, 0.05), "poinciana_red": (1, 11, 1.4, 0.0),
+	"gum_leaf": (2, 15, 1.3, 0.55), "paperbark_leaf": (2, 16, 1.15, 0.45),
+	"tuckeroo": (0, 15, 1.1, 0.0), "sheoak": (3, 20, 1.5, 0.6),
+	"mangrove": (0, 24, 0.85, 0.0), "bottlebrush_leaf": (2, 80, 0.55, -0.1),
+}
+
+
+def cards(p, r, mat, seed):
+	"""A coat of leaf cards over a lump: a square each, wearing a spray of
+	leaves. Half lie along the lump like shingles, half stand out from it, so
+	the crown's edge is leaves against the sky."""
+	kind, dens, size, hang = LEAVES[mat]
+	n = max(26, int(dens * r * r * 1.25))
+	rng = random.Random(seed)
+	for i in range(n):
+		y = 1.0 - 2.0 * (i + 0.5) / n
+		if y < -0.8:
+			continue
+		a = i * 2.39996 + rng.uniform(-0.35, 0.35)
+		q = math.sqrt(max(0.0, 1.0 - y * y))
+		d = norm((math.sin(a) * q, y, math.cos(a) * q))
+		# `g` is the way the spray grows, `sd` across it
+		t0 = norm(cross(d, UP if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)))
+		t1 = cross(t0, d)
+		th = rng.uniform(0, 2 * math.pi)
+		tan = add(tuple(t0[k] * math.cos(th) for k in range(3)), t1, math.sin(th))
+		g = norm(add(add(tan, d, rng.uniform(0.25, 0.5) if i % 2 else rng.uniform(0.9, 2.0)), UP, -hang * 1.5))
+		sd = norm(cross(g, norm(add(d, tan, rng.uniform(-0.6, 0.6)))))
+		w = size * rng.uniform(0.8, 1.2)
+		foot = add(tuple(d[k] * r * 0.84 for k in range(3)), g, -w * 0.12)
+		vs = [p.bm.verts.new(c) for c in (add(foot, sd, -w / 2), add(foot, sd, w / 2),
+			add(add(foot, sd, w / 2), g, w), add(add(foot, sd, -w / 2), g, w))]
+		p.bm.faces.new(vs)
+	p.cards = (kind, r)
+
+
+def clump(r, mat, at, s=(1, 1, 1), rng=None, sub=2, jitter=0.16, bare=False):
+	"""A lump of foliage: a jittered icosphere under a coat of leaf cards."""
 	p = Piece(mat)
+	leafy = not bare and mat in LEAVES
 	bmesh.ops.create_icosphere(p.bm, subdivisions=sub, radius=r)
+	p.lump = (at, s, len(p.bm.faces) if leafy else 0)
 	if rng is not None and jitter > 0:
 		for v in p.bm.verts:
-			v.co *= 1.0 + rng.uniform(-jitter, jitter)
+			v.co *= (1.0 + rng.uniform(-jitter, jitter)) * (0.88 if leafy else 1.0)
+	if leafy:
+		cards(p, r, mat, "%s %.3f %.3f" % (mat, r, at[0]))
 	p.scale(*s)
 	return p.move(*at)
 
@@ -111,14 +196,18 @@ def blade(base, d, length, width, mat, droop=0.4, steps=3):
 	return p
 
 
-def disc(r, y, mat, rng, segs=14, wobble=0.25):
-	"""A thin ragged disc on the ground (fallen flowers)."""
-	p = cylinder(r, 0.02, mat, segs=segs, at=(0, y, 0))
-	for v in p.bm.verts:
-		a = math.atan2(v.co.x, v.co.z)
-		k = 1.0 + wobble * math.sin(a * 3 + 1.3) * 0.6 + wobble * math.sin(a * 5 + 0.4) * 0.4
-		v.co.x *= k
-		v.co.z *= k
+def petals(r, mat, rng, n):
+	"""Fallen flowers: flat scraps on the ground, thick by the trunk and
+	thinning out."""
+	p = Piece(mat)
+	for i in range(n):
+		a = rng.uniform(0, 2 * math.pi)
+		q = r * rng.random() ** 0.62
+		w = rng.uniform(0.22, 0.5) * (1.15 - 0.6 * q / r)
+		c = (math.sin(a) * q, 0.03 + 0.0004 * i, math.cos(a) * q)
+		t = rng.uniform(0, math.pi)
+		p.bm.faces.new([p.bm.verts.new((c[0] + math.sin(t + k * 1.2566) * w * rng.uniform(0.6, 1.2), c[1],
+			c[2] + math.cos(t + k * 1.2566) * w * rng.uniform(0.6, 1.2))) for k in range(5)])
 	return p
 
 
@@ -141,7 +230,7 @@ def far(name, trunk_h, trunk_r, crowns, trunk_mat="bark"):
 	rng = random.Random(name)
 	p = [cylinder(trunk_r, trunk_h, trunk_mat, segs=5)]
 	for at, r, s, mat in crowns:
-		p.append(clump(r, mat, at, s, rng, sub=2, jitter=0.1))
+		p.append(clump(r, mat, at, s, rng, sub=2, jitter=0.1, bare=True))
 	return put(name, p)
 
 
@@ -179,7 +268,7 @@ def jacaranda():
 	p.append(clump(2.6, "jacaranda", (0.2, 8.2, 0), (1.15, 0.6, 1.15), rng))
 	for i, e in enumerate(ring_pts(7, 3.2, 7.1, rng, 0.0, 0.5, 0.5)):
 		p.append(clump(rng.uniform(1.9, 2.4), "jacaranda_leaf" if i in (2, 5) else "jacaranda", e, (1.0, 0.62, 1.0), rng))
-	p.append(disc(4.6, 0.05, "jacaranda_fallen", rng))
+	p.append(petals(5.0, "jacaranda_fallen", rng, 110))
 	put("Jacaranda", p)
 	far("JacarandaFar", 4.0, 0.3, [((0, 7.4, 0), 1.0, (4.6, 2.8, 4.6), "jacaranda")], "bark_dark")
 
@@ -405,29 +494,18 @@ def lomandra():
 
 def main():
 	reset()
-	fig()
-	jacaranda()
-	poinciana(False)
-	poinciana(True)
-	gum()
-	paperbark()
-	tuckeroo()
-	sheoak()
-	cabbage_palm()
-	foxtail_palm()
-	pandanus()
-	mangrove()
-	bottlebrush()
-	lomandra()
+	for f in (fig, jacaranda, lambda: poinciana(False), lambda: poinciana(True), gum, paperbark, tuckeroo, sheoak,
+			cabbage_palm, foxtail_palm, pandanus, mangrove, bottlebrush, lomandra):
+		f()
 	import bpy
 	tot = 0
 	for o in bpy.context.scene.objects:
 		if o.type == "MESH":
 			t = tri_count([o])
 			tot += t
-			print("  %-18s %5d triangles" % (o.name, t))
+			if not o.name.endswith("Far"): print("  %-18s %5d triangles" % (o.name, t))
 	print("  total %d" % tot)
-	export_glb(OUT)
+	export_glb(OUT, uv=True, colors=True)
 	print("wrote", OUT)
 
 
