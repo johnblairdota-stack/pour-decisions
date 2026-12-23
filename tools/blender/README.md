@@ -15,8 +15,9 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   hand tools, rigging, the two-part bull float, washout sponge ball, wash-down
   gun, tag line eye, the 4x4 park's FREE AIR post and a tyre deflator) ->
   `assets/props/props.glb`.
-- `plant.py`: the agitator truck (cab, chassis, drum with livery spiral, chute)
-  and the line pump with its hopper -> `assets/plant/plant.glb`.
+- `plant.py`: the agitator (cab, chassis, drum with its stripe, chute), the line
+  pump with its hopper and the boom pump truck, in the Painted style
+  (`--preview DIR` draws them) -> `assets/plant/plant.glb`.
 - `towers.py`: the boom tower's lattice sections, collar, turret and arms, the
   builder's hoist (mast sections, cage) and the tower crane -> `assets/plant/towers.glb`.
 - `site.py`: the site set-up (sheds, loos, fencing, skip and bins, laydown, gas,

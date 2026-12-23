@@ -246,6 +246,56 @@ def box(sx, sy, sz, mat="white", bevel=0.0, at=(0, 0, 0)):
 	return p.move(*at)
 
 
+def bevelled(p, bevel, segments=1, angle=30.0):
+	"""Takes the edges off a finished piece, the same width all round (box()'s
+	own bevel stretches with the box)."""
+	es = [e for e in p.bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(angle)]
+	bmesh.ops.bevel(p.bm, geom=es, offset=bevel, segments=segments, affect="EDGES", profile=0.5,
+		clamp_overlap=True)
+	return p
+
+
+def panel(sx, sy, sz, mat="white", bevel=0.0, at=(0, 0, 0)):
+	"""A box centred on `at` with an even bevel: sheet steel, doors, rails."""
+	p = box(sx, sy, sz, mat)
+	if bevel > 0:
+		bevelled(p, bevel)
+	return p.move(*at)
+
+
+def plate(poly, z0, z1, mat="white", bevel=0.0):
+	"""A side view `poly` [(x, y), ...] cut from plate, from z0 to z1."""
+	p = Piece(mat)
+	a = [p.bm.verts.new((x, y, z0)) for x, y in poly]
+	b = [p.bm.verts.new((x, y, z1)) for x, y in poly]
+	n = len(poly)
+	for i in range(n):
+		j = (i + 1) % n
+		p.bm.faces.new((a[i], a[j], b[j], b[i]))
+	p.bm.faces.new(list(reversed(a)))
+	p.bm.faces.new(b)
+	bmesh.ops.recalc_face_normals(p.bm, faces=p.bm.faces)
+	if bevel > 0:
+		bevelled(p, bevel)
+	return p
+
+
+def loft(rows, mat="white", cap_bottom=True, cap_top=False, bevel=0.0):
+	"""Rectangles [(y, x0, x1, half_z), ...] joined up: bins and funnels."""
+	p = Piece(mat)
+	rs = [[p.bm.verts.new(v) for v in ((x0, y, -h), (x1, y, -h), (x1, y, h), (x0, y, h))] for y, x0, x1, h in rows]
+	for a, b in zip(rs, rs[1:]):
+		for i in range(4):
+			p.bm.faces.new((a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]))
+	if cap_bottom:
+		p.bm.faces.new(list(reversed(rs[0])))
+	if cap_top:
+		p.bm.faces.new(rs[-1])
+	if bevel > 0:
+		bevelled(p, bevel)
+	return p
+
+
 def tube(points, r, mat="white", segs=8, closed=False, cap=True):
 	"""A round tube along a polyline of Godot points: straps, cables, hoses.
 	`r` is a radius, or a function of how far along (0 to 1) for a taper."""
@@ -298,9 +348,11 @@ def arc_points(center, radius, a0, a1, steps=12, plane="xz", y=0.0):
 
 # ---------------------------------------------------------------- objects
 
-def build(name, pieces, palette, parent=None, at=(0, 0, 0), smooth=True, subsurf=0, hidden=False):
+def build(name, pieces, palette, parent=None, at=(0, 0, 0), smooth=True, subsurf=0, hidden=False, crease=None):
 	"""Merges pieces (Godot coords, relative to `at`) into one mesh object with
-	a material slot per material name."""
+	a material slot per material name. `crease` (degrees): edges sharper than
+	that stay hard, so flat steel shades flat (the Painted look's soft light
+	shows it)."""
 	me = bpy.data.meshes.new(name)
 	bm = bmesh.new()
 	names = []
@@ -321,6 +373,8 @@ def build(name, pieces, palette, parent=None, at=(0, 0, 0), smooth=True, subsurf
 	bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 	bm.to_mesh(me)
 	bm.free()
+	if crease is not None:
+		me.set_sharp_from_angle(angle=math.radians(crease))
 	o = bpy.data.objects.new(name, me)
 	bpy.context.scene.collection.objects.link(o)
 	for mn in names:

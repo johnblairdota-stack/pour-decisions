@@ -225,6 +225,8 @@ const PROP_COLORS := {
 	"cab": Color("f4f7fa"), "glass": Color("5b7fa8"), "chassis": Color("24324f"), "rim": Color("c9d1d8"),
 	"drum": Color("e8ebee"), "livery": Color("ff7a1a"), "light": Color("fff4c2"), "tail": Color("e5383b"),
 	"amber": Color("ffb020"), "machine_dark": Color("e0a800"), "water": Color("4f8fbf"), "grille": Color("2b2b2b"),
+	"agi_green": Color("0b6239"), "black": Color("24272b"), "steel": Color("afc0d2"), "lamp_glass": Color("fff4c2"),
+	"yellow": Color("f0b41e"), "pump_white": Color("eef0ee"), "pump_red": Color("c8202a"),
 	# The tall plant (tools/blender/towers.py)
 	"orange": Color("ff7a1a"), "ballast": Color("a7aaa6"),
 	# The site set-up (tools/blender/site.py)

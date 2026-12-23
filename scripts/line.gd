@@ -875,8 +875,9 @@ func _build_pump() -> void:
 	pump_unit.rotation.y = PUMP_YAW
 	add_child(pump_unit)
 	# Stationary trailer pump, modelled (tools/blender/plant.py): drawbar and
-	# jack legs, engine canopy, delivery cylinders to the hopper end
-	pump_unit.add_child(F.prop("LinePump", {}, PLANT))
+	# legs, the engine cover hard up against the hopper
+	var trailer := F.prop("LinePump", {}, PLANT)
+	pump_unit.add_child(trailer)
 	_build_exhaust()
 	var lbl := Label3D.new()
 	lbl.text = Settings.brand("pumper")
@@ -886,7 +887,7 @@ func _build_pump() -> void:
 	lbl.modulate = Color("0f1b2d")
 	lbl.outline_size = 0
 	lbl.position = Vector3(0.85, 1.9, 1.02)   # (clear of the gauge)
-	pump_unit.add_child(lbl)
+	trailer.add_child(lbl)   # (so it goes when the boom truck hides the trailer)
 	# Pressure gauge on the operator's side: a big white dial in a black rim,
 	# a red band at the top of the scale and a red needle, with the reading
 	# floating over it in TV-sized type
@@ -922,7 +923,8 @@ func _build_pump() -> void:
 	var hop := Node3D.new()
 	hop.position = Vector3(3.3, 0, 0)
 	pump_unit.add_child(hop)
-	hop.add_child(F.prop("PumpHopper", {}, PLANT))
+	# (the boom truck carries a black one)
+	hop.add_child(F.prop("PumpHopper", {"pump_red": F.color_mat(Color("24272b"))} if kit == "truck" else {}, PLANT))
 	hopper_fill = F.box(Vector3(1.5, 0.05, 1.7), F.color_mat(Color("6c6f73")), Vector3(0, 0.95, 0))
 	hop.add_child(hopper_fill)
 	hopper_label = F.label3d("HOPPER", 34, Color.WHITE)

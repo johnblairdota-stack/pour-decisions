@@ -24,6 +24,8 @@ const PUMP_AREA_SHOTS := {
 	"grabpins": [Vector3(12.2, 1.0, 5.0), 8.0, -1.2, 0.4],
 	"gear": [Vector3(8.0, 1.0, 7.0), 14.0, 0.2, 0.5],
 	"stepover": [Vector3(13.85, 0.8, 2.5), 10.0, 0.55, 0.55],
+	"pumpside": [Vector3(18.4, 1.3, 4.9), 11.0, -0.7, 0.3],
+	"pumpback": [Vector3(20.0, 1.3, 6.4), 9.0, 1.3, 0.5],
 }
 ## Dev: which west wing screenshot this moment of the pour makes, if any.
 const WEST_SHOTS := {"west1": 0.08, "west2": 0.3, "west3": 0.55, "west4": 0.7, "west5": 0.95}
