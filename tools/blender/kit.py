@@ -439,7 +439,7 @@ def bake_ao(objects=None, samples=32, distance=0.5):
 		o.hide_render = h
 
 
-def export_glb(path, objects=None, ao=False, uv=False):
+def export_glb(path, objects=None, ao=False, uv=False, colors=False):
 	os.makedirs(os.path.dirname(path), exist_ok=True)
 	if ao:
 		bake_ao(objects)
@@ -456,7 +456,7 @@ def export_glb(path, objects=None, ao=False, uv=False):
 		export_normals=True,
 		export_texcoords=uv,
 		export_animations=False,
-		export_vertex_color="ACTIVE" if ao else "MATERIAL",
+		export_vertex_color="ACTIVE" if ao or colors else "MATERIAL",
 	)
 
 

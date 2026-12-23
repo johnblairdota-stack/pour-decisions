@@ -32,6 +32,7 @@ const COLORS := {
 	"lori_blue": Color("3255b0"), "lori_orange": Color("f08a24"), "lori_red": Color("d9302c"), "pelican": Color("f6f4ee"),
 	"pelican_black": Color("222222"), "bill_pink": Color("f2b8a8"), "koala": Color("8d9196"), "koala_light": Color("e6e2da"),
 	"nose": Color("1d1d1d"), "possum": Color("6d6c6e"), "possum_dark": Color("2a2a2a"), "possum_pink": Color("e7a7a0"),
+	"glint": Color("ffffff"), "kooka_rufous": Color("a8683c"), "bill_pouch": Color("e8b9a0"),
 	"dragon": Color("6f7a5a"), "dragon_dark": Color("3a3f33"), "dragon_red": Color("b8553a"),
 }
 ## The big ones get the crew's ink outline; on a little bird it'd swamp it
@@ -127,7 +128,7 @@ static func model(name: String) -> Node3D:
 				var key := src.resource_name if src != null else ""
 				var k := key + str(outlined)
 				if not _mats.has(k):
-					_mats[k] = F.color_mat(COLORS.get(key, Color.MAGENTA), outlined)
+					_mats[k] = F.painted(F.color_mat(COLORS.get(key, Color.MAGENTA), outlined), LIB)
 				mi.set_surface_override_material(i, _mats[k])
 		if c is GeometryInstance3D:
 			(c as GeometryInstance3D).visibility_range_end = SEE

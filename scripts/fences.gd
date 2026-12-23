@@ -287,13 +287,13 @@ static func _mat(key: String) -> Material:
 	if key == "paint":
 		var s := ShaderMaterial.new()
 		s.shader = preload("res://shaders/fence_paint.gdshader")
-		m = s
+		m = F.painted(s, LIB, 0.55)
 	elif key == "wire":
 		var s := ShaderMaterial.new()
 		s.shader = preload("res://shaders/chainlink.gdshader")
 		m = s
 	else:
-		m = F.color_mat(COLORS.get(key, Color.MAGENTA), false)
+		m = F.painted(F.color_mat(COLORS.get(key, Color.MAGENTA), false), LIB, 0.6)
 	_mats[key] = m
 	return m
 

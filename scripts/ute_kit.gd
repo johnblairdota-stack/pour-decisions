@@ -114,10 +114,10 @@ static func _mat(key: String) -> Material:
 	if key == "body":
 		var s := ShaderMaterial.new()
 		s.shader = preload("res://shaders/car_paint.gdshader")
-		m = s
+		m = F.painted(s, LIB, 0.5)
 	elif key in ["light", "lens"]:
 		m = F.color_mat(COLORS[key], false, Color(1.0, 0.97, 0.88) * 0.3)
 	else:
-		m = F.color_mat(COLORS.get(key, Color.MAGENTA), false)
+		m = F.painted(F.color_mat(COLORS.get(key, Color.MAGENTA), false), LIB, 0.6)
 	_mats[key] = m
 	return m

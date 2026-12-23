@@ -14,6 +14,11 @@ uniform float fade_far = 30.0;
 uniform float crown_top = 0.0;   // m, the model's top at scale 1
 uniform float crown_r = 1.0;     // m, the crown's half-width at scale 1
 varying float crown_k;
+#ifdef LEAF_CARDS
+// Leaf cards (tools/blender/trees.py): each wears a spray of leaves out of
+// assets/nature/leaves.png. The lump under them has UVs below zero.
+uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
+#endif
 
 void vertex() {
 	crown_k = 1.0;
@@ -34,6 +39,20 @@ void vertex() {
 }
 
 void fragment() {
+	float leaf_k = 1.0;
+#ifdef LEAF_CARDS
+	// (a leaf's lit as part of the crown, whichever side of it is seen)
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	vec4 lf = texture(leaves, UV);
+	if (UV.x > 0.0) {
+		// (far off the spray's mipmaps thin out: ask less of them)
+		vec2 px = fwidth(UV * vec2(textureSize(leaves, 0)));
+		if (lf.a < mix(0.5, 0.22, clamp(log2(max(px.x, px.y)) / 4.0, 0.0, 1.0))) {
+			discard;
+		}
+		leaf_k = 0.55 + lf.r * 0.95;
+	}
+#endif
 	float d = length(VERTEX);
 	if (d < fade_far) {
 		float a = smoothstep(fade_near, fade_far, d);
@@ -42,7 +61,7 @@ void fragment() {
 			discard;
 		}
 	}
-	ALBEDO = albedo.rgb * COLOR.rgb * crown_k;
+	ALBEDO = albedo.rgb * COLOR.rgb * crown_k * leaf_k;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.15;
 	lk_rim = rim_amount;

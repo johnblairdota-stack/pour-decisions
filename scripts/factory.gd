@@ -372,6 +372,15 @@ static func paint_tex(glb: String) -> Texture2D:
 		_paints[glb] = load(p) if ResourceLoader.exists(p) else null
 	return _paints[glb]
 
+## Lays a model file's baked paint and shading over a material made for it.
+static func painted(m: ShaderMaterial, glb: String, k := 1.0) -> ShaderMaterial:
+	m.set_shader_parameter("vc_ao", VC_AO)
+	var tex := paint_tex(glb)
+	if tex != null:
+		m.set_shader_parameter("paint_tex", tex)
+		m.set_shader_parameter("paint", k)
+	return m
+
 ## `outline` > 0 sets the outline's thickness (else the shader's own).
 static func _crew_mat(key: String, outline := 0.0, glb := "") -> ShaderMaterial:
 	var tex := paint_tex(glb)

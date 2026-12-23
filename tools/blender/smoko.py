@@ -24,7 +24,11 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from kit import (arc_points, box, build, cylinder, export_glb, extrude, lathe, reset, sphere,  # noqa: E402
+import bpy  # noqa: E402  (before bmesh, which it provides)
+import paint  # noqa: E402
+from cars import van_body  # noqa: E402
+from line_gear import skin  # noqa: E402
+from kit import (arc_points, box, build, cylinder, export_glb, extrude, lathe, panel, reset, sphere,  # noqa: E402
 	tri_count, torus, tube)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -41,8 +45,11 @@ PALETTE = {
 }
 
 
-def put(name, pieces, smooth=False):
-	return build(name, pieces, PALETTE, None, smooth=smooth)
+def put(name, pieces):
+	o = build(name, pieces, PALETTE, None, crease=35)
+	if name == "CoffeeVan":
+		o["ao_floor"] = 0.6       # (paint is smooth panels between few corners: full shading would smear)
+	return o
 
 
 def rod(r, h, mat, segs=10, bevel=0.0):
@@ -52,68 +59,22 @@ def rod(r, h, mat, segs=10, bevel=0.0):
 
 # ---------------------------------------------------------------- the van
 
-L, W, HT = 5.0, 1.9, 2.42     # long (z), wide (x), roof height
-FRONT, BACK = 2.45, -2.5
-WR = 0.33                     # wheel radius
+L, W, HT = 5.0, 1.9, 2.36     # long (z), wide (x), roof height
+BELT = 1.0
+# The hatch on the left (+x): opening along z, its sill and lintel heights
+HZ0, HZ1 = -1.75, 0.45
+HY0, HY1 = BELT - 0.015 + 0.09 * (HT - BELT + 0.015), BELT - 0.015 + 0.90 * (HT - BELT + 0.015)
+NAMES = {"trim": "van_trim", "well": "van_trim", "rack": "steel", "rotor": "steel", "plate": "sign", "liner": "van_trim"}
 
 
 def van():
-	pc = []
-	# The body: its side profile (z, y) run across the width, then a rounded
-	# roof cap on top so the silhouette isn't a brick
-	prof = [(BACK, 0.38), (BACK, HT - 0.12), (1.35, HT - 0.12), (2.05, 1.32), (2.32, 1.12), (FRONT, 0.86),
-		(FRONT, 0.38)]
-	body = extrude(prof, -W / 2, W / 2, "van")
-	pc.append(body)
-	pc.append(box(W - 0.06, 0.16, 3.9, "van", bevel=0.07, at=(0, HT - 0.06, -0.55)))
-	# Bumpers, and a dark sill along the bottom
-	pc.append(box(W + 0.04, 0.18, 0.14, "van_trim", bevel=0.04, at=(0, 0.47, FRONT + 0.03)))
-	pc.append(box(W + 0.04, 0.18, 0.14, "van_trim", bevel=0.04, at=(0, 0.47, BACK - 0.03)))
-	for sx in (-1, 1):
-		pc.append(box(0.03, 0.12, 4.6, "van_trim", at=(sx * (W / 2 + 0.01), 0.42, -0.05)))
-	# Brown stripe round the waist, under the hatch
-	for sx in (-1, 1):
-		pc.append(box(0.012, 0.1, 4.7, "van_stripe", at=(sx * (W / 2 + 0.006), 0.92, -0.12)))
-	# Windscreen and the cab's side windows
-	ws = extrude([(1.4, HT - 0.2), (2.0, 1.38), (2.04, 1.36), (1.44, HT - 0.18)], -W / 2 + 0.1, W / 2 - 0.1, "glass")
-	ws.move(0, 0, 0.012)
-	pc.append(ws)
-	for sx in (-1, 1):
-		win = extrude([(0.75, 1.4), (1.85, 1.4), (1.42, 2.1), (0.75, 2.1)], 0, 0.012, "glass")
-		win.move(sx * (W / 2) + (0.0 if sx > 0 else -0.012), 0, 0)
-		pc.append(win)
-		# door shut lines and handle
-		pc.append(box(0.012, 1.25, 0.02, "van_trim", at=(sx * (W / 2 + 0.003), 1.05, 0.72)))
-		pc.append(box(0.03, 0.03, 0.14, "van_trim", bevel=0.01, at=(sx * (W / 2 + 0.01), 1.22, 0.85)))
-		# mirror
-		pc.append(box(0.04, 0.2, 0.12, "van_trim", bevel=0.02, at=(sx * (W / 2 + 0.16), 1.55, 1.75)))
-		pc.append(box(0.16, 0.03, 0.03, "van_trim", at=(sx * (W / 2 + 0.07), 1.5, 1.78)))
-	# Lights
-	for sx in (-1, 1):
-		pc.append(box(0.32, 0.14, 0.03, "light", bevel=0.02, at=(sx * 0.66, 0.93, FRONT + 0.0)))
-		pc.append(box(0.12, 0.42, 0.03, "tail", bevel=0.015, at=(sx * 0.85, 1.2, BACK - 0.005)))
-	pc.append(box(0.9, 0.12, 0.02, "van_trim", bevel=0.01, at=(0, 0.72, FRONT + 0.005)))
-	# Back doors: the shut line and a window each
-	pc.append(box(0.02, 1.7, 0.012, "van_trim", at=(0, 1.3, BACK - 0.004)))
-	for sx in (-1, 1):
-		pc.append(box(0.7, 0.45, 0.012, "glass", at=(sx * 0.42, 1.85, BACK - 0.006)))
-	# Wheels: tyre, rim and hub nut, set into dark arches
-	for z in (1.55, -1.55):
-		for sx in (-1, 1):
-			x = sx * (W / 2 - 0.12)
-			pc.append(rod(WR, 0.22, "tyre", 20, bevel=0.05).rot("z", math.pi / 2).move(x, WR, z))
-			pc.append(rod(0.2, 0.226, "rim", 14).rot("z", math.pi / 2).move(x, WR, z))
-			pc.append(rod(0.06, 0.24, "van_trim", 8).rot("z", math.pi / 2).move(x, WR, z))
-			arch = tube(arc_points((0, 0, 0), WR + 0.06, 0.0, math.pi, 12, plane="xy"), 0.035, "van_trim", 6)
-			arch.rot("y", math.pi / 2).move(sx * (W / 2 + 0.01), WR, z)
-			pc.append(arch)
-	pc += hatch()
-	pc += roof_sign()
-	return pc
-
-
-# The hatch on the left (+x): opening along z, its sill and lintel heights
-HZ0, HZ1, HY0, HY1 = -1.75, 0.45, 1.08, 2.05
+	c = van_body(L, W, HT, "van", 0.30, (1.55, -1.55), BELT, 0.03, 0.012, (HZ1, HZ0))
+	for s in (-1, 1):
+		c.line([(0.90, 1.55), (0.90, -L / 2 + 0.10)], 0.028, "van_stripe", s)
+	for p in c.p:
+		p.mat = NAMES.get(p.mat, p.mat)
+		p.face_mats = {k: NAMES.get(m, m) for k, m in p.face_mats.items()}
+	return c.p + hatch() + roof_sign()
 
 
 def hatch():
@@ -122,28 +83,40 @@ def hatch():
 	zc = (HZ0 + HZ1) / 2
 	hl = HZ1 - HZ0
 	# The dark inside, seen through the opening, and its frame
-	pc.append(box(0.02, HY1 - HY0, hl, "van_inside", at=(x - 0.005, (HY0 + HY1) / 2, zc)))
+	yc, hh = (HY0 + HY1) / 2, HY1 - HY0
+	pc.append(box(0.02, hh + 0.1, hl + 0.1, "van_inside", at=(x - 1.35, yc, zc)))
+	for y in (HY0 - 0.04, HY1 + 0.04):
+		pc.append(box(1.30, 0.02, hl + 0.1, "van_inside", at=(x - 0.71, y, zc)))
+	for z in (HZ0 - 0.04, HZ1 + 0.04):
+		pc.append(box(1.30, hh + 0.1, 0.02, "van_inside", at=(x - 0.71, yc, z)))
+	# (the back bench: shelves of cups, bags of beans and the menu over them)
+	for y in (HY0 + 0.42, HY0 + 0.72):
+		pc.append(box(0.24, 0.025, hl - 0.2, "counter", 0.006, at=(x - 1.21, y, zc)))
+	for k in range(9):
+		z = HZ0 + 0.28 + k * 0.20
+		if k % 3 == 2:
+			pc.append(box(0.10, 0.19, 0.13, ("awning_b", "sleeve", "menu")[k // 3], 0.03, at=(x - 1.19, HY0 + 0.53, z)))
+		else:
+			pc.append(lathe([(0.032, 0.0), (0.044, 0.20), (0.0, 0.20)], 10, "cup", cap_bottom=False).move(x - 1.19, HY0 + 0.435, z))
+	pc.append(box(0.36, 0.03, hl - 0.06, "counter", 0.008, at=(x - 0.24, HY0 - 0.015, zc)))
 	for y in (HY0, HY1):
-		pc.append(box(0.05, 0.05, hl + 0.05, "van_trim", bevel=0.015, at=(x + 0.01, y, zc)))
+		pc.append(box(0.09, 0.05, hl + 0.05, "van_trim", bevel=0.015, at=(x - 0.012, y, zc)))
 	for z in (HZ0, HZ1):
-		pc.append(box(0.05, HY1 - HY0, 0.05, "van_trim", bevel=0.015, at=(x + 0.01, (HY0 + HY1) / 2, z)))
-	# The flap, hinged at the top and propped out flat-ish as a shade: white
-	# outside, with red and white stripes on its valance
-	out = 0.95
-	flap = box(out, 0.05, hl + 0.04, "van", bevel=0.02, at=(x + out / 2, 0, zc))
-	flap.move(0, HY1 + 0.07, 0)
-	pc.append(flap)
-	n = 10
+		pc.append(box(0.09, HY1 - HY0, 0.05, "van_trim", bevel=0.015, at=(x - 0.012, (HY0 + HY1) / 2, z)))
+	# The flap, hinged at the top and propped up as a shade: a pressed panel with a frame under it, and a
+	# striped canvas valance hanging in scallops off its edge
+	out, rise = 0.95, 0.16
+	pc.append(panel(out, 0.022, hl + 0.04, "van", 0.008).rot("z", math.atan2(rise, out)).move(x + out / 2 - 0.02, HY1 + 0.05 + rise / 2, zc))
+	for z in (HZ0 + 0.03, zc, HZ1 - 0.03):
+		pc.append(tube([(x, HY1 + 0.025, z), (x + out - 0.05, HY1 + 0.02 + rise, z)], 0.014, "steel", 5))
+	n = 11
 	for k in range(n):
-		z0 = HZ0 + hl * k / n
-		pc.append(box(0.02, 0.2, hl / n, "awning_a" if k % 2 == 0 else "awning_b",
-			at=(x + out + 0.01, HY1 - 0.02, z0 + hl / n / 2)))
-		# (a scalloped edge: a little tongue under each stripe)
-		pc.append(box(0.02, 0.06, hl / n * 0.7, "awning_a" if k % 2 == 0 else "awning_b", bevel=0.008,
-			at=(x + out + 0.01, HY1 - 0.14, z0 + hl / n / 2)))
+		z0, dz = HZ0 + hl * k / n, hl / n
+		pc.append(skin(lambda u, v, z0=z0, dz=dz: (x + out - 0.012 + 0.018 * math.sin(math.pi * u) + 0.02 * v, HY1 + 0.05 + rise - v * (0.17 + 0.055 * math.sin(math.pi * u)), z0 + dz * u),
+			6, 2, 0.004, "awning_a" if k % 2 == 0 else "awning_b"))
 	# Gas struts holding it
 	for z in (HZ0 + 0.1, HZ1 - 0.1):
-		pc.append(tube([(x + 0.02, HY0 + 0.45, z), (x + out * 0.6, HY1 + 0.05, z)], 0.012, "steel", 6))
+		pc.append(tube([(x + 0.02, HY0 + 0.55, z), (x + out * 0.6, HY1 + 0.03 + rise * 0.6, z)], 0.012, "steel", 6))
 	# The fold-down counter on its brackets
 	pc.append(box(0.34, 0.04, hl - 0.1, "counter", bevel=0.012, at=(x + 0.17, HY0 - 0.02, zc)))
 	for z in (HZ0 + 0.2, HZ1 - 0.2):
@@ -257,10 +230,14 @@ def tray():
 def pie():
 	pc = [lathe([(0.0, 0.0), (0.052, 0.0), (0.064, 0.03), (0.07, 0.032), (0.07, 0.034), (0.0, 0.034)], 20, "foil")]
 	# the pastry lid: domed, with a crimped rim and a steam slit
-	pc.append(lathe([(0.0, 0.052), (0.03, 0.05), (0.058, 0.04), (0.066, 0.034)], 20, "pastry", cap_bottom=False))
-	for k in range(16):
-		a = 2 * math.pi * k / 16
-		pc.append(sphere(0.008, "pastry_dark", 6, 4, at=(math.cos(a) * 0.063, 0.036, math.sin(a) * 0.063)))
+	def crust(u, v):
+		a, r = 2 * math.pi * u, 0.066 * v
+		edge = max(0.0, (v - 0.8) / 0.2)
+		return (math.cos(a) * r * (1 + 0.02 * edge * math.sin(18 * a)), 0.034 + 0.019 * (1 - v ** 3) + 0.0012 * math.sin(5 * a + 9 * v) * (1 - v) + edge * 0.005 * (0.5 + 0.5 * math.sin(18 * a)), math.sin(a) * r)
+	pc.append(skin(crust, 54, 7, 0.002, "pastry"))
+	for k in range(5):      # (browned on top, where the oven caught it)
+		a = 1.3 * k + 0.4
+		pc.append(sphere(0.012, "pastry_dark", 8, 4, s=(1.2, 0.12, 0.9), at=(math.cos(a) * 0.043, 0.0465, math.sin(a) * 0.043)))
 	pc.append(box(0.02, 0.003, 0.004, "pastry_dark", at=(0, 0.053, 0)))
 	# a squiggle of sauce on top
 	pts = [(-0.03 + k * 0.006, 0.055, 0.012 * math.sin(k * 1.2)) for k in range(11)]
@@ -270,7 +247,8 @@ def pie():
 
 def sausage_roll():
 	pc = [box(0.18, 0.003, 0.14, "paper", at=(0, 0.0015, 0)).rot("y", 0.2)]
-	roll = rod(0.026, 0.13, "pastry", 14).rot("z", math.pi / 2).scale(1, 0.85, 1).move(0, 0.025, 0)
+	roll = lathe([(0.018, -0.066), (0.0255, -0.062), (0.027, -0.045), (0.0262, -0.02), (0.0272, 0.0), (0.0262, 0.02), (0.027, 0.045), (0.0255, 0.062), (0.018, 0.066)], 18, "pastry")
+	roll.rot("z", math.pi / 2).scale(1, 0.88, 1).move(0, 0.0252, 0)
 	pc.append(roll)
 	for sx in (-1, 1):
 		pc.append(rod(0.016, 0.004, "sausage", 10).rot("z", math.pi / 2).move(sx * 0.066, 0.024, 0))
@@ -288,11 +266,12 @@ def main():
 	put("CoffeeCup", cup_pieces())
 	put("Pie", pie())
 	put("SausageRoll", sausage_roll())
-	import bpy
 	for o in bpy.context.scene.objects:
 		if o.type == "MESH":
 			print("  %-14s %5d triangles" % (o.name, tri_count([o])))
-	export_glb(OUT)
+	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
+		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.35, scale=0.8, px=1024, objects=[bpy.data.objects["CoffeeVan"]])
+	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 
 

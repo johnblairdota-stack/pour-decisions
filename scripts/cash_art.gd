@@ -148,7 +148,7 @@ static func _mat(role: String, denom: int) -> Material:
 	if _mats.has(key):
 		return _mats[key]
 	var c: Color = DENOM[denom] if role == "bill" else COLORS.get(role, Color.MAGENTA)
-	var m := F.color_mat(c, false, c * 0.25 if role == "bill_foil" else Color.BLACK)
+	var m := F.painted(F.color_mat(c, false, c * 0.25 if role == "bill_foil" else Color.BLACK), LIB, 0.4)
 	_mats[key] = m
 	return m
 

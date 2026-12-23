@@ -1,16 +1,6 @@
-// Car paint (scripts/cars.gd): toon shaded, each car its own colour, from the
-// multimesh instance colour (parked cars) or the `tint` instance uniform (cars
-// driving about).
+// Car paint for a car on its own (scripts/cars.gd, utes.gd): its colour is the
+// `tint` instance uniform. Parked cars wear car_paint_many.gdshader.
 shader_type spatial;
 render_mode diffuse_toon, specular_toon;
-#include "res://shaders/look.gdshaderinc"
-
 instance uniform vec4 tint : source_color = vec4(1.0);
-
-void fragment() {
-	lk_rim = 0.0;
-	ALBEDO = tint.rgb * pow(COLOR.rgb, vec3(2.2));
-	ROUGHNESS = 0.35;
-	SPECULAR = 0.6;
-	LOOK_END
-}
+#include "res://shaders/car_paint.gdshaderinc"

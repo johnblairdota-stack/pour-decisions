@@ -129,52 +129,102 @@ static func person(rng: RandomNumberGenerator, kind := "walk") -> Node3D:
 		"shoes": SHOES[rng.randi() % SHOES.size()], "skin": SKIN[rng.randi() % SKIN.size()],
 		"hair": HAIR[rng.randi() % HAIR.size()], "cap": CAPS[rng.randi() % CAPS.size()],
 	}
-	_paint(n, per)
+	per["lips"] = (per["skin"] as Color).lerp(Color("a03c3c"), 0.32)
+	per["brow"] = (per["hair"] as Color).darkened(0.25)
+	# Their build, then what they're wearing: the rest of the parts in the file are dropped
 	var on: Array = []
 	var long_hair := rng.randf() < 0.45
+	var build := "fem"
 	if long_hair:
-		on.append(["Look_ponytail", "Look_bun", "Look_long"][rng.randi() % 3] if kind != "jog" else "Look_ponytail")
-	elif rng.randf() < 0.2:
-		on.append("Look_beard")
+		on.append(["Look_fem_ponytail", "Look_fem_bun", "Look_fem_long"][rng.randi() % 3] if kind != "jog" else "Look_fem_ponytail")
+	else:
+		build = ["avg", "lean", "avg", "belly"][rng.randi() % 4] if kind != "jog" else ["avg", "lean"][rng.randi() % 2]
+		on.append("Look_%s_%s" % [build, "short" if rng.randf() < 0.7 else "buzz"])
+		if rng.randf() < 0.25:
+			on.append("Look_%s_beard" % build)
+	var sleeves := false
+	var pants := false
 	if kind == "jog":
 		if rng.randf() < 0.5:
 			on.append("Look_cap")
-		if rng.randf() < 0.4:
+		if rng.randf() < 0.4 and not "Look_cap" in on:
 			on.append("Look_headphones")
 	else:
 		var r := rng.randf()
-		if r < 0.18:
-			on.append("Look_cap")
-		elif r < 0.3:
-			on.append("Look_bucket")
+		# (a hat sits over clipped or tied-back hair, not a full head of it)
+		if r < 0.3 and not "Look_fem_bun" in on:
+			on.append("Look_cap" if r < 0.18 else "Look_bucket")
+			on.erase("Look_%s_short" % build)
+			if build != "fem":
+				on.append("Look_%s_buzz" % build)
 		if rng.randf() < 0.3:
 			on.append("Look_sunnies")
 		if rng.randf() < 0.3 and kind in ["walk", "bike"]:
-			on.append("Look_backpack")
-		if rng.randf() < 0.35 and kind != "bike":
-			on.append_array(["ArmL_Long", "ArmR_Long"])
-		if rng.randf() < 0.45:
-			on.append_array(["LegL_Pants", "LegR_Pants"])
+			on.append("Look_%s_backpack" % build)
+		sleeves = rng.randf() < 0.35 and kind != "bike"
+		pants = rng.randf() < 0.45
 	if kind == "coffee":
 		on.append("Hold_coffee")
 	elif kind == "dog":
 		on.append("Hold_lead")
+	for p in ["Torso", "Face"]:
+		on.append("Fit_%s_%s" % [build, p])
+	for side in ["L", "R"]:
+		for p in (["Sleeve", "Cuff"] if sleeves else ["Tee", "Fore"]) + (["Pants", "Leg"] if pants else ["Shorts", "Shin"]):
+			on.append("Fit_%s_%s%s" % [build, p, side])
 	for c in _all(n):
 		var nm := String(c.name)
-		var extra := nm.begins_with("Look_") or nm.begins_with("Hold_") or nm.ends_with("_Long") or nm.ends_with("_Pants")
-		if extra:
-			c.visible = nm in on
-	# long sleeves and long pants cover the bare arm and the shorts
+		if nm == "Hold_phone":
+			c.visible = false
+		elif nm.begins_with("Look_") or nm.begins_with("Hold_") or nm.begins_with("Fit_"):
+			if nm in on:
+				c.visible = true
+			else:
+				c.free()
+	_paint(n, per)
 	for side in ["L", "R"]:
-		if "Arm%s_Long" % side in on:
-			n.get_node("Arm%s/Arm%s_Short" % [side, side]).visible = false
-		if "Leg%s_Pants" % side in on:
-			n.get_node("Leg%s/Leg%s_Shorts" % [side, side]).visible = false
-	(n.get_node("ArmL") as Node3D).rotation.z = -0.15
-	(n.get_node("ArmR") as Node3D).rotation.z = 0.15
-	n.scale = Vector3.ONE * rng.randf_range(0.92, 1.06)
+		(n.get_node("Arm" + side) as Node3D).rotation.z = -0.07 if side == "L" else 0.07
+		_bend(n, side, 0.05, -0.18)
+	n.scale = Vector3.ONE * rng.randf_range(0.92, 1.04)
 	_far(n)
 	return n
+
+# ------------------------------------------------------------------ joints
+
+## (tools/blender/crew.py: hip to knee, knee to the sole; shoulder to elbow, elbow to the palm)
+const THIGH := 0.457
+const SHIN := 0.55
+const UPPER := 0.252
+const FORE := 0.335
+const HIP_Y := 0.977
+const SHOULDER := Vector2(1.457, 0.016)      # y, z
+
+## An arm: the shoulder's swing and the elbow's bend.
+static func _bend(n: Node3D, side: String, a: float, elbow: float) -> void:
+	var arm := n.get_node("Arm" + side) as Node3D
+	arm.rotation.x = a
+	(arm.get_node("Elbow" + side) as Node3D).rotation.x = elbow
+
+## Legs swung by `l` and `r` at the hip, knees bent to suit; the hips settle so a shoe stays on the ground.
+static func _legs(n: Node3D, l: float, r: float, lift := 1.15) -> void:
+	var reach := 0.0
+	for q in [["L", l], ["R", r]]:
+		var t: float = q[1]
+		var k := t * lift + 0.04 if t > 0.0 else 0.06
+		var leg := n.get_node("Leg" + String(q[0])) as Node3D
+		leg.rotation.x = t
+		(leg.get_node("Knee" + String(q[0])) as Node3D).rotation.x = k
+		reach = maxf(reach, THIGH * cos(t) + SHIN * cos(t + k))
+	n.position.y -= clampf(THIGH + SHIN - reach, 0.0, 0.2) * n.scale.y
+
+## Two bones of length `a` and `b` reaching from a joint to `to` (forward, down from it):
+## [the first's swing, the second's bend]. `way` is 1 for a knee, -1 for an elbow.
+static func _reach(to: Vector2, a: float, b: float, way: float) -> Vector2:
+	var d := clampf(to.length(), absf(a - b) + 0.01, a + b - 0.002)
+	var line := -atan2(to.x, to.y)
+	var bend := PI - acos(clampf((a * a + b * b - d * d) / (2.0 * a * b), -1.0, 1.0))
+	var first := acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
+	return Vector2(line - way * first, way * bend)
 
 static func _model(name: String, per: Dictionary) -> Node3D:
 	if _lib == null:
@@ -200,20 +250,29 @@ static func _paint(n: Node, per: Dictionary) -> void:
 			var src := mi.mesh.surface_get_material(i)
 			var key := src.resource_name if src != null else ""
 			var col: Color = per.get(key, _default(key))
-			mi.set_surface_override_material(i, _mat(col, key in ["top", "bottoms", "skin", "hair", "cap", "dog", "frame", "pram"]))
+			mi.set_surface_override_material(i, _mat(col, key in ["top", "bottoms", "skin", "hair", "cap", "dog", "frame", "pram"], key))
 
 static func _default(key: String) -> Color:
-	return {"sole": Color("3a3a3a"), "eye": Color("151515"), "eye_hi": Color.WHITE, "cheek": Color("f08a7a"),
-		"mouth": Color("7a3030"), "lens": Color("10151d"), "pack": Color("2b2f36"), "cup": Color("f4f1ea"),
-		"cup_lid": Color("3a3d42"), "phone": Color("1d1f22"), "lead": Color("d9302c"), "nose": Color("1d1d1d"),
+	return {"sole": Color("e9e7e1"), "sock": Color("f4f4f2"), "eye": Color("151515"), "eye_white": Color("eeeae2"),
+		"hair_tie": Color("2a2a2a"), "lens": Color("10151d"), "pack": Color("2b2f36"), "cup": Color("f4f1ea"),
+		"cup_band": Color("a87b4f"), "cup_lid": Color("3a3d42"), "phone": Color("1d1f22"), "screen": Color("bfe0f2"),
+		"lead": Color("d9302c"), "nose": Color("1d1d1d"),
 		"tyre": Color("2a2a2a"), "rim": Color("b9bdc0"), "seat": Color("1d1d1d"), "steel": Color("a9b0b5"),
 		"pram_hood": Color("4a6278"), "dog": Color("b07a45"), "dog_dark": Color("5a3a22"),
 		"frame": Color("1f6f8f"), "pram": Color("34495e")}.get(key, Color.MAGENTA)
 
-static func _mat(c: Color, outlined: bool) -> Material:
-	var k := "%s%s" % [c.to_html(false), outlined]
+static func _mat(c: Color, outlined: bool, key := "") -> Material:
+	# (a grubby shirt, not a grubby face)
+	var paint := 0.45 if key in ["skin", "lips", "eye", "eye_white"] else 1.0
+	var k := "%s%s%s" % [c.to_html(false), outlined, paint]
 	if not _mats.has(k):
-		_mats[k] = F.color_mat(c, outlined)
+		var m := F.color_mat(c, outlined).duplicate() as ShaderMaterial
+		m.set_shader_parameter("vc_ao", F.VC_AO)
+		var tex := F.paint_tex(LIB)
+		if tex != null:
+			m.set_shader_parameter("paint_tex", tex)
+			m.set_shader_parameter("paint", paint)
+		_mats[k] = m
 	return _mats[k]
 
 ## Not drawn past SEE from the camera.
@@ -243,8 +302,6 @@ func _walker(kind: String, route: Dictionary, rng: RandomNumberGenerator) -> Dic
 		var bk := _model("Bicycle", {"frame": BIKES[rng.randi() % BIKES.size()]})
 		add_child(bk)
 		w["bike"] = bk
-		for side in ["L", "R"]:
-			(n.get_node("Arm" + side) as Node3D).rotation.x = -1.15
 	elif kind == "pram":
 		var pr := _model("Pram", {"pram": TOPS[rng.randi() % TOPS.size()].darkened(0.3)})
 		add_child(pr)
@@ -278,7 +335,9 @@ func _frame_work(delta: float) -> void:
 		if it.size() > 3:
 			var point := fmod(_t + ph * 7.0, 14.0) < 2.5
 			var arm := n.get_node("ArmR") as Node3D
-			arm.rotation.x = lerpf(arm.rotation.x, -1.5 if point else 0.0, minf(1.0, delta * 4.0))
+			arm.rotation.x = lerpf(arm.rotation.x, -1.5 if point else 0.05, minf(1.0, delta * 4.0))
+			var el := arm.get_node("ElbowR") as Node3D
+			el.rotation.x = lerpf(el.rotation.x, -0.05 if point else -0.18, minf(1.0, delta * 4.0))
 
 ## Passing on the path without walking through each other: step aside for
 ## anyone coming the other way, and on catching someone up (or the few
@@ -377,19 +436,16 @@ func _step(w: Dictionary, delta: float, eye: Vector3) -> void:
 			var bk: Node3D = w["bike"]
 			bk.position = Vector3(p.x, gy, p.y)
 			bk.rotation.y = ry
-			n.position = bk.position + dir3 * -0.2 + Vector3(0, 0.55, 0)
-			n.rotation = Vector3(0.22, ry, 0)
 			w["phase"] = float(w["phase"]) + delta * v / 2.2 * TAU / 2.0
 			var ph: float = w["phase"]
 			(bk.get_node("Cranks") as Node3D).rotation.x = ph
 			for wh in ["WheelF", "WheelR"]:
 				(bk.get_node(wh) as Node3D).rotation.x = s / 0.34
-			(n.get_node("LegL") as Node3D).rotation.x = -1.0 + sin(ph) * 0.5
-			(n.get_node("LegR") as Node3D).rotation.x = -1.0 - sin(ph) * 0.5
+			_ride(n, bk.position, dir3, ry, ph)
 			return
 		"pram":
 			var pr: Node3D = w["pram"]
-			pr.position = Vector3(p.x, gy, p.y) + dir3 * 0.85
+			pr.position = Vector3(p.x, gy, p.y) + dir3 * (0.86 * n.scale.x)
 			pr.rotation.y = ry
 		"dog":
 			var dg: Node3D = w["dog"]
@@ -414,27 +470,49 @@ func _pose(w: Dictionary, v: float, delta: float) -> void:
 	w["phase"] = float(w["phase"]) + delta * v * stride
 	var ph: float = w["phase"]
 	var amp := 0.0 if v <= 0.0 else (0.75 if kind == "jog" else 0.45)
-	(n.get_node("LegL") as Node3D).rotation.x = sin(ph) * amp
-	(n.get_node("LegR") as Node3D).rotation.x = -sin(ph) * amp
-	var al := n.get_node("ArmL") as Node3D
-	var ar := n.get_node("ArmR") as Node3D
+	if kind == "jog":
+		n.position.y = float(w.get("gy", 0.0)) + absf(sin(ph)) * 0.05
+	else:
+		n.position.y = float(w.get("gy", 0.0))
+	_legs(n, sin(ph) * amp, -sin(ph) * amp, 1.8 if kind == "jog" else 1.15)
+	var swing := sin(ph) * amp * 0.8
 	match kind:
 		"jog":
-			al.rotation.x = -0.9 - sin(ph) * 0.6
-			ar.rotation.x = -0.9 + sin(ph) * 0.6
-			n.position.y = float(w.get("gy", 0.0)) + absf(sin(ph)) * 0.08
+			_bend(n, "L", -0.1 - sin(ph) * 0.6, -1.6)
+			_bend(n, "R", -0.1 + sin(ph) * 0.6, -1.6)
 		"pram":
-			al.rotation.x = -1.1
-			ar.rotation.x = -1.1
+			# (both hands on the handle: 0.42 in front, 1.02 up)
+			var a := _reach(Vector2(0.42 - SHOULDER.y, SHOULDER.x - 1.02 / n.scale.y), UPPER, FORE, -1.0)
+			_bend(n, "L", a.x, a.y)
+			_bend(n, "R", a.x, a.y)
 		"coffee":
-			al.rotation.x = -sin(ph) * amp * 0.8
-			ar.rotation.x = -0.9
+			_bend(n, "L", -swing + 0.05, -0.25)
+			_bend(n, "R", -0.22, -1.35)
 		"dog":
-			al.rotation.x = -0.5
-			ar.rotation.x = sin(ph) * amp * 0.8
+			_bend(n, "L", -0.35, -0.55)
+			_bend(n, "R", swing + 0.05, -0.25)
 		_:
-			al.rotation.x = -sin(ph) * amp * 0.8
-			ar.rotation.x = sin(ph) * amp * 0.8
+			_bend(n, "L", -swing + 0.05, -0.25)
+			_bend(n, "R", swing + 0.05, -0.25)
+
+## On the bike at `at`: hips on the saddle, leant to the bars, a foot on each pedal at crank angle `ph`.
+static func _ride(n: Node3D, at: Vector3, dir3: Vector3, ry: float, ph: float) -> void:
+	const LEAN := 0.5
+	var k := n.scale.y
+	var hip := Vector2(-0.235, 1.035)      # forward, up
+	n.rotation = Vector3(LEAN, ry, 0)
+	n.position = at + dir3 * (hip.x - HIP_Y * k * sin(LEAN)) + Vector3.UP * (hip.y - HIP_Y * k * cos(LEAN))
+	for q in [["L", -1.0], ["R", 1.0]]:
+		var sd: float = q[1]
+		# (tools/blender/people.py: the cranks turn about 0.285 up, 0.04 back, and are 0.17 long; the ankle's over the pedal)
+		var ped := Vector2(-0.04 - sin(ph) * 0.17 * sd - 0.05, 0.285 - cos(ph) * 0.17 * sd + 0.01)
+		var l := _reach(Vector2(ped.x - hip.x, hip.y - ped.y), THIGH * k, SHIN * k, 1.0)
+		var leg := n.get_node("Leg" + String(q[0])) as Node3D
+		leg.rotation.x = l.x - LEAN
+		(leg.get_node("Knee" + String(q[0])) as Node3D).rotation.x = l.y
+		var sh := hip + Vector2(sin(LEAN), cos(LEAN)) * (SHOULDER.x - HIP_Y) * k
+		var a := _reach(Vector2(0.385 - sh.x, sh.y - 1.0), UPPER * k, FORE * k, -1.0)
+		_bend(n, q[0], a.x - LEAN, a.y)
 
 # ------------------------------------------------------------------ standing
 
@@ -457,6 +535,8 @@ func _supers(d: Dictionary, keep_clear: Callable, rng: RandomNumberGenerator) ->
 		n.position = Vector3(p.x, 0, p.y)
 		n.rotation.y = atan2(face.x, face.y) + rng.randf_range(-0.3, 0.3)
 		n.set_meta("on_path", true)
+		if i == 1:
+			_bend(n, "R", -0.22, -1.35)
 		add_child(n)
 		var it := [n, n.rotation.y, rng.randf() * TAU]
 		if i == 0:
@@ -475,7 +555,9 @@ func _commuters(d: Dictionary, rng: RandomNumberGenerator) -> void:
 			n.position = p
 			n.rotation.y = yaw + PI + rng.randf_range(-0.6, 0.6)
 			if i == 3:
-				n.get_node("ArmR/Hold_phone").visible = true
-				(n.get_node("ArmR") as Node3D).rotation.x = -1.0
+				n.get_node("ArmR/ElbowR/Hold_phone").visible = true
+				_bend(n, "R", -0.35, -1.25)
+			elif i % 2 == 0:
+				_bend(n, "R", -0.22, -1.35)
 			add_child(n)
 			_idlers.append([n, n.rotation.y, rng.randf() * TAU])
