@@ -25,6 +25,7 @@
 ##   hose    the wedges, the feet and the pipes, as on the crane day
 ##   boom    folds the boom first and does the mobilisation check last
 const F := preload("res://scripts/factory.gd")
+const SchwingSteel := preload("res://scripts/schwing_steel.gd")
 
 const STROKE := 0.48        # m a stroke (Schwing brochure: 19 in)
 const CYCLE := ["grip", "pins_out", "extend", "fit_pipe", "pins_in", "retract", "jacks_up"]
@@ -205,16 +206,19 @@ func build(parent: Node3D, schwing: bool, half: float) -> void:
 	root = Node3D.new()
 	root.name = "Jacks"
 	parent.add_child(root)
-	var body := F.color_mat(Color("2a6fd6"))
+	var body := F.color_mat(Color("8f1730") if schwing else Color("2a6fd6"))   # (dark red on Schwing's photo)
 	var rod := F.color_mat(Color("d9dde0"))
 	var arm := F.color_mat(Color("ffc23d"))
 	var sides: Array = [Vector3(0, 0, 1), Vector3(0, 0, -1)] if schwing else [Vector3(0, 0, 1)]
 	for s in sides:
 		var c := Node3D.new()
-		c.position = s * (half + 0.2)
+		c.position = s * (half + (0.24 if schwing else 0.2))
 		var b := F.cylinder(0.1, 1.0, body, Vector3(0, 0.6, 0), 10)
 		var r := F.cylinder(0.05, 1.0, rod, Vector3(0, 1.1, 0), 8)
-		var a := F.box(Vector3(0.36, 0.14, 0.3), arm, Vector3(0, 1.6, -s.z * 0.08))
+		# (the Schwing's lifting arm: two slotted plates either side of the climbing rail)
+		var a: Node3D = SchwingSteel.lifting_arm(-0.2) if schwing else F.box(Vector3(0.36, 0.14, 0.3), arm, Vector3(0, 1.6, -s.z * 0.08))
+		if schwing:
+			a.rotation.y = -PI * 0.5 * s.z
 		c.add_child(b)
 		c.add_child(r)
 		c.add_child(a)
@@ -228,11 +232,11 @@ func pose(at: Vector3, ext: float) -> void:
 	root.global_position = at
 	for c in _cyl:
 		var r: MeshInstance3D = c[1]
-		var a: MeshInstance3D = c[2]
+		var a: Node3D = c[2]
 		var l := 0.3 + ext
 		r.scale.y = l
 		r.position.y = 1.0 + l * 0.5
-		a.position.y = 1.0 + l + 0.07
+		a.position.y = 1.0 + l + (0.07 if a is MeshInstance3D else 0.0)
 
 func clear() -> void:
 	if root != null and is_instance_valid(root):
