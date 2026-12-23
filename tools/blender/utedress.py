@@ -87,7 +87,9 @@ def glass(u):
 		u.bead("L", pts, 0.007, w["chrome"], 0.006, both=True)
 	# the windscreen: black round its edge, wipers along the bottom
 	c = s["cab"]
-	yw0, yw1 = w["wy0"], u.cab_y[1] - 0.012
+	# (clear of the bonnet's crown, or its middle lands on the bonnet instead of the glass)
+	crown = max(u.on("T", 0.0, s["cowl_z"] + 0.03 + 0.06 * k).y for k in range(12))
+	yw0, yw1 = max(w["wy0"], crown + 0.008), u.cab_y[1] - 0.012
 	wb, wt = w["ww"]
 	scr = [(-wb, yw0 + 0.03), (0, yw0), (wb, yw0 + 0.03), (wt, yw1), (0, yw1 + 0.012), (-wt, yw1)]
 	u.decal("F", scr, "trim", 0.005, r=0.05)

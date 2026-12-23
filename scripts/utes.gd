@@ -87,6 +87,14 @@ static func drivable(name: String, paint: Color) -> Node3D:
 	bm.mesh = mesh(name + "Body")
 	bm.set_instance_shader_parameter("tint", paint)
 	body.add_child(bm)
+	# (its shadow's drawn from the light one the traffic uses: nobody can tell, and the sun draws it
+	# again for every split)
+	var shade := MeshInstance3D.new()
+	shade.name = "Shade"
+	shade.mesh = mesh(name + "Lite")
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	body.add_child(shade)
+	bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the sports bar over the tub (a canopy hides it: apply_kit)
 	var bar := mesh(name + "SportsBar")
 	if bar != null:
@@ -101,6 +109,7 @@ static func drivable(name: String, paint: Color) -> Node3D:
 	if under != null:
 		var um := MeshInstance3D.new()
 		um.name = "Under"
+		um.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		um.mesh = under
 		body.add_child(um)
 	var zf: float = s["L"] * 0.5 - s["front"]
@@ -206,6 +215,9 @@ static func apply_kit(node: Node3D, ute: String, kit: Array) -> void:
 				spin.add_child(tyre)
 			continue
 		for part in K.fit(it, ute, kit):
+			if it in ["winch", "spotlights", "drawers", "fridge", "jerrycans"] and part is GeometryInstance3D:
+				# (down in the tub or tucked in the bull bar: their shadows never land clear of its own)
+				(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			body.add_child(part)
 	node.set_meta("ride", ride)
 

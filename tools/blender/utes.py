@@ -53,7 +53,7 @@ import bmesh
 sys.path.insert(0, os.path.dirname(__file__))
 import paint  # noqa: E402
 import utedress  # noqa: E402
-from kit import Piece, box, build, cylinder, export_glb, lathe, reset, sphere, tri_count, tube  # noqa: E402
+from kit import Piece, box, build, cylinder, export_glb, lathe, lower, reset, sphere, tri_count, tube  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "cars", "utes.glb")
@@ -575,6 +575,16 @@ def main():
 		_preview(sys.argv[sys.argv.index("--preview") + 1])
 	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
 		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.6, scale=0.8)
+	# (four on every ute, and each drawn again for every shadow split)
+	for n in [u + w for u in SPECS for w in ("Wheel", "WheelLow")]:
+		light = lower(n, n + "Low_", 2300)
+		bpy.data.objects.remove(bpy.data.objects[n])
+		light.name = light.data.name = n
+	# (parked in the street from 55 m, and what a ute's shadow is drawn from up close)
+	for u in SPECS:
+		light = lower(u + "Lite", u + "Lite_", 3300)
+		bpy.data.objects.remove(bpy.data.objects[u + "Lite"])
+		light.name = light.data.name = u + "Lite"
 	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 
