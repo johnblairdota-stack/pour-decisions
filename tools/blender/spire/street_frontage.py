@@ -734,6 +734,17 @@ def footprints():
     return {b["osm"]: b["tiers"][0]["ring"] for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
 
 
+def _band_corners(ring):
+    """Where a footprint's old balcony bands have their corners: buildings.dress hangs them 1.2 m outside the walls."""
+    import buildings
+    return [p for d in (1.15, 1.2) for p in buildings.offset(ring, d)]
+
+
+def _on_band(ws, corners, tol=0.06):
+    """A tile face every corner of which is a corner of that band (so a neighbour's wall in the same rim stays)."""
+    return all(any(abs(v.x - x) < tol and abs(v.y - y) < tol for x, y in corners) for v in ws)
+
+
 def _inside(ring, x, y, tol=0.15):
     n = len(ring)
     c = False
@@ -838,14 +849,15 @@ def clear(bpy, G):
     # a cleared LiDAR footprint's eave and gable trims sit on its outline, a little outside it: they went unseen and
     # hung in the air over the rebuilt shop (grey "pyramids" over Racecourse Rd's KSD corner, 17 Dec)
     tol_of = {id(r): (0.7 if k < len(fp) else 0.15) for k, r in enumerate(rings)}
+    band = {id(r): _band_corners(r) for r in fp}
     boxes = [(min(p[0] for p in r) - 1, min(p[1] for p in r) - 1, max(p[0] for p in r) + 1, max(p[1] for p in r) + 1) for r in rings]
     for ob in bpy.data.objects:
         if ob.type != "MESH" or "@" not in ob.name or ob.hide_render:
             continue
         bb = [ob.matrix_world @ mathutils.Vector(c) for c in ob.bound_box]
         mx0, mx1, my0, my1 = min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb)
-        hit = [r for r, (x0, y0, x1, y1) in zip(rings, boxes) if not (mx1 < x0 or mx0 > x1 or my1 < y0 or my0 > y1)]
-        if not hit:
+        near = [(r, b) for r, b in zip(rings, boxes) if not (mx1 < b[0] or mx0 > b[2] or my1 < b[1] or my0 > b[3])]
+        if not near:
             continue
         if ob.data.users > 1:
             ob.data = ob.data.copy()
@@ -854,9 +866,15 @@ def clear(bpy, G):
         mw = ob.matrix_world
         gone = []
         for f in bm.faces:
+            c = mw @ f.calc_center_median()
+            cx, cy = c.x, c.y
+            here = [r for r, (x0, y0, x1, y1) in near if x0 - 1 < cx < x1 + 1 and y0 - 1 < cy < y1 + 1]
+            if not here:
+                continue
             ws = [mw @ v.co for v in f.verts]
-            cx, cy = sum(v.x for v in ws) / len(ws), sum(v.y for v in ws) / len(ws)
-            if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy, tol_of[id(r)]) and min(v.z for v in ws) < top_of[id(r)] - 0.05 for r in hit):
+            if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy, tol_of[id(r)]) and min(v.z for v in ws) < top_of[id(r)] - 0.05 for r in here):
+                gone.append(f)
+            elif any(id(r) in band and _on_band(ws, band[id(r)]) for r in here):
                 gone.append(f)
         if gone:
             cut += len(gone)

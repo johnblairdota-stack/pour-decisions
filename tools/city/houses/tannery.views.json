@@ -199,8 +199,8 @@
   "id": "tan_h_84781",
   "photo": "332396104884781",
   "pos": [
-   -3175.0,
-   -2776.2
+   -3172.3,
+   -2777.52
   ],
   "z": 8.74,
   "f35": 28.9,
@@ -209,8 +209,8 @@
    1536
   ],
   "target": [
-   -3306.51,
-   -3045.84,
+   -3357.0,
+   -3013.92,
    8.74
   ],
   "at": [
@@ -218,7 +218,7 @@
    0.5
   ],
   "fit": {
-   "how": "straight from the photo's GPS, heading and lens"
+   "how": "the photo's GPS spot, stepped 3 m sideways past a pole and turned back to the houses"
   }
  },
  {
