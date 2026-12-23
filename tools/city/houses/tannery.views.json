@@ -1,0 +1,276 @@
+[
+ {
+  "id": "tan_h_87756",
+  "photo": "791046591787756",
+  "pos": [
+   -2817.17,
+   -2757.81
+  ],
+  "z": 14.35,
+  "f35": 31.0,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2777.94,
+   -2665.83,
+   41.99
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "fitted to the noted houses' corners from the GPS spot",
+   "worst_miss_pct": 8.6,
+   "gps_off_m": 6.6
+  }
+ },
+ {
+  "id": "tan_h_85608",
+  "photo": "317969466385608",
+  "pos": [
+   -2974.95,
+   -2858.36
+  ],
+  "z": 10.2,
+  "f35": 29.1,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2943.78,
+   -2953.37,
+   35.18
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "fitted to the noted houses' corners from the GPS spot",
+   "worst_miss_pct": 0.5,
+   "gps_off_m": 6.2
+  }
+ },
+ {
+  "id": "tan_h_69917",
+  "photo": "282307960269917",
+  "pos": [
+   -2978.07,
+   -2847.07
+  ],
+  "z": 9.92,
+  "f35": 31.1,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2975.24,
+   -2947.03,
+   27.45
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "fitted to the noted houses' corners from the GPS spot",
+   "worst_miss_pct": 2.2,
+   "gps_off_m": 1.3
+  }
+ },
+ {
+  "id": "tan_h_57194",
+  "photo": "165682125457194",
+  "pos": [
+   -3345.81,
+   -2701.09
+  ],
+  "z": 7.64,
+  "f35": 39.4,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -3247.97,
+   -2721.74,
+   22.14
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "fitted to the noted houses' corners from the GPS spot",
+   "worst_miss_pct": 0.1,
+   "gps_off_m": 5.6
+  }
+ },
+ {
+  "id": "tan_h_38237",
+  "photo": "255325516338237",
+  "pos": [
+   -2836.1,
+   -2882.2
+  ],
+  "z": 9.66,
+  "f35": 28.9,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2737.01,
+   -2868.75,
+   47.39
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "fitted to the noted houses' corners from the GPS spot",
+   "worst_miss_pct": 0.0,
+   "gps_off_m": 3.4
+  }
+ },
+ {
+  "id": "tan_h_30809",
+  "photo": "783128512630809",
+  "pos": [
+   -2802.38,
+   -2747.47
+  ],
+  "z": 14.55,
+  "f35": 31.8,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2702.47,
+   -2743.24,
+   32.51
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "fitted to the noted houses' corners from the GPS spot",
+   "worst_miss_pct": 0.1,
+   "gps_off_m": 11.7
+  }
+ },
+ {
+  "id": "tan_h_68452",
+  "photo": "453284575768452",
+  "pos": [
+   -2828.13,
+   -2838.65
+  ],
+  "z": 12.63,
+  "f35": 31.0,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2797.32,
+   -2743.52,
+   34.4
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "fitted to the noted houses' corners from the GPS spot",
+   "worst_miss_pct": 0.1,
+   "gps_off_m": 4.7
+  }
+ },
+ {
+  "id": "tan_h_84781",
+  "photo": "332396104884781",
+  "pos": [
+   -3175.0,
+   -2776.2
+  ],
+  "z": 8.74,
+  "f35": 28.9,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -3306.51,
+   -3045.84,
+   8.74
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "straight from the photo's GPS, heading and lens"
+  }
+ },
+ {
+  "id": "tan_h_95016",
+  "photo": "936305530495016",
+  "pos": [
+   -3000.1,
+   -2853.02
+  ],
+  "z": 8.84,
+  "f35": 31.2,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -2701.15,
+   -2878.12,
+   8.84
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "straight from the photo's GPS, heading and lens"
+  }
+ },
+ {
+  "id": "tan_h_65006",
+  "photo": "513849872965006",
+  "pos": [
+   -2810.3,
+   -2847.94
+  ],
+  "z": 12.4,
+  "f35": 29.7,
+  "size": [
+   2048,
+   1536
+  ],
+  "target": [
+   -3098.09,
+   -2763.24,
+   12.4
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "straight from the photo's GPS, heading and lens"
+  }
+ }
+]

@@ -726,7 +726,8 @@ def footprints():
     bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
     if not os.path.exists(bp):
         return {}
-    want = {o for b in specs() for o in b.get("clear_osm", [])}
+    import street_houses
+    want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms()
     if not want:
         return {}
     d = json.load(gzip.open(bp))

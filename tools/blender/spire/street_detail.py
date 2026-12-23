@@ -910,11 +910,12 @@ def build(col=None, d=None, near=None):
     import street_trees
     import street_hero
     import street_frontage
-    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs() + NO_TREES   # no LiDAR "tree" grows through a modelled roof
+    import street_houses
+    roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs() + street_houses.boxes() + NO_TREES   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
     out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R)
     import street_fronts
-    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])}
+    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms()
     fronts = street_fronts.build(T, G, R, col, skip=rebuilt)
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts
@@ -929,6 +930,9 @@ def build(col=None, d=None, near=None):
     front = street_frontage.build(T, G, col)               # whole blocks rebuilt from street photos
     objs += front.pop("objects", [])
     out["frontage"] = front
+    houses = street_houses.build(G, R, col)                # single houses rebuilt from a short note each
+    objs += houses.pop("objects", [])
+    out["houses"] = houses
     if PHOTO_GROUND and os.environ.get("STREET_PHOTO_PAINT") != "1":     # the photo's own paint only
         for k in ("paint", "yellow_line", "road_red"):
             B[k] = C.MeshBuf()
