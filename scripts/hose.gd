@@ -167,7 +167,7 @@ func draw_hose() -> void:
 		return
 	if _hose_segs.is_empty():
 		for i in 10:
-			var seg := F.cylinder(0.16, 1.0, F.mat("hose"), Vector3.ZERO, 8)
+			var seg := F.cylinder(m.line.PIPE_R, 1.0, F.mat("hose"), Vector3.ZERO, 8)
 			m.add_child(seg)
 			_hose_segs.append(seg)
 	# (the stiff length hanging off the tip is the same hose with nobody on it: never both at once,

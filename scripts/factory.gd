@@ -203,7 +203,7 @@ const CREW_COLORS := {
 }
 ## Small or painted-on parts: no outline (it would swallow them)
 const CREW_NO_OUTLINE := ["brow", "lips", "eye_white", "sock", "ink", "harness", "lens_hi", "frame", "air_text", "nose", "eye", "eye_hi", "cheek", "mouth", "tape", "pocket", "splat", "docket",
-	"wet", "wet_crust", "chain", "rope", "fence_wire", "barrier", "band", "lamp", "sign_blue", "rebar"]
+	"wet", "wet_crust", "chain_dark", "sling_tag", "bristle", "rope", "fence_wire", "barrier", "band", "lamp", "sign_blue", "rebar"]
 ## What each job wears (role keys as in crew.gd)
 const CREW_KIT := {
 	"line": ["Kit_Radio", "Kit_Docket"],
@@ -226,9 +226,11 @@ const SITE := "res://assets/site/site.glb"
 const PROP_COLORS := {
 	"alu": Color("c9d1d8"), "grip": Color("22262b"), "dark_steel": Color("6b7480"), "machine": Color("ffc72c"),
 	"fuel": Color("e5383b"), "rubber": Color("1d1f23"), "pipe": Color("dce1e6"), "clamp": Color("c7d0da"),
-	"bin": Color("2f6fd1"), "bin_dark": Color("24559f"), "rack": Color("e0a800"), "tray": Color("2f8f6b"),
-	"wet": Color("8f949b"), "timber": Color("b98a55"), "barrow": Color("3d7a4a"), "tyre": Color("1d1f23"),
-	"rope": Color("d9c27a"), "chain": Color("8a929c"), "bucket": Color("2b2b2b"), "wet_crust": Color("9b968a"),
+	"tray": Color("2f8f6b"), "pipe_end": Color("b9c0c7"), "wedge": Color("3b4046"), "rust": Color("8a5a3a"),
+	"rack_blue": Color("2f5fb3"), "rack_orange": Color("f08a24"), "iron": Color("aeb7c2"), "engine": Color("70757b"),
+	"engine_white": Color("f0efe9"), "sling": Color("2f9e55"), "sling_tag": Color("f4f7fa"), "bristle": Color("d8b56a"),
+	"wet": Color("8f949b"), "timber": Color("b98a55"), "tyre": Color("1d1f23"),
+	"rope": Color("d9c27a"), "chain_dark": Color("3a3f48"), "bucket": Color("2b2b2b"), "wet_crust": Color("9b968a"),
 	# The plant (tools/blender/plant.py)
 	"cab": Color("f4f7fa"), "glass": Color("5b7fa8"), "chassis": Color("24324f"), "rim": Color("c9d1d8"),
 	"drum": Color("e8ebee"), "livery": Color("ff7a1a"), "light": Color("fff4c2"), "tail": Color("e5383b"),

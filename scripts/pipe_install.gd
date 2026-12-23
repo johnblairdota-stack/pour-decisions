@@ -30,7 +30,7 @@ const CLEAR := 0.04         # m over one pipe length the dogman stops the column
 const EASE := 0.02          # m: let go of "down slow" inside this and the driver sets it on soft
 const LOWER_V := 0.05       # m/s the column comes down on a held "down slow"
 const KICK := 0.03          # m the column's lifted back off a hard landing
-const PIPE_R := 0.16        # m: the line's pipe, as line.gd draws it
+const PIPE_R := 0.11        # m: the line's pipe, as line.gd draws it
 const RED := Color("c4281c")
 
 var mc                      # mast_climb.gd
@@ -44,7 +44,7 @@ var _hard := false          # this pipe's been landed hard
 var _kick_t := 0.0          # s since it was
 var _said := ""
 var _bot_err := 0.0
-var _clamp: Dictionary      # the joint being done up: {seal, a, b}
+var _clamp: Dictionary      # the joint being done up: the 2-bolt kind (wedge_clamp.gd)
 var _bracket: MeshInstance3D
 var _spanner: Node3D        # the rigger's podger spanner on the bolt being done up (critics: empty hands)
 # The rigger watching the column clear the slab edge while it goes up (a spotter's job: it can foul the
@@ -59,17 +59,16 @@ var bot_react := 1.0        # s a bot rigger takes to see it and call (sometimes
 
 func setup(m) -> void:
 	mc = m
-	_clamp = {}
-	_clamp["seal"] = F.cylinder(PIPE_R + 0.035, 0.05, F.color_mat(Color("1b1b1b")), Vector3.ZERO, 12)
-	_clamp["a"] = F.box(Vector3(0.1, 0.13, PIPE_R * 2.0 + 0.1), F.mat("steel"), Vector3.ZERO)
-	_clamp["b"] = F.box(Vector3(0.1, 0.13, PIPE_R * 2.0 + 0.1), F.mat("steel"), Vector3.ZERO)
+	_clamp = WedgeClamp.make(true, false, true)
+	(_clamp["gasket"] as Node3D).visible = true
+	(_clamp["node"] as Node3D).rotation.y = PI     # (its bolts face the rigger's side)
 	_bracket = F.box(Vector3(0.6, 0.08, 0.1), F.mat("steel"), Vector3.ZERO)
 	_spanner = Node3D.new()
 	var shaft := F.box(Vector3(0.03, 0.03, 0.32), F.mat("steel"), Vector3(0, 0, 0.16))
 	var head := F.box(Vector3(0.07, 0.04, 0.06), F.color_mat(Color("2a2a2a")), Vector3.ZERO)
 	_spanner.add_child(shaft)
 	_spanner.add_child(head)
-	for n in [_clamp["seal"], _clamp["a"], _clamp["b"], _bracket, _spanner]:
+	for n in [_clamp["node"], _bracket, _spanner]:
 		(n as Node3D).visible = false
 		add_child(n)
 
@@ -97,7 +96,7 @@ func end_day() -> void:
 		step_on(p)   # (nobody's left stood off the ladder once the day's done)
 
 func _hide_kit() -> void:
-	for n in [_clamp["seal"], _clamp["a"], _clamp["b"], _bracket, _spanner]:
+	for n in [_clamp["node"], _bracket, _spanner]:
 		(n as Node3D).visible = false
 
 func each() -> float:
@@ -462,14 +461,11 @@ func _draw_kit() -> void:
 		_bracket.rotate_object_local(Vector3.UP, PI * 0.5)
 		return
 	var at := LineScript.riser_at(slab_y() + (each() if stage == "clamp_hi" else 0.0))
-	(_clamp["seal"] as Node3D).visible = true
-	(_clamp["seal"] as Node3D).position = at
-	var open := (1.0 - clampf(k * 1.4, 0.0, 1.0)) * 0.22
-	for s in [["a", -1.0], ["b", 1.0]]:
-		var h: Node3D = _clamp[s[0]]
-		h.visible = true
-		h.position = at + Vector3(float(s[1]) * (PIPE_R + 0.07 + open), 0, 0)
-		h.rotation = Vector3(0, float(s[1]) * open * 2.0, 0)
+	(_clamp["node"] as Node3D).visible = true
+	(_clamp["node"] as Node3D).position = at
+	_clamp["open"] = (1.0 - clampf(k * 1.4, 0.0, 1.0)) * 0.5
+	_clamp["drive"] = k
+	WedgeClamp.pose(_clamp)
 
 func _mark_at() -> Vector3:
 	return LineScript.riser_at(hang_y()) + Vector3(0.6, 0.8, 0.5)
@@ -478,7 +474,8 @@ func _mark_at() -> Vector3:
 ## up with the hanging line, so the work shows (critics: the joints looked untouched).
 func draw_fitted(on: bool, hang: float, n_in: int) -> void:
 	while _fitted.size() < mc.PIPES:
-		var cl := F.cylinder(PIPE_R + 0.06, 0.16, F.mat("steel"), Vector3.ZERO, 10)
+		var cl: Node3D = WedgeClamp.make(false, false, true)["node"]
+		cl.rotation.y = PI
 		var br := F.box(Vector3(0.6, 0.07, 0.1), F.mat("steel"), Vector3.ZERO)
 		add_child(cl)
 		add_child(br)

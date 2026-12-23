@@ -647,7 +647,7 @@ func _draw_hose() -> void:
 		return
 	if _segs.is_empty():
 		for i in 8:
-			var seg := F.cylinder(0.16, 1.0, F.mat("hose"), Vector3.ZERO, 8)
+			var seg := F.cylinder(0.11, 1.0, F.mat("hose"), Vector3.ZERO, 8)
 			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(seg)
 			_segs.append(seg)

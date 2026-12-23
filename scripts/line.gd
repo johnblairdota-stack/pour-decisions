@@ -98,6 +98,7 @@ static var HAUL := Vector3(10.7, 0, 1.3)      # the haul rope hangs down the far
 # and clamp kits) faces the pump; the winch side (pin bags, lifting gear)
 # faces the haul rope.
 static var RACKING := Vector3(12.85, 0, 5.0)
+const PIPE_R := 0.11          # m: the line's radius (fatter than the real 0.067, to read on a TV)
 const RACK_LEN := 3.3
 # The pipe step-over: where the walkway crosses the ground line to the ladder
 # (the ground line runs out from the pump's nose clear of the west wing's
@@ -326,7 +327,6 @@ const SAFE_BAR := 6.0                    # below this the line can be opened
 # Nobody gets stuck: a TV room can't sit watching a line that never comes back.
 const FIND_AUTO := 30.0      # s a blockage hides before the line hand hears it
 const JOB_MAX := 80.0        # s a repair can drag before the leading hand helps finish it
-const CLAMP_R := 0.25
 # A riser clamp is turned so its lugs and wedge face the close-up camera (it looks from +z)
 # and the wedge's head points at the ladder (+x), where the hammer comes from (John, 4 Dec)
 const RISER_CLAMP_YAW := PI * 0.5
@@ -495,12 +495,12 @@ func build(owner_game, which_kit: String) -> void:
 	add_child(ground_pipe)
 	ground_pipe2 = MeshInstance3D.new()
 	add_child(ground_pipe2)
-	_pipe_bend = F.sphere(0.2, F.mat("pipe"), PIPE_TURN + Vector3(0, 0.6, 0))
+	_pipe_bend = F.sphere(PIPE_R + 0.015, F.mat("pipe"), PIPE_TURN + Vector3(0, 0.6, 0))
 	add_child(_pipe_bend)
 	ground_pipe3 = MeshInstance3D.new()
 	add_child(ground_pipe3)
 	for i in 2:
-		var bend := F.sphere(0.2, F.mat("pipe"), Vector3.ZERO)
+		var bend := F.sphere(PIPE_R + 0.015, F.mat("pipe"), Vector3.ZERO)
 		add_child(bend)
 		_pipe_bends.append(bend)
 	for sx in [-0.28, 0.28]:
@@ -648,34 +648,18 @@ func _rack_sign(parent: Node3D, text: String, at: Vector3) -> void:
 	l.add_to_group("rack_sign")
 	parent.add_child(l)
 
-## A lifting sling hung on a hook: a long loop of webbing.
+## A round sling hung on a hook: a long loop of webbing, `drop` m down.
 func _hung_sling(parent: Node3D, at: Vector3, drop: float, col: Color) -> void:
-	var m := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.085
-	tm.outer_radius = 0.125
-	tm.rings = 16
-	tm.ring_segments = 6
-	m.mesh = tm
-	m.material_override = F.color_mat(col, true)
-	# (the ring stood up on edge against the board, pulled long by its own weight)
-	m.rotation = Vector3(0, PI * 0.5, PI * 0.5)
-	m.scale = Vector3(drop / 0.25, 1, 1)
-	m.position = at + Vector3(0, -drop * 0.5, 0)
-	parent.add_child(m)
+	var n := F.prop("RoundSling", {"sling": F.color_mat(col, true)})
+	n.scale.y = drop
+	n.position = at
+	parent.add_child(n)
 
 ## A chain sling hung on a hook: the master link, and its legs down to hooks.
 func _hung_chain(parent: Node3D, at: Vector3, legs: int) -> Node3D:
-	var n := Node3D.new()
+	var n := F.prop("HungChain%d" % legs)
 	n.position = at
 	parent.add_child(n)
-	var chain := F.color_mat(Color("3a3f48"), true)
-	n.add_child(F.box(Vector3(0.03, 0.16, 0.1), F.color_mat(Color("e0b400"), true), Vector3(0, -0.1, 0)))
-	n.add_child(F.beam(Vector3(0, -0.18, 0), Vector3(0, -0.5, 0), 0.035, chain))
-	for i in legs:
-		var z := (float(i) - (legs - 1) * 0.5) * 0.16
-		n.add_child(F.beam(Vector3(0, -0.5, 0), Vector3(0, -1.05, z), 0.035, chain))
-		n.add_child(F.box(Vector3(0.03, 0.12, 0.08), F.mat("red", true), Vector3(0, -1.11, z)))
 	return n
 
 ## The parts racking: a bay of pallet racking with a board down its middle and
@@ -689,44 +673,23 @@ func _build_stores() -> void:
 	rk.position = RACKING
 	add_child(rk)
 	racking = rk
-	var blue := F.color_mat(Color("2f5fb3"), true)
-	var orange := F.color_mat(Color("f08a24"), true)
 	var half := RACK_LEN * 0.5
-	var d := 0.62           # each side's depth, out from the board
 	var lo := 0.42          # the bottom rack's beams
 	var hi := 1.42          # the top rack's (pump operator's side only)
-	# The two end frames: uprights, ties and a brace
-	for ez in [-half, half]:
-		for ex in [-d, d]:
-			rk.add_child(F.box(Vector3(0.09, 2.5, 0.09), blue, Vector3(ex, 1.25, ez)))
-		for y in [0.12, 2.42]:
-			rk.add_child(F.box(Vector3(d * 2.0, 0.05, 0.05), blue, Vector3(0, y, ez)))
-		if ez < 0.0:
-			rk.add_child(F.beam(Vector3(-d, 0.15, ez), Vector3(d, 1.25, ez), 0.04, blue))
-			rk.add_child(F.beam(Vector3(d, 1.25, ez), Vector3(-d, 2.38, ez), 0.04, blue))
-	# The board down the middle
-	rk.add_child(F.box(Vector3(0.05, 2.3, RACK_LEN - 0.12), F.mat("ply", true), Vector3(0, 1.27, 0)))
-	# Beams and slatted decks
-	for lvl in [[lo, 1.0], [hi, 1.0], [lo, -1.0]]:
-		var y: float = lvl[0]
-		var sx: float = lvl[1]
-		for x in [d, 0.07]:
-			rk.add_child(F.box(Vector3(0.06, 0.1, RACK_LEN), orange, Vector3(sx * x, y, 0)))
-		rk.add_child(F.box(Vector3(d - 0.06, 0.03, RACK_LEN - 0.14), F.color_mat(Color("b98a55")), Vector3(sx * (d + 0.07) * 0.5, y + 0.065, 0)))
+	# (uprights, beams, decks, the board and the hooked rail: tools/blender/line_gear.py)
+	rk.add_child(F.prop("Racking"))
 	# Pump operator's side, bottom rack: 3 m pipes, lying along it
-	for at in [Vector3(0.22, lo + 0.29, 0), Vector3(0.5, lo + 0.29, 0), Vector3(0.36, lo + 0.62, 0)]:
+	for at in [Vector3(0.21, lo + 0.2, 0), Vector3(0.48, lo + 0.2, 0), Vector3(0.345, lo + 0.41, 0)]:
 		var pp := F.prop("Pipe3m")
 		pp.position = at
 		pp.rotation.y = PI * 0.5
-		pp.scale = Vector3(1.0, 0.85, 0.85)
 		rk.add_child(pp)
 	# ...top rack: clamp kits in a row
 	for i in 5:
 		var c := _make_clamp(true)
 		var cn: Node3D = c["node"]
-		cn.position = Vector3(0.36, hi + 0.2, -1.2 + i * 0.6)
-		cn.rotation = Vector3(PI * 0.5, 0.3, 0)
-		cn.scale = Vector3.ONE * 0.7
+		cn.position = Vector3(0.36, hi + 0.13, -1.2 + i * 0.6)
+		cn.rotation = Vector3(0.0, 0.3 + i * 1.1, 0.0)
 		rk.add_child(cn)
 	# Winch side, bottom rack: sealed bags of tower pins
 	for i in 3:
@@ -736,11 +699,7 @@ func _build_stores() -> void:
 		rk.add_child(b)
 	# ...and where a top rack would be, a rail of hooks with the lifting
 	# gear hung on it: chain slings, round slings and a string of shackles
-	var steel := F.color_mat(Color("56606e"), true)
 	var rail_y := 2.12
-	rk.add_child(F.box(Vector3(0.05, 0.06, RACK_LEN - 0.2), steel, Vector3(-0.16, rail_y, 0)))
-	for z in [-1.25, -0.75, -0.2, 0.25, 0.7, 1.15]:
-		rk.add_child(F.box(Vector3(0.16, 0.035, 0.035), steel, Vector3(-0.22, rail_y - 0.04, z)))
 	rack_gear = _hung_chain(rk, Vector3(-0.28, rail_y - 0.04, 1.15), 2)
 	_hung_chain(rk, Vector3(-0.28, rail_y - 0.04, 0.7), 4)
 	_hung_sling(rk, Vector3(-0.28, rail_y - 0.02, 0.25), 1.15, Color("e0b400"))
@@ -750,21 +709,17 @@ func _build_stores() -> void:
 		var sh := F.prop("Shackle")
 		sh.position = Vector3(-0.28, rail_y - 0.3 - i * 0.2, -1.25)
 		sh.rotation = Vector3(0, PI * 0.5, PI)
-		sh.scale = Vector3.ONE * 2.2
+		sh.scale = Vector3.ONE * 1.6
 		rk.add_child(sh)
 	# The canopy: a pitch of corrugated iron on four stubs, falling to the
 	# winch side, a little bigger than the racking all round
-	var iron := F.color_mat(Color("aeb7c2"), true)
-	var rib := F.color_mat(Color("8f99a6"))
-	var roof := Node3D.new()
+	var roof := F.prop("RackRoof")
 	roof.visible = not STACK      # (Spire: it's indoors, under the podium)
 	roof.position = Vector3(0, 2.78, 0)
 	roof.rotation.z = 0.14
 	rk.add_child(roof)
-	roof.add_child(F.box(Vector3(d * 2.0 + 0.9, 0.04, RACK_LEN + 0.6), iron))
-	var nrib := int((RACK_LEN + 0.6) / 0.2)
-	for i in nrib:
-		roof.add_child(F.box(Vector3(d * 2.0 + 0.9, 0.035, 0.07), rib, Vector3(0, 0.03, -(RACK_LEN + 0.6) * 0.5 + 0.1 + i * 0.2), false))
+	var blue := F.color_mat(Color("2f5fb3"), true)
+	var d := 0.62           # each side's depth, out from the board
 	for ez in ([] if STACK else [-half, half]):
 		for ex in [-d, d]:
 			rk.add_child(F.box(Vector3(0.06, 0.34, 0.06), blue, Vector3(ex, 2.62 + 0.14 * ex, ez)))
@@ -801,11 +756,7 @@ func make_item(kind: String) -> Node3D:
 		n.add_child(F.prop("Pipe3m"))
 	elif kind == "pins":
 		# The joint's eight tower bolts, each with its nut, in a clear bag (mast_bolts.gd)
-		for i in 8:
-			var x := -0.21 + i * 0.06
-			n.add_child(F.cylinder(0.022, 0.3, F.mat("steel", true), Vector3(x, 0.0, 0), 8))
-			n.add_child(F.cylinder(0.04, 0.03, F.color_mat(Color("23272c")), Vector3(x, -0.16, 0), 6))
-			n.add_child(F.cylinder(0.038, 0.035, F.color_mat(Color("23272c")), Vector3(x, 0.1, 0), 6))
+		n.add_child(F.prop("TowerBolts"))
 		var bag := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.62, 0.5, 0.2)
@@ -819,15 +770,9 @@ func make_item(kind: String) -> Node3D:
 	elif kind == "gear":
 		# The lifting gear off its hook: a chain sling's master link and legs,
 		# looped up in the hands
-		var chain := F.color_mat(Color("3a3f48"), true)
-		n.add_child(F.box(Vector3(0.1, 0.16, 0.03), F.color_mat(Color("e0b400"), true), Vector3(0, 0.12, 0)))
-		for sx in [-1.0, 1.0]:
-			n.add_child(F.beam(Vector3(0, 0.05, 0), Vector3(sx * 0.2, -0.3, 0), 0.04, chain))
-			n.add_child(F.beam(Vector3(sx * 0.2, -0.3, 0), Vector3(sx * 0.07, -0.55, 0.05), 0.04, chain))
-			n.add_child(F.box(Vector3(0.08, 0.12, 0.03), F.mat("red", true), Vector3(sx * 0.07, -0.6, 0.05)))
+		n.add_child(F.prop("HeldChain"))
 	else:
 		var c := _make_clamp(true)
-		c["node"].scale = Vector3.ONE * 0.8
 		(c["gasket"] as Node3D).visible = true
 		n.add_child(c["node"])
 	n.set_meta("kind", kind)
@@ -1005,9 +950,9 @@ func _riser_step() -> void:
 	for seg in [[a, b], [b, Vector3(b.x, minf(next_y, riser_top), b.z)]]:
 		var m := MeshInstance3D.new()
 		_step_pipe.add_child(m)
-		_line(m, seg[0], seg[1], 0.16)
+		_line(m, seg[0], seg[1], PIPE_R)
 	for e in [a, b]:
-		_step_pipe.add_child(F.sphere(0.2, F.mat("pipe"), e))
+		_step_pipe.add_child(F.sphere(PIPE_R + 0.015, F.mat("pipe"), e))
 	# (chairs under the run across the roof)
 	for k in 3:
 		var c: Vector3 = a.lerp(b, (k + 0.5) / 3.0)
@@ -1137,16 +1082,16 @@ func rebuild_riser() -> void:
 			mm.set_instance_transform(i, Transform3D(Basis(), Vector3(LADDER.x + 0.15, 0.3 + i * 0.35, LADDER.z)))
 		ladder_rungs.multimesh = mm
 	var turn := PIPE_TURN + Vector3(0, 0.6, 0)
-	_line(ground_pipe, pf(-2.9, 0.0, 0.6), turn if kit == "tower" else pf(-2.91, 0.0, 0.6), 0.16)
+	_line(ground_pipe, pf(-2.9, 0.0, 0.6), turn if kit == "tower" else pf(-2.91, 0.0, 0.6), PIPE_R)
 	if STACK:
 		# (along the podium's wall, in through it at the column's x, and the 90 degree bend at the foot
 		# of the stack on the ground floor, where the line turns up through the openings)
-		_line(ground_pipe2, turn, PIPE_IN + Vector3(0, 0.6, 0), 0.16)
-		_line(ground_pipe3, PIPE_IN + Vector3(0, 0.6, 0), Vector3(RISER.x, 0.6, RISER.z), 0.16)
+		_line(ground_pipe2, turn, PIPE_IN + Vector3(0, 0.6, 0), PIPE_R)
+		_line(ground_pipe3, PIPE_IN + Vector3(0, 0.6, 0), Vector3(RISER.x, 0.6, RISER.z), PIPE_R)
 		_pipe_bends[0].position = PIPE_IN + Vector3(0, 0.6, 0)
 		_pipe_bends[1].position = Vector3(RISER.x, 0.6, RISER.z)
 	else:
-		_line(ground_pipe2, turn, Vector3(RISER.x, 0.6, RISER.z), 0.16)
+		_line(ground_pipe2, turn, Vector3(RISER.x, 0.6, RISER.z), PIPE_R)
 	ground_pipe3.visible = STACK and kit == "tower"
 	for bend in _pipe_bends:
 		bend.visible = STACK and kit == "tower"
@@ -1202,7 +1147,7 @@ func rebuild_riser() -> void:
 			# (the pipe that turns back across the podium's roof: up to it here; _riser_step draws
 			# the run across and the rest)
 			b = Vector3(a.x, STEP_Y + 0.35, a.z)
-		_line(sm, a + (b - a).normalized() * 0.08, b - (b - a).normalized() * 0.08, 0.11 if STACK or COLUMN else 0.16)
+		_line(sm, a + (b - a).normalized() * 0.08, b - (b - a).normalized() * 0.08, PIPE_R)
 		if STACK or COLUMN:
 			sm.material_override = F.color_mat(Color("c4281c"))     # (SCP's line up the column is red)
 		sections.append({"a": a, "b": b, "node": sm})
@@ -4110,11 +4055,11 @@ func _hammer(p, hit: bool, target: Vector3) -> void:
 	if _hammer_node == null:
 		_hammer_node = Node3D.new()
 		_hammer_node.top_level = true
-		var handle: Node3D = F.box(Vector3(0.05, 1.0, 0.05), F.mat("trunk"), Vector3.ZERO)
+		var handle: Node3D = F.prop("HammerHandle")
 		handle.name = "Handle"
 		_hammer_node.add_child(handle)
 		# (the head's long axis lies in the swing: its faces strike)
-		var head: Node3D = F.box(Vector3(0.15, 0.15, 0.3), F.color_mat(Color("3a4048"), true), Vector3.ZERO)
+		var head: Node3D = F.prop("HammerHead")
 		head.name = "Head"
 		_hammer_node.add_child(head)
 		add_child(_hammer_node)
@@ -4182,9 +4127,9 @@ func _hit_point(c: Dictionary, what: String) -> Vector3:
 	var w: Node3D = c.get("wedge")
 	if w != null and is_instance_valid(w) and w.is_inside_tree():
 		if what == "head":
-			return w.global_transform * Vector3(0, 0, 0.36)
+			return w.global_transform * Vector3(0, 0.17, 0)
 		if what == "tip":
-			return w.global_transform * Vector3(0, 0, -0.3)
+			return w.global_transform * Vector3(0, -0.15, 0)
 	var r := WedgeClamp.R
 	if what in ["a", "b"]:
 		# (each half on its own side of the pipe, the camera side of it, well apart on screen: A on
@@ -4265,7 +4210,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 				if Motion.held(p, Motion.PULL):
 					fix_prog = minf(1.0, fix_prog + delta / 0.45)
 					p.pose_arms(Vector3(-1.5, 0, -0.2), Vector3(-1.2, 0, 0.3))
-				pin_n.position.y = fix_prog * 0.2
+				pin_n.position.y = fix_prog * 0.14
 				if fix_prog >= 1.0:
 					c["pinned"] = false
 					pin_n.visible = false

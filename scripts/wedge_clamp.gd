@@ -25,8 +25,10 @@ class_name WedgeClamp
 
 const F := preload("res://scripts/factory.gd")
 
-const R := 0.25              # the clamp's ring radius (line.gd CLAMP_R)
-const WEDGE_OUT := 0.3      # m the wedge slides back across the lugs when it's knocked out
+const LINE := 1.65           # how much bigger than life the line is drawn (tools/blender/line_gear.py)
+const R := 0.1145 * LINE     # the hinge pin's distance from the pipe's middle
+const LUG := 0.118 * LINE    # and the wedge's, on the far side
+const WEDGE_OUT := 0.13      # m the wedge slides back up through the lugs when it's knocked out
 const GAP_ROT := 0.12        # rad each half sits open by while the wedge is loose
 
 ## A fresh clamp (bright steel, a clean wedge) or one off the line (dull).
@@ -36,8 +38,12 @@ const GAP_ROT := 0.12        # rad each half sits open by while the wedge is loo
 ## of the wedge, and no safety pin. Its `drive` is how far the nuts are done up.
 static func make(fresh := false, worn := false, bolted := false) -> Dictionary:
 	var root := Node3D.new()
-	var m: Material = F.color_mat(Color("c7d0da") if fresh else Color("8f9aa6"), true)
+	# (this clamp's own steel: line.gd flashes it when it weeps)
+	var m: ShaderMaterial = F.color_mat(Color("c7d0da") if fresh else Color("8f9aa6"), true)
 	(m.next_pass as ShaderMaterial).set_shader_parameter("thickness", F.PROP_OUTLINE * 1.5)
+	m.set_shader_parameter("vc_ao", F.VC_AO)
+	m.set_shader_parameter("paint_tex", F.paint_tex(F.PROPS_GLB))
+	m.set_shader_parameter("paint", 0.6 if fresh else 1.0)
 	var hinge := Vector3(R, 0, 0)
 	var ha := Node3D.new()
 	ha.position = hinge
@@ -45,82 +51,45 @@ static func make(fresh := false, worn := false, bolted := false) -> Dictionary:
 	var hb := Node3D.new()
 	hb.position = hinge
 	root.add_child(hb)
-	# The two ribbed half shells (tools/blender/props.py), each hung off the hinge
+	# The two half shells with their hinge ears and lugs, each hung off the hinge pin
 	ha.add_child(F.prop("ClampHalfA", {"clamp": m}))
 	hb.add_child(F.prop("ClampHalfB", {"clamp": m}))
-	# Hinge knuckle
-	root.add_child(F.cylinder(0.05, 0.22, F.mat("navy"), hinge, 8))
-	# The lugs at the free ends, one on each half, with the wedge's slot through them
-	var lug_x := -R * 2.0 - 0.05
-	ha.add_child(F.box(Vector3(0.2, 0.13, 0.05), m, Vector3(lug_x - 0.035, 0.0, 0.032)))
-	hb.add_child(F.box(Vector3(0.2, 0.13, 0.05), m, Vector3(lug_x - 0.035, 0.0, -0.032)))
 	# The wedge (Putzmeister ZX-type coupling, as on John's Bowen Hills photos, 1 Dec):
 	# a flat tapered steel bar running through the lugs ALONG the pipe (John's photo
-	# of a ZX-type clamp, 5 Dec: the wedge stands parallel to the pipe). It's built
-	# along its own z and turned so that z runs up the pipe (local +y): the fat end
-	# and head at the top for the hammer, driven DOWN along the pipe. It's captive in
-	# half A's lug: knocked back (up) it only clears half B's slot, so the halves can
-	# open, and it stays on the clamp. Driven home its taper pulls the halves together. (line.gd turns a riser clamp so the lugs face the close-up camera
-	# and the head faces the ladder.)
+	# of a ZX-type clamp, 5 Dec: the wedge stands parallel to the pipe), the head at
+	# the top for the hammer, driven DOWN along the pipe. It's captive in half A's lug:
+	# knocked back (up) it only clears half B's slot, so the halves can open, and it
+	# stays on the clamp. Driven home its taper pulls the halves together. (line.gd
+	# turns a riser clamp so the lugs face the close-up camera.)
 	var wedge := Node3D.new()
-	# (through the lugs' outer tips, so it sits proud and reads from across the site: John, 4 Dec)
-	wedge.position = Vector3(lug_x - 0.1, 0.0, 0.0)
-	wedge.rotation.x = -PI * 0.5     # (its z up the pipe)
+	wedge.position = Vector3(-R - LUG, 0.0, 0.0)
 	ha.add_child(wedge)
-	var bar := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.07
-	cm.bottom_radius = 0.032
-	cm.height = 0.6
-	cm.radial_segments = 4
-	cm.rings = 1
-	bar.mesh = cm
-	# (along +z: the fat end out on A's side, the thin end through B's lug)
-	bar.rotation.x = PI * 0.5
-	bar.material_override = F.color_mat(Color("3b4046") if not fresh else Color("4a5058"), true)
-	wedge.add_child(bar)
-	# The head the hammer hits: square and true on a good one, spread out and
-	# rusty (mushroomed) on a worn one
-	wedge.add_child(_head(worn))
-	# The safety pin down through the hole in the wedge's thin end, past B's lug
-	# (`pin` slides up out of its holder: 0 = home through the wedge)
+	wedge.add_child(F.prop("ClampWedge"))
+	# The head spread out and split by years of blows, on a worn one
+	var mush := F.prop("ClampWedgeWorn")
+	mush.visible = worn
+	wedge.add_child(mush)
+	# The safety pin through the hole in the wedge's thin end, below the lugs
+	# (`pin` slides out of its holder, away from the pipe: 0 = home through the wedge)
 	var holder := Node3D.new()
-	holder.position = Vector3(0, 0, -0.24)
+	holder.position = Vector3(0, -0.105, 0)
+	holder.rotation.z = PI * 0.5
 	wedge.add_child(holder)
 	var pin := Node3D.new()
 	holder.add_child(pin)
-	var shank: Node3D = F.cylinder(0.012, 0.16, F.mat("red"), Vector3.ZERO, 6)
-	pin.add_child(shank)
-	var loop := MeshInstance3D.new()
-	var lt := TorusMesh.new()
-	lt.inner_radius = 0.025
-	lt.outer_radius = 0.035
-	lt.rings = 10
-	lt.ring_segments = 4
-	loop.mesh = lt
-	loop.material_override = F.mat("red")
-	loop.rotation.x = PI * 0.5
-	loop.position = Vector3(0, 0.1, 0)
-	pin.add_child(loop)
-	# The old grout crust in the groove (seen when it's open) and the new gasket
+	pin.add_child(F.prop("ClampPin"))
+	# The old grout crust round the joint (seen when it's open) and the new gasket
 	var crust := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.15
-	tm.outer_radius = 0.23
+	tm.inner_radius = 0.105
+	tm.outer_radius = 0.142
 	tm.rings = 14
 	tm.ring_segments = 6
 	crust.mesh = tm
 	crust.material_override = F.color_mat(Color("9b968a"))
 	crust.visible = false
 	root.add_child(crust)
-	var gasket := MeshInstance3D.new()
-	var gm := TorusMesh.new()
-	gm.inner_radius = 0.16
-	gm.outer_radius = 0.21
-	gm.rings = 14
-	gm.ring_segments = 6
-	gasket.mesh = gm
-	gasket.material_override = F.color_mat(Color("1d1f23"))
+	var gasket := F.prop("ClampSeal")
 	gasket.visible = false
 	root.add_child(gasket)
 	var nuts: Node3D = null
@@ -130,14 +99,19 @@ static func make(fresh := false, worn := false, bolted := false) -> Dictionary:
 		worn = false
 		nuts = Node3D.new()
 		hb.add_child(nuts)
-		for by in [-0.04, 0.04]:
-			var bolt: Node3D = F.cylinder(0.016, 0.17, F.mat("steel"), Vector3(lug_x, by, 0.0), 6)
+		for by in [-0.026, 0.026]:
+			var at := Vector3(-R - LUG, by, 0.0)
+			var bolt: Node3D = F.cylinder(0.011, 0.16, F.mat("steel"), at, 8)
 			bolt.rotation.x = PI * 0.5
 			hb.add_child(bolt)
-			hb.add_child(F.box(Vector3(0.045, 0.045, 0.02), F.mat("navy"), Vector3(lug_x, by, -0.07)))
-			nuts.add_child(F.box(Vector3(0.045, 0.045, 0.025), F.mat("navy"), Vector3(lug_x, by, 0.07)))
+			var hd: Node3D = F.cylinder(0.019, 0.014, F.color_mat(Color("3b3d40")), at + Vector3(0, 0, -0.063), 6)
+			hd.rotation.x = PI * 0.5
+			hb.add_child(hd)
+			var nut: Node3D = F.cylinder(0.019, 0.02, F.color_mat(Color("3b3d40")), at + Vector3(0, 0, 0.066), 6)
+			nut.rotation.x = PI * 0.5
+			nuts.add_child(nut)
 	var c := {"node": root, "ha": ha, "hb": hb, "pin": pin, "crust": crust, "gasket": gasket, "mat": m,
-		"wedge": wedge, "worn": worn, "open": 0.0, "drive": 1.0, "bolted": bolted, "nuts": nuts}
+		"wedge": wedge, "mush": mush, "worn": worn, "open": 0.0, "drive": 1.0, "bolted": bolted, "nuts": nuts}
 	pose(c)
 	return c
 
@@ -157,30 +131,16 @@ static func pose(c: Dictionary) -> void:
 	var nuts: Node3D = c.get("nuts")
 	if nuts:
 		# (the nuts back off the bolts as they're undone)
-		nuts.position.z = (1.0 - d) * 0.06
+		nuts.position.z = (1.0 - d) * 0.03
 	var w: Node3D = c.get("wedge")
 	if w:
 		# (driven home it's right through both lugs; knocked out it's slid back,
 		# clear of B's slot but still in A's lug, and it opens with A)
 		w.position.y = (1.0 - d) * WEDGE_OUT
 
-## Swaps the wedge's head for a mushroomed one (a clamp that's started to weep).
+## Shows the wedge's head mushroomed (a clamp that's started to weep), or true again.
 static func set_worn(c: Dictionary, worn: bool) -> void:
-	if bool(c.get("worn", false)) == worn or c.get("wedge") == null:
+	if c.get("wedge") == null:
 		return
 	c["worn"] = worn
-	var w: Node3D = c["wedge"]
-	for ch in w.get_children():
-		if ch.has_meta("head"):
-			ch.queue_free()
-	w.add_child(_head(worn))
-
-static func _head(worn: bool) -> Node3D:
-	var head: Node3D
-	if worn:
-		head = F.cylinder(0.1, 0.045, F.color_mat(Color("8a5a3a"), true), Vector3(0, 0, 0.315), 10)
-		head.rotation.x = PI * 0.5
-	else:
-		head = F.box(Vector3(0.13, 0.13, 0.05), F.color_mat(Color("2c3035"), true), Vector3(0, 0, 0.315))
-	head.set_meta("head", true)
-	return head
+	(c["mush"] as Node3D).visible = worn

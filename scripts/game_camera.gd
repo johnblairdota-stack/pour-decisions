@@ -681,7 +681,7 @@ func _update_camera_views(delta: float) -> void:
 			elif p != null and p.zone == "ladder" and game.line.fix_i >= 0 and game.line.joint_near(p) == game.line.fix_i:
 				# A clamp job: further out and off to the side, the wedge side of the clamp
 				# square on and the worker's hammer arm beside it, not their face (John, 4 Dec)
-				eye = target + Vector3(-1.2, 1.0, 2.0)
+				eye = target + Vector3(-0.85, 0.7, 1.4)
 			elif p != null and p.zone == "ladder":
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":

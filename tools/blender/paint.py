@@ -133,7 +133,8 @@ def _nodes(mud, scale):
 
 
 def unwrap(meshes, margin):
-	"""Every mesh in the file onto one sheet, at one scale, no overlaps."""
+	"""Every mesh in the file onto one sheet, no overlaps, at one scale (times
+	a part's own o["texels"])."""
 	for o in bpy.context.scene.objects:
 		o.select_set(False)
 	for o in meshes:
@@ -147,6 +148,18 @@ def unwrap(meshes, margin):
 	bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, scale_to_bounds=False)
 	bpy.ops.uv.select_all(action="SELECT")
 	bpy.ops.uv.average_islands_scale()
+	bpy.ops.object.mode_set(mode="OBJECT")
+	for o in meshes:
+		k = o.get("texels", 1.0)
+		if k != 1.0:
+			# (more of the sheet for small things seen close, less for long runs of the same)
+			uv = o.data.uv_layers.active.data
+			xy = np.empty(len(uv) * 2, dtype=np.float32)
+			uv.foreach_get("uv", xy)
+			uv.foreach_set("uv", xy * k)
+	bpy.ops.object.mode_set(mode="EDIT")
+	bpy.ops.mesh.select_all(action="SELECT")
+	bpy.ops.uv.select_all(action="SELECT")
 	bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=margin, shape_method="AABB")
 	bpy.ops.object.mode_set(mode="OBJECT")
 

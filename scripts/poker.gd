@@ -101,14 +101,7 @@ func use_engine() -> void:
 ## little orange two-stroke with its fuel tank and a loop handle, like a whipper snipper.
 ## Built standing up: the head's at y = 0, the motor at the top.
 func _engine_poker() -> Node3D:
-	var n := Node3D.new()
-	n.name = "EnginePoker"
-	n.add_child(F.cylinder(0.045, 0.38, F.color_mat(Color("9ea3a8")), Vector3(0, 0.19, 0), 10))
-	n.add_child(F.cylinder(0.022, 1.15, F.color_mat(Color("2a2d31")), Vector3(0, 0.95, 0), 8))
-	n.add_child(F.box(Vector3(0.2, 0.2, 0.26), F.color_mat(Color("ff7a1a")), Vector3(0, 1.62, 0)))
-	n.add_child(F.box(Vector3(0.14, 0.1, 0.16), F.color_mat(Color("e8e2d0")), Vector3(0, 1.76, 0.02)))
-	n.add_child(F.box(Vector3(0.36, 0.03, 0.03), F.color_mat(Color("1d1f22")), Vector3(0, 1.3, 0)))
-	return n
+	return F.prop("EnginePoker")
 
 ## Deck position (rig-local) of the POKER pick-up spot: next to the unit.
 func station_local() -> Vector3:
@@ -392,7 +385,7 @@ func _unit_world() -> Vector3:
 func _draw_hose(p, st: Dictionary) -> void:
 	if not st.has("hose"):
 		return
-	var a := _unit_world() + Vector3(-0.18, 0.55, 0)
+	var a := _unit_world() + Vector3(-0.36, 0.3, 0)
 	var b: Vector3 = p.hand_r.global_position
 	var hose: MeshInstance3D = st["hose"]
 	var d := b - a

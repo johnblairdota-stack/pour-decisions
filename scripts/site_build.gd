@@ -836,7 +836,7 @@ func build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
 	game.tip.position.x = game.l2
 	game.arm2.add_child(game.tip)
 	game.tip.add_child(F.prop("BoomTip", {}, F.TOWERS))
-	var hang := F.cylinder(0.17, Main.HOSE, F.mat("hose"), Vector3(0, -Main.HOSE * 0.5, 0), 8)
+	var hang := F.cylinder(0.11, Main.HOSE, F.mat("hose"), Vector3(0, -Main.HOSE * 0.5, 0), 8)
 	hang.name = "Hose"
 	game.tip.add_child(hang)
 	game.hose_end = Node3D.new()

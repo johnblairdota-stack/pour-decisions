@@ -69,7 +69,6 @@ func setup(owner_line, at: Vector3) -> void:
 	root.scale = Vector3.ONE * S
 	root.visible = false
 	line.add_child(root)
-	var steel := F.mat("steel")
 	# Base plate (damp steel), a little longer to take the upturned cone
 	var plate := F.prop("SlumpPlate")
 	plate.position = Vector3(0.04, 0.015, 0)
@@ -92,27 +91,10 @@ func setup(owner_line, at: Vector3) -> void:
 	glass.metallic = 0.6
 	glass.roughness = 0.35
 	shell.material_override = glass
-	# The rim at the top and the foot of the cone, solid steel
-	var rim := MeshInstance3D.new()
-	var rt := TorusMesh.new()
-	rt.inner_radius = R_TOP
-	rt.outer_radius = R_TOP + 0.01
-	rim.mesh = rt
-	rim.material_override = steel
-	rim.position.y = CONE_H
-	_cone.add_child(rim)
-	var foot := MeshInstance3D.new()
-	var ft := TorusMesh.new()
-	ft.inner_radius = R_BASE
-	ft.outer_radius = R_BASE + 0.012
-	foot.mesh = ft
-	foot.material_override = steel
-	_cone.add_child(foot)
+	# Its rims, foot rests and handles, solid steel
+	_cone.add_child(F.prop("SlumpCone"))
 	shell.position.y = CONE_H * 0.5
 	_cone.add_child(shell)
-	for s in [-1.0, 1.0]:
-		_cone.add_child(F.box(Vector3(0.05, 0.008, 0.04), steel, Vector3(s * (R_BASE + 0.03), 0.004, 0)))
-		_cone.add_child(F.box(Vector3(0.012, 0.05, 0.03), steel, Vector3(s * (R_TOP + 0.03), CONE_H * 0.62, 0)))
 	root.add_child(_cone)
 	# The concrete in (and then out of) the cone
 	_fill_mesh = CylinderMesh.new()
@@ -129,7 +111,7 @@ func setup(owner_line, at: Vector3) -> void:
 	root.add_child(_mark)
 	# The 16 mm rod, 600 mm long
 	_rod = Node3D.new()
-	_rod.add_child(F.cylinder(0.008, 0.6, steel, Vector3(0, 0.3, 0), 6))
+	_rod.add_child(F.prop("SlumpRod"))
 	root.add_child(_rod)
 	# Tape measure from the rod down
 	_tape = F.box(Vector3(0.03, 1.0, 0.006), F.color_mat(Color("ffc72c")), Vector3.ZERO, false)
