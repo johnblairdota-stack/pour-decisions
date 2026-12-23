@@ -23,7 +23,7 @@ import bpy  # noqa: E402  (before bmesh, which it provides)
 import paint  # noqa: E402
 import autobody  # noqa: E402
 from autobody import Car  # noqa: E402
-from kit import box, build, export_glb, lower, reset, tri_count, tube  # noqa: E402
+from kit import box, build, export_glb, reset, tri_count, tube  # noqa: E402
 from line_gear import skin  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -266,13 +266,6 @@ def far(name, length, width, belt, roof, cab_len, cab_off=0.0):
 		box(width - 0.15, roof - belt, cab_len, "glass", at=(0, (roof + belt) / 2, cab_off))])
 
 
-def few(name):
-	"""Which paints a far-off car can do without, and what wears them instead."""
-	have = {m.name for m in bpy.data.objects[name].data.materials}
-	return {k: v for k, v in {"rotor": "rim", "well": "tyre", "liner": "tyre", "amber": "tail", "plate": "light", "rack": "rim", "seat": "trim"}.items()
-		if k in have and v in have}
-
-
 def main():
 	reset()
 	sedan()
@@ -297,10 +290,6 @@ def main():
 	print("  total %d" % tot)
 	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
 		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.45, scale=0.8)
-	for n in ("Sedan", "Hatch", "SUV", "Ute", "Van"):      # (past 130 m)
-		lower(n + "Mid", n + "Low", 520, few(n + "Mid"))
-	lower("Bus", "BusMid", 3400)
-	lower("Bus", "BusLow", 620, few("Bus"))
 	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 

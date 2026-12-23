@@ -36,7 +36,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import paint  # noqa: E402
 from line_gear import skin  # noqa: E402
-from kit import (Piece, arc_points, box, build, cylinder, empty, export_glb, lathe, lower, panel, reset,  # noqa: E402
+from kit import (Piece, arc_points, box, build, cylinder, empty, export_glb, lathe, panel, reset,  # noqa: E402
 	sphere, tri_count, tube)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -1059,18 +1059,6 @@ def main():
 		return
 	if "--shape" not in sys.argv:     # (--shape: a quick look without baking the paint again)
 		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.7, scale=2.2, objects=[o for o in objs if not o.name.startswith("Ink_")])
-	k = 0
-	for o in objs:
-		# (what everyone wears from across the site: factory.gd swaps to it. Inside the part it stands for,
-		# so it's there when that is)
-		if o.type == "MESH" and not o.name.startswith("Ink_") and tri_count([o]) > 450:
-			t = tri_count([o])
-			low = lower(o.name, "Low_%d" % k, max(150, int(t * (0.24 if t > 1500 else 0.30))))
-			low.parent = o
-			low.matrix_parent_inverse.identity()
-			low.matrix_basis.identity()
-			k += 1
-	print("lighter copies:", k)
 	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 

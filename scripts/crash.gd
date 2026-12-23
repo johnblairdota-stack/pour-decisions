@@ -8,7 +8,6 @@
 ## Everything's put back when you're back at the site.
 extends Node3D
 
-const FarOff := preload("res://scripts/far_off.gd")
 const PerfClock := preload("res://scripts/perf.gd")
 
 const F := preload("res://scripts/factory.gd")
@@ -58,8 +57,6 @@ func index(world: Node3D) -> void:
 	var inv := world.global_transform.affine_inverse()
 	for mmi in world.find_children("*", "MultiMeshInstance3D", true, false):
 		var nm: String = mmi.name
-		if mmi.has_meta("lighter"):
-			continue      # (the same things again, for far off)
 		var model := ""
 		var sp := ""
 		if nm.begins_with("Street_"):
@@ -71,13 +68,12 @@ func index(world: Node3D) -> void:
 		else:
 			continue
 		var mm: MultiMesh = mmi.multimesh
-		var mms: Array = [mm] + (mmi.get_meta("copies", []) as Array)
 		var base: Transform3D = inv * mmi.global_transform
 		for i in mm.instance_count:
 			var own := mm.get_instance_transform(i)
 			var xf: Transform3D = base * own
 			# (xf is where it stands round here; own is the multimesh's own copy)
-			var it := {"mm": mm, "mms": mms, "i": i, "xf": xf, "own": own, "p": Vector2(xf.origin.x, xf.origin.z), "down": false}
+			var it := {"mm": mm, "i": i, "xf": xf, "own": own, "p": Vector2(xf.origin.x, xf.origin.z), "down": false}
 			if model != "":
 				it["model"] = model
 				it["kind"] = STREET[model][0]
@@ -144,7 +140,7 @@ func knock(it: Dictionary, push: Vector2) -> void:
 ## Out of sight in its multimesh (down 50 m and shrunk to nothing).
 func stow(it: Dictionary) -> void:
 	var own: Transform3D = it["own"]
-	FarOff.move(it["mms"], it["i"], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), own.origin - Vector3(0, 50, 0)))
+	(it["mm"] as MultiMesh).set_instance_transform(it["i"], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), own.origin - Vector3(0, 50, 0)))
 
 ## A big tree hit: stays put, shakes, and drops leaves or flowers.
 func shake(it: Dictionary, hard: float) -> void:
@@ -273,7 +269,7 @@ func _frame_work(delta: float) -> void:
 		if t > 2.0:
 			a = 0.0
 			_wobble.remove_at(k)
-		FarOff.move(it["mms"], it["i"], Transform3D(Basis(Vector3(1, 0, 0.3).normalized(), a) * own.basis, own.origin))
+		(it["mm"] as MultiMesh).set_instance_transform(it["i"], Transform3D(Basis(Vector3(1, 0, 0.3).normalized(), a) * own.basis, own.origin))
 	for k in range(_flying.size() - 1, -1, -1):
 		if _fly(_flying[k], dt):
 			_flying.remove_at(k)
@@ -345,14 +341,14 @@ func _fly(it: Dictionary, dt: float) -> bool:
 ## Everything stood back up and the birds back about (back at the site).
 func reset() -> void:
 	for it in _knocked:
-		FarOff.move(it["mms"], it["i"], it["own"])
+		(it["mm"] as MultiMesh).set_instance_transform(it["i"], it["own"])
 		it["down"] = false
 		if is_instance_valid(it.get("node")):
 			(it["node"] as Node).queue_free()
 		it.erase("node")
 	_knocked.clear()
 	for wb in _wobble:
-		FarOff.move(wb[0]["mms"], wb[0]["i"], wb[0]["own"])
+		(wb[0]["mm"] as MultiMesh).set_instance_transform(wb[0]["i"], wb[0]["own"])
 	_wobble.clear()
 	for sq in _squashed:
 		var w: Dictionary = sq[0]

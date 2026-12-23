@@ -35,11 +35,6 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   (`shaders/paint.gdshaderinc`). To give a file one, call `paint.bake()` before
   `export_glb(..., uv=True)`, then set its `.import` to VRAM compressed with mipmaps.
   Most scripts take `--shape`, which skips the bake while you work on a shape.
-- `kit.py lower()`: a lighter copy of a finished model for far off (`<Name>Mid`,
-  `<Name>Low`, the crew's `Low_*`), made after the paint bake so it wears the same
-  strokes. `scripts/far_off.gd` swaps to them by distance. Thin things (wire mesh,
-  signs) don't survive it: model those lean instead. What costs frames is what's
-  near and casts a shadow, since the sun draws it again for every split.
 - `site.py`: the site set-up (sheds, loos, fencing, skip and bins, laydown, gas,
   genset, light tower, safety kit, crib corner, washout bay) -> `assets/site/site.glb`,
   placed by `scripts/yard.gd`; also the blue edge screens round the top floors.

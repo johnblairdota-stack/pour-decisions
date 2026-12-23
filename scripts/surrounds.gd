@@ -82,8 +82,6 @@ static func build(root: Node3D) -> void:
 	gm.set_shader_parameter("albedo", F.COLORS["grass"])
 	gm.set_shader_parameter("wet", load(MASK))
 	ground.material_override = gm
-	# (flat country to the horizon, a quarter of a million triangles: nothing for its own shadow to land on)
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.set_meta("no_drape", true)
 	root.add_child(ground)
 	# (the trucks' site road is part of the map's road surface, joined to the

@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import bpy  # noqa: E402  (before bmesh, which it provides)
 import paint  # noqa: E402
-from kit import bmesh, Piece, box, build, cylinder, export_glb, lower, lathe, panel, reset, sphere, torus, tri_count, tube  # noqa: E402
+from kit import bmesh, Piece, box, build, cylinder, export_glb, lathe, panel, reset, sphere, torus, tri_count, tube  # noqa: E402
 from line_gear import skin  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
@@ -488,10 +488,6 @@ def main():
 	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
 		small = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name != "CruiseShip"]
 		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.25, scale=0.8, objects=small)
-	for k in range(3):      # (past 110 m)
-		lower("Rock%d" % k, "Rock%dLow" % k, 20)
-	for n in ("Yacht", "Cruiser", "Tinny"):
-		lower(n, n + "Low", 900)
 	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 

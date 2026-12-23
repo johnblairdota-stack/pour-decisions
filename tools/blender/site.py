@@ -299,13 +299,13 @@ def _cloth_panel(p, x0, banner=False):
 		wave = 0.012 * math.sin(u * 17 + v * 5) + 0.010 * math.sin(v * 13 - u * 6)
 		sag = 0.018 * abs(math.sin(u * math.pi * 6)) * v
 		return (x0 + (u - 0.5) * (w - pull), 0.2 + v * (FENCE_H - 0.24) - sag, 0.03 + wave * math.sin(math.pi * u) ** 0.5)
-	p.append(skin(cloth, 12, 5, 0.006, "cloth"))
+	p.append(skin(cloth, 18, 10, 0.006, "cloth"))
 	for k in range(7):
 		p.append(torus(0.026, 0.004, "white", 6, 3).rot("z", math.pi / 2).move(x0 - w / 2 + 0.05 + k * (w - 0.1) / 6, FENCE_H - 0.02, 0.01))
 	if banner:
 		def sheet(u, v, wide=FENCE_W - 0.2, y0=0.85, h=0.9, off=0.0):
 			return (x0 + (u - 0.5) * wide, y0 + v * h - 0.012 * abs(math.sin(u * math.pi * 4)), 0.055 + off + 0.012 * math.sin(u * 9 + 1) * math.sin(v * 3))
-		p.append(skin(sheet, 10, 3, 0.006, "white"))
+		p.append(skin(sheet, 14, 5, 0.006, "white"))
 		p.append(skin(lambda u, v: sheet(u, 0.55 + v * 0.25, FENCE_W - 0.4, off=0.006), 14, 2, 0.005, "sign_blue"))
 		p.append(skin(lambda u, v: sheet(u, 0.22 + v * 0.13, FENCE_W - 0.9, off=0.006), 14, 1, 0.005, "grille"))
 	_fence_feet(p, x0)
@@ -937,20 +937,19 @@ def _screen_panel(p, x0):
 	h = SCREEN_TOP - SCREEN_BOT
 	n = 4
 	bay = (h - 0.4) / n
-	# (there are nearly a hundred bays round the building, each drawn again for every shadow pass: plain
-	# boxes, and the four sheets are one folded in shallow ribs with a steel edge over each join)
-	p.append(_wall(FENCE_W - 0.05, SCREEN_BOT + 0.02, SCREEN_TOP - 0.42, 0.0, 1, "screen", 0.29).move(x0, 0, 0))
 	for k in range(n):
+		# four sheets, folded in shallow ribs, a steel edge round each
 		y0 = SCREEN_BOT + k * bay
+		p.append(_wall(FENCE_W - 0.05, y0 + 0.02, y0 + bay - 0.02, 0.0, 1, "screen", 0.29).move(x0, 0, 0))
 		p.append(box(FENCE_W - 0.03, 0.045, 0.034, "screen_frame", at=(x0, y0 + 0.02, 0.012)))
-	p.append(box(FENCE_W - 0.03, 0.4, 0.035, "white", at=(x0, SCREEN_TOP - 0.2, 0.005)))
+	p.append(panel(FENCE_W - 0.03, 0.4, 0.035, "white", 0.006, at=(x0, SCREEN_TOP - 0.2, 0.005)))
 	for x in (-FENCE_W * 0.5 + 0.045, FENCE_W * 0.5 - 0.045):
-		p.append(box(0.08, h, 0.08, "screen_frame", at=(x0 + x, SCREEN_BOT + h * 0.5, -0.06)))
+		p.append(panel(0.08, h, 0.08, "screen_frame", 0.008, at=(x0 + x, SCREEN_BOT + h * 0.5, -0.06)))
 	for y in (-0.15, -3.15, -6.15):
-		p.append(box(FENCE_W, 0.09, 0.06, "gal", at=(x0, y, -0.12)))
+		p.append(panel(FENCE_W, 0.09, 0.06, "gal", 0.008, at=(x0, y, -0.12)))
 		x = x0 - FENCE_W * 0.5 + 0.045
-		p.append(box(0.1, 0.12, 0.34, "dark_steel", at=(x, y, -0.27)))
-		p.append(box(0.16, 0.2, 0.02, "dark_steel", at=(x, y, -0.43)))
+		p.append(panel(0.1, 0.12, 0.34, "dark_steel", 0.01, at=(x, y, -0.27)))
+		p.append(panel(0.16, 0.2, 0.02, "dark_steel", 0.006, at=(x, y, -0.43)))
 
 
 def edge_screens():

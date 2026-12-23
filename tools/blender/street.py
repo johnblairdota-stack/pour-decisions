@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import bpy  # noqa: E402  (before bmesh, which it provides)
 import paint  # noqa: E402
-from kit import Piece, box, build, cylinder, export_glb, lathe, lower, panel, reset, tri_count, tube  # noqa: E402
+from kit import Piece, box, build, cylinder, export_glb, lathe, panel, reset, tri_count, tube  # noqa: E402
 from line_gear import skin  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -388,8 +388,6 @@ def main():
 	print("  total %d" % tot)
 	if "--shape" not in sys.argv:     # (--shape: a quick look without the paint bake)
 		paint.bake(OUT.replace(".glb", "_paint.webp"), mud=0.15, scale=1.0)
-	for n, k in (("StreetLight", 150), ("ParkLight", 150), ("ParkBench", 220), ("BBQShelter", 700)):      # (past 90 m)
-		lower(n, n + "Low", k)
 	export_glb(OUT, ao=True, uv=True)
 	print("wrote", OUT)
 
