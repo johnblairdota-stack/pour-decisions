@@ -15,6 +15,8 @@ const ParkWays := preload("res://scripts/park_ways.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LIB := "res://assets/cars/cars.glb"
 const ESTATE := "res://data/hamilton_reach.json"
+const PAINT_ONE := preload("res://shaders/car_paint.gdshader")
+const PAINT_MANY := preload("res://shaders/car_paint_many.gdshader")
 const TILE := 80.0
 const CLOSE := 100.0         # parked cars are full models this close to the camera,
 const DETAIL := 260.0        # lighter ones (<Name>Mid) to here, boxes past it
@@ -145,7 +147,7 @@ static func _mat(key: String) -> Material:
 	var m: ShaderMaterial
 	if key == "body":
 		m = ShaderMaterial.new()
-		m.shader = preload("res://shaders/car_paint.gdshader")
+		m.shader = PAINT_ONE
 	else:
 		var c: Color = {"glass": Color("2c3a46"), "tyre": Color("222222"), "rim": Color("a9b0b5"), "rotor": Color("6d7276"),
 			"well": Color("141517"), "liner": Color("2c2e31"), "amber": Color("ff9a1f"), "light": Color("eef3f6"),
@@ -157,6 +159,22 @@ static func _mat(key: String) -> Material:
 	return m
 
 # ------------------------------------------------------------------ parked
+
+## The model as the parked cars wear it: its paint takes the multimesh's colour.
+static func _parked_mesh(name: String) -> Mesh:
+	var key := name + "|parked"
+	if not _meshes.has(key):
+		var m := mesh(name)
+		if m != null:
+			m = m.duplicate()
+			for i in m.get_surface_count():
+				var was := m.surface_get_material(i) as ShaderMaterial
+				if was != null and was.shader == PAINT_ONE:
+					var mat: ShaderMaterial = was.duplicate()
+					mat.shader = PAINT_MANY
+					m.surface_set_material(i, mat)
+		_meshes[key] = m
+	return _meshes[key]
 
 ## Cars parked in the streets' parking lanes near the site: a car in about a
 ## third of the 7 m spaces, on both kerbs (the left one on a one-way
@@ -217,7 +235,7 @@ func _place_parked(items: Array) -> void:
 		var far := {"Sedan": "SedanFar", "Hatch": "SedanFar", "SUV": "SUVFar", "Ute": "UteFar", "Van": "SUVFar"}.get(name, "UteFar") as String
 		var mid := name + ("Lite" if name in Utes.NAMES else "Mid")
 		for lod in [[name, 0.0, CLOSE], [mid, CLOSE, DETAIL], [far, DETAIL, 2500.0]]:
-			var m := mesh(lod[0])
+			var m := _parked_mesh(lod[0])
 			if m == null:
 				continue
 			var list: Array = groups[key]
