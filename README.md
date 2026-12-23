@@ -471,7 +471,7 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | `scripts/poker.gd` | The poker: drive unit and shaft, plunge cycle, the tremble and air bubbles, the drone, over-vibration |
 | `scripts/pour.gd` | The slab: concrete flow, open time and cold joints, vibration and bleed, bays, reach, rebar, screed |
 | `scripts/crane_day.gd` | The tower crane's pour day: lifts for the bot trades (Spire), the horn and shadow over the deck, the crane's wind stop |
-| `scripts/schwing_boom.gd`, `scripts/schwing_mast.gd`, `scripts/schwing_climb.gd`, `scripts/schwing_erect.gd`, `scripts/jack_climb.gd` | Spire's other boom kit: the Schwing SPB 35 (Roll & Fold, on zboom.gd's rig) and its octagonal mast, floor frames and cross frame, its climb day's own steps (on mast_climb.gd), its set-up day's steps (on mast_erect.gd), and the jacking climb for either boom |
+| `scripts/schwing_boom.gd`, `scripts/schwing_mast.gd`, `scripts/schwing_steel.gd`, `scripts/schwing_climb.gd`, `scripts/schwing_erect.gd`, `scripts/jack_climb.gd` | Spire's other boom kit: the Schwing SPB 35 (Roll & Fold, on zboom.gd's rig) and its octagonal mast, floor frames and cross frame, its climb day's own steps (on mast_climb.gd), its set-up day's steps (on mast_erect.gd), and the jacking climb for either boom |
 | `scripts/climb.gd` | The boom climb: frame, tower crane, swinging load, wind, dogman radio calls and hand signals, tag line, pinning props |
 | `scripts/phones.gd`, `scripts/controller_page.gd` | The phone controller web server and the controller page |
 | `scripts/qr.gd` | QR code generator for the join address |
