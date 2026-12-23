@@ -291,6 +291,7 @@ static func site(layer: CanvasLayer, world: Node3D, cam: Camera3D, env: Environm
 	if layer.has_meta("site"):
 		return
 	var sv := SubViewport.new()
+	sv.add_to_group("views")      # (far_off.gd)
 	sv.transparent_bg = true
 	sv.msaa_3d = layer.get_viewport().msaa_3d
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS

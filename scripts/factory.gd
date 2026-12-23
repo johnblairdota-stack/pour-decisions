@@ -67,7 +67,7 @@ static func mat(name: String, outlined := false) -> ShaderMaterial:
 	if outlined:
 		var o := ShaderMaterial.new()
 		o.shader = OUTLINE
-		m.next_pass = o
+		inked(m, o)
 	_cache[key] = m
 	return m
 
@@ -79,8 +79,34 @@ static func color_mat(c: Color, outlined := false, emission := Color.BLACK) -> S
 	if outlined:
 		var o := ShaderMaterial.new()
 		o.shader = OUTLINE
-		m.next_pass = o
+		inked(m, o)
 	return m
+
+## Gives `m` its ink line `o`, drawn after it. A look with no ink lines (Painted, the default) takes them
+## all off, or everything outlined would be drawn twice for nothing.
+static var _inked: Array = []       # WeakRef to each one that has a line
+static var ink_on := true
+
+static func inked(m: Material, o: Material) -> void:
+	m.next_pass = o
+	m.set_meta("ink", o)
+	_inked.append(weakref(m))
+	if not ink_on:
+		# (once whoever's making it is done setting it up)
+		_ink_one.call_deferred(m)
+
+static func _ink_one(m: Material) -> void:
+	m.next_pass = m.get_meta("ink") if ink_on else null
+
+static func ink_lines(on: bool) -> void:
+	ink_on = on
+	var live: Array = []
+	for w in _inked:
+		var m = (w as WeakRef).get_ref()
+		if m != null:
+			_ink_one(m)
+			live.append(w)
+	_inked = live
 
 static func window_mat(frame: Color, lit_ratio: float, glow := 1.2, glass := Color(0.20, 0.30, 0.46)) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -189,6 +215,7 @@ const HAND := 0.60
 const HEAD_Y := 1.565
 const CrewRig := preload("res://scripts/crew_rig.gd")
 const CrewLook := preload("res://scripts/crew_look.gd")
+const CrewParts := preload("res://scripts/crew_parts.gd")
 const INK_SHEET := "res://assets/crew/ink.png"
 ## The crew's fixed colours, by material name. The rest come per person:
 ## vest and hat (the call), skin and hair (dress()).
@@ -216,7 +243,6 @@ const CREW_KIT := {
 	"rigger": ["Kit_Harness", "Kit_Radio"],
 }
 
-static var _crew_scene: PackedScene
 
 ## Tools and site props, built in Blender (tools/blender/props.py): one node
 ## each, by name (ScreedBoard, PokerHead, ClampHalfA, Pipe3m, Shovel ...).
@@ -288,10 +314,9 @@ const CREW_NO_SHADOW := ["Look_sunnies", "Kit_Docket", "Kit_Whistle", "Kit_Radio
 const WHISKERS := ["moustache", "horseshoe", "wispy", "stubble", "beard"]
 
 static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
-	if _crew_scene == null:
-		_crew_scene = load(CREW_GLB)
-	var root: Node3D = _crew_scene.instantiate()
+	var root := CrewParts.bare()
 	root.name = "Chibi"
+	CrewParts.change(root, {})
 	var per := {
 		"vest": _person_mat("vest", vest_color),
 		"pocket": _person_mat("pocket", vest_color.darkened(0.12)),
@@ -300,15 +325,12 @@ static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
 		"hat_rib": _person_mat("hat_rib", hat_color.darkened(0.07)),
 	}
 	_paint(root, per, 0.0, CREW_GLB)
-	var parts := _crew_parts(root)
-	for n in parts:
+	root.set_meta("colours", per)
+	for n in _crew_parts(root):
 		if n.name.begins_with("Kit_"):
 			n.visible = false
-		# (the eyes, the sunnies and the little kit would only add specks to the person's own shadow, each
-		# drawn again for every split of the sun's)
-		if n is GeometryInstance3D and (String(n.name).begins_with("Eye") or String(n.name).begins_with("Ink_") or n.name in CREW_NO_SHADOW or String(n.name).get_slice("_", 2) in WHISKERS):
-			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	CrewLook.wear(root, {}, parts)
+	_crew_shadows(root)
+	CrewParts.plain(root, func(key: String) -> Material: return _crew_mat(key, 0.0, CREW_GLB))
 	# Arms hang a little out from the body
 	(root.get_node("ArmL") as Node3D).rotation.z = -0.12
 	(root.get_node("ArmR") as Node3D).rotation.z = 0.12
@@ -317,11 +339,21 @@ static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
 	root.add_child(rig)
 	return root
 
+## (The eyes, the sunnies and the little kit would only add specks to the person's own shadow, each drawn
+## again for every split of the sun's.)
+static func _crew_shadows(root: Node3D) -> void:
+	for n in _crew_parts(root):
+		if n is GeometryInstance3D and (String(n.name).begins_with("Eye") or String(n.name).begins_with("Ink_") or n.name in CREW_NO_SHADOW or String(n.name).get_slice("_", 2) in WHISKERS):
+			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 ## One of a person's own colours (vest, hat, skin, hair) with the crew's baked paint on it.
 static func _person_mat(key: String, c: Color) -> ShaderMaterial:
 	var ck := "person_%s_%s" % [key, c.to_html()]
 	if not _cache.has(ck):
-		var m := _crew_mat(key, 0.0, CREW_GLB).duplicate() as ShaderMaterial
+		var from := _crew_mat(key, 0.0, CREW_GLB)
+		var m := from.duplicate() as ShaderMaterial
+		if from.has_meta("ink"):
+			inked(m, from.get_meta("ink"))
 		m.set_shader_parameter("albedo", c)
 		if key.begins_with("hat"):
 			m.set_shader_parameter("paint", 0.0)     # (the job's colour stays clean and easy to pick)
@@ -438,18 +470,26 @@ static func label3d(text: String, size := 48, color := Color.WHITE) -> Label3D:
 static func dress(root: Node3D, ch: Dictionary) -> void:
 	var skin := Color(ch.get("skin", "f2c9a0"))
 	var hair := Color(ch.get("hair", "4a3122"))
-	_paint(root, {
+	var rig := root.get_node_or_null("Rig")
+	if rig != null:
+		rig.let_go()
+	CrewParts.change(root, ch)
+	var per: Dictionary = (root.get_meta("colours", {}) as Dictionary).duplicate()
+	per.merge({
 		"skin": _person_mat("skin", skin),
 		"lips": _person_mat("lips", skin.lerp(Color("a04a40"), 0.32).darkened(0.05)),
 		"hair": _person_mat("hair", hair),
 		# (brows a shade darker than the hair, so even grey ones show)
 		"brow": _person_mat("brow", hair.darkened(0.35)),
-	}, 0.0, CREW_GLB)
-	var parts := _crew_parts(root)
-	CrewLook.wear(root, ch, parts)
-	for n in parts:
-		if String(n.name).begins_with("Ink_") and n.visible:
+	}, true)
+	_paint(root, per, 0.0, CREW_GLB)
+	for n in _crew_parts(root):
+		if String(n.name).begins_with("Ink_"):
 			(n as MeshInstance3D).set_surface_override_material(0, _ink_mat(skin, CrewLook.drawing(String(n.name), ch)))
+	_crew_shadows(root)
+	CrewParts.plain(root, func(key: String) -> Material: return per[key] if per.has(key) else _crew_mat(key, 0.0, CREW_GLB))
+	if rig != null:
+		rig.take_hold()
 	# (the job's kit again: the hat's earmuffs give way to their own)
 	if root.has_meta("job"):
 		kit(root, root.get_meta("job"))
@@ -572,7 +612,8 @@ static func _mat_key(mat: Material) -> String:
 		var parts: PackedStringArray = [str(sm.shader.get_instance_id()), str(sm.render_priority)]
 		for u in sm.shader.get_shader_uniform_list():
 			parts.append(str(sm.get_shader_parameter(u["name"])))
-		if sm.next_pass != null:
-			parts.append("+" + _mat_key(sm.next_pass))
+		var line: Material = sm.get_meta("ink", sm.next_pass)
+		if line != null:
+			parts.append("+" + _mat_key(line))
 		return "|".join(parts)
 	return str(mat.get_instance_id())

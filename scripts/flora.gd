@@ -5,6 +5,7 @@
 extends RefCounted
 
 const LIB := "res://assets/nature/trees.glb"
+const FarOff := preload("res://scripts/far_off.gd")
 const FOLIAGE := preload("res://shaders/foliage.gdshader")
 const CARD := preload("res://shaders/foliage_card.gdshader")
 const LEAVES := preload("res://assets/nature/leaves.png")
@@ -12,7 +13,10 @@ const LEAF := preload("res://shaders/foliage_leaf.gdshader")
 
 const NEAR := 520.0      # m from the site: past this a tree's drawn as its far stand-in
 const SHADOW := 320.0    # ...and only trees this close cast shadows
-const TILE := 160.0      # near trees are batched in tiles this wide
+const TILE := 160.0      # near trees are batched in tiles this wide,
+const FULL := 70.0       # drawn in full this close to a camera and lighter (<Name>Mid) past it
+## The leafy ones that have a <Name>Mid
+const MIDS := ["Fig", "Jacaranda", "Poinciana", "PoincianaBloom", "Gum", "Paperbark", "Tuckeroo", "SheOak", "Mangrove", "Bottlebrush"]
 
 const COLORS := {
 	"bark": Color("6f5d4b"), "bark_dark": Color("54473b"), "fig_bark": Color("8d877b"),
@@ -81,14 +85,14 @@ static func mesh(sp: String) -> Mesh:
 		_meshes[sp] = null
 		return null
 	var m := mi.mesh
-	var base := sp.trim_suffix("Far")
+	var base := sp.trim_suffix("Far").trim_suffix("Mid")
 	var sway: float = SPECIES.get(base, [0.0])[0]
 	for i in m.get_surface_count():
 		var src := m.surface_get_material(i)
 		var key := src.resource_name if src != null else ""
 		var mat := ShaderMaterial.new()
 		mat.shader = LEAF if key in STRAP else FOLIAGE
-		if key in CARDS and base == sp:
+		if key in CARDS and not sp.ends_with("Far"):
 			mat.shader = CARD
 			mat.set_shader_parameter("leaves", LEAVES)
 		mat.set_shader_parameter("albedo", COLORS.get(key, Color.MAGENTA))
@@ -172,3 +176,5 @@ static func plant(root: Node3D, trees: Array, rng: RandomNumberGenerator, clear_
 		if parts.size() < 4 or parts[3] != "1":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+		if sp in MIDS:
+			FarOff.levels(mi, [[mesh(sp + "Mid"), FULL]])

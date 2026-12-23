@@ -9,7 +9,8 @@ Run:  python tools/blender/trees.py
 Each species is one mesh (one object, a material slot per part) with its
 origin at the foot of the trunk, so the game can draw thousands of them as
 multimeshes (scripts/flora.gd). The crowns are lumps under a coat of leaf cards
-(assets/nature/leaves.png, tools/looks/leaves.py). Every species has a `<Name>Far` stand-in of a
+(assets/nature/leaves.png, tools/looks/leaves.py). The leafy ones have a `<Name>Mid` for
+past 100 m or so: the same tree with fewer, bigger cards on simpler lumps. Every species has a `<Name>Far` stand-in of a
 few dozen triangles for the ones out past the park.
 """
 import math
@@ -37,9 +38,13 @@ PALETTE = {
 
 UP = (0.0, 1.0, 0.0)
 
+MID = False              # building the lighter `<Name>Mid` trees
+MID_CARDS = 0.30         # this share of the leaf cards...
+MID_SIZE = 1.70          # ...each this much bigger, so the crown's as full
+
 
 def put(name, pieces):
-	o = build(name, pieces, PALETTE, None, smooth=True)
+	o = build(name + ("Mid" if MID else ""), pieces, PALETTE, None, smooth=True)
 	me = o.data
 	# (build() keeps the pieces' faces in order, so each can be dressed here)
 	me.uv_layers.new(name="UVMap")
@@ -114,6 +119,8 @@ def cards(p, r, mat, seed):
 	the crown's edge is leaves against the sky."""
 	kind, dens, size, hang = LEAVES[mat]
 	n = max(26, int(dens * r * r * 1.25))
+	if MID:
+		n, size = max(12, int(n * MID_CARDS)), size * MID_SIZE
 	rng = random.Random(seed)
 	for i in range(n):
 		y = 1.0 - 2.0 * (i + 0.5) / n
@@ -141,7 +148,13 @@ def clump(r, mat, at, s=(1, 1, 1), rng=None, sub=2, jitter=0.16, bare=False):
 	"""A lump of foliage: a jittered icosphere under a coat of leaf cards."""
 	p = Piece(mat)
 	leafy = not bare and mat in LEAVES
-	bmesh.ops.create_icosphere(p.bm, subdivisions=sub, radius=r)
+	if MID and leafy:
+		# (the same draws as the full lump, so everything after it lands in the same place)
+		if rng is not None and jitter > 0:
+			for _ in range(10 * 4 ** (sub - 1) + 2):
+				rng.uniform(-jitter, jitter)
+		sub, rng = 1, None
+	bmesh.ops.create_icosphere(p.bm, subdivisions=sub, radius=r * (0.88 if MID and leafy else 1.0))
 	p.lump = (at, s, len(p.bm.faces) if leafy else 0)
 	if rng is not None and jitter > 0:
 		for v in p.bm.verts:
@@ -227,6 +240,8 @@ def trunk(profile, mat, segs=8, lean=(0.0, 0.0), flute=0.0, flute_to=2.0):
 
 def far(name, trunk_h, trunk_r, crowns, trunk_mat="bark"):
 	"""The stand-in for out past the park: a post and a lump or two."""
+	if MID:
+		return None
 	rng = random.Random(name)
 	p = [cylinder(trunk_r, trunk_h, trunk_mat, segs=5)]
 	for at, r, s, mat in crowns:
@@ -493,10 +508,15 @@ def lomandra():
 
 
 def main():
+	global MID
 	reset()
 	for f in (fig, jacaranda, lambda: poinciana(False), lambda: poinciana(True), gum, paperbark, tuckeroo, sheoak,
 			cabbage_palm, foxtail_palm, pandanus, mangrove, bottlebrush, lomandra):
 		f()
+	MID = True
+	for f in (fig, jacaranda, lambda: poinciana(False), lambda: poinciana(True), gum, paperbark, tuckeroo, sheoak, mangrove, bottlebrush):
+		f()
+	MID = False
 	import bpy
 	tot = 0
 	for o in bpy.context.scene.objects:

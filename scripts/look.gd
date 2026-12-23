@@ -13,6 +13,7 @@
 ## saturation, ambient and haze multiply the day's.
 extends RefCounted
 
+const F := preload("res://scripts/factory.gd")
 const KEYS := ["toon", "cel", "clay", "golden", "ink", "true", "haze", "painted"]
 const NAMES := ["Site Toon", "Bold Cel", "Soft Clay", "Golden Hour", "Comic Ink", "True Light", "Warm Haze", "Painted"]
 const BLURB := [
@@ -105,6 +106,7 @@ static func apply(game, i: int) -> void:
 	g.global_shader_parameter_set("look_spec", float(l["spec"]))
 	g.global_shader_parameter_set("look_ink_w", float(l["ink_w"]))
 	g.global_shader_parameter_set("look_ink", l["ink"])
+	F.ink_lines(float(l["ink_w"]) > 0.0)
 	g.global_shader_parameter_set("look_brush", float(l.get("brush", 0.0)))
 	var env: Environment = game.env
 	env.tonemap_mode = l["tm"]
