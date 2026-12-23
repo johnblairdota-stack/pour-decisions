@@ -416,6 +416,7 @@ def one(K, G, R, note, rec):
             eave = floor + ch * st + 0.1
     floor = max(floor, zg + 0.15)
     eave = max(eave, floor + 2.4 * st)
+    ch = min(ch, (eave - floor - 0.1) / st)                                # a low block's storeys are lower: no window pokes through the eaves
     E = 0.5                                                                # the outline is the roof's; the walls stand in from it
 
     # the roof

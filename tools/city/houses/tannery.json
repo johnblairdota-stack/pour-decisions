@@ -105,5 +105,8 @@
   {"osm": 744864798, "front": 8, "seen": ["301341998060033", "258250882651376"], "roof": "818287", "wall": "dcdcd8", "trim": "e6e6e2", "clad": "render", "roof_kind": "flat", "storeys": 5, "under": "boards", "windows": [[4, 3], [11, 3], [21, 3.4], [29, 3], [37, 3]], "win": "slider", "win_h": 2.1, "balconies": true, "rail": "solid", "rail_col": "e2e2de", "slab": "e2e2de", "fence": {"kind": "battens", "h": 1.7, "col": "b07f52", "off": 4}},
   {"osm": 792016662, "front": 5, "seen": ["765670787468534", "2852322248314274", "498751677907015"], "roof": "d3d7d9", "wall": "bfb6a8", "trim": "8a8f98", "clad": "render", "roof_kind": "flat", "floor": 0.2, "under": "boards", "win": "slider", "windows": [[2.5, 2.4], [7, 2.4]], "verandah": {"u": [0, 9.5], "d": 2.2, "out": true, "rail": "none", "post": "55606e", "col": "55606e", "roof": "9b9da2"}},
   {"osm": 792016666, "front": 2, "seen": ["218504489633258", "816322435978061"], "roof": "d6dadb", "open": true, "wall": "b4b2ac", "trim": "eef0ee", "roof_kind": "cross", "fence": {"kind": "hedge", "h": 1.25}},
-  {"osm": 1465792176, "front": 0, "seen": ["1178281439266790"], "hidden": ["walls"], "roof": "dbdcda", "wall": "e2dfd4", "fence": {"kind": "picket", "h": 1.0, "col": "dcdad0"}}
+  {"osm": 1465792176, "front": 0, "seen": ["1178281439266790"], "hidden": ["walls"], "roof": "dbdcda", "wall": "e2dfd4", "fence": {"kind": "picket", "h": 1.0, "col": "dcdad0"}},
+  {"osm": 452139259, "front": 0, "seen": ["2022 aerial"], "hidden": ["walls"], "roof": "d3d6d8", "wall": "dcd8cc", "storeys": 3, "under": "boards", "win": "slider"},
+  {"osm": 452139261, "front": 0, "seen": ["2022 aerial"], "hidden": ["walls"], "roof": "dbdfe4", "wall": "e2dfd6"},
+  {"osm": 452139294, "front": 3, "seen": ["2022 aerial"], "hidden": ["walls"], "roof": "cbcfd1", "wall": "e2dfd6"}
 ]}
