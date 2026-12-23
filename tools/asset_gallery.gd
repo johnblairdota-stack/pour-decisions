@@ -117,11 +117,11 @@ func _props(world: Node3D) -> void:
 	# Every prop in a grid, labelled
 	var rows := [
 		["ScreedBoard", "ScreedHandle", "PokerSkid", "PokerMotor", "PokerHead", "ClampHalfA", "ClampHalfB"],
-		["Pipe3m", "SparesBin", "PipeRack", "Wheelbarrow", "BullFloat"],
-		["SlumpPlate", "SlumpTray", "SlumpTrayMix", "SlumpScoop", "Shovel", "ConcreteRake", "MagFloat", "Bucket"],
-		["ChainSling", "TagLineCoil", "Shackle"],
+		["Pipe3m", "Racking", "RackRoof", "HammerHandle", "HammerHead", "TowerBolts"],
+		["SlumpPlate", "SlumpTray", "SlumpTrayMix", "SlumpScoop", "SlumpCone", "SlumpRod", "Shovel", "BroomHead"],
+		["HungChain2", "HungChain4", "HeldChain", "RoundSling", "Shackle", "EnginePoker"],
 	]
-	var widths := {"Pipe3m": 3.4, "PipeRack": 3.0, "BullFloat": 2.2, "Wheelbarrow": 2.0, "SparesBin": 1.5}
+	var widths := {"Pipe3m": 3.4, "Racking": 3.6, "RackRoof": 3.6}
 	var z := -3.0
 	for row in rows:
 		var x := 0.0
@@ -134,7 +134,7 @@ func _props(world: Node3D) -> void:
 			n.position = Vector3(x + w * 0.5, 0, z)
 			world.add_child(n)
 			var l := F.label3d(nm, 16, Color.WHITE)
-			l.position = n.position + Vector3(0, 1.0 if nm != "Shovel" and nm != "PipeRack" else 1.55, 0.3)
+			l.position = n.position + Vector3(0, 1.0 if nm != "Shovel" else 1.55, 0.3)
 			world.add_child(l)
 			placed.append(n)
 			placed.append(l)

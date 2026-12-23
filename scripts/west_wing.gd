@@ -470,30 +470,18 @@ func _build_lifts() -> void:
 			node = Node3D.new()
 			match what:
 				"PropPack":
-					# (a stillage of props: steel tubes on a pallet)
-					node.add_child(F.prop("Pallet", {}, F.SITE))
-					for r in 3:
-						for c in 5:
-							node.add_child(F.box(Vector3(2.4, 0.07, 0.07), F.mat("steel"), Vector3(0, 0.2 + r * 0.08, -0.2 + c * 0.1)))
-				"DuctBundle":
-					for r in 4:
-						node.add_child(F.box(Vector3(6.0, 0.03, 0.4), F.color_mat(Color("a7b0b6")), Vector3(0, 0.08 + r * 0.04, 0)))
-					node.add_child(F.box(Vector3(0.1, 0.08, 0.5), F.color_mat(Color("6b6f73")), Vector3(-2.2, 0.04, 0)))
-					node.add_child(F.box(Vector3(0.1, 0.08, 0.5), F.color_mat(Color("6b6f73")), Vector3(2.2, 0.04, 0)))
+					node.add_child(F.prop("PropStillage", {}, F.SITE))
 				_:
 					node.add_child(F.prop(what, {}, F.SITE))
 			game.add_child(node)
 		_lifts.append({"spec": spec, "node": node, "state": "wait", "pick": Vector3(LAYDOWN_X0 + i * 3.1, 0.0, LAYDOWN_Z), "to": Vector3.ZERO})
 
 func _build_crew() -> void:
-	var looks := [{"skin": "e8b48a", "hair": "2b1d14", "look": "beard"}, {"skin": "c98e62", "hair": "121212", "look": "sunnies"},
-		{"skin": "f2c9a0", "hair": "8a5a2e", "look": "moustache"}, {"skin": "8d5a3b", "hair": "121212", "look": ""},
-		{"skin": "f2c9a0", "hair": "c9a060", "look": "ponytail"}, {"skin": "d9a37a", "hair": "4a3122", "look": "earmuffs"}]
 	for i in 6:
 		# Four steel fixers (white hats, navy shirts), two formworkers (blue hats)
 		var fixer := i < 4
 		var n := F.chibi(Color("2d3f66") if fixer else Color("e2d05a"), Color("f4f7fa") if fixer else Color("3a7bd5"))
-		F.dress(n, looks[i])
+		F.dress(n, F.CrewLook.local(i + 1))
 		n.scale = Vector3.ONE * 1.05
 		n.set_meta("job", "fixer" if fixer else "formie")
 		n.set_meta("goal", Vector3(14.0 + i, 0, -6.0))
@@ -503,7 +491,7 @@ func _build_crew() -> void:
 		_crew.append(n)
 	F.kit(_crew[0], "dogman")
 	_slinger = F.chibi(Color("2d3f66"), Color("f4f7fa"))
-	F.dress(_slinger, {"skin": "e0ad84", "hair": "6a4a2a", "look": "bun"})
+	F.dress(_slinger, F.CrewLook.local(8))
 	F.kit(_slinger, "dogman")
 	_slinger.scale = Vector3.ONE * 1.05
 	_slinger.position = Vector3(LAYDOWN_X0 - 2.0, 0, LAYDOWN_Z + 1.6)

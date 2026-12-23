@@ -591,9 +591,10 @@ func build_site() -> void:
 	# Concreters on the deck, each with a poker vibrator
 	for i in 2:
 		var n := F.chibi(Color("ff7a1a"), Color("f4f7fa"))
+		F.dress(n, F.CrewLook.local(i + 1))
 		F.kit(n, "poker")
 		var poker := Node3D.new()
-		poker.add_child(F.beam(Vector3(0, 0, 0), Vector3(0, -0.6, 0.9), 0.05, F.mat("hose")))
+		poker.add_child(F.beam(Vector3(0, 0.45, 0.1), Vector3(0, -0.6, 0.9), 0.05, F.mat("hose")))
 		poker.add_child(F.cylinder(0.05, 0.5, F.mat("steel"), Vector3(0, -0.85, 1.0), 6))
 		poker.position = Vector3(0.36, 0.55, 0.2)
 		n.add_child(poker)
@@ -602,7 +603,8 @@ func build_site() -> void:
 		game.add_child(n)
 		game.npcs.append(n)
 	game.engineer = F.chibi(Color("f4f7fa"), Color("4fa3ff"))
-	game.engineer.add_child(F.box(Vector3(0.3, 0.4, 0.04), F.mat("navy"), Vector3(0.2, 0.75, 0.32)))
+	F.dress(game.engineer, F.CrewLook.local(8))
+	game.engineer.add_child(F.box(Vector3(0.3, 0.4, 0.04), F.mat("navy"), Vector3(0.16, 1.16, 0.36)))
 	game.engineer.visible = false
 	game.add_child(game.engineer)
 	game.defect = Node3D.new()
@@ -834,7 +836,7 @@ func build_boom(a: float, b: float, z_fold := false, stretch := 1.0) -> void:
 	game.tip.position.x = game.l2
 	game.arm2.add_child(game.tip)
 	game.tip.add_child(F.prop("BoomTip", {}, F.TOWERS))
-	var hang := F.cylinder(0.17, Main.HOSE, F.mat("hose"), Vector3(0, -Main.HOSE * 0.5, 0), 8)
+	var hang := F.cylinder(0.11, Main.HOSE, F.mat("hose"), Vector3(0, -Main.HOSE * 0.5, 0), 8)
 	hang.name = "Hose"
 	game.tip.add_child(hang)
 	game.hose_end = Node3D.new()

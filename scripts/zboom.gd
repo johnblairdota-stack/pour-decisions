@@ -336,7 +336,7 @@ func build(shoulder: float, hose: float, stretch := 1.0) -> void:
 	tip.position.x = lens[3]
 	arms[3].add_child(tip)
 	tip.add_child(F.prop("BoomTip", white_kit(), F.TOWERS))
-	var hang := F.cylinder(0.17, hose, F.mat("hose"), Vector3(0, -hose * 0.5, 0), 8)
+	var hang := F.cylinder(0.11, hose, F.mat("hose"), Vector3(0, -hose * 0.5, 0), 8)
 	hang.name = "Hose"
 	tip.add_child(hang)
 	hose_end = Node3D.new()

@@ -316,7 +316,9 @@ func _animate(delta: float, moving: bool) -> void:
 	_red = move_toward(_red, want, delta * 1.5)
 	if absf(_red - was) > 0.0 and (int(_red * 10.0) != int(was * 10.0) or _red == want):
 		var skin := Color(char_info.get("skin", "f1c7a3")).lerp(Color("e0453a"), _red * 0.7)
-		F.dress(_body, {"skin": skin.to_html(false), "hair": char_info.get("hair", "6b4a2b"), "look": char_info.get("look", "moustache")})
+		var red := char_info.duplicate()
+		red["skin"] = skin.to_html(false)
+		F.dress(_body, red)
 
 func _update_shouts(delta: float) -> void:
 	var cam: Camera3D = game.camera

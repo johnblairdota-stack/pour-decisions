@@ -183,16 +183,12 @@ func _bull_float() -> Node3D:
 	root.add_child(pole)
 	return root
 
-## A yard broom: a wide stiff-bristled head on a long handle (built here: no
-## model for it yet).
+## The finishing broom: a wide stiff-bristled head on a long handle.
 func _broom() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Broom"
-	var head := F.box(Vector3(BROOM_W, 0.07, 0.12), F.color_mat(Color("8a5a2b"), true), Vector3(0, 0.12, 0), false)
-	root.add_child(head)
-	var bristles := F.box(Vector3(BROOM_W - 0.04, 0.1, 0.09), F.color_mat(Color("e0b25a")), Vector3(0, 0.05, 0), false)
-	root.add_child(bristles)
-	var handle := F.cylinder(0.032, 1.0, F.color_mat(Color("c8a36a"), true), Vector3.ZERO, 6)   # (fatter than life: it reads from the couch)
+	root.add_child(F.prop("BroomHead"))
+	var handle := F.cylinder(0.022, 1.0, F.color_mat(Color("c8a36a"), true), Vector3.ZERO, 8)   # (fatter than life: it reads from the couch)
 	handle.name = "Handle"
 	root.add_child(handle)
 	return root
@@ -281,7 +277,7 @@ func _float(p, delta: float) -> void:
 		prop.global_rotation = Vector3(0, atan2(fwd.x, fwd.z), 0)
 		var pole: Node3D = prop.find_child("BullFloatPole", true, false) as Node3D
 		if pole:
-			var rise: float = p.global_position.y + 1.0 - prop.global_position.y
+			var rise: float = p.global_position.y + 1.22 - prop.global_position.y
 			pole.rotation.x = asin(clampf(rise / 4.8, -0.9, 0.9))
 	p.pose_arms(Vector3(-1.2, 0, -0.25), Vector3(-1.0, 0, 0.25))
 	var on_slab: bool = pour.height_at(head - pour.global_position) > pour.SLAB * 0.6
@@ -336,7 +332,7 @@ func _broom_work(p, delta: float) -> void:
 		var hnd: Node3D = prop.get_node_or_null("Handle")
 		if hnd:
 			# The handle runs from the head back up to the hands
-			var hands: Vector3 = p.global_position + Vector3(0, 1.0, 0) + fwd * 0.3
+			var hands: Vector3 = p.global_position + Vector3(0, 1.06, 0) + fwd * 0.45
 			var a: Vector3 = prop.global_position + Vector3(0, 0.12, 0)
 			var d: Vector3 = hands - a
 			var ln: float = d.length()

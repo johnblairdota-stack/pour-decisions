@@ -69,7 +69,6 @@ func setup(owner_line, at: Vector3) -> void:
 	root.scale = Vector3.ONE * S
 	root.visible = false
 	line.add_child(root)
-	var steel := F.mat("steel")
 	# Base plate (damp steel), a little longer to take the upturned cone
 	var plate := F.prop("SlumpPlate")
 	plate.position = Vector3(0.04, 0.015, 0)
@@ -92,27 +91,10 @@ func setup(owner_line, at: Vector3) -> void:
 	glass.metallic = 0.6
 	glass.roughness = 0.35
 	shell.material_override = glass
-	# The rim at the top and the foot of the cone, solid steel
-	var rim := MeshInstance3D.new()
-	var rt := TorusMesh.new()
-	rt.inner_radius = R_TOP
-	rt.outer_radius = R_TOP + 0.01
-	rim.mesh = rt
-	rim.material_override = steel
-	rim.position.y = CONE_H
-	_cone.add_child(rim)
-	var foot := MeshInstance3D.new()
-	var ft := TorusMesh.new()
-	ft.inner_radius = R_BASE
-	ft.outer_radius = R_BASE + 0.012
-	foot.mesh = ft
-	foot.material_override = steel
-	_cone.add_child(foot)
+	# Its rims, foot rests and handles, solid steel
+	_cone.add_child(F.prop("SlumpCone"))
 	shell.position.y = CONE_H * 0.5
 	_cone.add_child(shell)
-	for s in [-1.0, 1.0]:
-		_cone.add_child(F.box(Vector3(0.05, 0.008, 0.04), steel, Vector3(s * (R_BASE + 0.03), 0.004, 0)))
-		_cone.add_child(F.box(Vector3(0.012, 0.05, 0.03), steel, Vector3(s * (R_TOP + 0.03), CONE_H * 0.62, 0)))
 	root.add_child(_cone)
 	# The concrete in (and then out of) the cone
 	_fill_mesh = CylinderMesh.new()
@@ -129,7 +111,7 @@ func setup(owner_line, at: Vector3) -> void:
 	root.add_child(_mark)
 	# The 16 mm rod, 600 mm long
 	_rod = Node3D.new()
-	_rod.add_child(F.cylinder(0.008, 0.6, steel, Vector3(0, 0.3, 0), 6))
+	_rod.add_child(F.prop("SlumpRod"))
 	root.add_child(_rod)
 	# Tape measure from the rod down
 	_tape = F.box(Vector3(0.03, 1.0, 0.006), F.color_mat(Color("ffc72c")), Vector3.ZERO, false)
@@ -264,6 +246,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				if int(st["layer"]) != was_layer:
 					game.sfx.hit("plop")
 					game.haptic(p, "8")
+				p.crouch(0.34)     # (the cone's on the ground)
 				match draw:
 					"fill":
 						var sw: float = sin(float(st["u"]) * 40.0)
@@ -311,6 +294,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				st["pause"] = 0.0
 				st["lift"] = minf(1.0, float(st["lift"]) + delta / LIFT_T)
 				p.pose_arms(Vector3(-1.2 - 1.2 * float(st["lift"]), 0, -0.35), Vector3(-1.2 - 1.2 * float(st["lift"]), 0, 0.35))
+				p.crouch(0.34 * (1.0 - float(st["lift"])))
 				if st["lift"] >= 1.0:
 					st["step"] = "measure"
 					st["draw"] = "measure"
@@ -357,6 +341,7 @@ func work(p, t: Dictionary, delta: float) -> bool:
 			# touches the slumped top, and the reading's taken off it
 			var target: float = _true(t) / 1000.0
 			p.pose_arms(Vector3(-1.0, 0, -0.2), Vector3(-0.7, 0, 0.3))
+			p.crouch(0.34)
 			# (the tape drawn down from the rod to the slumped top: Motion PULL, drag down and hold;
 			# let go and it stops where it is. A press still runs it down on its own)
 			var pull: bool = not auto and not held and Motion.held(p, Motion.PULL)
@@ -487,7 +472,7 @@ func fetch_tick(t: Dictionary, chute: Vector3, delta: float) -> void:
 				return
 	# The green tray, carried in front at the hands
 	var fwd := Vector3(sin(p.model.rotation.y), 0, cos(p.model.rotation.y))
-	_barrow.global_position = p.global_position + fwd * 0.75 + Vector3(0, 0.35, 0)
+	_barrow.global_position = p.global_position + fwd * 0.85 + Vector3(0, 0.85, 0)
 	_barrow.rotation = Vector3(0, p.model.rotation.y + PI * 0.5, 0)
 	_barrow.visible = true
 	(_barrow.get_child(1) as Node3D).visible = tray_full

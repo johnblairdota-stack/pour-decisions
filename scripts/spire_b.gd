@@ -637,7 +637,7 @@ func _hose_work(p) -> void:
 		p.position.x = a.x + off.x
 		p.position.z = a.z + off.y
 	var sway := 0.04 * sin(_t * 3.0)
-	p.pose_arms(Vector3(-1.25 + sway, 0, 0.85), Vector3(-0.75 - sway, 0, -0.85))
+	p.pose_arms(Vector3(-1.25 + sway, 0, 0.36), Vector3(-0.75 - sway, 0, -0.36))
 	hose_call = p.action_held()
 
 ## The end hose: a sagging run from the boom tip to the hose hand's hands, then out to the nozzle.
@@ -647,7 +647,7 @@ func _draw_hose() -> void:
 		return
 	if _segs.is_empty():
 		for i in 8:
-			var seg := F.cylinder(0.16, 1.0, F.mat("hose"), Vector3.ZERO, 8)
+			var seg := F.cylinder(0.11, 1.0, F.mat("hose"), Vector3.ZERO, 8)
 			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(seg)
 			_segs.append(seg)

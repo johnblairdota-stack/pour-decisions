@@ -126,7 +126,7 @@ func hose_work(p, delta: float) -> void:
 	# Both hands on the hose, in front at the middle: the back hand low, the
 	# front one reaching out along it (the hose is drawn through them)
 	var sway := 0.04 * sin(m.phase_t * 3.0)
-	p.pose_arms(Vector3(-1.25 + sway, 0, 0.85), Vector3(-0.75 - sway, 0, -0.85))
+	p.pose_arms(Vector3(-1.25 + sway, 0, 0.36), Vector3(-0.75 - sway, 0, -0.36))
 	if m.ops.radio(p):
 		m.hose_call = false
 		return
@@ -167,7 +167,7 @@ func draw_hose() -> void:
 		return
 	if _hose_segs.is_empty():
 		for i in 10:
-			var seg := F.cylinder(0.16, 1.0, F.mat("hose"), Vector3.ZERO, 8)
+			var seg := F.cylinder(m.line.PIPE_R, 1.0, F.mat("hose"), Vector3.ZERO, 8)
 			m.add_child(seg)
 			_hose_segs.append(seg)
 	# (the stiff length hanging off the tip is the same hose with nobody on it: never both at once,
