@@ -31,27 +31,24 @@ const LOCALS := [
 static func local(i: int) -> Dictionary:
 	return LOCALS[posmod(i, LOCALS.size())]
 
-## Turns on this look's parts and hides the rest.
-static func wear(root: Node3D, ch: Dictionary, parts: Array) -> void:
+## Whether part `nm` is on for this look: 1 on, 0 off, -1 not a part of a look (a boot, the hat, the job's kit).
+static func wants(nm: String, ch: Dictionary) -> int:
 	var build := String(ch.get("build", "avg"))
 	if not build in BUILDS:
 		build = "avg"
-	var on: Array = ch.get("wear", ["short"])
-	var ink: Dictionary = ch.get("ink", {})
 	var long_pants: bool = ch.get("long", false) and build in LONG_OK
-	var fit := "Fit_%s_" % build
-	for n in parts:
-		var nm := String(n.name)
-		if nm.begins_with("Look_"):
-			# (hair and whiskers are fitted to each build: Look_gym_beard. The rest fits everyone)
-			n.visible = nm.trim_prefix("Look_%s_" % build) in on or nm.trim_prefix("Look_") in on
-		elif nm.begins_with("Fit_"):
-			n.visible = nm.begins_with(fit) and not (long_pants and (nm.contains("_Thigh") or nm.contains("_Shin")))
-		elif nm.begins_with("Pants_"):
-			n.visible = long_pants and nm.begins_with("Pants_%s_" % build)
-		elif nm.begins_with("Ink_"):
-			var where := nm.trim_prefix("Ink_%s_" % build)
-			n.visible = ink.has(where) and not (long_pants and where.begins_with("calf"))
+	if nm.begins_with("Look_"):
+		# (hair and whiskers are fitted to each build: Look_gym_beard. The rest fits everyone)
+		var on: Array = ch.get("wear", ["short"])
+		return int(nm.trim_prefix("Look_%s_" % build) in on or nm.trim_prefix("Look_") in on)
+	if nm.begins_with("Fit_"):
+		return int(nm.begins_with("Fit_%s_" % build) and not (long_pants and (nm.contains("_Thigh") or nm.contains("_Shin"))))
+	if nm.begins_with("Pants_"):
+		return int(long_pants and nm.begins_with("Pants_%s_" % build))
+	if nm.begins_with("Ink_"):
+		var where := nm.trim_prefix("Ink_%s_" % build)
+		return int((ch.get("ink", {}) as Dictionary).has(where) and not (long_pants and where.begins_with("calf")))
+	return -1
 
 ## Which drawing goes on an Ink_ part, or -1.
 static func drawing(nm: String, ch: Dictionary) -> int:

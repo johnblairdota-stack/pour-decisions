@@ -86,7 +86,7 @@ func _cut_of(g, src: Material) -> Material:
 		var v = (src as ShaderMaterial).get_shader_parameter(k)
 		if v != null:
 			m.set_shader_parameter(k, v)
-	var nxt := src.next_pass
+	var nxt: Material = src.get_meta("ink", src.next_pass)
 	if nxt is ShaderMaterial and (nxt as ShaderMaterial).shader == F.OUTLINE:
 		var o := ShaderMaterial.new()
 		o.shader = OUTLINE_CUT
@@ -94,7 +94,7 @@ func _cut_of(g, src: Material) -> Material:
 			var v = (nxt as ShaderMaterial).get_shader_parameter(k)
 			if v != null:
 				o.set_shader_parameter(k, v)
-		m.next_pass = o
+		F.inked(m, o)
 		_made[o] = true
 	_mats[src] = m
 	_made[m] = true

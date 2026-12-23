@@ -24,6 +24,19 @@ func _ready() -> void:
 		if leg != null:
 			_legs.append([leg, leg.get_node("Knee" + s)])
 	_head = root.get_node_or_null("Head") as Node3D
+	take_hold()
+
+## Everything that rides on the hips, back at its own height: they're about to change some of it (factory.gd dress()).
+func let_go() -> void:
+	for b in _body:
+		(b[0] as Node3D).position.y = float(b[1])
+	_body.clear()
+	_drop = 0.0
+
+## ...and found again after.
+func take_hold() -> void:
+	_body.clear()
+	var root := get_parent() as Node3D
 	for c in root.get_children():
 		if c is Node3D and c != _head and (String(c.name).begins_with("Leg") or String(c.name).begins_with("Arm")
 				or String(c.name).begins_with("Fit_") or String(c.name).begins_with("Kit_")):
