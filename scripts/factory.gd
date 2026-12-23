@@ -244,7 +244,7 @@ const PROP_COLORS := {
 	"shed": Color("e8e6df"), "shed_roof": Color("5f7f9f"), "shed_trim": Color("9aa4ad"), "loo": Color("2f6fd1"),
 	"loo_roof": Color("f4f7fa"), "fence": Color("c9d1d8"), "fence_wire": Color("b9c2ca"), "cloth": Color("2e3a36"),
 	"fence_foot": Color("ff7a1a"), "skip": Color("2f7a4a"), "skip_dark": Color("245f3a"), "rubbish": Color("b98a55"),
-	"ply": Color("c48d55"), "ply_face": Color("d9a46c"), "rebar": Color("8a5a3c"), "tie": Color("2b2b2b"),
+	"ply": Color("c48d55"), "ply_face": Color("4a3a30"), "brick": Color("a8502f"), "strand": Color("8d969c"), "gal": Color("a7b0b6"), "rebar": Color("8a5a3c"), "tie": Color("2b2b2b"),
 	"bottle_ox": Color("2b2b2b"), "bottle_ac": Color("7a2430"), "white": Color("f4f7fa"), "genset": Color("4a6b8a"),
 	"lamp": Color("fff4c2"), "tank": Color("8fa6b8"), "first_aid": Color("2f8f6b"), "cone": Color("ff7a1a"),
 	"band": Color("f4f7fa"), "table": Color("f4f7fa"), "chair": Color("2f6fd1"), "esky": Color("e5383b"),
@@ -284,7 +284,8 @@ static func prop(prop_name: String, per := {}, glb := PROPS_GLB) -> Node3D:
 	_paint(n, per, PROP_OUTLINE, glb)
 	return n
 
-const CREW_NO_SHADOW := ["Look_sunnies", "Look_moustache", "Look_horseshoe", "Look_wispy", "Look_stubble", "Look_beard", "Kit_Docket", "Kit_Whistle", "Kit_Radio", "Kit_SplatterL", "Kit_SplatterR"]
+const CREW_NO_SHADOW := ["Look_sunnies", "Kit_Docket", "Kit_Whistle", "Kit_Radio", "Kit_SplatterL", "Kit_SplatterR"]
+const WHISKERS := ["moustache", "horseshoe", "wispy", "stubble", "beard"]
 
 static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
 	if _crew_scene == null:
@@ -305,7 +306,7 @@ static func chibi(vest_color: Color, hat_color := Color("ffc72c")) -> Node3D:
 			n.visible = false
 		# (the eyes, the sunnies and the little kit would only add specks to the person's own shadow, each
 		# drawn again for every split of the sun's)
-		if n is GeometryInstance3D and (String(n.name).begins_with("Eye") or String(n.name).begins_with("Ink_") or n.name in CREW_NO_SHADOW):
+		if n is GeometryInstance3D and (String(n.name).begins_with("Eye") or String(n.name).begins_with("Ink_") or n.name in CREW_NO_SHADOW or String(n.name).get_slice("_", 2) in WHISKERS):
 			(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	CrewLook.wear(root, {}, parts)
 	# Arms hang a little out from the body
@@ -383,7 +384,7 @@ static func _crew_mat(key: String, outline := 0.0, glb := "") -> ShaderMaterial:
 		m.set_shader_parameter("vc_ao", VC_AO)
 		if tex != null:
 			m.set_shader_parameter("paint_tex", tex)
-			m.set_shader_parameter("paint", 1.0)
+			m.set_shader_parameter("paint", 0.5 if key.begins_with("ply") else 1.0)     # (ply has its own grain: less brush on it)
 		if outline > 0.0 and m.next_pass != null:
 			(m.next_pass as ShaderMaterial).set_shader_parameter("thickness", outline)
 		_cache[ck] = m

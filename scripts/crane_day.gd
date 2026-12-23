@@ -257,7 +257,6 @@ func _build_platform() -> void:
 func _make_load(kind: String) -> Node3D:
 	var n := Node3D.new()
 	var steel := F.mat("steel")
-	var reo := F.color_mat(Color("6b3a24"))
 	match kind:
 		"reo":
 			n.add_child(F.prop("BarBundle", {}, F.SITE))
@@ -265,35 +264,17 @@ func _make_load(kind: String) -> Node3D:
 			n.add_child(F.prop("MeshStack", {}, F.SITE))
 		"frame":
 			# (a pre-tied cage of bars, flown flat: a stair's or a wall's reo)
-			for i in 6:
-				n.add_child(F.box(Vector3(0.04, 0.04, 2.4), reo, Vector3(-0.9 + i * 0.36, 0.1, 0)))
-				n.add_child(F.box(Vector3(0.04, 0.04, 2.4), reo, Vector3(-0.9 + i * 0.36, 0.5, 0)))
-			for j in 7:
-				n.add_child(F.box(Vector3(1.9, 0.04, 0.04), reo, Vector3(0, 0.1, -1.15 + j * 0.38)))
-				n.add_child(F.box(Vector3(1.9, 0.04, 0.04), reo, Vector3(0, 0.5, -1.15 + j * 0.38)))
-				n.add_child(F.box(Vector3(0.04, 0.44, 0.04), reo, Vector3(-0.9, 0.3, -1.15 + j * 0.38)))
-				n.add_child(F.box(Vector3(0.04, 0.44, 0.04), reo, Vector3(0.9, 0.3, -1.15 + j * 0.38)))
+			n.add_child(F.prop("ReoCage", {}, F.SITE))
 		"ply":
 			n.add_child(F.prop("PlyStack", {}, F.SITE))
 		"props":
-			n.add_child(F.prop("Pallet", {}, F.SITE))
-			for r in 3:
-				for c in 5:
-					n.add_child(F.box(Vector3(2.4, 0.07, 0.07), steel, Vector3(0, 0.2 + r * 0.08, -0.2 + c * 0.1)))
+			n.add_child(F.prop("PropStillage", {}, F.SITE))
 		"bricks":
-			# (a brick cage: pallets of brick inside a steel frame with a lifting bar)
-			var brick := F.color_mat(Color("a8502f"))
-			n.add_child(F.box(Vector3(1.2, 0.12, 1.0), F.color_mat(Color("9a7a52")), Vector3(0, 0.06, 0)))
-			n.add_child(F.box(Vector3(1.1, 0.7, 0.9), brick, Vector3(0, 0.47, 0)))
-			for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				n.add_child(F.box(Vector3(0.05, 1.3, 0.05), F.mat("yellow_dark"), Vector3(c.x * 0.62, 0.65, c.y * 0.52)))
-			n.add_child(F.box(Vector3(1.3, 0.06, 0.06), F.mat("yellow_dark"), Vector3(0, 1.3, 0)))
+			# (a brick cage: a pallet of brick inside a steel frame with a lifting bar)
+			n.add_child(F.prop("BrickCage", {}, F.SITE))
 		"pt":
 			# (a coil of strand on its cradle)
-			n.add_child(F.box(Vector3(1.4, 0.12, 1.4), F.color_mat(Color("9a7a52")), Vector3(0, 0.06, 0)))
-			var coil := F.cylinder(0.65, 0.9, F.color_mat(Color("8d969c")), Vector3(0, 0.57, 0), 16)
-			n.add_child(coil)
-			n.add_child(F.cylinder(0.3, 0.92, F.color_mat(Color("3a3f45")), Vector3(0, 0.57, 0), 12))
+			n.add_child(F.prop("StrandCoil", {}, F.SITE))
 		"screens":
 			var s := F.prop("EdgeScreen", {}, F.SITE)
 			s.rotation.x = -PI * 0.5

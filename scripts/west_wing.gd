@@ -470,16 +470,7 @@ func _build_lifts() -> void:
 			node = Node3D.new()
 			match what:
 				"PropPack":
-					# (a stillage of props: steel tubes on a pallet)
-					node.add_child(F.prop("Pallet", {}, F.SITE))
-					for r in 3:
-						for c in 5:
-							node.add_child(F.box(Vector3(2.4, 0.07, 0.07), F.mat("steel"), Vector3(0, 0.2 + r * 0.08, -0.2 + c * 0.1)))
-				"DuctBundle":
-					for r in 4:
-						node.add_child(F.box(Vector3(6.0, 0.03, 0.4), F.color_mat(Color("a7b0b6")), Vector3(0, 0.08 + r * 0.04, 0)))
-					node.add_child(F.box(Vector3(0.1, 0.08, 0.5), F.color_mat(Color("6b6f73")), Vector3(-2.2, 0.04, 0)))
-					node.add_child(F.box(Vector3(0.1, 0.08, 0.5), F.color_mat(Color("6b6f73")), Vector3(2.2, 0.04, 0)))
+					node.add_child(F.prop("PropStillage", {}, F.SITE))
 				_:
 					node.add_child(F.prop(what, {}, F.SITE))
 			game.add_child(node)
