@@ -1787,7 +1787,7 @@ func _force_finish() -> void:
 	if not c["present"]:
 		var old: Node3D = c["node"]
 		var fresh := _make_clamp(true, bool(c.get("bolted", false)))
-		for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "worn", "drive", "bolted", "nuts"]:
+		for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "mush", "worn", "drive", "bolted", "nuts"]:
 			c[key] = fresh[key]
 		old.queue_free()
 		(c["node"] as Node3D).position = c["pos"]
@@ -4387,7 +4387,7 @@ func _joint_work(p, j: int, delta: float) -> bool:
 					# Fresh clamp and gasket go on, open, ready to close
 					var old: Node3D = c["node"]
 					var fresh := _make_clamp(true, bool(c.get("bolted", false)))
-					for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "worn", "drive", "bolted", "nuts"]:
+					for key in ["node", "ha", "hb", "pin", "crust", "gasket", "mat", "wedge", "mush", "worn", "drive", "bolted", "nuts"]:
 						c[key] = fresh[key]
 					old.queue_free()
 					(c["node"] as Node3D).position = c["pos"]
