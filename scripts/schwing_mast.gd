@@ -17,6 +17,7 @@
 ## The cross frame's size isn't published either (XF_R).
 
 const F := preload("res://scripts/factory.gd")
+const SchwingChannel := preload("res://scripts/schwing_channel.gd")
 
 const ACROSS := 0.80          # m across the flats (ESTIMATE)
 const SECTION := 6.0          # m: John's three are 6 m (4 m also made)
@@ -65,7 +66,7 @@ static func joints(length: float) -> Array:
 	return out
 
 ## Dresses `col` (built along +y from 0) as the octagonal mast, `length` long: the tube, the bolted
-## flanges at the joints, the two climbing rails, the pipe in its tube supports, the work platform round
+## flanges at the joints, the two channels with their lifting holes, the pipe in its tube supports, the work platform round
 ## the top, two lifting eyes (node "Lugs") and the boom top part with its four pin ears (node "Adaptor":
 ## main.spire_adaptor() hands that to the crane). `bare`: a length stood, nothing on top yet.
 static func dress(col: Node3D, length: float, bare := false) -> void:
@@ -82,14 +83,9 @@ static func dress(col: Node3D, length: float, bare := false) -> void:
 		for i in BOLTS:
 			var a := bolt_angle(i)
 			col.add_child(F.cylinder(0.03, 0.2, dark, Vector3(cos(a) * bolt_r(), y, sin(a) * bolt_r()), 6))
-	# The climbing rails, welded down two opposite flats (the climbing cylinders' lifting pins go in their
-	# holes, one every stroke)
-	for sz in [-1.0, 1.0]:
-		col.add_child(F.box(Vector3(0.22, length, 0.08), white, Vector3(0, length * 0.5, sz * (h + 0.04))))
-		var y := 0.3
-		while y < length - 0.3:
-			col.add_child(F.box(Vector3(0.09, 0.09, 0.01), dark, Vector3(0, y, sz * (h + 0.081))))
-			y += STROKE
+	# The two channels down opposite flats: the climbing cylinders' lifting pins go in their holes, one
+	# every stroke, and so do the crane's shackles
+	SchwingChannel.build(col, h, 0.0, length, STROKE, 0.3, white, dark)
 	# The delivery line up the +x flat, in galvanised tube supports with U-bolt stirrups every 3 m
 	col.add_child(F.cylinder(0.07, length, red, Vector3(h + 0.1, length * 0.5, 0), 10))
 	var sy := 1.5
@@ -213,6 +209,9 @@ static func section(length: float) -> Node3D:
 	# (its bolted flange at each end, the 16 holes the M36s go through)
 	for y in [-0.03, -length + 0.03]:
 		n.add_child(octagon(ACROSS + 0.16, 0.05, F.color_mat(WHITE), Vector3(0, y, 0)))
+	# (it's an open tube: dark inside)
+	for y in [0.0, -length]:
+		n.add_child(octagon(ACROSS - 0.06, 0.006, F.color_mat(DARK), Vector3(0, y, 0)))
 	for sx in [-0.2, 0.2]:
 		var eye := F.cylinder(0.11, 0.04, F.color_mat(RED), Vector3(sx, 0.12, 0), 10)
 		eye.rotation.x = PI * 0.5

@@ -26,7 +26,8 @@ static func pipe_x(h: float) -> float:
 	return h - PIPE_R
 
 ## An outline in the x/z plane (`poly` as (x, z)), `height` tall from y 0, flat shaded: one mesh.
-static func prism(poly: PackedVector2Array, height: float, mat: Material) -> MeshInstance3D:
+## `capped` false: its sides only.
+static func prism(poly: PackedVector2Array, height: float, mat: Material, capped := true) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if Geometry2D.is_polygon_clockwise(poly):
@@ -42,7 +43,7 @@ static func prism(poly: PackedVector2Array, height: float, mat: Material) -> Mes
 		var up := Vector3(0, height, 0)
 		_tri(st, a0, b0, b0 + up, out)
 		_tri(st, a0, b0 + up, a0 + up, out)
-	var ids := Geometry2D.triangulate_polygon(poly)
+	var ids := Geometry2D.triangulate_polygon(poly) if capped else PackedInt32Array()
 	for k in range(0, ids.size(), 3):
 		var q: Array = []
 		for j in 3:
@@ -110,21 +111,60 @@ static func outline(h: float) -> PackedVector2Array:
 			out.append_array([Vector2(s.x * h, s.y * LIP * h), Vector2(s.x * APEX * h, 0), Vector2(s.x * h, -s.y * LIP * h)])
 	return out
 
-## `length` of column, up from y 0.
-static func shaft(length: float, h: float, mat: Material) -> MeshInstance3D:
-	return prism(outline(h), length, mat)
+## `length` of column, up from y 0. It isn't an open tube (John, 23 Dec 2026; his photo looking up it): a
+## plate a little way in closes the middle at the top and the base, with the cross webs standing proud of
+## it as ribs. Only the two side boxes the pins go through are open.
+const INNER := 0.70           # the side boxes' inner wall, as a share of the half width
+static func shaft(length: float, h: float, mat: Material) -> Node3D:
+	var n := Node3D.new()
+	var inset := minf(0.18, length * 0.3)
+	var core := prism(outline(h), length - inset * 2.0, mat)
+	core.position.y = inset
+	n.add_child(core)
+	var c := 0.035
+	var t := 0.026
+	var l := LIP * h
+	var walls: Array = []
+	var holes: Array = []
+	for s in [-1.0, 1.0]:
+		# (a side box's outer skin, a U; the V's two sheets)
+		walls.append(PackedVector2Array([Vector2(h, s * l), Vector2(h, s * (h - c)), Vector2(h - c, s * h), Vector2(c - h, s * h),
+			Vector2(-h, s * (h - c)), Vector2(-h, s * l), Vector2(t - h, s * l), Vector2(t - h, s * (h - t)), Vector2(h - t, s * (h - t)), Vector2(h - t, s * l)]))
+		walls.append(PackedVector2Array([Vector2(s * h, l), Vector2(s * APEX * h, 0), Vector2(s * h, -l),
+			Vector2(s * h, -l - t * 1.2), Vector2(s * (APEX * h - t * 1.6), 0), Vector2(s * h, l + t * 1.2)]))
+		holes.append(_box(Vector3((h - t) * 2.0, 0.004, h * (1.0 - INNER) - t * 1.5), Vector3(0, 0, s * (h * (1.0 + INNER) * 0.5))))
+	var ribs: Array = []
+	for s in [-1.0, 1.0]:
+		ribs.append(_box(Vector3((h - t) * 2.0, inset, t), Vector3(0, inset * 0.5, s * INNER * h)))
+	ribs.append(_box(Vector3(APEX * h * 2.0 - t, inset * 0.55, t), Vector3(0, inset * 0.725, 0)))
+	ribs.append(_box(Vector3(t, inset * 0.55, INNER * h * 2.0), Vector3(0, inset * 0.725, 0)))
+	# (built for the base; the top is the same, the other way up)
+	for top in [false, true]:
+		var e := Node3D.new()
+		if top:
+			e.position.y = length
+			e.rotation.x = PI
+		for w in walls:
+			e.add_child(prism(w, inset, mat))
+		e.add_child(merged(ribs, mat))
+		var dark := merged(holes, F.color_mat(DARK))
+		dark.position.y = inset - 0.003
+		e.add_child(dark)
+		n.add_child(e)
+	return n
 
 ## The joints at `ys`: the seam round the column and two pins above and below it on each flat face,
-## flush in their holes.
-static func dress_joints(col: Node3D, ys: Array, h: float) -> void:
+## flush in their holes. `length`: a length on its own, so no pins past its ends.
+static func dress_joints(col: Node3D, ys: Array, h: float, length := INF) -> void:
 	var pins: Array = []
 	var eyes: Array = []
 	for y in ys:
-		var seam := prism(outline(h + 0.004), 0.016, F.color_mat(Color("8b9090")))
+		var seam := prism(outline(h + 0.004), 0.016, F.color_mat(Color("8b9090")), false)
 		seam.position.y = float(y) - 0.008
 		col.add_child(seam)
 		for dy in [-0.15, 0.15]:
-			_pin_row(pins, eyes, float(y) + dy, h)
+			if length == INF or (float(y) + dy > 0.0 and float(y) + dy < length):
+				_pin_row(pins, eyes, float(y) + dy, h)
 	if not pins.is_empty():
 		col.add_child(merged(pins, F.color_mat(DARK)))
 		col.add_child(merged(eyes, F.color_mat(GALV)))
@@ -186,7 +226,7 @@ static func adaptor(h: float) -> Node3D:
 		n.add_child(e)
 	var lug: Array = []
 	for at in LIFT:
-		lug.append(_box(Vector3(0.05, 0.14, 0.42), Vector3(at.x, 0.57, 0)))
+		lug.append(_box(Vector3(0.05, 0.19, 0.42), Vector3(at.x, 0.545, 0)))
 	n.add_child(merged(lug, red))
 	return n
 
