@@ -1,6 +1,7 @@
 // Car paint, toon shaded: what car_paint and car_paint_many share.
 // (a panel is smooth: half the brushwork of a rough thing)
 #define LOOK_BRUSH_K 0.5
+#define LOOK_BRISTLE 1.0
 #include "res://shaders/look.gdshaderinc"
 #include "res://shaders/paint.gdshaderinc"
 

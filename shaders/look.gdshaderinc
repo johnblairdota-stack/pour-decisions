@@ -48,6 +48,12 @@ global uniform sampler2D look_brush_tex : filter_linear_mipmap_anisotropic, repe
 #ifndef LOOK_BRUSH_K
 #define LOOK_BRUSH_K 1.0
 #endif
+// How far a shader swaps the flat daubs for long bristle marks: 1 for made
+// things (steel, plastic, car panels), where daubs read as camouflage; 0 for
+// ground and leaves, which really are patchy.
+#ifndef LOOK_BRISTLE
+#define LOOK_BRISTLE 0.0
+#endif
 
 varying float lk_rim;
 varying vec3 lk_w;
@@ -78,7 +84,16 @@ float look_stroke(vec3 w, vec3 wn, mat4 mm) {
 	// (from across the site the small strokes would only be speckle: they
 	// give way to the broad ones)
 	float k = smoothstep(0.012, 0.05, max(gx.x, gy.y));
-	return (near * 0.3 * (1.0 - k) + mid * mix(0.4, 0.35, k) + far * mix(0.3, 0.65, k) - 0.5) * 2.2;
+	float daub = (near * 0.3 * (1.0 - k) + mid * mix(0.4, 0.35, k) + far * mix(0.3, 0.65, k) - 0.5) * 2.2;
+	if (LOOK_BRISTLE <= 0.0) {
+		return daub;
+	}
+	// The bristles: a wide brush drawn along the thing, marks about 1 cm across
+	// and half a metre long, pressed harder here and there
+	float line = textureGrad(look_brush_tex, u * vec2(0.12, 0.35), gx * 0.12, gy * 0.35).b;
+	float wide = textureGrad(look_brush_tex, u * vec2(0.03, 0.09) + 0.4, gx * 0.03, gy * 0.09).b;
+	float drawn = (line - 0.5) * 1.25 * (1.0 - 0.7 * k) + (wide - 0.5) * 1.3;
+	return mix(daub, drawn, LOOK_BRISTLE);
 }
 
 // A stroke's colour: the dark ones a touch cooler and richer, the light ones
