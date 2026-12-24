@@ -243,38 +243,55 @@ def bullbar(u):
 
 
 def winch(u):
-	"""In the pan: the drum with its rope and the motor behind, a cast alloy fairlead on the front, the hook
-	on its strap, and the control box up on the pan."""
+	"""In the pan, off the shop's photo: a black housing with the drum of rope in its window, ribbed ends for
+	the motor and the gears, the control box sat down over the lot; under it the mounting plate runs down to
+	the alloy hawse fairlead on the front, where the hook hangs on the rope's thimble."""
 	z = _pan_at(u, 0) - 0.09
 	zf = _pan_at(u, 0) + 0.004
 	y = PAN_Y[1] + 0.028
-	p = [lathe([(0.030, -0.12), (0.046, -0.12), (0.046, 0.12), (0.030, 0.12)], 14, "rope").rot("z", math.pi / 2).move(0, y, z)]
-	for i in range(9):
-		p.append(lathe([(0.044, -0.010), (0.0515, 0.0), (0.044, 0.010)], 12, "rope", cap_top=False, cap_bottom=False).rot("z", math.pi / 2).move(-0.106 + i * 0.0265, y, z))
-	for side in (1, -1):
-		p.append(lathe([(0.0, 0.0), (0.068, 0.0), (0.068, 0.018), (0.0, 0.018)], 16, "bar").rot("z", math.pi / 2).move(side * 0.13 + 0.009, y, z))
-	p.append(lathe([(0.0, 0.0), (0.056, 0.0), (0.060, 0.01), (0.060, 0.15), (0.052, 0.165), (0.0, 0.165)], 14, "bar").rot("z", math.pi / 2).move(0.31, y, z))
-	p.append(lathe([(0.0, 0.0), (0.060, 0.0), (0.060, 0.07), (0.048, 0.085), (0.0, 0.085)], 14, "steel").rot("z", math.pi / 2).move(-0.145, y, z))
-	p.append(tube([(-0.19, y + 0.05, z), (-0.19, y + 0.085, z)], 0.012, "hook", 8))
-	for dz in (0.055, -0.055):
-		p.append(tube([(-0.14, y + 0.030, z + dz), (0.14, y + 0.030, z + dz)], 0.009, "steel", 6))
-	# the control box
-	p.append(box(0.17, 0.075, 0.09, "bar", 0.012, (0.05, y + 0.105, z - 0.005)))
-	p.append(cylinder(0.014, 0.012, "steel", 10).rot("x", math.pi / 2).move(0.0, y + 0.105, z + 0.040))
-	# the hawse fairlead: a rounded plate with its mouth, two bolts
 	yf = PAN_Y[0] + 0.085
-	o = [(q[0], q[1] + yf) for q in rounded_rect(0.285, 0.085, 0.038, 4)]
-	p.append(loft([[(a * k, (b - yf) * k + yf, zf + dz) for a, b in o] for k, dz in ((1.0, 0.0), (1.0, 0.014), (0.95, 0.022))], "steel"))
-	m = [(q[0], q[1] + yf) for q in rounded_rect(0.175, 0.040, 0.019, 3)]
-	p.append(loft([[(a, b, zf + dz) for a, b in m] for dz in (0.0, 0.0235)], "bar"))
-	for x in (-0.118, 0.118):
-		p.append(cylinder(0.011, 0.008, "bar", 6).rot("x", math.pi / 2).move(x, yf, zf + 0.021))
-	# the rope out of it, its thimble, the hook hanging, the red strap
-	p.append(tube([(0.03, yf, zf + 0.01), (0.03, yf - 0.002, zf + 0.05), (0.028, yf - 0.02, zf + 0.065)], 0.0065, "rope", 6))
-	hk = [(0.0, 0.018), (0.0, -0.012), (0.004, -0.040), (0.022, -0.066), (0.046, -0.062), (0.052, -0.038)]
-	p.append(tube([(0.028 + a, yf - 0.035 + b, zf + 0.062) for a, b in hk], lambda t: 0.0115 - 0.004 * t, "hook", 8))
-	p.append(lathe([(0.010, -0.006), (0.020, -0.006), (0.020, 0.006), (0.010, 0.006)], 12, "steel", loop=True).rot("x", math.pi / 2).move(0.028, yf - 0.020, zf + 0.062))
-	p.append(box(0.026, 0.085, 0.004, "hook", 0.0, (0.055, yf - 0.125, zf + 0.060)))
+	def across(profile, seg, mat, x):
+		return lathe(profile, seg, mat).rot("z", math.pi / 2).move(x, y, z)
+	p = [across([(0.030, -0.085), (0.046, -0.085), (0.046, 0.085), (0.030, 0.085)], 14, "rope", 0)]
+	for i in range(9):
+		p.append(lathe([(0.044, -0.009), (0.0505, 0.0), (0.044, 0.009)], 12, "rope", cap_top=False, cap_bottom=False).rot("z", math.pi / 2).move(-0.076 + i * 0.019, y, z))
+	for s in (1, -1):
+		# the end plate, then the housing stepping down to its cap
+		p.append(box(0.030, 0.150, 0.140, "bar", 0.012, (s * 0.100, y, z)))
+		prof = [(0.0, 0.0), (0.066, 0.0), (0.066, 0.045), (0.058, 0.060), (0.058, 0.135), (0.050, 0.150), (0.0, 0.150)]
+		c = lathe(prof, 14, "bar_plate")
+		p.append(c.rot("z", -s * math.pi / 2).move(s * 0.113, y, z))
+		for k in range(6):
+			a = math.pi * (k + 0.5) / 6 - math.pi / 2
+			p.append(box(0.085, 0.007, 0.012, "bar", 0.0, (0, 0, 0.060)).rot("x", a).move(s * 0.208, y, z))
+	# (the two tie bars, top front and bottom front)
+	for dy in (0.060, -0.060):
+		p.append(box(0.19, 0.016, 0.020, "bar", 0.004, (0, y + dy, z + 0.050)))
+	# the control box, wider at its foot, straddling the housing; its cable posts
+	o = [(-0.105, 0.0), (0.105, 0.0), (0.105, 0.030), (0.078, 0.098), (-0.078, 0.098), (-0.105, 0.030)]
+	p.append(loft([[(a * k, b * (0.5 + 0.5 * k) + y + 0.056, z + dz) for a, b in o] for k, dz in ((0.93, -0.066), (1.0, -0.054), (1.0, 0.040), (0.93, 0.054))], "bar"))
+	p.append(box(0.105, 0.030, 0.006, "bar_plate", 0.002, (0, y + 0.108, z + 0.055)))
+	p.append(tube([(0.150, y + 0.06, z), (0.150, y + 0.082, z)], 0.007, "bar", 8))
+	p.append(cylinder(0.021, 0.014, "bar", 10).move(0.150, y + 0.080, z))
+	# the mounting plate under it, turned down behind the fairlead
+	zb = zf - 0.006
+	p.append(box(0.40, 0.007, 0.15, "bar", 0.0, (0, y - 0.078, z + 0.012)))
+	p.append(box(0.34, y - 0.075 - (yf - 0.045), 0.008, "bar", 0.0, (0, (y - 0.075 + yf - 0.045) / 2, zb)))
+	# the hawse fairlead: a thick rounded plate, a deep mouth with its lip rolled, two bolts
+	def oval(w, h, r, dz, n=5):
+		return [(q[0], q[1] + yf, zf + dz) for q in rounded_rect(w, h, r, n)]
+	p.append(loft([oval(0.300, 0.088, 0.043, 0.0), oval(0.300, 0.088, 0.043, 0.022), oval(0.288, 0.076, 0.037, 0.030), oval(0.196, 0.046, 0.022, 0.030), oval(0.180, 0.030, 0.0145, 0.018), oval(0.180, 0.030, 0.0145, 0.008)], "steel"))
+	p.append(loft([oval(0.184, 0.034, 0.0165, 0.006), oval(0.184, 0.034, 0.0165, 0.010)], "bar"))
+	for x in (-0.122, 0.122):
+		p.append(cylinder(0.012, 0.008, "bar", 6).rot("x", math.pi / 2).move(x, yf, zf + 0.029))
+	# the rope out of the mouth, its thimble in the hook's eye; a forged hook with its latch, a red strap
+	hx, hy, hz = 0.030, yf - 0.026, zf + 0.052
+	p.append(tube([(hx, yf, zf + 0.008), (hx, yf + 0.001, zf + 0.036), (hx, hy + 0.012, hz)], 0.0075, "rope", 6))
+	p.append(lathe([(0.0085, -0.008), (0.019, -0.008), (0.019, 0.008), (0.0085, 0.008)], 14, "steel", loop=True).rot("x", math.pi / 2).move(hx, hy, hz))
+	bow = [(0.0, -0.016), (-0.002, -0.034)] + [(0.022 + 0.032 * math.cos(a), -0.066 + 0.032 * math.sin(a)) for a in (2.5, 3.1, 3.8, 4.5, 5.2, 5.9, 6.5)]
+	p.append(tube([(hx + a, hy + b, hz) for a, b in bow], lambda t: 0.0115 - 0.0045 * abs(2 * t - 1) ** 2, "steel", 8))
+	p.append(tube([(hx + 0.004, hy - 0.030, hz), (hx + 0.050, hy - 0.056, hz)], 0.0032, "bar", 5))
+	p.append(box(0.022, 0.075, 0.004, "hook", 0.0, (hx + 0.022, hy - 0.128, hz)))
 	return p
 
 
