@@ -1,0 +1,5460 @@
+{
+ "about": "Apartment towers round The Tannery, West End, read from the developer's 2026 drone photo, an Oct 2026 construction photo and the 2022 council aerial. Built by tools/blender/spire/street_towers.py.",
+ "towers": [
+  {
+   "osm": 1433747285,
+   "name": "Flora Residences",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial + construction photo from ESE (Oct 2026)",
+   "parts": [
+    {
+     "levels": 1,
+     "h": 4.2,
+     "wall": "55585b",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "bay": 2.6,
+       "frame": "2e3032"
+      }
+     },
+     "roof": {
+      "para": 0.4,
+      "col": "b8b8b4"
+     },
+     "bare": 1
+    },
+    {
+     "z": 4.2,
+     "levels": 9,
+     "h": 3.05,
+     "wall": "e4e3de",
+     "sides": {
+      "E": [
+       [
+        0.07,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 1.9,
+         "h": 1.7
+        }
+       ],
+       [
+        0.07,
+        {
+         "win": "slot",
+         "w": 1.8,
+         "wall": "d5d6d5"
+        }
+       ],
+       [
+        0.07,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 0.9,
+         "h": 0.7,
+         "sill": 1.4
+        }
+       ],
+       [
+        0.25,
+        {
+         "win": "strip",
+         "h": 1.15,
+         "sill": 1.0,
+         "margin": 0.6
+        }
+       ],
+       [
+        0.06,
+        {
+         "win": "slot",
+         "w": 0.9
+        }
+       ],
+       [
+        0.26,
+        {
+         "win": "strip",
+         "h": 1.0,
+         "sill": 1.0,
+         "margin": 0.7
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 2.0,
+         "rail": "solid",
+         "bay": 3.2,
+         "rail_col": "e4e3de"
+        }
+       ]
+      ],
+      "S": [
+       [
+        0.2,
+        {
+         "win": "none"
+        }
+       ],
+       [
+        0.8,
+        {
+         "win": "strip",
+         "h": 1.35,
+         "sill": 0.95,
+         "margin": 0.3
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.35,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "bay": 3.6,
+         "fin": 7,
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.3,
+        {
+         "win": "punch",
+         "bay": 3.2,
+         "w": 1.6
+        }
+       ],
+       [
+        0.35,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "bay": 3.6,
+         "fin": 7,
+         "blade": "e4e3de"
+        }
+       ]
+      ],
+      "N": {
+       "d": 2.0,
+       "rail": "solid",
+       "bay": 3.2
+      }
+     },
+     "roof": {
+      "para": 1.15,
+      "col": "c9c8c3",
+      "floor": "bdb9ae"
+     },
+     "pots": 1,
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        7,
+        5,
+        3.2
+       ],
+       "at": [
+        -3076.5,
+        -2580.5
+       ]
+      },
+      {
+       "kind": "pergola",
+       "size": [
+        8,
+        5,
+        2.7
+       ],
+       "at": [
+        -3082,
+        -2590
+       ],
+       "col": "d8d6d0"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "W"
+   ]
+  },
+  {
+   "osm": 452139273,
+   "name": "Habitat",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "plan": [
+      [
+       -3137.8,
+       -2576.2
+      ],
+      [
+       -3084.5,
+       -2607.5
+      ],
+      [
+       -3096.7,
+       -2629.0
+      ],
+      [
+       -3127.0,
+       -2613.3
+      ],
+      [
+       -3124.0,
+       -2608.0
+      ],
+      [
+       -3134.5,
+       -2602.0
+      ],
+      [
+       -3149.3,
+       -2628.7
+      ],
+      [
+       -3162.0,
+       -2623.0
+      ]
+     ],
+     "levels": 6,
+     "h": 3.05,
+     "wall": "e3dfd3",
+     "sides": {
+      "S": [
+       [
+        0.12,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 1.1
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 1.1
+        }
+       ],
+       [
+        0.24,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.18,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.14,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 1.1
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.14,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.2,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.2,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.35,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.45,
+        {
+         "d": 1.8,
+         "rail": "solid",
+         "rail_col": "e9e6dc",
+         "bay": 3.4,
+         "blade": "e9e6dc"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.55,
+      "col": "6a6b6f",
+      "t": 0.35,
+      "edge": "d9d6cc"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        7,
+        3,
+        1.3
+       ],
+       "at": [
+        -3124.0,
+        -2598.5
+       ],
+       "turn": 62
+      },
+      {
+       "kind": "lift",
+       "size": [
+        3,
+        3,
+        1.6
+       ],
+       "at": [
+        -3129.0,
+        -2591.0
+       ]
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N"
+   ]
+  },
+  {
+   "osm": 820386862,
+   "name": "Arriva",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 6,
+     "h": 3.1,
+     "wall": "d3d4d1",
+     "slab": "e6e6e2",
+     "sides": {
+      "W": [
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.7,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "bay": 3.4,
+         "fin": 3.4,
+         "fin_col": "e6e6e2",
+         "slab": "e6e6e2",
+         "blade": "e6e6e2"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.7,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "bay": 3.4,
+         "fin": 3.4,
+         "fin_col": "e6e6e2",
+         "slab": "e6e6e2",
+         "blade": "e6e6e2"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ],
+      "S": {
+       "d": 1.9,
+       "rail": "glass",
+       "bay": 3.4,
+       "fin": 3.4,
+       "fin_col": "e6e6e2",
+       "slab": "e6e6e2",
+       "blade": "e6e6e2"
+      },
+      "N": {
+       "d": 1.9,
+       "rail": "glass",
+       "bay": 3.4,
+       "fin": 3.4,
+       "fin_col": "e6e6e2",
+       "slab": "e6e6e2",
+       "blade": "e6e6e2"
+      }
+     },
+     "roof": {
+      "para": 1.0,
+      "para_col": "e6e6e2",
+      "col": "c4c3bd"
+     },
+     "pots": 1
+    },
+    {
+     "plan": [
+      [
+       -3117.0,
+       -2534.0
+      ],
+      [
+       -3100.5,
+       -2543.0
+      ],
+      [
+       -3116.0,
+       -2570.0
+      ],
+      [
+       -3132.0,
+       -2561.5
+      ]
+     ],
+     "shrink": 2.2,
+     "z": 18.8,
+     "levels": 1,
+     "h": 3.0,
+     "wall": "5b5e60",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 2.4
+      }
+     },
+     "roof": {
+      "over": 2.0,
+      "rise": 1.6,
+      "hi": "W",
+      "t": 0.35,
+      "col": "c6c5c0"
+     },
+     "tops": []
+    },
+    {
+     "plan": [
+      [
+       -3094.3,
+       -2546.2
+      ],
+      [
+       -3077.0,
+       -2556.0
+      ],
+      [
+       -3096.0,
+       -2589.5
+      ],
+      [
+       -3113.0,
+       -2579.8
+      ]
+     ],
+     "shrink": 2.2,
+     "z": 18.8,
+     "levels": 1,
+     "h": 3.0,
+     "wall": "5b5e60",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 2.4
+      }
+     },
+     "roof": {
+      "over": 2.0,
+      "rise": 1.9,
+      "hi": "W",
+      "t": 0.35,
+      "col": "c6c5c0"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 413570107,
+   "name": "Aura",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 6,
+     "h": 3.15,
+     "wall": "8b9090",
+     "slab": "dfe1de",
+     "sides": {
+      "S": {
+       "d": 2.0,
+       "rail": "glass",
+       "bay": 3.3,
+       "fin": 3.3,
+       "fin_col": "dfe1de",
+       "slab": "dfe1de",
+       "blade": "dfe1de"
+      },
+      "N": {
+       "d": 2.0,
+       "rail": "glass",
+       "bay": 3.3,
+       "fin": 3.3,
+       "fin_col": "dfe1de",
+       "slab": "dfe1de",
+       "blade": "dfe1de"
+      },
+      "W": [
+       [
+        0.2,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "bay": 3.3,
+         "fin": 3.3,
+         "fin_col": "dfe1de",
+         "slab": "dfe1de",
+         "blade": "dfe1de"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.2,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "bay": 3.3,
+         "fin": 3.3,
+         "fin_col": "dfe1de",
+         "slab": "dfe1de",
+         "blade": "dfe1de"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.2,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "bay": 3.3,
+         "fin": 3.3,
+         "fin_col": "dfe1de",
+         "slab": "dfe1de",
+         "blade": "dfe1de"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.2,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "bay": 3.3,
+         "fin": 3.3,
+         "fin_col": "dfe1de",
+         "slab": "dfe1de",
+         "blade": "dfe1de"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.2,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "bay": 3.3,
+         "fin": 3.3,
+         "fin_col": "dfe1de",
+         "slab": "dfe1de",
+         "blade": "dfe1de"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.2,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "bay": 3.3,
+         "fin": 3.3,
+         "fin_col": "dfe1de",
+         "slab": "dfe1de",
+         "blade": "dfe1de"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "dfe1de",
+      "col": "b9b8b2"
+     },
+     "pots": 1
+    },
+    {
+     "z": 19.0,
+     "shrink": 2.6,
+     "levels": 1,
+     "h": 3.0,
+     "wall": "4b4f54",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 2.5
+      }
+     },
+     "roof": {
+      "over": 2.2,
+      "rise": 2.6,
+      "hi": "S",
+      "t": 0.4,
+      "col": "5c6470"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 413570110,
+   "name": "Mosaic",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "plan": [
+      [
+       -3192.5,
+       -2545.8
+      ],
+      [
+       -3181.0,
+       -2552.0
+      ],
+      [
+       -3190.0,
+       -2571.5
+      ],
+      [
+       -3195.0,
+       -2594.0
+      ],
+      [
+       -3198.0,
+       -2599.0
+      ],
+      [
+       -3221.5,
+       -2593.8
+      ],
+      [
+       -3198.5,
+       -2551.0
+      ]
+     ],
+     "levels": 6,
+     "h": 3.2,
+     "wall": "c4bba8",
+     "slab": "cfc5b0",
+     "sides": {
+      "W": [
+       [
+        0.2,
+        {
+         "d": 2.0,
+         "rail": "solid",
+         "rail_col": "cfc5b0",
+         "slab": "cfc5b0",
+         "bay": 3.5,
+         "blade": "b9ad97"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.35,
+        {
+         "d": 2.0,
+         "rail": "solid",
+         "rail_col": "cfc5b0",
+         "slab": "cfc5b0",
+         "bay": 3.5,
+         "blade": "b9ad97"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.25,
+        {
+         "d": 2.0,
+         "rail": "solid",
+         "rail_col": "cfc5b0",
+         "slab": "cfc5b0",
+         "bay": 3.5,
+         "blade": "b9ad97"
+        }
+       ]
+      ],
+      "S": {
+       "d": 1.9,
+       "rail": "bars",
+       "rail_col": "8d8577",
+       "slab": "b7ad9a",
+       "bay": 3.2,
+       "screen": 0.35,
+       "screen_col": "8f7f69"
+      },
+      "E": {
+       "win": "punch",
+       "bay": 3.2,
+       "wall": "8d8a83"
+      },
+      "N": {
+       "d": 2.0,
+       "rail": "solid",
+       "rail_col": "cfc5b0",
+       "slab": "cfc5b0",
+       "bay": 3.5,
+       "blade": "b9ad97"
+      }
+     },
+     "roof": {
+      "para": 1.0,
+      "col": "c1c0ba",
+      "para_col": "cfc5b0"
+     },
+     "pots": 1,
+     "tops": [
+      {
+       "kind": "pergola",
+       "size": [
+        7,
+        6,
+        2.6
+       ],
+       "at": [
+        -3213.5,
+        -2588.5
+       ],
+       "turn": 62
+      }
+     ]
+    },
+    {
+     "plan": [
+      [
+       -3181.0,
+       -2552.0
+      ],
+      [
+       -3170.0,
+       -2558.2
+      ],
+      [
+       -3188.5,
+       -2593.0
+      ],
+      [
+       -3187.0,
+       -2596.5
+      ],
+      [
+       -3193.8,
+       -2609.3
+      ],
+      [
+       -3207.0,
+       -2602.2
+      ],
+      [
+       -3198.0,
+       -2599.0
+      ],
+      [
+       -3195.0,
+       -2594.0
+      ],
+      [
+       -3190.0,
+       -2571.5
+      ]
+     ],
+     "levels": 5,
+     "h": 3.1,
+     "wall": "77797a",
+     "slab": "d9dcd8",
+     "sides": {
+      "E": [
+       [
+        0.4,
+        {
+         "d": 1.7,
+         "rail": "glass",
+         "slab": "d9dcd8",
+         "bay": 3.3,
+         "blade": "3f7d74"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "3f7d74"
+        }
+       ],
+       [
+        0.45,
+        {
+         "d": 1.7,
+         "rail": "glass",
+         "slab": "d9dcd8",
+         "bay": 3.3,
+         "blade": "3f7d74"
+        }
+       ]
+      ],
+      "S": [
+       [
+        0.6,
+        {
+         "d": 1.7,
+         "rail": "glass",
+         "slab": "d9dcd8",
+         "bay": 3.3,
+         "blade": "3f7d74"
+        }
+       ],
+       [
+        0.4,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "3f7d74"
+        }
+       ]
+      ],
+      "N": {
+       "d": 1.7,
+       "rail": "glass",
+       "slab": "d9dcd8",
+       "bay": 3.3,
+       "blade": "3f7d74"
+      },
+      "W": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.4,
+      "t": 0.35,
+      "col": "6b6d70",
+      "edge": "d9dcd8"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        9,
+        6,
+        1.6
+       ],
+       "at": [
+        -3181.0,
+        -2561.0
+       ],
+       "turn": 62
+      },
+      {
+       "kind": "units",
+       "size": [
+        8,
+        5,
+        1.5
+       ],
+       "at": [
+        -3199.0,
+        -2596.0
+       ],
+       "turn": -28
+      }
+     ]
+    },
+    {
+     "plan": [
+      [
+       -3196.0,
+       -2551.0
+      ],
+      [
+       -3183.0,
+       -2557.5
+      ],
+      [
+       -3192.0,
+       -2572.0
+      ],
+      [
+       -3197.0,
+       -2591.0
+      ],
+      [
+       -3203.5,
+       -2591.5
+      ],
+      [
+       -3212.0,
+       -2585.0
+      ]
+     ],
+     "z": 19.4,
+     "levels": 1,
+     "h": 3.1,
+     "wall": "77726a",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 2.5
+      }
+     },
+     "roof": {
+      "over": 1.5,
+      "rise": 1.0,
+      "hi": "W",
+      "t": 0.4,
+      "col": "c6c5c0"
+     }
+    }
+   ],
+   "hidden": [
+    "N"
+   ]
+  },
+  {
+   "osm": 413570111,
+   "name": "Harmony",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 4,
+     "h": 3.1,
+     "wall": "a39c96",
+     "slab": "b9b2aa",
+     "simp": 1.6,
+     "sides": {
+      "S": [
+       [
+        0.12,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.32,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ],
+       [
+        0.12,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "6f6664"
+        }
+       ],
+       [
+        0.32,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ],
+       [
+        0.12,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.5,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ],
+       [
+        0.4,
+        {
+         "win": "punch",
+         "bay": 3.4
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ],
+       [
+        0.4,
+        {
+         "win": "punch",
+         "bay": 3.4
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "b9b2aa",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "8c8482",
+         "blade": "8c8482"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.7,
+      "rise": 1.2,
+      "hi": "N",
+      "t": 0.3,
+      "col": "7d777a",
+      "lines": 6,
+      "line_col": "a8a5a4"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        13,
+        2.6,
+        1.6
+       ]
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N"
+   ]
+  },
+  {
+   "osm": 413570113,
+   "name": "Sanctuary",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 4,
+     "h": 3.05,
+     "wall": "8f8c86",
+     "slab": "d6d3cb",
+     "sides": {
+      "S": [
+       [
+        0.5,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d6d3cb",
+         "bay": 3.6,
+         "fin": 7.2,
+         "fin_col": "d6d3cb",
+         "blade": "d6d3cb"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "wall": "7a4f3a",
+         "bay": 3
+        }
+       ],
+       [
+        0.35,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d6d3cb",
+         "bay": 3.6,
+         "fin": 7.2,
+         "fin_col": "d6d3cb",
+         "blade": "d6d3cb"
+        }
+       ]
+      ],
+      "W": {
+       "d": 1.9,
+       "rail": "glass",
+       "slab": "d6d3cb",
+       "bay": 3.6,
+       "fin": 7.2,
+       "fin_col": "d6d3cb",
+       "blade": "d6d3cb"
+      },
+      "E": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d6d3cb",
+         "bay": 3.6,
+         "fin": 7.2,
+         "fin_col": "d6d3cb",
+         "blade": "d6d3cb"
+        }
+       ],
+       [
+        0.4,
+        {
+         "win": "punch",
+         "bay": 3.4
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d6d3cb",
+         "bay": 3.6,
+         "fin": 7.2,
+         "fin_col": "d6d3cb",
+         "blade": "d6d3cb"
+        }
+       ]
+      ],
+      "N": {
+       "win": "punch",
+       "bay": 3.4
+      }
+     },
+     "roof": {
+      "over": 1.1,
+      "rise": 0.9,
+      "hi": "W",
+      "t": 0.35,
+      "col": "6d6f72"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        4,
+        3.6,
+        1.3
+       ],
+       "at": [
+        -3243.4,
+        -2591.6
+       ]
+      },
+      {
+       "kind": "units",
+       "size": [
+        4,
+        3.6,
+        1.3
+       ],
+       "at": [
+        -3251.4,
+        -2605.6
+       ]
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N"
+   ]
+  },
+  {
+   "osm": 1470019567,
+   "name": "Cascade Residences, The Lanes",
+   "seen": "construction photo from ESE (Oct 2026, finished front); drone photo shows it still in scaffold",
+   "parts": [
+    {
+     "levels": 1,
+     "h": 5,
+     "wall": "2b2d2f",
+     "smooth": 2,
+     "simp": 2.5,
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 4,
+       "bay": 3
+      }
+     },
+     "roof": {
+      "over": 1.2,
+      "t": 0.5,
+      "col": "c6c5c0",
+      "edge": "eceae6"
+     },
+     "bare": 0
+    },
+    {
+     "z": 5.0,
+     "levels": 11,
+     "h": 3.05,
+     "wall": "1d1f21",
+     "smooth": 2,
+     "simp": 2.5,
+     "sides": {
+      "*": {
+       "d": 1.5,
+       "rail": "solid",
+       "rail_col": "eceae6",
+       "slab": "eceae6",
+       "bay": 2.6,
+       "open": 0.96,
+       "solid": 0,
+       "out": 0.5
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.45,
+      "col": "c6c5c0",
+      "edge": "eceae6"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        15,
+        8,
+        3.4
+       ],
+       "col": "2c2e30"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "W",
+    "N"
+   ]
+  },
+  {
+   "osm": 1465832767,
+   "name": "Wave Residences, The Lanes",
+   "seen": "construction photo from ESE (Oct 2026, finished front); drone photo shows it still in scaffold",
+   "parts": [
+    {
+     "levels": 1,
+     "h": 5,
+     "wall": "2b2d2f",
+     "smooth": 2,
+     "simp": 2.5,
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 4,
+       "bay": 3
+      }
+     },
+     "roof": {
+      "over": 1.2,
+      "t": 0.5,
+      "col": "c6c5c0",
+      "edge": "eceae6"
+     },
+     "bare": 0
+    },
+    {
+     "z": 5.0,
+     "levels": 11,
+     "h": 3.05,
+     "wall": "1d1f21",
+     "smooth": 2,
+     "simp": 2.5,
+     "sides": {
+      "*": {
+       "d": 1.5,
+       "rail": "solid",
+       "rail_col": "eceae6",
+       "slab": "eceae6",
+       "bay": 2.6,
+       "open": 0.96,
+       "solid": 0,
+       "out": 0.5
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.45,
+      "col": "c6c5c0",
+      "edge": "eceae6"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        15,
+        8,
+        3.4
+       ],
+       "col": "2c2e30"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "W",
+    "N"
+   ]
+  },
+  {
+   "osm": 452139258,
+   "name": "Encore",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 3.12,
+     "wall": "c9c9c5",
+     "slab": "e4e3de",
+     "simp": 1.6,
+     "sides": {
+      "S": [
+       [
+        0.08,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "6b6d70"
+        }
+       ],
+       [
+        0.28,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "e4e3de",
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.05,
+        {
+         "win": "none"
+        }
+       ],
+       [
+        0.28,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "e4e3de",
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.05,
+        {
+         "win": "none"
+        }
+       ],
+       [
+        0.26,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "e4e3de",
+         "blade": "e4e3de"
+        }
+       ]
+      ],
+      "W": {
+       "d": 2.0,
+       "rail": "solid",
+       "rail_col": "eceae5",
+       "bay": 3.4,
+       "blade": "6b6d70"
+      },
+      "E": [
+       [
+        0.5,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "e4e3de",
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.5,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.4,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "e4e3de",
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.5,
+         "fin": 7,
+         "fin_col": "e4e3de",
+         "blade": "e4e3de"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.9,
+      "t": 0.45,
+      "col": "c6c5c0",
+      "edge": "eeede9"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        26,
+        3.4,
+        1.7
+       ],
+       "at": [
+        -3173.0,
+        -2524.0
+       ],
+       "col": "c6c5c0"
+      },
+      {
+       "kind": "pergola",
+       "size": [
+        6.5,
+        5,
+        2.6
+       ],
+       "at": [
+        -3177.0,
+        -2511.5
+       ]
+      },
+      {
+       "kind": "pergola",
+       "size": [
+        6.5,
+        5,
+        2.6
+       ],
+       "at": [
+        -3159.0,
+        -2522.5
+       ]
+      }
+     ],
+     "pools": [
+      [
+       [
+        -3166.5,
+        -2509.5
+       ],
+       [
+        -3152.5,
+        -2517.0
+       ],
+       [
+        -3153.2,
+        -2519.0
+       ],
+       [
+        -3168.0,
+        -2511.5
+       ]
+      ]
+     ],
+     "lawns": [
+      [
+       [
+        -3177.5,
+        -2502.8
+       ],
+       [
+        -3169.0,
+        -2507.5
+       ],
+       [
+        -3171.5,
+        -2511.5
+       ],
+       [
+        -3179.5,
+        -2507.0
+       ]
+      ]
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 784396063,
+   "name": "Montague Markets",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial + construction photo from ESE (Oct 2026)",
+   "parts": [
+    {
+     "plan": [
+      [
+       -2988.3,
+       -2569.8
+      ],
+      [
+       -2934.8,
+       -2471.9
+      ],
+      [
+       -2927.7,
+       -2470.0
+      ],
+      [
+       -2900.2,
+       -2484.9
+      ],
+      [
+       -2878.1,
+       -2496.3
+      ],
+      [
+       -2890.5,
+       -2519.1
+      ],
+      [
+       -2898.3,
+       -2520.0
+      ],
+      [
+       -2905.9,
+       -2522.5
+      ],
+      [
+       -2910.4,
+       -2533.7
+      ],
+      [
+       -2908.2,
+       -2550.1
+      ],
+      [
+       -2930.3,
+       -2590.3
+      ],
+      [
+       -2943.9,
+       -2597.6
+      ],
+      [
+       -2954.1,
+       -2593.8
+      ]
+     ],
+     "levels": 2,
+     "h": 4.6,
+     "wall": "6a6c6d",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 3.4,
+       "bay": 2.4,
+       "from": 0
+      },
+      "W": {
+       "win": "strip",
+       "h": 1.2,
+       "sill": 2.2,
+       "bay": 3,
+       "from": 1
+      }
+     },
+     "roof": {
+      "para": 1.0,
+      "col": "b7ab97",
+      "floor": "b7ab97",
+      "para_col": "8d8f8f"
+     },
+     "lawns": [
+      [
+       [
+        -2970.5,
+        -2542.5
+       ],
+       [
+        -2954.1,
+        -2539.4
+       ],
+       [
+        -2946.5,
+        -2546.3
+       ],
+       [
+        -2937.6,
+        -2555.2
+       ],
+       [
+        -2938.9,
+        -2560.9
+       ],
+       [
+        -2959.1,
+        -2552.7
+       ]
+      ],
+      [
+       [
+        -2931.3,
+        -2559.6
+       ],
+       [
+        -2924.9,
+        -2558.4
+       ],
+       [
+        -2923.7,
+        -2566.6
+       ],
+       [
+        -2930.0,
+        -2567.2
+       ]
+      ]
+     ],
+     "pools": [
+      [
+       [
+        -2923.4,
+        -2544.7
+       ],
+       [
+        -2924.2,
+        -2546.6
+       ],
+       [
+        -2926.5,
+        -2548.3
+       ],
+       [
+        -2929.8,
+        -2549.4
+       ],
+       [
+        -2933.8,
+        -2549.8
+       ],
+       [
+        -2937.8,
+        -2549.4
+       ],
+       [
+        -2941.1,
+        -2548.3
+       ],
+       [
+        -2943.4,
+        -2546.6
+       ],
+       [
+        -2944.2,
+        -2544.7
+       ],
+       [
+        -2943.4,
+        -2542.7
+       ],
+       [
+        -2941.1,
+        -2541.1
+       ],
+       [
+        -2937.8,
+        -2540.0
+       ],
+       [
+        -2933.8,
+        -2539.6
+       ],
+       [
+        -2929.8,
+        -2540.0
+       ],
+       [
+        -2926.5,
+        -2541.1
+       ],
+       [
+        -2924.2,
+        -2542.7
+       ]
+      ]
+     ],
+     "pots": 1,
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        23,
+        9,
+        3.2
+       ],
+       "at": [
+        -2957.9,
+        -2522.3
+       ],
+       "turn": 61,
+       "col": "7e8184"
+      },
+      {
+       "kind": "solar",
+       "size": [
+        11,
+        6,
+        0.1
+       ],
+       "at": [
+        -2937.0,
+        -2497.6
+       ],
+       "turn": -28
+      },
+      {
+       "kind": "pergola",
+       "size": [
+        13,
+        5,
+        2.6
+       ],
+       "at": [
+        -2931.9,
+        -2553.3
+       ],
+       "turn": 2
+      }
+     ]
+    },
+    {
+     "plan": [
+      [
+       -2988.9,
+       -2571.7
+      ],
+      [
+       -2981.3,
+       -2559.6
+      ],
+      [
+       -2971.2,
+       -2543.8
+      ],
+      [
+       -2967.4,
+       -2549.5
+      ],
+      [
+       -2959.1,
+       -2557.1
+      ],
+      [
+       -2943.9,
+       -2564.1
+      ],
+      [
+       -2933.8,
+       -2569.1
+      ],
+      [
+       -2927.7,
+       -2575.5
+      ],
+      [
+       -2928.7,
+       -2581.8
+      ],
+      [
+       -2934.4,
+       -2589.4
+      ],
+      [
+       -2940.8,
+       -2593.8
+      ],
+      [
+       -2948.4,
+       -2593.8
+      ],
+      [
+       -2954.7,
+       -2588.8
+      ],
+      [
+       -2964.2,
+       -2581.2
+      ],
+      [
+       -2978.1,
+       -2578.0
+      ],
+      [
+       -2987.0,
+       -2576.1
+      ]
+     ],
+     "shrink": 0.6,
+     "smooth": 1,
+     "z": 9.2,
+     "levels": 8,
+     "h": 3.15,
+     "wall": "2f3234",
+     "slab": "e9e8e4",
+     "sides": {
+      "*": {
+       "d": 1.7,
+       "rail": "glass",
+       "slab": "e9e8e4",
+       "bay": 2.9,
+       "open": 0.95,
+       "solid": 0.05,
+       "fin": 8.7,
+       "fin_col": "8c8f90"
+      }
+     },
+     "roof": {
+      "over": 0.9,
+      "t": 0.5,
+      "col": "c6c5c0",
+      "edge": "efeeea"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        36,
+        9.5,
+        2.6
+       ],
+       "at": [
+        -2964.2,
+        -2572.9
+       ],
+       "turn": -28,
+       "col": "3a3c3e"
+      },
+      {
+       "kind": "solar",
+       "size": [
+        24,
+        4,
+        0.1
+       ],
+       "at": [
+        -2957.9,
+        -2563.4
+       ],
+       "turn": -28
+      }
+     ]
+    },
+    {
+     "plan": [
+      [
+       -2917.3,
+       -2483.6
+      ],
+      [
+       -2910.4,
+       -2483.6
+      ],
+      [
+       -2903.4,
+       -2490.0
+      ],
+      [
+       -2890.7,
+       -2496.3
+      ],
+      [
+       -2890.1,
+       -2502.6
+      ],
+      [
+       -2900.2,
+       -2517.8
+      ],
+      [
+       -2907.2,
+       -2529.2
+      ],
+      [
+       -2911.6,
+       -2539.4
+      ],
+      [
+       -2916.1,
+       -2543.2
+      ],
+      [
+       -2924.9,
+       -2540.0
+      ],
+      [
+       -2933.8,
+       -2536.8
+      ],
+      [
+       -2942.0,
+       -2529.2
+      ],
+      [
+       -2942.0,
+       -2525.4
+      ],
+      [
+       -2936.3,
+       -2521.0
+      ],
+      [
+       -2928.7,
+       -2511.5
+      ],
+      [
+       -2923.7,
+       -2502.6
+      ],
+      [
+       -2919.9,
+       -2492.5
+      ]
+     ],
+     "shrink": 0.6,
+     "smooth": 1,
+     "z": 9.2,
+     "levels": 8,
+     "h": 3.15,
+     "wall": "3b3e40",
+     "slab": "e9e8e4",
+     "sides": {
+      "*": {
+       "d": 1.7,
+       "rail": "glass",
+       "slab": "e9e8e4",
+       "bay": 2.9,
+       "open": 0.95,
+       "solid": 0.05,
+       "fin": 8.7,
+       "fin_col": "8c8f90"
+      },
+      "S": {
+       "d": 1.7,
+       "rail": "glass",
+       "slab": "e9e8e4",
+       "bay": 2.9,
+       "open": 0.95,
+       "solid": 0.05,
+       "fin": 5.8,
+       "fin_col": "e9e8e4"
+      }
+     },
+     "roof": {
+      "over": 0.9,
+      "t": 0.5,
+      "col": "c6c5c0",
+      "edge": "efeeea"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        36,
+        6,
+        2.4
+       ],
+       "at": [
+        -2918.6,
+        -2522.9
+       ],
+       "turn": 61,
+       "col": "c9cac8"
+      },
+      {
+       "kind": "lift",
+       "size": [
+        9,
+        8,
+        3.2
+       ],
+       "at": [
+        -2913.5,
+        -2499.5
+       ],
+       "turn": 61,
+       "col": "6f7274"
+      },
+      {
+       "kind": "solar",
+       "size": [
+        17,
+        3.4,
+        0.1
+       ],
+       "at": [
+        -2927.5,
+        -2515.3
+       ],
+       "turn": 61
+      },
+      {
+       "kind": "solar",
+       "size": [
+        17,
+        3.4,
+        0.1
+       ],
+       "at": [
+        -2906.6,
+        -2516.6
+       ],
+       "turn": 61
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": 451256251,
+   "name": "Tower on Buchanan St (451256251)",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial + construction photo from ESE (Oct 2026)",
+   "parts": [
+    {
+     "levels": 12,
+     "h": 3.02,
+     "wall": "e2e3e1",
+     "simp": 1.0,
+     "sides": {
+      "N": [
+       [
+        0.8,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e2e6e6",
+         "bay": 3.2,
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.12,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 0.8
+        }
+       ],
+       [
+        0.8,
+        {
+         "win": "strip",
+         "h": 1.0,
+         "sill": 1.0,
+         "margin": 0.5,
+         "frame": "7f9196"
+        }
+       ],
+       [
+        0.08,
+        {
+         "win": "none"
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.5,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e2e6e6",
+         "bay": 3.2,
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.5,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e2e6e6",
+         "bay": 3.2,
+         "blade": "e4e3de"
+        }
+       ]
+      ],
+      "S": {
+       "win": "curtain",
+       "h": 1.0,
+       "sill": 1.35,
+       "bay": 1.6,
+       "frame": "7f9396",
+       "wall": "bccdce"
+      }
+     },
+     "edges": {
+      "14": [
+       [
+        0.08,
+        {
+         "win": "punch",
+         "bay": 2
+        }
+       ],
+       [
+        0.8,
+        {
+         "win": "punch",
+         "bay": 3.1,
+         "w": 1.0,
+         "h": 1.0,
+         "mural": [
+          "3f6fa6",
+          "7fa6cc",
+          "c9d9e6",
+          "28507f",
+          "a5c2dc",
+          "e3e9ee"
+         ]
+        }
+       ],
+       [
+        0.12,
+        {
+         "win": "none"
+        }
+       ]
+      ],
+      "0": {
+       "win": "none"
+      },
+      "2": {
+       "win": "none"
+      },
+      "3": [
+       [
+        0.05,
+        {
+         "win": "none"
+        }
+       ],
+       [
+        0.86,
+        {
+         "win": "curtain",
+         "h": 1.0,
+         "sill": 1.35,
+         "bay": 1.6,
+         "frame": "7f9396",
+         "wall": "bccdce"
+        }
+       ],
+       [
+        0.09,
+        {
+         "win": "none"
+        }
+       ]
+      ],
+      "4": {
+       "win": "none"
+      },
+      "5": {
+       "win": "none"
+      }
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "e8e8e5",
+      "col": "c5c8c8"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        36,
+        6.5,
+        2.3
+       ],
+       "at": [
+        -3065.5,
+        -2475.5
+       ],
+       "turn": -37,
+       "col": "d2d4d2"
+      },
+      {
+       "kind": "louvre",
+       "size": [
+        12,
+        6,
+        2.3
+       ],
+       "at": [
+        -3085.9,
+        -2463.6
+       ],
+       "turn": 62,
+       "col": "d2d4d2"
+      },
+      {
+       "kind": "lift",
+       "size": [
+        9,
+        6,
+        3.2
+       ],
+       "at": [
+        -3046.3,
+        -2484.5
+       ],
+       "turn": -28,
+       "col": "4d5a66"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N"
+   ]
+  },
+  {
+   "osm": 695017983,
+   "name": "Breeze",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial + construction photo from ESE (Oct 2026)",
+   "parts": [
+    {
+     "plan": [
+      [
+       -3154.8,
+       -2482.0
+      ],
+      [
+       -3139.2,
+       -2492.7
+      ],
+      [
+       -3119.9,
+       -2459.0
+      ],
+      [
+       -3136.4,
+       -2448.3
+      ]
+     ],
+     "levels": 12,
+     "h": 3.05,
+     "wall": "e6e6e2",
+     "sides": {
+      "S": [
+       [
+        0.18,
+        {
+         "win": "punch",
+         "bay": 2.6,
+         "w": 1.0
+        }
+       ],
+       [
+        0.34,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "dfe2e0",
+         "bay": 3.3,
+         "blade": "e6e6e2"
+        }
+       ],
+       [
+        0.08,
+        {
+         "win": "none",
+         "wall": "a8482a"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "dfe2e0",
+         "bay": 3.3,
+         "blade": "e6e6e2"
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.25,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.75,
+        {
+         "d": 1.6,
+         "rail": "solid",
+         "rail_col": "e6e6e2",
+         "bay": 3.4,
+         "blade": "76797c"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.13,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "8c4a38",
+         "bay": 3
+        }
+       ],
+       [
+        0.25,
+        {
+         "win": "punch",
+         "bay": 2.7,
+         "w": 1.2,
+         "panels": [
+          "a4abb3",
+          "4e2f2a",
+          "8a8f96",
+          "b5bac0",
+          "5b3029",
+          "a98562"
+         ],
+         "share": 0.4
+        }
+       ],
+       [
+        0.13,
+        {
+         "win": "punch",
+         "bay": 2.8,
+         "w": 1.4,
+         "wall": "7c3a2c"
+        }
+       ],
+       [
+        0.14,
+        {
+         "win": "curtain",
+         "h": 2.7,
+         "wall": "33302f"
+        }
+       ],
+       [
+        0.13,
+        {
+         "win": "punch",
+         "bay": 2.8,
+         "w": 1.4,
+         "wall": "7c3a2c"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 2.6
+        }
+       ],
+       [
+        0.12,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "dfe2e0",
+         "bay": 3.3,
+         "blade": "e6e6e2"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "dfe2e0",
+         "bay": 3.3,
+         "blade": "e6e6e2"
+        }
+       ],
+       [
+        0.6,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "ecece8"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        21,
+        8,
+        1.6
+       ],
+       "at": [
+        -3139.2,
+        -2466.4
+       ],
+       "turn": 62,
+       "col": "dfe0de"
+      }
+     ]
+    },
+    {
+     "plan": [
+      [
+       -3136.4,
+       -2448.3
+      ],
+      [
+       -3119.9,
+       -2459.0
+      ],
+      [
+       -3102.1,
+       -2428.1
+      ],
+      [
+       -3120.8,
+       -2417.7
+      ]
+     ],
+     "levels": 9,
+     "h": 3.05,
+     "wall": "8a8d8e",
+     "sides": {
+      "W": {
+       "d": 1.6,
+       "rail": "solid",
+       "rail_col": "e6e6e2",
+       "bay": 3.4,
+       "blade": "e6e6e2"
+      },
+      "E": [
+       [
+        0.1,
+        {
+         "win": "none"
+        }
+       ],
+       [
+        0.9,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e6e2",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "e6e6e2",
+         "blade": "e6e6e2"
+        }
+       ]
+      ],
+      "N": {
+       "d": 1.8,
+       "rail": "glass",
+       "slab": "dfe2e0",
+       "bay": 3.3,
+       "blade": "e6e6e2"
+      },
+      "S": {
+       "win": "none"
+      }
+     },
+     "roof": {
+      "para": 1.1,
+      "para_col": "e6e6e2",
+      "col": "c9c5bb"
+     },
+     "pots": 1,
+     "pools": [
+      [
+       [
+        -3121.1,
+        -2423.9
+       ],
+       [
+        -3113.7,
+        -2426.4
+       ],
+       [
+        -3124.5,
+        -2438.1
+       ],
+       [
+        -3128.4,
+        -2443.7
+       ],
+       [
+        -3131.3,
+        -2440.3
+       ]
+      ]
+     ],
+     "lawns": [
+      [
+       [
+        -3116.5,
+        -2430.7
+       ],
+       [
+        -3113.1,
+        -2431.8
+       ],
+       [
+        -3116.5,
+        -2439.8
+       ],
+       [
+        -3122.2,
+        -2445.4
+       ],
+       [
+        -3126.7,
+        -2443.2
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "osm": 452139265,
+   "name": "Symphony",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 5,
+     "h": 3.15,
+     "wall": "dcd5c6",
+     "simp": 1.2,
+     "sides": {
+      "W": {
+       "d": 1.9,
+       "rail": "solid",
+       "rail_col": "dcd5c6",
+       "slab": "dcd5c6",
+       "bay": 3.4,
+       "blade": "dcd5c6"
+      },
+      "S": [
+       [
+        0.5,
+        {
+         "win": "punch",
+         "bay": 2.8,
+         "w": 1.8,
+         "wall": "e4e3de"
+        }
+       ],
+       [
+        0.5,
+        {
+         "win": "punch",
+         "bay": 3.2,
+         "w": 1.0,
+         "wall": "5c6675"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.4,
+         "blade": "e4e3de"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e4e3de",
+         "bay": 3.4,
+         "blade": "e4e3de"
+        }
+       ]
+      ],
+      "N": {
+       "d": 1.9,
+       "rail": "solid",
+       "rail_col": "dcd5c6",
+       "slab": "dcd5c6",
+       "bay": 3.4,
+       "blade": "dcd5c6"
+      }
+     },
+     "roof": {
+      "para": 1.0,
+      "para_col": "e4e3de",
+      "col": "cfcfca"
+     },
+     "pots": 1
+    },
+    {
+     "z": 15.9,
+     "shrink": 2.4,
+     "levels": 2,
+     "h": 3.1,
+     "wall": "d9d4c8",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 2.3,
+       "sill": 0.2
+      }
+     },
+     "roof": {
+      "over": 1.4,
+      "t": 0.4,
+      "col": "c6c5c0"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        9,
+        3.4,
+        1.5
+       ],
+       "at": [
+        -3206.2,
+        -2520.8
+       ],
+       "turn": 62
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 452139271,
+   "name": "Reflections",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 3,
+     "h": 3.1,
+     "wall": "e4e1d8",
+     "simp": 1.2,
+     "sides": {
+      "W": {
+       "d": 1.9,
+       "rail": "glass",
+       "slab": "e4e1d8",
+       "bay": 3.6,
+       "fin": 7.2,
+       "fin_col": "e4e1d8",
+       "blade": "e4e1d8"
+      },
+      "S": [
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.35,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "wall": "a3492c"
+        }
+       ],
+       [
+        0.5,
+        {
+         "win": "strip",
+         "h": 1.1,
+         "sill": 1.0
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.3,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e4e1d8"
+        }
+       ],
+       [
+        0.4,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e4e1d8"
+        }
+       ]
+      ],
+      "N": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "e4e1d8",
+      "col": "8b7a62"
+     },
+     "pots": 1,
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        14,
+        9,
+        2.8
+       ],
+       "col": "c3cad2"
+      },
+      {
+       "kind": "units",
+       "size": [
+        5,
+        2.4,
+        1.2
+       ],
+       "at": [
+        -3240.2,
+        -2505.6
+       ]
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 669268158,
+   "name": "Virtuoso on the River",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 3.12,
+     "wall": "cfcac0",
+     "simp": 1.0,
+     "sides": {
+      "W": [
+       [
+        0.3,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "a65f3c"
+        }
+       ],
+       [
+        0.7,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d8cbb8",
+         "bay": 3.3,
+         "blade": "a65f3c"
+        }
+       ]
+      ],
+      "S": [
+       [
+        0.12,
+        {
+         "win": "none"
+        }
+       ],
+       [
+        0.5,
+        {
+         "win": "strip",
+         "h": 1.2,
+         "sill": 0.9,
+         "wall": "dedbd3"
+        }
+       ],
+       [
+        0.38,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 1.0,
+         "wall": "4c5a78"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.35,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "4c5a78"
+        }
+       ],
+       [
+        0.65,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e2dfd7",
+         "bay": 3.2,
+         "blade": "4c5a78"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.5,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.5,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d8cbb8",
+         "bay": 3.3,
+         "blade": "a65f3c"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.6,
+      "t": 0.35,
+      "rise": 1.3,
+      "hi": "N",
+      "col": "5f6d88",
+      "lines": 9.5
+     },
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        3.2,
+        2.6,
+        2.0
+       ],
+       "at": [
+        -3165.3,
+        -2405.8
+       ],
+       "col": "e8e8e6"
+      },
+      {
+       "kind": "lift",
+       "size": [
+        3.2,
+        2.6,
+        2.0
+       ],
+       "at": [
+        -3168.1,
+        -2423.3
+       ],
+       "col": "e8e8e6"
+      },
+      {
+       "kind": "lift",
+       "size": [
+        3.2,
+        2.6,
+        2.0
+       ],
+       "at": [
+        -3169.8,
+        -2431.3
+       ],
+       "col": "e8e8e6"
+      },
+      {
+       "kind": "lift",
+       "size": [
+        3.2,
+        2.6,
+        2.0
+       ],
+       "at": [
+        -3178.9,
+        -2444.9
+       ],
+       "col": "e8e8e6"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 410756475,
+   "name": "Reach",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial + construction photo from ESE (Oct 2026)",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 3.0,
+     "wall": "dcd8ce",
+     "slab": "e6e3da",
+     "simp": 1.3,
+     "sides": {
+      "S": {
+       "d": 2.1,
+       "rail": "solid",
+       "rail_col": "e6e3da",
+       "bay": 4.4,
+       "open": 0.9,
+       "fin": 8.8,
+       "fin_col": "e6e3da",
+       "solid": 0.05
+      },
+      "N": {
+       "d": 2.1,
+       "rail": "solid",
+       "rail_col": "e6e3da",
+       "bay": 4.4,
+       "open": 0.9,
+       "fin": 8.8,
+       "fin_col": "e6e3da",
+       "solid": 0.05
+      },
+      "W": {
+       "d": 2.3,
+       "rail": "solid",
+       "rail_col": "e3dac6",
+       "bay": 3.8,
+       "open": 0.9
+      },
+      "E": [
+       [
+        0.3,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.7,
+        {
+         "d": 2.3,
+         "rail": "solid",
+         "rail_col": "e3dac6",
+         "bay": 3.8,
+         "open": 0.9
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "para": 1.1,
+      "para_col": "e6e3da",
+      "col": "c6c2b7"
+     },
+     "pots": 1
+    },
+    {
+     "plan": [
+      [
+       -3149.2,
+       -2342.5
+      ],
+      [
+       -3140.8,
+       -2348.3
+      ],
+      [
+       -3122.5,
+       -2355.8
+      ],
+      [
+       -3085.0,
+       -2380.0
+      ],
+      [
+       -3096.7,
+       -2403.7
+      ],
+      [
+       -3160.0,
+       -2370.0
+      ]
+     ],
+     "shrink": 1.2,
+     "z": 21.1,
+     "levels": 1,
+     "h": 4.4,
+     "wall": "c9c8c2",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 3.0,
+       "bay": 2.2,
+       "frame": "5d6a6d"
+      }
+     },
+     "roof": {
+      "over": 1.7,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "efeeea"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        45,
+        4.2,
+        1.7
+       ],
+       "at": [
+        -3117.5,
+        -2379.2
+       ],
+       "turn": -28,
+       "col": "c8c8c4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": 410756474,
+   "name": "Drift",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial + construction photo from ESE (Oct 2026)",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 2.9,
+     "wall": "dcd8ce",
+     "slab": "e6e3da",
+     "simp": 1.3,
+     "sides": {
+      "S": {
+       "d": 2.1,
+       "rail": "solid",
+       "rail_col": "e6e3da",
+       "bay": 4.4,
+       "open": 0.9,
+       "fin": 8.8,
+       "fin_col": "e6e3da",
+       "solid": 0.05
+      },
+      "N": {
+       "d": 2.1,
+       "rail": "solid",
+       "rail_col": "e6e3da",
+       "bay": 4.4,
+       "open": 0.9,
+       "fin": 8.8,
+       "fin_col": "e6e3da",
+       "solid": 0.05
+      },
+      "W": {
+       "d": 2.3,
+       "rail": "solid",
+       "rail_col": "e3dac6",
+       "bay": 3.8,
+       "open": 0.9
+      },
+      "E": {
+       "d": 2.3,
+       "rail": "solid",
+       "rail_col": "e3dac6",
+       "bay": 3.8,
+       "open": 0.9
+      }
+     },
+     "roof": {
+      "para": 1.1,
+      "para_col": "e6e3da",
+      "col": "c6c2b7"
+     },
+     "pots": 1
+    },
+    {
+     "plan": [
+      [
+       -3113.3,
+       -2297.5
+      ],
+      [
+       -3054.2,
+       -2330.8
+      ],
+      [
+       -3068.3,
+       -2354.2
+      ],
+      [
+       -3126.7,
+       -2322.5
+      ]
+     ],
+     "shrink": 1.2,
+     "z": 20.4,
+     "levels": 1,
+     "h": 4.4,
+     "wall": "c9c8c2",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 3.0,
+       "bay": 2.2,
+       "frame": "5d6a6d"
+      }
+     },
+     "roof": {
+      "over": 1.7,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "efeeea"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        45,
+        4.2,
+        1.7
+       ],
+       "at": [
+        -3085.0,
+        -2329.2
+       ],
+       "turn": -28,
+       "col": "c8c8c4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": 451256239,
+   "name": "Tower on Buchanan St (451256239)",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 12,
+     "h": 3.0,
+     "wall": "d9d0be",
+     "simp": 1.8,
+     "sides": {
+      "W": [
+       [
+        0.22,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "ddd0b8",
+         "slab": "ddd0b8",
+         "bay": 3.4,
+         "blade": "d3c6ae"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.36,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "ddd0b8",
+         "slab": "ddd0b8",
+         "bay": 3.4,
+         "blade": "d3c6ae"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "ddd0b8",
+         "slab": "ddd0b8",
+         "bay": 3.4,
+         "blade": "d3c6ae"
+        }
+       ]
+      ],
+      "S": [
+       [
+        0.3,
+        {
+         "win": "punch",
+         "bay": 2.8,
+         "w": 1.2
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.3,
+        {
+         "win": "strip",
+         "h": 1.1,
+         "margin": 0.6
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.3,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.55,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.7,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "ebe8e0"
+     },
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        7,
+        4.5,
+        2.4
+       ],
+       "at": [
+        -3051.5,
+        -2425.2
+       ],
+       "turn": 62
+      },
+      {
+       "kind": "units",
+       "size": [
+        8,
+        3,
+        1.4
+       ],
+       "at": [
+        -3056.1,
+        -2438.3
+       ],
+       "turn": 62
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 411311425,
+   "name": "Tower on Buchanan St (411311425)",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 11,
+     "h": 3.05,
+     "wall": "d9d0be",
+     "simp": 2.2,
+     "sides": {
+      "W": [
+       [
+        0.22,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "ddd0b8",
+         "slab": "ddd0b8",
+         "bay": 3.4,
+         "blade": "d3c6ae"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.36,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "ddd0b8",
+         "slab": "ddd0b8",
+         "bay": 3.4,
+         "blade": "d3c6ae"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 1.9,
+         "rail": "solid",
+         "rail_col": "ddd0b8",
+         "slab": "ddd0b8",
+         "bay": 3.4,
+         "blade": "d3c6ae"
+        }
+       ]
+      ],
+      "S": [
+       [
+        0.3,
+        {
+         "win": "punch",
+         "bay": 2.8,
+         "w": 1.2
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.3,
+        {
+         "win": "strip",
+         "h": 1.1,
+         "margin": 0.6
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.3,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.55,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.7,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "ebe8e0"
+     },
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        10,
+        8,
+        3.4
+       ],
+       "at": [
+        -3022.1,
+        -2366.4
+       ],
+       "turn": 62
+      },
+      {
+       "kind": "units",
+       "size": [
+        4,
+        4,
+        1.3
+       ],
+       "at": [
+        -3025.3,
+        -2362.2
+       ],
+       "turn": 62
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 411311422,
+   "name": "Rise",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 12,
+     "h": 3.03,
+     "wall": "ddd9cf",
+     "simp": 1.2,
+     "sides": {
+      "S": [
+       [
+        0.05,
+        {
+         "win": "none",
+         "wall": "2f6b4a"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e4e2da",
+         "bay": 3.2,
+         "blade": "ddd9cf"
+        }
+       ],
+       [
+        0.14,
+        {
+         "win": "punch",
+         "bay": 3,
+         "w": 1.0,
+         "wall": "4c9a4e"
+        }
+       ],
+       [
+        0.41,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e4e2da",
+         "bay": 3.2,
+         "blade": "ddd9cf"
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.1,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.8,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.6,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "ebe8e0"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        19,
+        5,
+        2.0
+       ],
+       "at": [
+        -2990.8,
+        -2387.4
+       ],
+       "turn": -28,
+       "col": "c4ccd2"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 457081655,
+   "name": "Thalia",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 3.12,
+     "wall": "4f5358",
+     "slab": "b9bbbb",
+     "simp": 1.8,
+     "sides": {
+      "S": [
+       [
+        0.15,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.35,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.6,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.6,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.5,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.4,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "c9cbca"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        8,
+        3,
+        1.3
+       ]
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 457081656,
+   "name": "Clio",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial (behind The Lanes; built like Thalia next door)",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 3.12,
+     "wall": "4f5358",
+     "slab": "b9bbbb",
+     "simp": 1.8,
+     "sides": {
+      "S": [
+       [
+        0.15,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.35,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ]
+      ],
+      "W": [
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.6,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "E": [
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.6,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.5,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ],
+       [
+        0.1,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.4,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "b9bbbb",
+         "bay": 3.4,
+         "fin": 6.8,
+         "fin_col": "4a4d51",
+         "blade": "4a4d51"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.4,
+      "t": 0.4,
+      "col": "c6c5c0",
+      "edge": "c9cbca"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "size": [
+        8,
+        3,
+        1.3
+       ]
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 389322708,
+   "name": "Flow",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial + construction photo from ESE (Oct 2026)",
+   "parts": [
+    {
+     "levels": 6,
+     "h": 3.3,
+     "wall": "d8d3c7",
+     "slab": "e8e2d3",
+     "simp": 0.8,
+     "sides": {
+      "W": {
+       "d": 2.0,
+       "rail": "solid",
+       "rail_col": "e8e2d3",
+       "bay": 4.0,
+       "open": 0.9
+      },
+      "S": [
+       [
+        0.3,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ],
+       [
+        0.7,
+        {
+         "d": 2.0,
+         "rail": "solid",
+         "rail_col": "e8e2d3",
+         "bay": 4.0,
+         "open": 0.9
+        }
+       ]
+      ],
+      "E": {
+       "d": 2.0,
+       "rail": "solid",
+       "rail_col": "e8e2d3",
+       "bay": 4.0,
+       "open": 0.9
+      },
+      "N": [
+       [
+        0.7,
+        {
+         "d": 2.0,
+         "rail": "solid",
+         "rail_col": "e8e2d3",
+         "bay": 4.0,
+         "open": 0.9
+        }
+       ],
+       [
+        0.3,
+        {
+         "win": "punch",
+         "bay": 3
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 1.1,
+      "t": 0.5,
+      "col": "c6c5c0",
+      "edge": "f0efeb"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        27,
+        3.2,
+        1.6
+       ],
+       "at": [
+        -3040.0,
+        -2287.5
+       ],
+       "turn": 62,
+       "col": "c6c5c0"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N"
+   ]
+  },
+  {
+   "osm": 389322711,
+   "name": "Apartments (389322711)",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 3.15,
+     "wall": "c9c7c0",
+     "slab": "d8d7d2",
+     "simp": 1.2,
+     "sides": {
+      "S": [
+       [
+        0.22,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d8d7d2",
+         "bay": 3.2,
+         "blade": "d8d7d2",
+         "fin": 6.4,
+         "fin_col": "3d4246"
+        }
+       ],
+       [
+        0.06,
+        {
+         "win": "none",
+         "wall": "3d4246"
+        }
+       ],
+       [
+        0.22,
+        {
+         "win": "punch",
+         "bay": 2.8,
+         "wall": "e2e0da"
+        }
+       ],
+       [
+        0.06,
+        {
+         "win": "none",
+         "wall": "3d4246"
+        }
+       ],
+       [
+        0.22,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d8d7d2",
+         "bay": 3.2,
+         "blade": "d8d7d2",
+         "fin": 6.4,
+         "fin_col": "3d4246"
+        }
+       ],
+       [
+        0.22,
+        {
+         "win": "punch",
+         "bay": 2.8,
+         "wall": "e2e0da"
+        }
+       ]
+      ],
+      "W": {
+       "d": 1.9,
+       "rail": "solid",
+       "rail_col": "dcd5c6",
+       "bay": 3.4
+      },
+      "E": {
+       "d": 1.9,
+       "rail": "glass",
+       "slab": "d8d7d2",
+       "bay": 3.2,
+       "blade": "d8d7d2",
+       "fin": 6.4,
+       "fin_col": "3d4246"
+      },
+      "N": [
+       [
+        0.5,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "d8d7d2",
+         "bay": 3.2,
+         "blade": "d8d7d2",
+         "fin": 6.4,
+         "fin_col": "3d4246"
+        }
+       ],
+       [
+        0.5,
+        {
+         "win": "punch"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.4,
+      "t": 0.4,
+      "col": "c6c5c0"
+     },
+     "pools": [
+      [
+       [
+        -3020.0,
+        -2229.2
+       ],
+       [
+        -3015.8,
+        -2231.7
+       ],
+       [
+        -3020.0,
+        -2238.3
+       ],
+       [
+        -3024.2,
+        -2235.8
+       ]
+      ]
+     ],
+     "tops": [
+      {
+       "kind": "pergola",
+       "size": [
+        5,
+        4,
+        2.4
+       ],
+       "at": [
+        -3024.2,
+        -2233.3
+       ],
+       "turn": -28
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 386481042,
+   "name": "Apartments (386481042)",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 7,
+     "h": 3.15,
+     "wall": "d8d6cf",
+     "slab": "e6e4de",
+     "simp": 1.2,
+     "sides": {
+      "S": [
+       [
+        0.4,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.45,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ]
+      ],
+      "W": {
+       "d": 1.9,
+       "rail": "solid",
+       "rail_col": "ddd0b8",
+       "slab": "ddd0b8",
+       "bay": 3.4,
+       "blade": "d3c6ae"
+      },
+      "E": {
+       "d": 1.8,
+       "rail": "glass",
+       "slab": "e0dace",
+       "bay": 3.3,
+       "blade": "cfc6b4"
+      },
+      "N": [
+       [
+        0.5,
+        {
+         "d": 1.8,
+         "rail": "glass",
+         "slab": "e0dace",
+         "bay": 3.3,
+         "blade": "cfc6b4"
+        }
+       ],
+       [
+        0.5,
+        {
+         "win": "punch"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "para": 1.0,
+      "para_col": "e6e4de",
+      "col": "c9c8c2"
+     },
+     "pots": 1,
+     "pools": [
+      [
+       [
+        -2983.0,
+        -2199.2
+       ],
+       [
+        -2979.2,
+        -2201.2
+       ],
+       [
+        -2984.2,
+        -2210.0
+       ],
+       [
+        -2988.0,
+        -2207.8
+       ]
+      ]
+     ],
+     "lawns": [
+      [
+       [
+        -3036.7,
+        -2185.0
+       ],
+       [
+        -3019.2,
+        -2191.7
+       ],
+       [
+        -3020.8,
+        -2195.8
+       ],
+       [
+        -3034.2,
+        -2189.2
+       ]
+      ]
+     ]
+    },
+    {
+     "plan": [
+      [
+       -3030.0,
+       -2184.2
+      ],
+      [
+       -3003.3,
+       -2196.7
+      ],
+      [
+       -2991.7,
+       -2203.3
+      ],
+      [
+       -3000.0,
+       -2218.3
+      ],
+      [
+       -3035.0,
+       -2202.5
+      ]
+     ],
+     "z": 22.2,
+     "levels": 1,
+     "h": 3.1,
+     "wall": "77797a",
+     "sides": {
+      "*": {
+       "win": "curtain",
+       "h": 2.4
+      }
+     },
+     "roof": {
+      "over": 1.0,
+      "t": 0.35,
+      "col": "c6c5c0"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 728071735,
+   "name": "The Bailey",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 8,
+     "h": 3.1,
+     "wall": "dddcd7",
+     "slab": "e6e5e0",
+     "sides": {
+      "W": {
+       "d": 2.0,
+       "rail": "solid",
+       "rail_col": "e6e5e0",
+       "bay": 3.3
+      },
+      "S": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "54585c"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "E": {
+       "d": 1.9,
+       "rail": "glass",
+       "slab": "e6e5e0",
+       "bay": 3.4,
+       "blade": "e6e5e0"
+      }
+     },
+     "roof": {
+      "para": 1.1,
+      "para_col": "e6e5e0",
+      "col": "bdb3a2"
+     },
+     "pots": 1,
+     "pools": [
+      [
+       [
+        -2883.7,
+        -2343.4
+       ],
+       [
+        -2870.5,
+        -2349.2
+       ],
+       [
+        -2871.2,
+        -2351.0
+       ],
+       [
+        -2884.4,
+        -2345.4
+       ]
+      ]
+     ],
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        12,
+        8,
+        2.9
+       ],
+       "at": [
+        -2864.6,
+        -2356.1
+       ],
+       "turn": -28,
+       "col": "c6c5c0"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 728071737,
+   "name": "London",
+   "seen": "developer drone photo from SW (2026) + 2022 aerial",
+   "parts": [
+    {
+     "levels": 8,
+     "h": 3.1,
+     "wall": "cfcfcb",
+     "slab": "e6e5e0",
+     "sides": {
+      "W": {
+       "d": 2.0,
+       "rail": "solid",
+       "rail_col": "e6e5e0",
+       "bay": 3.3
+      },
+      "S": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3,
+         "wall": "54585c"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "N": [
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 1.9,
+         "rail": "glass",
+         "slab": "e6e5e0",
+         "bay": 3.4,
+         "blade": "e6e5e0"
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch"
+        }
+       ]
+      ],
+      "E": {
+       "d": 1.9,
+       "rail": "glass",
+       "slab": "e6e5e0",
+       "bay": 3.4,
+       "blade": "e6e5e0"
+      }
+     },
+     "roof": {
+      "para": 1.1,
+      "para_col": "e6e5e0",
+      "col": "bdb3a2"
+     },
+     "pots": 1,
+     "pools": [
+      [
+       [
+        -2863.9,
+        -2305.5
+       ],
+       [
+        -2859.5,
+        -2307.7
+       ],
+       [
+        -2864.6,
+        -2317.3
+       ],
+       [
+        -2868.3,
+        -2315.1
+       ]
+      ]
+     ],
+     "tops": [
+      {
+       "kind": "lift",
+       "size": [
+        12,
+        8,
+        2.9
+       ],
+       "at": [
+        -2848.5,
+        -2315.8
+       ],
+       "turn": -28,
+       "col": "c6c5c0"
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E"
+   ]
+  },
+  {
+   "osm": 1264487876,
+   "name": "Bankside West End",
+   "seen": "drone photo (still in scaffold); height from the map",
+   "parts": [
+    {
+     "levels": 8,
+     "h": 3.15,
+     "wall": "d5d1c7",
+     "slab": "e2dfd6",
+     "shrink": 2.5,
+     "sides": {
+      "*": {
+       "d": 1.9,
+       "rail": "glass",
+       "slab": "e2dfd6",
+       "bay": 3.4,
+       "fin": 6.8,
+       "fin_col": "c2bcae"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.4,
+      "col": "c6c5c0"
+     },
+     "tops": [
+      {
+       "kind": "louvre",
+       "size": [
+        14,
+        6,
+        2.2
+       ]
+      }
+     ]
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 658408732,
+   "name": "Pool house by Habitat",
+   "seen": "2022 aerial",
+   "parts": [
+    {
+     "levels": 2,
+     "h": 3.0,
+     "wall": "8e9092",
+     "sides": {
+      "W": {
+       "win": "curtain",
+       "h": 2.4
+      },
+      "*": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.8,
+      "rise": 0.8,
+      "hi": "E",
+      "t": 0.3,
+      "col": "646669"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 485427921,
+   "name": "Manhattan Terraces",
+   "seen": "2022 aerial (roofs, party walls); fronts built plain",
+   "parts": [
+    {
+     "levels": 4,
+     "h": 3.1,
+     "wall": "b9b8b3",
+     "slab": "dcdbd6",
+     "sides": {
+      "S": {
+       "d": 1.5,
+       "rail": "glass",
+       "slab": "dcdbd6",
+       "bay": 4.9,
+       "fin": 4.9,
+       "fin_col": "dcdbd6",
+       "open": 0.7
+      },
+      "N": {
+       "win": "punch",
+       "bay": 2.5,
+       "w": 1.5
+      },
+      "*": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.3,
+      "rise": 0.9,
+      "hi": "N",
+      "col": "5e6269"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 485427922,
+   "name": "Manhattan Terraces",
+   "seen": "2022 aerial (roofs, party walls); fronts built plain",
+   "parts": [
+    {
+     "levels": 4,
+     "h": 3.1,
+     "wall": "b9b8b3",
+     "slab": "dcdbd6",
+     "sides": {
+      "E": {
+       "d": 1.5,
+       "rail": "glass",
+       "slab": "dcdbd6",
+       "bay": 4.9,
+       "fin": 4.9,
+       "fin_col": "dcdbd6",
+       "open": 0.7
+      },
+      "W": {
+       "win": "punch",
+       "bay": 2.5,
+       "w": 1.5
+      },
+      "N": {
+       "win": "punch"
+      },
+      "S": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.3,
+      "rise": 0.9,
+      "hi": "W",
+      "col": "5e6269"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 485427920,
+   "name": "Manhattan Terraces",
+   "seen": "2022 aerial (roofs, party walls); fronts built plain",
+   "parts": [
+    {
+     "levels": 4,
+     "h": 3.1,
+     "wall": "b9b8b3",
+     "slab": "dcdbd6",
+     "sides": {
+      "E": {
+       "d": 1.5,
+       "rail": "glass",
+       "slab": "dcdbd6",
+       "bay": 4.9,
+       "fin": 4.9,
+       "fin_col": "dcdbd6",
+       "open": 0.7
+      },
+      "W": {
+       "win": "punch",
+       "bay": 2.5,
+       "w": 1.5
+      },
+      "N": {
+       "win": "punch"
+      },
+      "S": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.3,
+      "rise": 0.9,
+      "hi": "W",
+      "col": "5e6269"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 509740390,
+   "name": "Manhattan Terraces",
+   "seen": "2022 aerial (roofs, party walls); fronts built plain",
+   "parts": [
+    {
+     "levels": 4,
+     "h": 3.1,
+     "wall": "b9b8b3",
+     "slab": "dcdbd6",
+     "sides": {
+      "E": {
+       "d": 1.5,
+       "rail": "glass",
+       "slab": "dcdbd6",
+       "bay": 4.9,
+       "fin": 4.9,
+       "fin_col": "dcdbd6",
+       "open": 0.7
+      },
+      "W": {
+       "win": "punch",
+       "bay": 2.5,
+       "w": 1.5
+      },
+      "N": {
+       "win": "punch"
+      },
+      "S": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.3,
+      "rise": 0.9,
+      "hi": "W",
+      "col": "5e6269"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 509740391,
+   "name": "Manhattan Terraces",
+   "seen": "2022 aerial (roofs, party walls); fronts built plain",
+   "parts": [
+    {
+     "levels": 3,
+     "h": 3.1,
+     "wall": "b9b8b3",
+     "slab": "dcdbd6",
+     "sides": {
+      "E": {
+       "d": 1.5,
+       "rail": "glass",
+       "slab": "dcdbd6",
+       "bay": 4.9,
+       "fin": 4.9,
+       "fin_col": "dcdbd6",
+       "open": 0.7
+      },
+      "W": {
+       "win": "punch",
+       "bay": 2.5,
+       "w": 1.5
+      },
+      "N": {
+       "win": "punch"
+      },
+      "S": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.3,
+      "rise": 0.9,
+      "hi": "W",
+      "col": "5e6269"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 509740392,
+   "name": "Manhattan Terraces",
+   "seen": "2022 aerial (roofs, party walls); fronts built plain",
+   "parts": [
+    {
+     "levels": 3,
+     "h": 3.1,
+     "wall": "b9b8b3",
+     "slab": "dcdbd6",
+     "sides": {
+      "E": {
+       "d": 1.5,
+       "rail": "glass",
+       "slab": "dcdbd6",
+       "bay": 4.9,
+       "fin": 4.9,
+       "fin_col": "dcdbd6",
+       "open": 0.7
+      },
+      "W": {
+       "win": "punch",
+       "bay": 2.5,
+       "w": 1.5
+      },
+      "N": {
+       "win": "punch"
+      },
+      "S": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.3,
+      "rise": 0.9,
+      "hi": "W",
+      "col": "5e6269"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  },
+  {
+   "osm": 509740393,
+   "name": "Manhattan Terraces",
+   "seen": "2022 aerial (roofs, party walls); fronts built plain",
+   "parts": [
+    {
+     "levels": 3,
+     "h": 3.1,
+     "wall": "b9b8b3",
+     "slab": "dcdbd6",
+     "sides": {
+      "E": {
+       "d": 1.5,
+       "rail": "glass",
+       "slab": "dcdbd6",
+       "bay": 4.9,
+       "fin": 4.9,
+       "fin_col": "dcdbd6",
+       "open": 0.7
+      },
+      "W": {
+       "win": "punch",
+       "bay": 2.5,
+       "w": 1.5
+      },
+      "N": {
+       "win": "punch"
+      },
+      "S": {
+       "win": "punch"
+      }
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.3,
+      "rise": 0.9,
+      "hi": "W",
+      "col": "5e6269"
+     }
+    }
+   ],
+   "hidden": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  }
+ ]
+}

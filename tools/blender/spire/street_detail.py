@@ -124,6 +124,7 @@ WATER = 0.4                                                 # m AHD: ground lowe
 WET_MIN = 800                                               # m2: smaller low patches are pools and dips, not the river
 SHADE = {}                                                  # (E, N) -> 1 m mask of deep shadow in the photo, from street_ground
 ROADS = []                                                  # the Roads of every set built, for a film that must keep its bare site off them
+FAR_TREES = float(os.environ.get("STREET_FAR_TREES", 1200))  # m past a camera's tiles where the painted trees still stand (0 = off)
 NO_TREES = []                                               # [x0, y0, x1, y1] boxes kept clear of trees (a film's cleared site)
 # The ground is the aerial photo itself (John, 15 Dec: "Photo ground, no drawn paint"). The rule-built ground
 # (surface classes in flat tones, paint read from the photo and laid again as geometry) looked little like the real
@@ -997,12 +998,14 @@ def build(col=None, d=None, near=None):
     import street_hero
     import street_frontage
     import street_houses
+    import street_towers
     roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs() + street_houses.boxes() + NO_TREES   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
+    trees = [t for t in trees if not street_towers.covers(t[0], t[1])]
     trees = [off_road(t, R) for t in trees]
-    out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R)
+    out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R, AERIAL)
     import street_fronts
-    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms()
+    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms()
     fronts = street_fronts.build(T, G, R, col, skip=rebuilt)
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts
@@ -1020,6 +1023,9 @@ def build(col=None, d=None, near=None):
     houses = street_houses.build(G, R, col)                # single houses rebuilt from a short note each
     objs += houses.pop("objects", [])
     out["houses"] = houses
+    towers = street_towers.build(G, col)                   # apartment towers rebuilt from drone photos
+    objs += towers.pop("objects", [])
+    out["towers"] = towers
     if PHOTO_GROUND and os.environ.get("STREET_PHOTO_PAINT") != "1":     # the photo's own paint only
         for k in ("paint", "yellow_line", "road_red"):
             B[k] = C.MeshBuf()
@@ -1102,6 +1108,38 @@ def off_roads(bpy, G, roads, keys):
     return cut
 
 
+def far_trees(bpy, cams, reach):
+    """The loaded tiles past the street layer have every tree as one smooth ball. Within reach of a camera they get the
+    painted species too (John, 24 Dec), each on its own LiDAR spot, and the tile's balls are hidden."""
+    import street_frontage
+    import street_towers
+    import street_trees
+    balls = {}
+    for ob in bpy.data.objects:
+        name, _, tile = ob.name.partition("@")
+        if name.startswith("wide_tree_") and not ob.hide_render:
+            balls.setdefault(tile.split(".")[0], []).append(ob)
+    count, docs = {}, {}
+    col = C.collection("street_detail")
+    for k in sorted(balls):
+        e, n = (int(v) for v in k.split("_"))
+        x0, y0 = e * 1000 - L.ORIGIN_MGA56[0], n * 1000 - L.ORIGIN_MGA56[1]
+        if not any(x0 - reach < x < x0 + 1000 + reach and y0 - reach < y < y0 + 1000 + reach for x, y in cams):
+            continue
+        d = os.path.join(SETS, "%d_%d" % (e // 2 * 2, n // 2 * 2))
+        if d not in docs:
+            f = os.path.join(d, "features.json.gz")
+            docs[d] = json.load(L.ropen(f)).get("trees", []) if os.path.exists(f) else []
+        mine = [t for t in docs[d] if x0 <= t[0] < x0 + 1000 and y0 <= t[1] < y0 + 1000 and not street_towers.covers(t[0], t[1])]
+        if not mine:
+            continue
+        for ob in balls[k]:
+            ob.hide_render = ob.hide_viewport = True
+        for s, c in street_trees.build(street_frontage.tree_kinds(mine), None, col, bpy, None, AERIAL, far=True).items():
+            count[s] = count.get(s, 0) + c
+    return count
+
+
 def after_load(argv, points=None):
     """On top of saved tiles: for every set of street tiles within reach of a camera, hide the coarse ground, road
     ribbons and paths of its tiles, cut out the buildings modelled by hand, then build the set."""
@@ -1139,5 +1177,10 @@ def after_load(argv, points=None):
         one = build(d=d, near=(cams, reach) if cams else None)
         one.pop("objects", None)
         out["sets"].append(one)
+    if cams and out["sets"]:                                # the noted towers past the street layer, whose old boxes are cut out too
+        import street_towers
+        out["towers_past_the_streets"] = street_towers.build(None, C.collection("street_detail"))["towers"]
+    if cams and FAR_TREES > 0:
+        out["far_trees"] = far_trees(bpy, cams, FAR_TREES)
     bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
     return out

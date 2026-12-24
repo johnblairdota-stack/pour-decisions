@@ -422,8 +422,8 @@ def one(K, G, R, note, rec):
     # the roof
     rb, cap = K(roofc), K(note.get("cap", roofc))
     if kind == "flat":
-        for r in rects:
-            H.box(rb, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, eave, r[1] - r[0], r[3] - r[2], 0.3)
+        for i, r in enumerate(rects):                                      # (a step each: two tops at one height render black where they overlap)
+            H.box(rb, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, eave, r[1] - r[0], r[3] - r[2], 0.3 + 0.012 * i)
     else:
         for r in rects:
             sub = kind if kind == "hip" or r is max(rects, key=lambda q: (q[1] - q[0]) * (q[3] - q[2])) else "hip"
