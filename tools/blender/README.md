@@ -117,6 +117,12 @@ Or open Blender 5.2, Scripting tab, open the script and Run.
   `scripts/ute_kit.gd`. Also the mud tyres aired down
   (`kit_mudtyreslow_<ute>`, `kit_mudtyresbulge_<ute>`) and a scuffed bash
   plate under the bull bar (`kit_bullbarscrape_<ute>`).
+- `recovery_gear.py`: 4x4 self recovery gear off shop photos (recovery board,
+  folding shovel, compressor, deflator, snatch strap, trunk protector, rated
+  shackle, snatch block, winch dampener, kit bag) as loose pieces, the stowed
+  sets, and empties named `kit_<item>_<ute>` for where each set rides ->
+  `assets/cars/recovery_gear.glb`, fitted by `scripts/ute_kit.gd`, used by
+  `scripts/self_recovery.gd`. `--shape` skips the paint bake.
 - `smoko.py`: the coffee van at the Angora Rd gate (hatch propped open on its
   kerb side, counter, espresso machine, roof sign, A-frame menu board), a
   pulp four-cup tray, a takeaway cup, a meat pie and a sausage roll ->

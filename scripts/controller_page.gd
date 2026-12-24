@@ -89,7 +89,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #lookpad.on #ldot{display:block}
 body.roam #lookpad{display:block}
 body.roam #pad{pointer-events:none;z-index:2}
-body.roam #pad .btn{pointer-events:auto}
+body.roam #pad .btn,body.roam #mpad{pointer-events:auto}
 body.roam #Y,body.roam #B{display:none}
 body.roam .btn .verb{display:none !important}
 .rl{display:none;position:absolute;left:50%;top:100%;margin-top:2.4vmin;transform:translateX(-50%);padding:.6vmin 2vmin;border-radius:99px;background:rgba(26,29,36,.94);border:1px solid #3a3d47;font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:3.4vmin;color:var(--bone);white-space:nowrap;pointer-events:none}
@@ -1402,7 +1402,7 @@ function finish(kind) {
   const fv = lastVb;
   const VWORD = kind === 'pump' && /rod/.test(fv) ? 'RODDED!' : (kind === 'push' ? (/lift/.test(fv) ? 'LIFTED!' : /seal/.test(fv) ? 'SEATED!' : /chair/.test(fv) ? 'CHAIR IN!' : /feet/.test(fv) ? (/ in$/.test(fv) ? 'FEET IN!' : 'FEET OUT!') : /fit|stand/.test(fv) ? 'FITTED!' : '') : kind === 'clip' ? (mdir < 0 ? (/hook|sling/.test(fv) ? 'HOOK OFF!' : 'CLIP OFF!') : /send it up/.test(fv) ? 'HOOKED ON!' : /sling|hook/.test(fv) ? 'SLUNG!' : '') : kind === 'wave' ? (/hose/.test(fv) ? 'HOSED DOWN!' : 'SPOTTED!') : '');
   // (the pump and hose jobs: their own finish words, not the climb's)
-  const JOBW = kind === 'strike' && /^tap/.test(fv) ? 'FOUND IT!' : kind === 'push' && /bucket/.test(fv) ? 'BUCKETS IN!' : kind === 'push' && /waste/.test(fv) ? 'BAGGED!' : kind === 'push' && /tip|bag/.test(fv) ? 'SLURRY IN!' : kind === 'push' && /end hose/.test(fv) ? 'SPONGE IN!' : kind === 'push' && /sponge|ball/.test(fv) ? 'BALL IN!' : kind === 'twist' && /blow|tank/.test(fv) ? 'BLOWN BACK!' : kind === 'twist' && /tap|valve|water/.test(fv) ? 'WATER ON!' : kind === 'haul' && /coil/.test(fv) ? 'COILED!' : kind === 'pinch' && /hose/.test(fv) ? 'PINCHED!' : kind === 'stab' && /hose/.test(fv) ? 'HOSE UP!' : kind === 'wave' && /spray/.test(fv) ? 'OILED UP!' : kind === 'wave' && /truck in/.test(fv) ? 'WAVED IN!' : kind === 'pull' && /outrigger/.test(fv) ? 'LEG SET!' : /boom/.test(fv) && (kind === 'push' || kind === 'pull') ? (kind === 'push' ? 'BOOM UP!' : 'FOLDED!') : kind === 'shovel' && /scoop/.test(fv) ? 'SCOOPED!' : kind === 'pull' && /measur/.test(fv) ? (lastMM >= 0 ? (Math.round(lastMM / 5) * 5) + ' MM!' : 'MEASURED!') : '';
+  const JOBW = kind === 'shovel' && /tyre/.test(fv) ? 'DUG OUT!' : kind === 'push' && /tyre/.test(fv) ? 'WEDGED IN!' : kind === 'haul' && /board/.test(fv) ? 'GOT IT!' : kind === 'strike' && /^tap/.test(fv) ? 'FOUND IT!' : kind === 'push' && /bucket/.test(fv) ? 'BUCKETS IN!' : kind === 'push' && /waste/.test(fv) ? 'BAGGED!' : kind === 'push' && /tip|bag/.test(fv) ? 'SLURRY IN!' : kind === 'push' && /end hose/.test(fv) ? 'SPONGE IN!' : kind === 'push' && /sponge|ball/.test(fv) ? 'BALL IN!' : kind === 'twist' && /blow|tank/.test(fv) ? 'BLOWN BACK!' : kind === 'twist' && /tap|valve|water/.test(fv) ? 'WATER ON!' : kind === 'haul' && /coil/.test(fv) ? 'COILED!' : kind === 'pinch' && /hose/.test(fv) ? 'PINCHED!' : kind === 'stab' && /hose/.test(fv) ? 'HOSE UP!' : kind === 'wave' && /spray/.test(fv) ? 'OILED UP!' : kind === 'wave' && /truck in/.test(fv) ? 'WAVED IN!' : kind === 'pull' && /outrigger/.test(fv) ? 'LEG SET!' : /boom/.test(fv) && (kind === 'push' || kind === 'pull') ? (kind === 'push' ? 'BOOM UP!' : 'FOLDED!') : kind === 'shovel' && /scoop/.test(fv) ? 'SCOOPED!' : kind === 'pull' && /measur/.test(fv) ? (lastMM >= 0 ? (Math.round(lastMM / 5) * 5) + ' MM!' : 'MEASURED!') : '';
   doneWord = JOBW ? JOBW : VWORD ? VWORD : kind === 'twist' ? (mdir > 0 ? 'TIGHT!' : 'UNDONE!') : (kind === 'pull' && /broom/i.test((now && now.verb) || '') ? 'BROOMED!' : (DONE_WORD[kind] || 'DONE!'));
   flash(doneWord, true); flashLong = true; shake(6);
   // (water ends in spray, a truck in a puff of exhaust)
@@ -1662,6 +1662,22 @@ function drawJob(cx, cy, r, w, h) {
   const v = vb(), pr = mpad.getBoundingClientRect(), tn = performance.now(), pg = jobPg();
   const fy = mdown ? Math.max(-r * .55, Math.min(r * .55, myNow - my0)) : 0;
   if (/^(push|pull|twist|wave|haul)$/.test(mkind) && /tip|bucket|bag|sponge|ball|boom|outrigger|water|valve|tank|truck in|spray|coil/.test(v)) jobBeats(pg);
+  if (mkind === 'push' && /tyre/.test(v)) {
+    // a recovery board from above: it slides up under the dug out tyre as you push
+    pushShow += (Math.max(pg, mdown ? Math.max(0, Math.min(.12, -fy / r)) : 0) - pushShow) * .18;
+    const bw = r * .46, bh = r * .95, bx = cx - r * .12, by = cy - r * .02 - pushShow * r * .42;
+    mg.fillStyle = holdOn() ? '#ff9a2e' : '#e8761a';
+    mg.beginPath(); mg.moveTo(bx - bw * .5, by); mg.lineTo(bx + bw * .5, by); mg.lineTo(bx + bw * .42, by + bh * .5); mg.lineTo(bx + bw * .5, by + bh); mg.lineTo(bx - bw * .5, by + bh); mg.lineTo(bx - bw * .42, by + bh * .5); mg.closePath(); mg.fill();
+    mg.strokeStyle = '#7a3a08'; mg.lineWidth = r * .03; mg.lineJoin = 'round';
+    for (let i = 1; i < 6; i++) { const y = by + bh * i / 6; mg.beginPath(); mg.moveTo(bx - bw * .34, y); mg.lineTo(bx - bw * .11, y - r * .06); mg.lineTo(bx + bw * .11, y); mg.lineTo(bx + bw * .34, y - r * .06); mg.stroke(); }
+    // (the tyre sits over it: its tread, seen from above)
+    const tw = r * .42, th = r * .62, ty = cy - r * .72;
+    mg.fillStyle = '#4a4d57'; mg.beginPath(); mg.roundRect(bx - tw / 2, ty, tw, th, r * .1); mg.fill();
+    mg.strokeStyle = '#8a8f98'; mg.lineWidth = r * .03;
+    for (let i = 1; i < 6; i++) { const y = ty + th * i / 6; mg.beginPath(); mg.moveTo(bx - tw * .4, y); mg.lineTo(bx, y - r * .05); mg.lineTo(bx + tw * .4, y); mg.stroke(); }
+    if (pg < .97) { marrow(cx + r * .52, cy + r * .5, cx + r * .52, cy - r * .3); if (!mdown) ghost([cx + r * .28, cy + r * .45, cx + r * .28, cy - r * .15]); }
+    return true;
+  }
   if (mkind === 'push' && /waste/.test(v)) {
     // the waste bag held up under the hopper, then its door drops open and what's left in the
     // hopper falls into the bag. Push up and hold: the bag goes up under the door, then it opens
@@ -3365,7 +3381,7 @@ function onRoam(j) {
   if (!j.m) { $('zone').querySelector('.lbl').textContent = 'Stick'; $('A').classList.remove('rgold'); return; }
   $('zone').querySelector('.lbl').textContent = drv ? 'Steer' : 'Move · push to the edge to run';
   rlab('A', drv ? (j.winch ? 'HOLD: WINCH' : 'HANDBRAKE') : 'JUMP');
-  rlab('X', drv ? 'GET OUT' : (j.near === 'ute' ? 'GET IN' : (j.near === 'boat' ? 'ALL ABOARD' : '')));
+  rlab('X', drv ? (j.dig ? 'GET OUT: DIG' : 'GET OUT') : (j.near === 'ute' ? 'GET IN' : (j.near === 'boat' ? 'ALL ABOARD' : '')));
   $('A').classList.toggle('rgold', drv && !!j.winch);
   if (!drv) return;
   $('dd').querySelector('b').textContent = j.drive || '';

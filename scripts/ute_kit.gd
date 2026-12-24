@@ -7,6 +7,9 @@ extends RefCounted
 
 const F := preload("res://scripts/factory.gd")
 const LIB := "res://assets/cars/ute_kit.glb"
+## The self recovery gear (tools/blender/recovery_gear.py): stowed on a ute like the rest, and loose
+## for when it's in use (gear())
+const GEAR := "res://assets/cars/recovery_gear.glb"
 const UTES := ["hilux", "ranger", "shark"]
 ## The mud tyres are this much taller than the standard ones (m)
 const MUD_UP := 0.045
@@ -24,14 +27,32 @@ const COLORS := {
 	"fridge_lid": Color("23262b"), "jerry": Color("c8402e"), "jerry_d": Color("e8b830"), "swag": Color("6f6a4a"),
 	"strap": Color("1d1f22"), "webbing": Color("3c4147"), "cap": Color("1f56b0"),
 }
+const GEAR_COLORS := {
+	"board": Color("f0701c"), "board_d": Color("b94e10"), "stud": Color("b9bfc4"), "leash": Color("ffd23f"),
+	"shovel": Color("26282b"), "steel": Color("9aa0a6"), "comp_blue": Color("2459b8"), "comp_black": Color("1d1f22"),
+	"rubber": Color("17181a"), "gauge": Color("f1f0ea"), "brass": Color("c9a24a"), "needle": Color("d9302c"),
+	"webbing": Color("ebe6d6"), "sleeve": Color("1d1b1c"), "purple": Color("6a3aa0"), "bag": Color("26365a"),
+	"strap": Color("17181a"), "shackle": Color("1b1c1f"), "pin": Color("2459b8"), "block": Color("d2343a"),
+	"damp": Color("ff6a1a"), "reflect": Color("c9ced2"), "label": Color("f4f4f0"),
+}
 
 static var _lib: Node
+static var _gear: Node
 static var _meshes := {}
 static var _mats := {}
 
 ## One part for one ute ("hilux", "ranger", "shark"), painted; null if
 ## there's no such part.
 static func part(item: String, ute: String) -> MeshInstance3D:
+	if item in ["boards", "boardsrack", "compressor", "recoverykit"]:
+		# (the recovery gear: one model, and where it goes on this ute)
+		var g := gear("KitBag" if item == "recoverykit" else "stow_" + item)
+		var at := (_gear.get_node_or_null("kit_%s_%s" % [item, ute.to_lower()]) as Node3D) if _gear != null else null
+		if g == null or at == null:
+			return null
+		g.name = item
+		g.position = at.position
+		return g
 	var m := mesh(item, ute)
 	if m == null:
 		return null
@@ -51,11 +72,17 @@ static func fit(item: String, ute: String, kit: Array) -> Array:
 		if roof != null:
 			roof.name = "swag"
 			return [roof]
+	if item == "boards" and "roofrack" in kit:
+		# (up on the rack's side, out of the way of the gear in the tub)
+		var hung := part("boardsrack", ute)
+		if hung != null:
+			hung.name = "boards"
+			return [hung]
 	var p := part(item, ute)
 	if p == null:
 		return out
-	if item == "swag" and "drawers" in kit:
-		p.position.y = DRAWER_H
+	if item in ["swag", "compressor"] and "drawers" in kit:
+		p.position.y += DRAWER_H
 	out.append(p)
 	if item == "canopy":
 		var hinge := origin("canopywing", ute)
@@ -104,6 +131,33 @@ static func mesh(item: String, ute: String) -> Mesh:
 	for i in m.get_surface_count():
 		var src := m.surface_get_material(i)
 		m.surface_set_material(i, _mat(src.resource_name if src != null else ""))
+	_meshes[key] = m
+	return m
+
+## One loose piece of the recovery gear ("Board", "Shovel", "Dampener"...: the list's in
+## tools/blender/recovery_gear.py), painted; null if there's no such piece.
+static func gear(name: String) -> MeshInstance3D:
+	var m: Mesh = _meshes[name] if _meshes.has(name) else _gear_mesh(name)
+	if m == null:
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = m
+	return mi
+
+static func _gear_mesh(key: String) -> Mesh:
+	if _gear == null and ResourceLoader.exists(GEAR):
+		_gear = (load(GEAR) as PackedScene).instantiate()
+	var mi := (_gear.get_node_or_null(key) as MeshInstance3D) if _gear != null else null
+	var m: Mesh = mi.mesh if mi != null else null
+	if m != null:
+		for i in m.get_surface_count():
+			var src := m.surface_get_material(i)
+			var c := src.resource_name if src != null else ""
+			var mk := "gear_" + c
+			if not _mats.has(mk):
+				_mats[mk] = F.painted(F.color_mat(GEAR_COLORS.get(c, Color.MAGENTA), false), GEAR, 0.5)
+			m.surface_set_material(i, _mats[mk])
 	_meshes[key] = m
 	return m
 

@@ -236,7 +236,7 @@ static func apply_kit(node: Node3D, ute: String, kit: Array) -> void:
 				spin.add_child(tyre)
 			continue
 		for part in K.fit(it, ute, kit):
-			if it in ["winch", "spotlights", "drawers", "fridge", "jerrycans"] and part is GeometryInstance3D:
+			if it in ["winch", "spotlights", "drawers", "fridge", "jerrycans", "compressor", "recoverykit"] and part is GeometryInstance3D:
 				# (down in the tub or tucked in the bull bar: their shadows never land clear of its own)
 				(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			body.add_child(part)

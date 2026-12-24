@@ -46,7 +46,8 @@ func _process(_delta: float) -> void:
 	var root := get_parent() as Node3D
 	if not root.is_visible_in_tree() or _legs.size() < 2:
 		return
-	var crouch := clampf(-root.position.y, 0.0, 0.6)
+	# (rest_y: where it stands when it's hung off its hips instead of its feet, as off the clock. explore.gd)
+	var crouch := clampf(float(root.get_meta("rest_y", 0.0)) - root.position.y, 0.0, 0.6)
 	var reach := 0.0
 	var sitting := true
 	for l in _legs:
