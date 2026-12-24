@@ -198,7 +198,7 @@ static func section(length: float, h: float) -> Node3D:
 	n.add_child(col)
 	col.add_child(RS850.shaft(length, h, white))
 	RS850.jacking(col, h, 1.0, 0.1, length - 0.1)
-	RS850.dress_joints(col, [0.0, length], h)
+	RS850.dress_joints(col, [0.0, length], h, length)
 	n.add_child(F.cylinder(RS850.PIPE_R, length, red, Vector3(RS850.pipe_x(h), -length * 0.5, 0), 10))
 	for sz in [-0.28, 0.28]:
 		n.add_child(F.box(Vector3(0.05, length, 0.05), galv, Vector3(h + 0.27, -length * 0.5, sz)))

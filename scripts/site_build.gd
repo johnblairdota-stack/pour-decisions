@@ -159,6 +159,10 @@ func use_street() -> void:
 		# (the podium's real face where the riser and the stairs stand: its slabs come out past the boundary line there)
 		var wall := maxf(SpireSite.boundary_z(Main.LAT_X), SpireSite.podium_z(Main.LAT_X - 2.0, Main.LAT_X + 2.4) + 0.05)
 		LineScript.use_site(true, wall, game.base_y, SpireSite.front_z(Main.LAT_X) + 0.3 - (wall + 0.3), SpireSite.mast_xz())
+		if game.schwing_kit():
+			# (the octagon has no V for the line to sit in: it's on holders off the flat)
+			LineScript.RISER.x = SpireSite.mast_xz().x + SchwingMast.PIPE_OUT
+			LineScript.PIPE_IN.x = LineScript.RISER.x
 	else:
 		LineScript.use_site(false)
 	OpsScript.use_site(game.spire)
@@ -260,6 +264,8 @@ func _build_column(length: float, bare := false) -> void:
 		c.queue_free()
 	if game.schwing_kit():
 		SchwingMast.dress(game._spire_mast, length, bare)
+		if not bare:
+			_ladder_cage(length - 1.15)
 		return
 	if bare:
 		# (a section or two stood, nothing on top yet: mast_erect.gd)
@@ -308,8 +314,16 @@ func _build_column(length: float, bare := false) -> void:
 	for cx in [-1.0, 1.0]:
 		for cz in [-1.0, 1.0]:
 			game._spire_mast.add_child(F.box(Vector3(0.06, 1.1, 0.06), rail, Vector3(0.25 + cx * w * 0.5, py + 0.55, cz * w * 0.5)))
-	# The ladder's cage: hoops round the climber from a man's height over the wedged deck to the platform
-	# (line.gd draws the ladder itself, up the whole stack). The column's base is 3 floors under that deck.
+	_ladder_cage(length - 1.15)
+	# The name down its street face, the pin holes, the red rail on the line's side
+	ZBoom.dress_column(game._spire_mast, length, h, 1.0, 1.0, "532", py, true)
+
+
+## The ladder's cage on the column: hoops round the climber from a man's height over the wedged deck to
+## the platform at `py` (line.gd draws the ladder itself, up the whole stack). The column's base is 3
+## floors under that deck.
+func _ladder_cage(py: float) -> void:
+	var galv := F.color_mat(Color("b4bcc1"))
 	var lx := LineScript.LADDER.x + 0.15 - SpireSite.mast_xz().x
 	var lz := LineScript.LADDER.z - SpireSite.mast_xz().y
 	var hy := 2.0 * game.FH + 2.4
@@ -322,8 +336,6 @@ func _build_column(length: float, bare := false) -> void:
 		var run := py - (2.0 * game.FH + 2.4)
 		if run > 0.5:
 			game._spire_mast.add_child(F.box(Vector3(0.04, run, 0.04), galv, Vector3(lx + 0.72 if sz == 0.0 else lx + 0.36, 2.0 * game.FH + 2.4 + run * 0.5, lz + sz)))
-	# The name down its street face, the pin holes, the red rail on the line's side
-	ZBoom.dress_column(game._spire_mast, length, h, 1.0, 1.0, "532", py, true)
 
 
 ## The crow's nest's platform on the bare column (the erection day): its U, three sides round the column
