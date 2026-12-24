@@ -46,11 +46,11 @@ OUT = os.path.join(ROOT, "assets", "wildlife", "wildlife.glb")
 PALETTE = {
 	"turkey": "1d1d1f", "turkey_brown": "3a2e26", "wattle_red": "d0342c", "wattle_yellow": "f2c14e",
 	"leg_grey": "6d6c6e", "ibis": "f1efe8", "ibis_dirty": "d8d2c0", "black": "151515", "lap_brown": "8a6f4e",
-	"lap_white": "f4f2ea", "lap_yellow": "f2d23c", "leg_pink": "c98a7a", "curlew": "8d7f6b", "curlew_streak": "5a4d3e",
+	"lap_white": "f4f2ea", "lap_yellow": "f2d23c", "leg_pink": "c98a7a", "curlew": "8d7f6b", "curlew_streak": "6d5f4d", "curlew_buff": "b3a287", "curlew_dark": "463a2e", "curlew_leg": "a89a62",
 	"eye_yellow": "f2c94c", "eye": "151515", "magpie_white": "f4f4f2", "kooka_brown": "5c4532", "kooka_cream": "efe4cf",
 	"kooka_blue": "4f7fb0", "bill_dark": "2e2a26", "bill_pale": "d9c7a0", "lori_green": "3f9a3a", "lori_blue": "3255b0",
 	"lori_orange": "f08a24", "lori_red": "d9302c", "pelican": "f6f4ee", "pelican_black": "222222", "bill_pink": "f2b8a8",
-	"koala": "8d9196", "koala_light": "cfcac0", "koala_brown": "837b75", "koala_dark": "55524f", "nose": "1d1d1d", "possum": "7f7768", "possum_dark": "2a2a2a",
+	"koala": "8a8782", "koala_light": "cdc7bb", "koala_brown": "7d6c60", "koala_pale": "a19c93", "koala_shade": "6f6b67", "koala_dark": "55524f", "nose": "1d1d1d", "possum": "7f7768", "possum_dark": "2a2a2a",
 	"possum_pink": "e7a7a0", "dragon": "6f7a5a", "dragon_dark": "3a3f33", "dragon_red": "b8553a",
 }
 
@@ -129,6 +129,45 @@ def flesh(rows, mat, n=16, k=3, x=0.0, marks=None):
 			if m:
 				p.face_mats[f.index] = m
 	return p
+
+
+def coat(skins, n, ln, w, pick, flow, seed, lift=0.12):
+	"""Fur or feathers laid over `skins`: `n` flat locks, `ln` long and `w` wide, each lying back along the
+	skin the way `flow`(point) runs. `pick`(point, rng) gives the lock's colour, or (colour, colour of a
+	streak down its middle), or None for a bare patch."""
+	rng = random.Random(seed)
+	out = {}
+	fs = [(f.calc_area(), f.calc_center_median(), f.normal.copy(), [v.co.copy() for v in f.verts]) for s in skins for f in _faced(s)]
+	for _, c, nn, vs in rng.choices(fs, weights=[f[0] for f in fs], k=n):
+		a, b, t = vs[0], vs[rng.randrange(1, len(vs) - 1)], rng.random()
+		at = a.lerp(b, t).lerp(c, rng.random())
+		d = Vector(flow(at))
+		d = d - nn * d.dot(nn)
+		m = pick(at, rng)
+		if m is None or d.length < 1e-4:
+			continue
+		d.normalize()
+		side = d.cross(nn).normalized()
+		k = rng.uniform(0.75, 1.2)
+		d = (d + side * rng.uniform(-0.22, 0.22)).normalized()
+		main, mid = m if isinstance(m, tuple) else (m, None)
+		for mat, ww, up, l0, l1 in ((main, w, 0.0006, -0.35, 0.65), (mid, w * 0.34, 0.0013, -0.30, 0.52)):
+			if mat is None:
+				continue
+			q = out.setdefault(mat, Piece(mat))
+			q.wound = True
+			lie = lambda f, h: at + d * (ln * k * f) + nn * (up + h)
+			q.bm.faces.new([q.bm.verts.new(v) for v in (lie(l0, 0.0), lie(0.1, ln * lift * 0.5) + side * (ww * 0.5), lie(l1, ln * lift), lie(0.1, ln * lift * 0.5) - side * (ww * 0.5))])
+	for q in out.values():
+		q.bm.normal_update()
+	return list(out.values())
+
+
+def _faced(p):
+	"""A skin's faces, their normals pointing out."""
+	bmesh.ops.recalc_face_normals(p.bm, faces=p.bm.faces[:])
+	p.bm.normal_update()
+	return p.bm.faces
 
 
 def feather(a, b, w, mat, face=(0, 1, 0), t=0.004, bow=0.0, tip=0.35):
@@ -254,21 +293,35 @@ def lapwing():
 
 
 def curlew():
-	streak = lambda c: "curlew_streak" if math.sin(math.atan2(c.x, c.y - 0.36) * 9) > 0.35 and math.sin(c.z * 48 + c.x * 30) > -0.4 else ("kooka_cream" if c.y < 0.315 else None)
 	root = empty("Curlew")
-	pc = [flesh([(0.37, -0.205, 0.012, 0.012), (0.368, -0.15, 0.044, 0.042), (0.355, -0.04, 0.076, 0.078), (0.365, 0.06, 0.078, 0.084), (0.405, 0.125, 0.052, 0.058), (0.445, 0.146, 0.032, 0.036)], "curlew", 22, marks=streak)]
+	body = flesh([(0.350, -0.215, 0.012, 0.012), (0.352, -0.15, 0.040, 0.040), (0.352, -0.04, 0.066, 0.074), (0.372, 0.05, 0.068, 0.078), (0.412, 0.108, 0.050, 0.058), (0.452, 0.132, 0.034, 0.038), (0.490, 0.142, 0.026, 0.029), (0.515, 0.146, 0.024, 0.026)], "curlew", 20,
+		marks=lambda c: "kooka_cream" if c.y < 0.312 else None)
+	pc, wings = [body], []
 	for s in (-1, 1):
-		pc += folded(s, [(0.405, 0.08, 0.006, 0.012, 0.056), (0.390, 0.03, 0.014, 0.044, 0.070), (0.378, -0.06, 0.014, 0.050, 0.068), (0.374, -0.14, 0.007, 0.030, 0.044)], "curlew",
-			[((0.070, 0.374 - 0.014 * k, -0.06), (0.030, 0.368 - 0.016 * k, -0.265 + 0.015 * k), 0.022) for k in range(3)], "curlew_streak",
-			marks=lambda c: "kooka_cream" if 0.392 < c.y < 0.402 else ("curlew_streak" if math.sin(c.z * 110) > 0.45 else None))
+		wings += folded(s, [(0.412, 0.075, 0.006, 0.012, 0.046), (0.394, 0.03, 0.014, 0.044, 0.060), (0.376, -0.06, 0.014, 0.050, 0.059), (0.362, -0.14, 0.007, 0.030, 0.040)], "curlew",
+			[((0.062, 0.366 - 0.014 * k, -0.06), (0.026, 0.342 - 0.016 * k, -0.285 + 0.015 * k), 0.022) for k in range(3)], "curlew_streak")
+	pc += wings
+	# The plumage: every feather buff with a dark shaft, paler and finer down the throat, white in a
+	# bar along the wing's edge
+	def plume(c, rng):
+		if c.y < 0.315:
+			return ("kooka_cream", "curlew") if rng.random() > 0.6 else "kooka_cream"
+		if c.z > 0.07:
+			return ("curlew_buff", "curlew_dark")
+		return (("curlew", "curlew_buff", "curlew")[rng.randrange(3)], "curlew_dark")
+	back = lambda c: (0.0, -0.9 if c.z > 0.08 else -0.18, -1.0)
+	pc += coat([body], 620, 0.040, 0.013, plume, back, 3, 0.06)
+	pc += coat([w for w in wings if len(w.bm.faces) > 60], 620, 0.050, 0.017, lambda c, rng: ("kooka_cream", "curlew") if 0.346 < c.y - 0.06 * c.z < 0.358 else plume(c, rng), back, 4, 0.06)
 	put("Curlew_Body", pc, root)
-	h = empty("Head", (0, 0.46, 0.15), root)
-	head = flesh([(-0.045, -0.006, 0.027, 0.030), (-0.015, -0.002, 0.026, 0.029), (0.012, 0.006, 0.033, 0.033), (0.016, 0.030, 0.031, 0.029), (0.006, 0.052, 0.015, 0.015)], "curlew", 18,
-		marks=lambda c: "kooka_cream" if (0.022 < c.y < 0.033 and abs(c.x) > 0.012) or c.y < -0.012 and c.z > 0.01 else ("bill_dark" if abs(c.x) > 0.022 and -0.012 < c.y < 0.004 else ("curlew_streak" if c.y > 0.036 and math.sin(c.x * 420) > 0 else None)))
-	put("Head_Parts", [head, beak([(0.004, 0.048, 0.010, 0.011), (0.001, 0.070, 0.007, 0.008), (-0.004, 0.092, 0.0015, 0.002)], "bill_dark"), *eyes(0.0135, 0.0245, 0.013, 0.028, ring="eye_yellow")], h)
-	t = empty("Tail", (0, 0.36, -0.18), root)
-	put("Tail_Mesh", [feather((0.008 * k, 0, 0.03), (0.016 * k, -0.012, -0.10 + 0.010 * abs(k)), 0.024, "curlew_streak" if k % 2 else "curlew") for k in range(-2, 3)], t)
-	bird_legs(root, 0.28, 0.04, 0.0, 0.28, "eye_yellow", 0.0085, "curlew", 0.055)
+	h = empty("Head", (0, 0.53, 0.15), root)
+	head = flesh([(-0.045, -0.006, 0.024, 0.027), (-0.015, -0.002, 0.026, 0.029), (0.012, 0.006, 0.032, 0.033), (0.016, 0.030, 0.030, 0.029), (0.006, 0.052, 0.015, 0.015)], "curlew", 20,
+		marks=lambda c: "kooka_cream" if (0.022 < c.y < 0.032 and abs(c.x) > 0.012) or c.y < -0.012 and c.z > 0.0 else ("curlew_dark" if abs(c.x) > 0.020 and -0.012 < c.y < 0.004 else None))
+	pc = [head, beak([(0.004, 0.048, 0.010, 0.011), (0.001, 0.072, 0.007, 0.008), (-0.004, 0.100, 0.0015, 0.002)], "bill_dark"), *eyes(0.0135, 0.0235, 0.013, 0.028, ring="eye_yellow")]
+	pc += coat([head], 260, 0.020, 0.0065, lambda c, rng: ("curlew_buff", "curlew_dark") if c.y > 0.034 or c.z < -0.004 else None, lambda c: (0.0, -0.5, -1.0), 8, 0.06)
+	put("Head_Parts", pc, h)
+	t = empty("Tail", (0, 0.345, -0.19), root)
+	put("Tail_Mesh", [feather((0.007 * k, 0, 0.03), (0.013 * k, -0.034, -0.115 + 0.010 * abs(k)), 0.022, "curlew_streak" if k % 2 else "curlew") for k in range(-2, 3)], t)
+	bird_legs(root, 0.29, 0.032, 0.0, 0.29, "curlew_leg", 0.0062, "curlew", 0.050)
 
 
 def magpie():
@@ -392,28 +445,53 @@ def tufts(centre, r, n, ln, mat, seed, arc=(0.0, 2 * math.pi), flat=(1, 1, 0.5))
 
 
 def koala():
-	"""Sitting up against a trunk (on its -z side, 0.4 m off), arms round it."""
+	"""Sitting up against a trunk (on its -z side, 0.4 m off), arms round it: a round rump, no neck to
+	speak of, brown fur over the shoulders, grey limbs, a pale seat."""
 	root = empty("Koala")
-	body = flesh([(-0.005, -0.03, 0.05, 0.05), (0.03, 0.015, 0.150, 0.130), (0.12, 0.035, 0.185, 0.165), (0.23, 0.030, 0.165, 0.150), (0.34, 0.010, 0.132, 0.122), (0.43, 0.0, 0.100, 0.096), (0.50, 0.005, 0.075, 0.075)], "koala", 32, 6,
-		marks=lambda c: "koala_light" if c.y < 0.075 + 2.0 * c.x * c.x and c.z > -0.02 else ("koala_brown" if c.y > 0.25 + 3.5 * c.x * c.x and c.z > 0.01 else None))
-	pc = [body]
+	def fur(c, rng):
+		k = rng.random()
+		if c.y < 0.02 + 0.13 * k and c.z > -0.08:
+			return "koala_light" if k > 0.45 else "koala_pale"
+		if (c.y - 0.20) / 0.20 > k and c.z > -0.16:
+			return "koala_brown"
+		return "koala_pale" if k > 0.90 else ("koala_shade" if k < 0.12 else "koala")
+	body = flesh([(0.000, -0.02, 0.08, 0.07), (0.035, 0.020, 0.160, 0.145), (0.11, 0.045, 0.192, 0.180), (0.20, 0.050, 0.188, 0.176), (0.29, 0.035, 0.170, 0.158), (0.38, 0.012, 0.150, 0.136), (0.45, 0.004, 0.126, 0.114), (0.51, 0.008, 0.090, 0.084)], "koala", 22,
+		marks=lambda c: "koala_brown" if c.y > 0.36 else None)
+	pc, limbs = [body], []
 	for s in (-1, 1):
-		pc.append(flesh([(0.40, 0.01, 0.040, 0.045, 0.10 * s), (0.385, -0.04, 0.054, 0.058, 0.150 * s), (0.355, -0.14, 0.047, 0.050, 0.188 * s), (0.350, -0.24, 0.038, 0.040, 0.180 * s), (0.375, -0.315, 0.034, 0.030, 0.150 * s), (0.390, -0.335, 0.012, 0.012, 0.140 * s)], "koala", 12, 3))
-		pc.append(flesh([(0.09, 0.02, 0.060, 0.070, 0.09 * s), (0.10, -0.01, 0.076, 0.082, 0.150 * s), (0.075, -0.12, 0.058, 0.060, 0.185 * s), (0.050, -0.22, 0.045, 0.045, 0.172 * s), (0.070, -0.30, 0.038, 0.034, 0.150 * s), (0.085, -0.325, 0.012, 0.012, 0.142 * s)], "koala", 12, 3))
-		pc += claws((0.150 * s, 0.395, -0.322), (-0.030 * s, 0.0, -0.030), 4, 0.0065, "nose", 0.013)
-		pc += claws((0.150 * s, 0.090, -0.312), (-0.030 * s, 0.0, -0.030), 4, 0.0065, "nose", 0.013)
+		# (the arm reaches up and round, the wrist bent over the bark)
+		limbs.append(flesh([(0.40, 0.03, 0.050, 0.065, 0.07 * s), (0.400, -0.02, 0.070, 0.078, 0.130 * s), (0.425, -0.10, 0.056, 0.060, 0.182 * s), (0.480, -0.20, 0.046, 0.048, 0.210 * s), (0.545, -0.300, 0.042, 0.040, 0.205 * s), (0.585, -0.360, 0.036, 0.028, 0.180 * s), (0.600, -0.385, 0.012, 0.012, 0.165 * s)], "koala", 12, 3))
+		# (a big round haunch along the flank, the shin folded under it, the foot flat to the bark)
+		limbs.append(flesh([(0.10, 0.10, 0.040, 0.060, 0.12 * s), (0.150, 0.06, 0.082, 0.120, 0.152 * s), (0.185, -0.03, 0.084, 0.128, 0.182 * s), (0.150, -0.13, 0.066, 0.092, 0.198 * s), (0.100, -0.21, 0.050, 0.056, 0.198 * s), (0.095, -0.30, 0.044, 0.036, 0.190 * s), (0.120, -0.365, 0.036, 0.024, 0.172 * s), (0.135, -0.385, 0.012, 0.010, 0.160 * s)], "koala", 14, 3))
+		for y in (0.603, 0.137):
+			pc += claws((0.172 * s, y, -0.348), (-0.030 * s, 0.020, -0.016), 4, 0.0065, "nose", 0.015)
+	pc += limbs
+	pc += coat([body], 3400, 0.040, 0.0085, fur, lambda c: (c.x * 0.6, -1.0, 0.0), 5, 0.16)
+	pc += coat(limbs, 2600, 0.034, 0.0080, fur, lambda c: (0.0, -0.35, -1.0) if c.y > 0.36 else (0.0, -1.0, -0.25), 6, 0.16)
 	put("Koala_Body", pc, root)
 	h = empty("Head", (0, 0.52, 0.02), root)
-	head = flesh([(0.005, -0.115, 0.03, 0.03), (0.010, -0.085, 0.092, 0.080), (0.010, -0.02, 0.126, 0.108), (0.002, 0.04, 0.116, 0.098), (-0.012, 0.085, 0.082, 0.066), (-0.022, 0.115, 0.050, 0.038), (-0.024, 0.128, 0.02, 0.016)], "koala", 22,
-		marks=lambda c: "koala_light" if c.y < -0.038 and c.z > 0.03 else None)
-	nose = flesh([(0.046, 0.082, 0.010, 0.008), (0.030, 0.100, 0.024, 0.014), (-0.002, 0.120, 0.029, 0.016), (-0.028, 0.129, 0.022, 0.012), (-0.038, 0.126, 0.008, 0.006)], "nose", 14)
-	pc = [head, nose, *eyes(0.0135, 0.060, 0.026, 0.092)]
-	pc.append(tube([(-0.034, -0.050, 0.098), (0.0, -0.057, 0.113), (0.034, -0.050, 0.098)], 0.003, "nose", 4))
+	head = flesh([(0.005, -0.115, 0.03, 0.03), (0.010, -0.085, 0.098, 0.084), (0.008, -0.02, 0.138, 0.116), (0.0, 0.04, 0.130, 0.106), (-0.014, 0.085, 0.092, 0.070), (-0.024, 0.115, 0.054, 0.040), (-0.026, 0.128, 0.02, 0.016)], "koala", 22,
+		marks=lambda c: "koala_light" if c.y < -0.046 and c.z > 0.02 else "koala_brown")
+	nose = flesh([(0.046, 0.085, 0.010, 0.008), (0.030, 0.104, 0.024, 0.015), (-0.002, 0.124, 0.029, 0.018), (-0.028, 0.133, 0.022, 0.013), (-0.038, 0.128, 0.008, 0.006)], "nose", 14)
+	pc = [head, nose, *eyes(0.0125, 0.062, 0.026, 0.094)]
+	pc.append(tube([(-0.034, -0.050, 0.102), (0.0, -0.057, 0.117), (0.034, -0.050, 0.102)], 0.003, "nose", 4))
+	def face(c, rng):
+		if c.z > 0.075 and abs(c.x) < 0.085 and c.y > -0.045:
+			return None      # (short and smooth round the eyes and the nose)
+		k = rng.random()
+		if c.y < -0.030 - 0.02 * k:
+			return "koala_light"
+		return "koala_brown" if k > 0.35 - 3.0 * c.y else ("koala_pale" if k > 0.88 else "koala")
+	pc += coat([head], 1700, 0.028, 0.0075, face, lambda c: (c.x * 2.0, c.y * 2.0 - 0.06, -0.16), 7)
 	for s in (-1, 1):
-		c = (0.142 * s, 0.072, -0.020)
-		pc += [sphere(0.066, "koala", 14, 8, at=c, s=(1.0, 0.95, 0.42)), sphere(0.048, "koala_dark", 12, 7, at=(c[0], c[1] - 0.004, c[2] + 0.016), s=(0.9, 0.85, 0.35))]
-		pc += tufts(c, 0.054, 46, 0.040, "koala", 11 + s, (-1.2, 2.6) if s > 0 else (0.55, 4.35))
-		pc += tufts((c[0], c[1] - 0.012, c[2] + 0.022), 0.026, 44, 0.040, "koala_light", 21 + s, (math.pi * 0.9, 2.1 * math.pi))
+		c = (0.140 * s, 0.078, -0.018)
+		ear = sphere(0.070, "koala", 16, 10, at=c, s=(1.0, 0.95, 0.48))
+		pc += [ear, sphere(0.046, "koala_dark", 12, 7, at=(c[0], c[1] - 0.004, c[2] + 0.022), s=(0.95, 0.9, 0.35))]
+		# round, soft ears: fur all the way out past the rim, the long pale fringe inside and below
+		out = lambda p, c=c: (p.x - c[0], p.y - c[1], -0.01)
+		pc += coat([ear], 700, 0.050, 0.0085, lambda p, rng, c=c: None if (p - Vector(c)).length < 0.040 else ("koala_pale" if rng.random() > 0.7 else "koala"), out, 11 + s, 0.05)
+		rim = sphere(0.050, "koala_light", 12, 8, at=(c[0], c[1] - 0.006, c[2] + 0.022), s=(1.0, 1.0, 0.4))
+		pc += coat([rim], 420, 0.055, 0.0080, lambda p, rng, c=c: "koala_light" if p.y < c[1] + 0.012 and p.z > c[2] + 0.02 else None, out, 21 + s, 0.05)
 	put("Head_Parts", pc, h)
 
 

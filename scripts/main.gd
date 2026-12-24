@@ -1227,6 +1227,10 @@ func deck_open() -> bool:
 
 
 func _filled_ratio() -> float:
+	# (the line's washed out, so no more is coming: full, even if the screed has since taken it a hair
+	# under. Without this the pour never ended: 1 run in 12 of the top floor, 24 Dec)
+	if ops != null and ops.washed:
+		return 1.0
 	if kit == "truck":
 		return clampf(pour.reach_coverage() / COVERAGE_DONE, 0.0, 1.0)
 	return clampf(pour.coverage() / COVERAGE_DONE, 0.0, 1.0)
