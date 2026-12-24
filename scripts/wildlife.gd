@@ -26,7 +26,7 @@ const COLORS := {
 	"turkey": Color("1d1d1f"), "turkey_brown": Color("3a2e26"), "wattle_red": Color("d0342c"),
 	"wattle_yellow": Color("f2c14e"), "leg_grey": Color("6d6c6e"), "ibis": Color("f1efe8"), "ibis_dirty": Color("d8d2c0"),
 	"black": Color("151515"), "lap_brown": Color("8a6f4e"), "lap_white": Color("f4f2ea"), "lap_yellow": Color("f2d23c"),
-	"leg_pink": Color("c98a7a"), "curlew": Color("8d7f6b"), "curlew_streak": Color("5a4d3e"), "eye_yellow": Color("f2c94c"),
+	"leg_pink": Color("c98a7a"), "curlew": Color("8d7f6b"), "curlew_streak": Color("6d5f4d"), "eye_yellow": Color("f2c94c"),
 	"eye": Color("151515"), "magpie_white": Color("f4f4f2"), "kooka_brown": Color("5c4532"), "kooka_cream": Color("efe4cf"),
 	"kooka_blue": Color("4f7fb0"), "bill_dark": Color("2e2a26"), "bill_pale": Color("d9c7a0"), "lori_green": Color("3f9a3a"),
 	"lori_blue": Color("3255b0"), "lori_orange": Color("f08a24"), "lori_red": Color("d9302c"), "pelican": Color("f6f4ee"),

@@ -92,7 +92,8 @@ float look_stroke(vec3 w, vec3 wn, mat4 mm) {
 	// and half a metre long, pressed harder here and there
 	float line = textureGrad(look_brush_tex, u * vec2(0.12, 0.35), gx * 0.12, gy * 0.35).b;
 	float wide = textureGrad(look_brush_tex, u * vec2(0.03, 0.09) + 0.4, gx * 0.03, gy * 0.09).b;
-	float drawn = (line - 0.5) * 1.25 * (1.0 - 0.7 * k) + (wide - 0.5) * 1.3;
+	// (kept light: any stronger and steel looks like stained timber)
+	float drawn = (line - 0.5) * 0.6 * (1.0 - 0.7 * k) + (wide - 0.5) * 0.9;
 	return mix(daub, drawn, LOOK_BRISTLE);
 }
 

@@ -287,7 +287,7 @@ const PROP_COLORS := {
 	"van": Color("f2efe6"), "van_stripe": Color("5a3a26"), "van_trim": Color("2b2e33"), "awning_a": Color("f4f7fa"),
 	"awning_b": Color("c8402e"), "van_inside": Color("3a2a20"), "counter": Color("b98a55"), "menu": Color("26302b"),
 	"chalk": Color("eef0e8"), "cup": Color("f6f4ee"), "sleeve": Color("9a6a42"), "lid": Color("f6f4ee"),
-	"pulp": Color("b9ad94"), "foil": Color("c9d1d8"), "pastry": Color("cf9040"), "pastry_dark": Color("ad6a2a"), "pastry_gold": Color("e2b265"), "pastry_burnt": Color("7d4520"), "mince_dark": Color("5e3022"),
+	"pulp": Color("b9ad94"), "foil": Color("c9d1d8"), "pastry": Color("d0964a"), "pastry_dark": Color("bb7a37"), "pastry_gold": Color("dcaa5e"), "pastry_burnt": Color("99602d"), "mince_dark": Color("5e3022"),
 	"sauce": Color("c8241c"), "sausage": Color("8a4a36"), "paper": Color("f4f7fa"), "coffee": Color("5a3a26"),
 }
 static var _libs := {}
