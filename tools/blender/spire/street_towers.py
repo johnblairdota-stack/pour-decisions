@@ -22,10 +22,11 @@ A note: {"osm", "seen": what the fronts were read from, "hidden": sides no photo
   "pools", "lawns": [ring, ...] laid on the roof, "pots": true (planting round the roof's edge)
 A face:
   "d"       depth of balconies set in behind the front (0 = no balconies); with it "rail": "solid"|"glass"|"bars",
-            "rail_col", "out" (slabs stand proud, m), "bay" (m between piers behind), "fin" (m between dividing walls
+            "rail_col" (on glass: a dark tint), "out" (slabs stand proud, m), "bay" (m between piers behind), "fin" (m between dividing walls
             that run the full height, "fin_col"), "screen" (share of bays with a sliding screen, "screen_col")
   "win"     "punch"|"strip"|"curtain"|"slot"|"none", "bay", "w", "h", "sill" (m)
-  "wall"    hex, this face's own wall colour, "panels": [hex, ...] a patchwork over it, "mural": [hex, ...]
+  "wall"    hex, this face's own wall colour, "panels": [hex, ...] a patchwork over it, "mural": [hex, ...],
+            "wedge": hex, one tall triangle painted from its left edge
   "from"    first floor that has the face's balconies or windows (0)
 """
 import glob
@@ -241,7 +242,7 @@ def balconies(K, s, wl, wr, ol, orr, zf, h, f, lev, last, rnd, wallc, slabc, end
         if kind == "solid":
             strip(K(railc), a, b, zf - 0.24, 0.14, 1.24, n)
         elif kind == "glass":
-            strip(K(RAIL_GLASS, "glass"), a, b, zf, 0.03, 0.98, n)
+            strip(K(f["rail_col"]) if "rail_col" in f else K(RAIL_GLASS, "glass"), a, b, zf, 0.03, 0.98, n)
             strip(K("9a9c9c"), a, b, zf + 0.98, 0.06, 0.05, n)
         else:
             strip(K(railc), a, b, zf + 0.95, 0.06, 0.06, n)
@@ -336,6 +337,9 @@ def dress(K, s, z0, z1, h, f, rnd):
                 if rnd.random() < f.get("share", 0.4):
                     s.box(K(rnd.choice(f["panels"])), u + w / 2, 0.0, z0 + lev * h + 0.02, w - 0.03, 0.05, h - 0.04)
                 u += w
+    if f.get("wedge"):
+        q = ((0.0, 0.27), (s.len, 0.5), (0.0, 0.76))
+        K(f["wedge"]).add([(*s.p(u, 0.06), z0 + (z1 - z0) * v) for u, v in q], [[0, 1, 2]])
     if f.get("mural"):
         c = 1.55
         nu, nz = max(1, round(s.len / c)), max(1, round((z1 - z0) / c))
