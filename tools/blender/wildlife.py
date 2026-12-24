@@ -50,7 +50,7 @@ PALETTE = {
 	"eye_yellow": "f2c94c", "eye": "151515", "magpie_white": "f4f4f2", "kooka_brown": "5c4532", "kooka_cream": "efe4cf",
 	"kooka_blue": "4f7fb0", "bill_dark": "2e2a26", "bill_pale": "d9c7a0", "lori_green": "3f9a3a", "lori_blue": "3255b0",
 	"lori_orange": "f08a24", "lori_red": "d9302c", "pelican": "f6f4ee", "pelican_black": "222222", "bill_pink": "f2b8a8",
-	"koala": "8a8782", "koala_light": "cdc7bb", "koala_brown": "7d6c60", "koala_pale": "a8a49c", "koala_dark": "55524f", "nose": "1d1d1d", "possum": "7f7768", "possum_dark": "2a2a2a",
+	"koala": "8a8782", "koala_light": "cdc7bb", "koala_brown": "7d6c60", "koala_pale": "a19c93", "koala_shade": "6f6b67", "koala_dark": "55524f", "nose": "1d1d1d", "possum": "7f7768", "possum_dark": "2a2a2a",
 	"possum_pink": "e7a7a0", "dragon": "6f7a5a", "dragon_dark": "3a3f33", "dragon_red": "b8553a",
 }
 
@@ -450,27 +450,28 @@ def koala():
 	root = empty("Koala")
 	def fur(c, rng):
 		k = rng.random()
-		if c.y < 0.06 + 0.09 * k and c.z > -0.06:
-			return "koala_light" if rng.random() > 0.3 else "koala_pale"
-		if c.y > 0.17 + 0.17 * k and c.z > -0.10 and abs(c.x) < 0.17:
+		if c.y < 0.02 + 0.13 * k and c.z > -0.08:
+			return "koala_light" if k > 0.45 else "koala_pale"
+		if (c.y - 0.20) / 0.20 > k and c.z > -0.16:
 			return "koala_brown"
-		return "koala_pale" if k > 0.93 else "koala"
-	body = flesh([(-0.010, -0.02, 0.07, 0.06), (0.025, 0.020, 0.165, 0.145), (0.10, 0.045, 0.205, 0.190), (0.19, 0.045, 0.200, 0.180), (0.28, 0.025, 0.178, 0.155), (0.37, 0.005, 0.152, 0.130), (0.44, 0.0, 0.122, 0.108), (0.50, 0.005, 0.085, 0.080)], "koala", 22,
-		marks=lambda c: "koala_pale" if c.y < 0.095 and c.z > -0.02 else ("koala_brown" if c.y > 0.30 and c.z > -0.02 else None))
+		return "koala_pale" if k > 0.90 else ("koala_shade" if k < 0.12 else "koala")
+	body = flesh([(0.000, -0.02, 0.08, 0.07), (0.035, 0.020, 0.160, 0.145), (0.11, 0.045, 0.192, 0.180), (0.20, 0.050, 0.188, 0.176), (0.29, 0.035, 0.170, 0.158), (0.38, 0.012, 0.150, 0.136), (0.45, 0.004, 0.126, 0.114), (0.51, 0.008, 0.090, 0.084)], "koala", 22,
+		marks=lambda c: "koala_brown" if c.y > 0.36 else None)
 	pc, limbs = [body], []
 	for s in (-1, 1):
-		limbs.append(flesh([(0.40, 0.02, 0.050, 0.060, 0.08 * s), (0.385, -0.03, 0.068, 0.074, 0.135 * s), (0.365, -0.12, 0.058, 0.062, 0.175 * s), (0.385, -0.22, 0.048, 0.050, 0.172 * s), (0.430, -0.300, 0.042, 0.038, 0.145 * s), (0.455, -0.332, 0.016, 0.016, 0.128 * s)], "koala", 12, 3))
-		# (the thigh folds up along the flank, the foot comes back to the bark)
-		limbs.append(flesh([(0.10, 0.07, 0.050, 0.070, 0.12 * s), (0.125, 0.02, 0.085, 0.110, 0.150 * s), (0.135, -0.07, 0.080, 0.100, 0.172 * s), (0.105, -0.16, 0.060, 0.068, 0.175 * s), (0.085, -0.25, 0.048, 0.044, 0.158 * s), (0.105, -0.318, 0.038, 0.030, 0.138 * s), (0.120, -0.334, 0.012, 0.012, 0.130 * s)], "koala", 12, 3))
-		for y in (0.458, 0.118):
-			pc += claws((0.128 * s, y, -0.322), (-0.022 * s, 0.026, -0.022), 4, 0.0065, "nose", 0.015)
+		# (the arm reaches up and round, the wrist bent over the bark)
+		limbs.append(flesh([(0.40, 0.03, 0.050, 0.065, 0.07 * s), (0.400, -0.02, 0.070, 0.078, 0.130 * s), (0.425, -0.10, 0.056, 0.060, 0.182 * s), (0.480, -0.20, 0.046, 0.048, 0.210 * s), (0.545, -0.300, 0.042, 0.040, 0.205 * s), (0.585, -0.360, 0.036, 0.028, 0.180 * s), (0.600, -0.385, 0.012, 0.012, 0.165 * s)], "koala", 12, 3))
+		# (a big round haunch along the flank, the shin folded under it, the foot flat to the bark)
+		limbs.append(flesh([(0.10, 0.10, 0.040, 0.060, 0.12 * s), (0.150, 0.06, 0.082, 0.120, 0.152 * s), (0.185, -0.03, 0.084, 0.128, 0.182 * s), (0.150, -0.13, 0.066, 0.092, 0.198 * s), (0.100, -0.21, 0.050, 0.056, 0.198 * s), (0.095, -0.30, 0.044, 0.036, 0.190 * s), (0.120, -0.365, 0.036, 0.024, 0.172 * s), (0.135, -0.385, 0.012, 0.010, 0.160 * s)], "koala", 14, 3))
+		for y in (0.603, 0.137):
+			pc += claws((0.172 * s, y, -0.348), (-0.030 * s, 0.020, -0.016), 4, 0.0065, "nose", 0.015)
 	pc += limbs
-	pc += coat([body], 1500, 0.050, 0.017, fur, lambda c: (c.x * 0.6, -1.0, 0.0), 5)
-	pc += coat(limbs, 900, 0.042, 0.015, fur, lambda c: (0.0, 0.10, -1.0), 6)
+	pc += coat([body], 3400, 0.040, 0.0085, fur, lambda c: (c.x * 0.6, -1.0, 0.0), 5, 0.16)
+	pc += coat(limbs, 2600, 0.034, 0.0080, fur, lambda c: (0.0, -0.35, -1.0) if c.y > 0.36 else (0.0, -1.0, -0.25), 6, 0.16)
 	put("Koala_Body", pc, root)
 	h = empty("Head", (0, 0.52, 0.02), root)
 	head = flesh([(0.005, -0.115, 0.03, 0.03), (0.010, -0.085, 0.098, 0.084), (0.008, -0.02, 0.138, 0.116), (0.0, 0.04, 0.130, 0.106), (-0.014, 0.085, 0.092, 0.070), (-0.024, 0.115, 0.054, 0.040), (-0.026, 0.128, 0.02, 0.016)], "koala", 22,
-		marks=lambda c: "koala_light" if c.y < -0.046 and c.z > 0.02 else None)
+		marks=lambda c: "koala_light" if c.y < -0.046 and c.z > 0.02 else "koala_brown")
 	nose = flesh([(0.046, 0.085, 0.010, 0.008), (0.030, 0.104, 0.024, 0.015), (-0.002, 0.124, 0.029, 0.018), (-0.028, 0.133, 0.022, 0.013), (-0.038, 0.128, 0.008, 0.006)], "nose", 14)
 	pc = [head, nose, *eyes(0.0125, 0.062, 0.026, 0.094)]
 	pc.append(tube([(-0.034, -0.050, 0.102), (0.0, -0.057, 0.117), (0.034, -0.050, 0.102)], 0.003, "nose", 4))
@@ -480,17 +481,17 @@ def koala():
 		k = rng.random()
 		if c.y < -0.030 - 0.02 * k:
 			return "koala_light"
-		return "koala_brown" if c.y > 0.0 and k > 0.45 else ("koala_pale" if k > 0.88 else "koala")
-	pc += coat([head], 700, 0.036, 0.014, face, lambda c: (c.x * 2.0, c.y * 2.0 - 0.06, -0.16), 7)
+		return "koala_brown" if k > 0.35 - 3.0 * c.y else ("koala_pale" if k > 0.88 else "koala")
+	pc += coat([head], 1700, 0.028, 0.0075, face, lambda c: (c.x * 2.0, c.y * 2.0 - 0.06, -0.16), 7)
 	for s in (-1, 1):
 		c = (0.140 * s, 0.078, -0.018)
 		ear = sphere(0.070, "koala", 16, 10, at=c, s=(1.0, 0.95, 0.48))
 		pc += [ear, sphere(0.046, "koala_dark", 12, 7, at=(c[0], c[1] - 0.004, c[2] + 0.022), s=(0.95, 0.9, 0.35))]
 		# round, soft ears: fur all the way out past the rim, the long pale fringe inside and below
 		out = lambda p, c=c: (p.x - c[0], p.y - c[1], -0.01)
-		pc += coat([ear], 420, 0.052, 0.013, lambda p, rng, c=c: None if (p - Vector(c)).length < 0.040 else ("koala_pale" if rng.random() > 0.7 else "koala"), out, 11 + s, 0.05)
+		pc += coat([ear], 700, 0.050, 0.0085, lambda p, rng, c=c: None if (p - Vector(c)).length < 0.040 else ("koala_pale" if rng.random() > 0.7 else "koala"), out, 11 + s, 0.05)
 		rim = sphere(0.050, "koala_light", 12, 8, at=(c[0], c[1] - 0.006, c[2] + 0.022), s=(1.0, 1.0, 0.4))
-		pc += coat([rim], 260, 0.055, 0.010, lambda p, rng, c=c: "koala_light" if p.y < c[1] + 0.012 and p.z > c[2] + 0.02 else None, out, 21 + s, 0.05)
+		pc += coat([rim], 420, 0.055, 0.0080, lambda p, rng, c=c: "koala_light" if p.y < c[1] + 0.012 and p.z > c[2] + 0.02 else None, out, 21 + s, 0.05)
 	put("Head_Parts", pc, h)
 
 

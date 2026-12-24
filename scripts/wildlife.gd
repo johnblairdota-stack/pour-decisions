@@ -30,7 +30,7 @@ const COLORS := {
 	"eye": Color("151515"), "magpie_white": Color("f4f4f2"), "kooka_brown": Color("5c4532"), "kooka_cream": Color("efe4cf"),
 	"kooka_blue": Color("4f7fb0"), "bill_dark": Color("2e2a26"), "bill_pale": Color("d9c7a0"), "lori_green": Color("3f9a3a"),
 	"lori_blue": Color("3255b0"), "lori_orange": Color("f08a24"), "lori_red": Color("d9302c"), "pelican": Color("f6f4ee"),
-	"pelican_black": Color("222222"), "bill_pink": Color("f2b8a8"), "koala": Color("8a8782"), "koala_light": Color("cdc7bb"), "koala_brown": Color("7d6c60"), "koala_pale": Color("a8a49c"), "koala_dark": Color("55524f"),
+	"pelican_black": Color("222222"), "bill_pink": Color("f2b8a8"), "koala": Color("8a8782"), "koala_light": Color("cdc7bb"), "koala_brown": Color("7d6c60"), "koala_pale": Color("a19c93"), "koala_shade": Color("6f6b67"), "koala_dark": Color("55524f"),
 	"nose": Color("1d1d1d"), "possum": Color("7f7768"), "possum_dark": Color("2a2a2a"), "possum_pink": Color("e7a7a0"),
 	"glint": Color("ffffff"), "kooka_rufous": Color("a8683c"), "bill_pouch": Color("e8b9a0"),
 	"dragon": Color("6f7a5a"), "dragon_dark": Color("3a3f33"), "dragon_red": Color("b8553a"),
