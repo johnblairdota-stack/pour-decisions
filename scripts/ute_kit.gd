@@ -83,6 +83,10 @@ static func fit(item: String, ute: String, kit: Array) -> Array:
 		return out
 	if item in ["swag", "compressor"] and "drawers" in kit:
 		p.position.y += DRAWER_H
+	if item == "recoverykit" and "fridge" in kit:
+		# (end on, between the fridge and the jerry cans)
+		p.position += Vector3(-0.19, 0.0, -0.09)
+		p.rotation.y = PI * 0.5
 	out.append(p)
 	if item == "canopy":
 		var hinge := origin("canopywing", ute)

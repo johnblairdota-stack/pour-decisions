@@ -459,7 +459,8 @@ def at_rack(u):
 
 
 def at_comp(u):
-	return (-(u.tw / 2 - 0.24), u.floor, u.t1 + 0.17)
+	"""Right of the middle, in front of the swag and clear of the wheel box."""
+	return (-(u.tw / 2 - 0.46), u.floor, u.t1 + 0.60)
 
 
 def at_kit(u):
