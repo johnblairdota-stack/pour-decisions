@@ -822,25 +822,39 @@ def crib_table():
 
 
 def crib_chair():
-	"""A blue plastic stacking chair facing +z: seat, a curved back held by
-	the back legs running up into it, and front legs."""
-	p = [box(0.44, 0.04, 0.42, "chair", bevel=0.01, at=(0, 0.45, 0.01))]
-	# the seat's rolled front edge
-	p.append(tube([(-0.22, 0.45, 0.22), (0.22, 0.45, 0.22)], 0.022, "chair", 8))
-	# back legs: straight up from the floor past the seat into the backrest,
-	# leaning back a touch
-	for x in (-0.2, 0.2):
-		p.append(tube([(x * 1.08, 0.0, -0.24), (x, 0.45, -0.19), (x * 0.98, 0.86, -0.25)], 0.017, "chair", 6))
-		p.append(tube([(x * 1.08, 0.0, 0.24), (x, 0.43, 0.18)], 0.017, "chair", 6))
-	# the backrest: a curved panel between the back legs
-	back = []
-	for k in range(7):
-		t = -1 + 2 * k / 6
-		back.append((t * 0.2, 0.0, -0.03 * (1 - t * t)))
-	for i, (y, h) in enumerate(((0.79, 0.15), (0.6, 0.05))):
-		for a, b in zip(back[:-1], back[1:]):
-			zc = -0.19 - (y - 0.45) * 0.15 + (a[2] + b[2]) / 2
-			p.append(box(abs(b[0] - a[0]) + 0.005, h, 0.025, "chair", at=((a[0] + b[0]) / 2, y, zc)))
+	"""A moulded plastic garden chair facing +z, all one piece: a dished seat,
+	arms that sweep round into the back's top rail, slats down to the seat."""
+	c = "chair"
+	p = []
+	p.append(skin(lambda u, v: ((u - 0.5) * (0.42 + 0.06 * v), 0.425 + 0.035 * (2 * u - 1) ** 4 - 0.030 * math.sin(math.pi * min(1.0, v * 1.05)) * (1 - (2 * u - 1) ** 2) + (-0.045 * ((v - 0.86) / 0.14) ** 2 if v > 0.86 else 0.0),
+		-0.21 + 0.44 * v), 12, 14, 0.010, c))
+	# The rail: up the front leg's top, back along the arm, over the top of the back and down again
+	half = [(0.255, 0.655, 0.215), (0.275, 0.670, 0.10), (0.272, 0.680, -0.04), (0.245, 0.715, -0.17), (0.190, 0.790, -0.245), (0.105, 0.838, -0.275), (0.0, 0.850, -0.282)]
+	path = half + [(-x, y, z) for x, y, z in half[-2::-1]]
+
+	def rail(u, v):
+		t = u * (len(path) - 1)
+		i = min(int(t), len(path) - 2)
+		f = t - i
+		q = [path[max(0, i - 1)], path[i], path[i + 1], path[min(len(path) - 1, i + 2)]]
+		at = [0.5 * (2 * q[1][k] + (q[2][k] - q[0][k]) * f + (2 * q[0][k] - 5 * q[1][k] + 4 * q[2][k] - q[3][k]) * f * f + (3 * q[1][k] - q[0][k] - 3 * q[2][k] + q[3][k]) * f ** 3) for k in range(3)]
+		# (lying flat as an armrest, standing up on edge round the back)
+		up = max(0.0, min(1.0, (0.10 - at[2]) / 0.30))
+		w = (v - 0.5) * 0.058
+		s = 1.0 if at[0] >= 0 else -1.0
+		return (at[0] + s * w * math.cos(up * math.pi / 2) * min(1.0, abs(at[0]) * 8), at[1] + w * math.sin(up * math.pi / 2), at[2])
+	p.append(skin(rail, 40, 3, 0.014, c))
+	# The back: slats fanning from the seat to the rail, a solid band across their feet
+	for k in range(6):
+		t = -1 + 2 * k / 5
+		p.append(skin(lambda u, v, t=t: (t * (0.150 + 0.055 * v) + (u - 0.5) * 0.036, 0.44 + (0.392 - 0.055 * t * t) * v, -0.205 - 0.072 * v ** 0.8 + 0.030 * t * t * v - 0.012 * math.sin(math.pi * v)), 2, 8, 0.010, c))
+	p.append(skin(lambda u, v: ((u - 0.5) * 0.40, 0.405 + 0.115 * v, -0.202 - 0.018 * v), 10, 3, 0.011, c))
+	for s in (-1, 1):
+		# (the legs are channels: wide at the seat, narrow at the floor)
+		p.append(skin(lambda u, v, s=s: (s * (0.268 - 0.018 * v + 0.006 * math.sin(math.pi * u)), 0.655 * v, 0.262 - 0.045 * v + (u - 0.5) * (0.036 + 0.034 * v)), 4, 8, 0.014, c))
+		p.append(skin(lambda u, v, s=s: (s * (0.262 - 0.020 * v) - s * u * (0.026 + 0.026 * v), 0.60 * v, 0.280 - 0.040 * v), 2, 8, 0.012, c))
+		p.append(skin(lambda u, v, s=s: (s * (0.245 - 0.035 * v), 0.52 * v, -0.300 + 0.095 * v + (u - 0.5) * (0.034 + 0.034 * v)), 3, 7, 0.014, c))
+		p.append(skin(lambda u, v, s=s: (s * (0.215 + 0.045 * u), 0.418 - 0.012 * u - 0.05 * (1 - v), -0.18 + 0.42 * (0.0 if u < 0 else 1.0) * v), 2, 6, 0.010, c))
 	put("CribChair", p, 2.0)
 
 

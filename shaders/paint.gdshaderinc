@@ -1,6 +1,6 @@
 // The painted surface baked for each model file (tools/blender/paint.py): one
 // texture beside the glb, laid over whatever colour the game gives the part.
-//   r  brushwork, 0.5 for none     g  grime     b  paint worn off the edges
+//   r  daubs, and dark in the hollows     g  grime     b  paint worn off the edges
 // Included after look.gdshaderinc. Only the Painted look shows it (look_brush).
 
 uniform sampler2D paint_tex : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -14,7 +14,11 @@ vec3 paint_over(vec3 c, vec2 uv) {
 	}
 	vec3 p = texture(paint_tex, uv).rgb;
 	float g = dot(c, vec3(0.30, 0.59, 0.11));
-	float b = clamp((p.r - 0.47) * 2.6, -1.0, 1.0);
+	// The daubs only just show (any stronger and white steel looks like
+	// camouflage: the critic, 24 Dec 2026); the hollows stay dark. The strokes
+	// you see are the bristle marks in look.gdshaderinc.
+	float soft = textureLod(paint_tex, uv, 4.0).r;
+	float b = clamp((soft - 0.47) * 0.5 - smoothstep(0.2, 0.0, p.r) * 0.8, -1.0, 1.0);
 	// The strokes: the dark ones cooler and richer, the light ones warm. Gentler on white
 	vec3 cool = mix(vec3(g), c, 1.18) * vec3(0.92, 0.97, 1.06);
 	vec3 warm = mix(vec3(g), c, 0.94) * vec3(1.05, 1.01, 0.92);

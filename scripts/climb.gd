@@ -67,6 +67,7 @@ var MAST := RIVERLIGHT_CRANE   # (Spire: on Ann St, main._spire_crane)
 var CRANE_H := 66.0
 const JIB := 52.0
 const SLING := 2.4
+const BOWL := Vector3(0, -0.74, 0)     # the bottom of the hook's bowl, where the slings hang
 const OP_DELAY := 0.35      # crane driver's reaction time to a radio call, s
 const WRECK_V := 0.8        # m/s: a knock harder than this wrecks the section
 const REFETCH_T := 9.0      # s for the crane to rig and bring another section
@@ -676,8 +677,11 @@ func _build_crane() -> void:
 	trolley = Node3D.new()
 	trolley.add_child(F.prop("CraneTrolley", {}, F.TOWERS))
 	crane_slew.add_child(trolley)
-	cable = F.cylinder(0.04, 1.0, F.mat("hose"), Vector3.ZERO, 6)
+	cable = F.cylinder(0.022, 1.0, F.mat("hose"), Vector3.ZERO, 6)
 	add_child(cable)
+	# (three falls, as on John's photo: the outer two go round the block's sheaves)
+	for x in [-0.5, 0.5]:
+		cable.add_child(F.cylinder(0.022, 1.0, F.mat("hose"), Vector3(0, 0, x), 6))
 	hook = F.prop("CraneHook", {}, F.TOWERS)
 	add_child(hook)
 	for i in 4:
@@ -1885,15 +1889,15 @@ func _draw_crane() -> void:
 		for i in 4:
 			if i < legs:
 				var cpt0: Vector3 = load.global_transform * (corners0[i] * (LW * 0.5) + Vector3(0, LS, 0))
-				F.stretch(slings[i], hook_pos, cpt0)
+				F.stretch(slings[i], hook_pos + BOWL, cpt0)
 			else:
-				F.stretch(slings[i], hook_pos, hook_pos + Vector3(0.12 * (corners0[i] as Vector3).x, -1.2, 0.12 * (corners0[i] as Vector3).z))
+				F.stretch(slings[i], hook_pos + BOWL, hook_pos + BOWL + Vector3(0.12 * (corners0[i] as Vector3).x, -1.2, 0.12 * (corners0[i] as Vector3).z))
 	elif crane_busy():
 		hook_pos = Vector3(load.position.x, load.position.y + LS + SLING, load.position.z)
 		var corners := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
 		for i in 4:
 			var cpt: Vector3 = load.global_transform * (corners[i] * (LW * 0.5) + Vector3(0, LS, 0))
-			F.stretch(slings[i], hook_pos, cpt)
+			F.stretch(slings[i], hook_pos + BOWL, cpt)
 	else:
 		for s in slings:
 			s.visible = false

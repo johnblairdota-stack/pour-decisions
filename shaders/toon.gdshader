@@ -1,8 +1,9 @@
 // Stylized cel shading: hard light bands from Godot's toon diffuse, plus a soft rim.
 shader_type spatial;
 render_mode diffuse_toon, specular_toon;
-// (a model with its own baked brushwork doesn't need the shared strokes as well)
-#define LOOK_BRUSH_K (1.0 - paint)
+// (0 for stone and concrete, which take flat daubs)
+uniform float bristle = 1.0;
+#define LOOK_BRISTLE bristle
 #include "res://shaders/look.gdshaderinc"
 #include "res://shaders/paint.gdshaderinc"
 

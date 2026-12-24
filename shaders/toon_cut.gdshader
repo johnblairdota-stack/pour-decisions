@@ -1,8 +1,7 @@
 // toon.gdshader with the see-through circle round the work cut out of it.
 shader_type spatial;
 render_mode diffuse_toon, specular_toon;
-// (a model with its own baked brushwork doesn't need the shared strokes as well)
-#define LOOK_BRUSH_K (1.0 - paint)
+#define LOOK_BRISTLE 1.0
 #include "res://shaders/look.gdshaderinc"
 #include "res://shaders/paint.gdshaderinc"
 

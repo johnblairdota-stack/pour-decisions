@@ -138,6 +138,31 @@ static func end_ring(across: float, y: float, up: bool, white: Material, dark: M
 	n.add_child(mi)
 	return n
 
+## An M24 lifting eye nut (Schwing's packing list), its foot at y 0: a round ring on a collar.
+static func lifting_eye(mat: Material) -> Node3D:
+	var n := Node3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.045
+	ring.outer_radius = 0.09
+	ring.rings = 20
+	ring.ring_segments = 8
+	var mi := MeshInstance3D.new()
+	mi.mesh = ring
+	mi.material_override = mat
+	mi.position.y = 0.12
+	mi.rotation.x = PI * 0.5
+	n.add_child(mi)
+	n.add_child(F.cylinder(0.05, 0.05, mat, Vector3(0, 0.025, 0), 12))
+	return n
+
+## The open ends of a loose length's delivery pipe, `out` from the mast's middle: the raised flange a
+## clamp grips, and the bore.
+static func pipe_ends(col: Node3D, out: float, length: float, steel: Material, dark: Material) -> void:
+	for y in [0.0, length]:
+		var s := 1.0 if y > 0.0 else -1.0
+		col.add_child(F.cylinder(0.084, 0.045, steel, Vector3(out, y - s * 0.02, 0), 16))
+		col.add_child(F.cylinder(0.06, 0.004, dark, Vector3(out, y + s * 0.004, 0), 16))
+
 ## The top section the boom drops onto, its foot TOP_DROP under y 0 (it goes over the mast's last half metre,
 ## so the boom's height is what it always was): the octagon's stub with its sleeves, the top
 ## plate with a round hole, the two big side plates that carry a pin eye at each corner, and the two

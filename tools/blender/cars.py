@@ -23,7 +23,7 @@ import bpy  # noqa: E402  (before bmesh, which it provides)
 import paint  # noqa: E402
 import autobody  # noqa: E402
 from autobody import Car  # noqa: E402
-from kit import box, build, export_glb, lower, reset, tri_count, tube  # noqa: E402
+from kit import box, build, cylinder, export_glb, lower, reset, tri_count, tube  # noqa: E402
 from line_gear import skin  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -56,6 +56,34 @@ def nose(c, y, w, h=0.10, lamp=0.30, grille=0.16, low=0.40):
 	c.face([(w - 0.15, low - 0.02), (w - 0.10, low - 0.01), (w - 0.105, low + 0.025), (w - 0.15, low + 0.02)], "light", off=0.012, nu=2, nv=1)
 
 
+def face_of(c, lamp, grille, bars=4, intake=None, fog=None, slit=None, badge=None):
+	"""A car's own face, each part a quad [(x, y)] bottom in, bottom out, top out, top in on the left
+	half: the headlight, the grille with its `bars`, a lower `intake`, the `fog` light's pocket, a thin
+	`slit` of chrome or black, and the `badge` (its height)."""
+	def inner(q, k=0.16):
+		cx, cy = sum(a for a, _ in q) / 4, sum(b for _, b in q) / 4
+		return [(a + (cx - a) * k, b + (cy - b) * k * 1.5) for a, b in q]
+	c.face(lamp, "trim", off=0.003)
+	c.face(inner(lamp), "light", off=0.011)
+	c.face(grille, "trim", off=0.004, nu=8, nv=3)
+	(ax, ay), (bx, by), (cx_, cy_), (dx, dy) = grille
+	for k in range(1 if autobody.LITE else bars):
+		t0, t1 = (k + 0.5) / bars - 0.06, (k + 0.5) / bars + 0.06
+		at = lambda t: [(ax + (dx - ax) * t, ay + (dy - ay) * t), (bx + (cx_ - bx) * t - 0.03, by + (cy_ - by) * t)]  # noqa: E731
+		lo, hi = at(t0), at(t1)
+		c.face([lo[0], lo[1], hi[1], hi[0]], "liner", off=0.013, nv=1, t=0.008)
+	if intake:
+		c.face(intake, "trim", off=0.004)
+	if slit:
+		c.face(slit[0], slit[1], off=0.010, nv=1, t=0.010)
+	if fog:
+		c.face(fog, "trim", off=0.004, nu=3)
+		c.face(inner(fog, 0.34), "light", off=0.012, nu=2, nv=1)
+	if badge and not autobody.LITE:
+		z = c.on(0, badge, 1, 0.012).z
+		c.p.append(cylinder(0.055, 0.010, "rim", 16).scale(1.25, 1, 0.85).rot("x", math.pi / 2).move(0, badge, z))
+
+
 def tail(c, y, w, h=0.12, lamp=0.34, low=0.40):
 	c.face([(w - lamp, y - h * 0.4), (w - 0.02, y - h * 0.5), (w - 0.035, y + h * 0.5), (w - lamp + 0.03, y + h * 0.45)], "tail", -1, 0.008)
 	c.face([(w - lamp + 0.10, y - h * 0.12), (w - 0.10, y - h * 0.14), (w - 0.10, y + h * 0.04), (w - lamp + 0.10, y + h * 0.06)], "amber", -1, 0.014, 3, 1, 0.008)
@@ -71,55 +99,58 @@ def wipers(c, z, y, w):
 
 def sedan():
 	c = Car(4.75, 1.82, (1.42, -1.38), 0.325, 0.20, [(2.375, 0.70), (2.0, 0.79), (1.2, 0.865), (0.0, 0.905), (-1.6, 0.955), (-2.1, 0.94), (-2.375, 0.90)],
-		[(2.375, 0.74), (2.1, 0.86), (1.0, 0.985), (0.7, 1.0), (-1.5, 1.05), (-2.15, 1.055), (-2.375, 1.0)])
+		[(2.375, 0.74), (2.1, 0.86), (1.15, 0.975), (0.7, 1.0), (-1.7, 1.03), (-2.2, 1.045), (-2.375, 0.985)])
 	c.shell()
-	c.cabin(1.02, -1.72, 0.885, 1.455, 0.28, -0.98, lean=0.17, cpillar=None, bpillar=0.44)
+	c.cabin(1.16, -1.98, 0.885, 1.445, 0.16, -0.94, lean=0.185, cpillar=None, bpillar=0.46, crown=0.05, corner=0.24, inset=0.06)
 	c.wheels()
 	c.under()
-	nose(c, 0.655, 0.83)
+	face_of(c, [(0.50, 0.655), (0.80, 0.70), (0.785, 0.77), (0.56, 0.725)], [(0.0, 0.30), (0.74, 0.31), (0.58, 0.585), (0.0, 0.60)], 6,
+		slit=([(0.0, 0.655), (0.52, 0.675), (0.55, 0.705), (0.0, 0.69)], "trim"), badge=0.655)
 	tail(c, 0.86, 0.80)
 	c.doors((0.86, -0.16, -1.02), 0.87, (0.02, -0.92))
 	c.mirrors(0.975, 0.72)
 	c.plates(0.475, 0.62)
-	wipers(c, 0.97, 0.985, 0.7)
+	wipers(c, 1.12, 0.98, 0.7)
 	put("Sedan", c.p)
 
 
 def hatch():
 	c = Car(4.25, 1.77, (1.31, -1.29), 0.315, 0.19, [(2.125, 0.70), (1.8, 0.79), (1.1, 0.865), (-0.2, 0.92), (-1.6, 0.985), (-2.125, 0.96)],
-		[(2.125, 0.74), (1.9, 0.86), (0.95, 1.0), (0.6, 1.01), (-1.6, 1.02), (-2.125, 0.985)])
+		[(2.125, 0.74), (1.9, 0.87), (1.1, 1.005), (0.6, 1.02), (-1.6, 1.02), (-2.125, 0.985)])
 	c.shell()
-	c.cabin(1.00, -1.99, 0.895, 1.475, 0.24, -1.46, lean=0.155, bpillar=0.40, cpillar=0.80)
+	c.cabin(1.12, -2.04, 0.895, 1.465, 0.20, -1.22, lean=0.175, bpillar=0.45, cpillar=None, crown=0.045, corner=0.24, inset=0.06)
 	c.wheels(0.20)
 	c.under()
-	nose(c, 0.66, 0.80)
+	face_of(c, [(0.42, 0.655), (0.765, 0.71), (0.745, 0.835), (0.50, 0.765)], [(0.0, 0.29), (0.42, 0.32), (0.60, 0.50), (0.0, 0.485)], 4,
+		fog=[(0.60, 0.30), (0.77, 0.34), (0.78, 0.50), (0.68, 0.47)], slit=([(0.0, 0.545), (0.44, 0.565), (0.46, 0.605), (0.0, 0.59)], "trim"), badge=0.665)
 	tail(c, 0.88, 0.78, h=0.17, lamp=0.24)
 	c.doors((0.84, -0.17, -0.98), 0.885, (0.0, -0.88))
 	c.mirrors(0.985, 0.70)
 	c.plates(0.475, 0.70)
-	wipers(c, 0.95, 0.995, 0.68)
-	c.p.append(skin(lambda u, v: ((u - 0.5) * 1.12, 1.478 - 0.02 * v - 0.014 * (2 * u - 1) ** 2, -1.42 - 0.17 * v), 8, 2, 0.02, "body"))      # (the spoiler)
+	wipers(c, 1.08, 1.01, 0.68)
+	c.p.append(skin(lambda u, v: ((u - 0.5) * 1.06, 1.475 - 0.02 * v - 0.014 * (2 * u - 1) ** 2, -1.16 - 0.20 * v), 8, 2, 0.02, "body"))      # (the spoiler)
 	put("Hatch", c.p)
 
 
 def suv():
-	c = Car(4.65, 1.87, (1.37, -1.33), 0.365, 0.27, [(2.325, 0.86), (2.0, 0.965), (1.2, 1.045), (0.0, 1.075), (-1.6, 1.125), (-2.325, 1.10)],
-		[(2.325, 0.90), (2.05, 1.04), (1.0, 1.16), (0.7, 1.17), (-1.6, 1.17), (-2.325, 1.13)], flare=0.012)
+	c = Car(4.60, 1.87, (1.37, -1.33), 0.385, 0.33, [(2.30, 0.98), (2.0, 1.06), (1.2, 1.115), (0.0, 1.135), (-1.6, 1.19), (-2.30, 1.17)],
+		[(2.30, 1.03), (2.10, 1.135), (1.0, 1.235), (0.7, 1.24), (-1.6, 1.24), (-2.30, 1.20)], flare=0.022)
 	c.shell()
-	c.cabin(1.06, -2.20, 1.055, 1.715, 0.36, -1.76, lean=0.15, bpillar=0.39, cpillar=0.76)
+	c.cabin(1.06, -2.20, 1.125, 1.775, 0.30, -1.72, lean=0.15, bpillar=0.40, cpillar=0.79, corner=0.19)
 	c.wheels(0.23)
 	c.under()
-	nose(c, 0.80, 0.86, h=0.11, grille=0.22, low=0.47)
-	tail(c, 0.99, 0.83, h=0.15, lamp=0.34, low=0.47)
-	c.doors((0.90, -0.14, -1.0), 1.04, (0.04, -0.90))
-	c.mirrors(1.155, 0.78)
-	c.plates(0.57, 0.80)
-	wipers(c, 1.00, 1.16, 0.72)
+	face_of(c, [(0.56, 0.875), (0.875, 0.915), (0.86, 1.005), (0.60, 0.975)], [(0.0, 0.70), (0.44, 0.71), (0.55, 0.965), (0.0, 0.975)], 5,
+		intake=[(0.0, 0.40), (0.88, 0.42), (0.78, 0.60), (0.0, 0.60)], fog=[(0.68, 0.655), (0.80, 0.665), (0.80, 0.745), (0.69, 0.735)], badge=0.88)
+	tail(c, 1.06, 0.83, h=0.15, lamp=0.34, low=0.50)
+	c.doors((0.90, -0.14, -1.0), 1.10, (0.04, -0.90))
+	c.mirrors(1.225, 0.78)
+	c.plates(0.655, 0.86)
+	wipers(c, 1.00, 1.235, 0.72)
 	for s in (-1, 1):
-		c.p.append(tube([(0.60 * s, 1.715, 0.18), (0.605 * s, 1.765, 0.05), (0.605 * s, 1.765, -1.45), (0.60 * s, 1.715, -1.58)], 0.014, "rack", 6))
+		c.p.append(tube([(0.60 * s, 1.775, 0.12), (0.605 * s, 1.830, 0.0), (0.605 * s, 1.830, -1.45), (0.60 * s, 1.775, -1.58)], 0.014, "rack", 6))
 		for a in c.axles:      # (dark cladding round the arches)
-			c.p.append(tube([(s * (c.half(a) - 0.008), 0.365 + 0.415 * math.sin(t), a + 0.415 * math.cos(t)) for t in [math.pi * (-0.04 + 1.08 * i / 12) for i in range(13)]], 0.022, "trim", 5))
-		c.line([(0.315, 0.90), (0.315, -0.88)], 0.03, "trim", s)
+			c.p.append(tube([(s * (c.half(a) - 0.012), 0.385 + 0.448 * math.sin(t), a + 0.448 * math.cos(t)) for t in [math.pi * (-0.04 + 1.08 * i / 12) for i in range(13)]], 0.034, "trim", 6))
+		c.p.append(skin(lambda u, v, s=s: c.side(0.345 + 0.155 * v, 0.915 - 1.79 * u, s, 0.008), 8, 2, 0.016, "trim"))
 	put("SUV", c.p)
 
 
@@ -159,16 +190,17 @@ def ute():
 def van_body(L=5.35, W=1.95, roof=2.28, mat="body", glass_to=0.30, axles=(1.72, -1.55), belt=1.13, lean=0.085, inset=0.028, hole=None):
 	"""A one-box van: a short bonnet running into the screen, tall flat sides."""
 	h = L / 2
-	c = Car(L, W, axles, 0.345, 0.24, [(h, 0.88), (h - 0.3, 1.0), (h - 0.8, min(belt, 1.10)), (0.6, belt), (-h, belt)],
-		[(h, 0.93), (h - 0.35, 1.13), (h - 0.72, 1.24), (h - 1.0, 1.26), (-h, belt + 0.03)], mat=mat, tail=0.12, plan=0.12)
+	c = Car(L, W, axles, 0.345, 0.24, [(h, 0.98), (h - 0.25, 1.08), (h - 0.6, min(belt, 1.12)), (0.6, belt), (-h, belt)],
+		[(h, 1.04), (h - 0.22, 1.18), (h - 0.50, 1.27), (h - 0.85, 1.30), (-h, belt + 0.03)], mat=mat, tail=0.12, plan=0.12)
 	c.shell()
-	c.cabin(h - 0.62, -h + 0.015, belt - 0.015, roof, h - 1.42, -h + 0.05, lean=lean, inset=inset, hole=hole, bpillar=0.262, cpillar=None, side_glass=(0.0, glass_to), rear_glass=False, corner=0.12, crown=0.05)
+	c.cabin(h - 0.40, -h + 0.015, belt - 0.015, roof, h - 1.40, -h + 0.05, lean=lean, inset=inset, hole=hole, bpillar=0.262, cpillar=None, side_glass=(0.0, glass_to), rear_glass=False, corner=0.12, crown=0.05)
 	c.wheels(0.225, steel=True)
 	c.under()
-	nose(c, 0.80, 0.88, h=0.17, lamp=0.28, grille=0.18, low=0.46)
+	face_of(c, [(0.60, 0.80), (0.90, 0.86), (0.875, 1.075), (0.64, 0.985)], [(0.0, 0.70), (0.60, 0.72), (0.585, 0.90), (0.0, 0.89)], 4,
+		intake=[(0.0, 0.36), (0.62, 0.36), (0.58, 0.48), (0.0, 0.48)], fog=[(0.72, 0.40), (0.84, 0.42), (0.875, 0.68), (0.80, 0.66)], slit=([(0.0, 0.935), (0.60, 0.950), (0.61, 0.995), (0.0, 0.985)], "rim"), badge=0.965)
 	c.mirrors(1.36, h - 1.12, "trim")
 	c.plates(0.555, 0.60)
-	wipers(c, h - 0.66, 1.25, 0.78)
+	wipers(c, h - 0.44, 1.265, 0.78)
 
 	def back(x, y, off):      # (the spot on the back doors)
 		q = c.cab.ray_cast(Vector_((x, y, -h - 3.0)), Vector_((0, 0, 1)))[0]
@@ -179,10 +211,10 @@ def van_body(L=5.35, W=1.95, roof=2.28, mat="body", glass_to=0.30, axles=(1.72, 
 	c.p.append(tube([(0, 0.42, -h - 0.003), (0, belt - 0.03, -h - 0.003)] + [back(0, y, 0.0) for y in (belt + 0.04, 1.5, 1.9, roof - 0.1)], 0.006, "trim", 4))
 	c.p.append(box(W - 0.1, 0.10, 0.10, "trim", 0.03, at=(0, 0.36, -h - 0.02)))
 	for s in (-1, 1):
-		for z in (h - 0.86, 0.72):
+		for z in (1.27, 0.20):
 			c.line([(0.32, z), (belt - 0.03, z)], s=s)
-		c.line([(0.32, h - 0.86), (0.32, 0.72)], s=s)
-		q = c.side(belt - 0.11, 0.85, s, 0.012)
+		c.line([(0.32, 1.27), (0.32, 0.20)], s=s)
+		q = c.side(belt - 0.11, 0.33, s, 0.012)
 		c.p.append(box(0.024, 0.03, 0.17, "trim", 0.008, at=tuple(q)))
 		for za, zb in ((0.70, axles[1] + 0.42), (axles[1] - 0.42, -h + 0.15)):
 			c.line([(0.50, za), (0.50, zb)], 0.016, "trim", s)
@@ -193,10 +225,10 @@ def van():
 	c = van_body()
 	h = 5.35 / 2
 	# (the sliding door on the kerb side: its shut lines and the rail it runs along)
-	c.line([(0.32, -0.55), (1.10, -0.55)], s=-1)
-	c.line([(1.14, -0.55), (2.10, -0.55)], s=-1, tree=c.cab)
-	c.line([(1.14, 0.72), (2.10, 0.72)], s=-1, tree=c.cab)
-	c.line([(1.20, -0.55), (1.20, -h + 0.25)], 0.010, "trim", -1, tree=c.cab)
+	c.line([(0.32, -1.0), (1.10, -1.0)], s=-1)
+	c.line([(1.14, -1.0), (2.10, -1.0)], s=-1, tree=c.cab)
+	c.line([(1.14, 0.16), (2.10, 0.16)], s=-1, tree=c.cab)
+	c.line([(1.20, -1.0), (1.20, -h + 0.25)], 0.010, "trim", -1, tree=c.cab)
 	put("Van", c.p)
 
 
