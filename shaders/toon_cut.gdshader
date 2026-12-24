@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode diffuse_toon, specular_toon;
 #define LOOK_BRISTLE 1.0
+#define LOOK_FLOOR 1.0
 #include "res://shaders/look.gdshaderinc"
 #include "res://shaders/paint.gdshaderinc"
 

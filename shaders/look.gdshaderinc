@@ -54,6 +54,11 @@ global uniform sampler2D look_brush_tex : filter_linear_mipmap_anisotropic, repe
 #ifndef LOOK_BRISTLE
 #define LOOK_BRISTLE 0.0
 #endif
+// 1 where the level tops may be ground (slabs, roads, footpaths): they keep
+// soft daubs, as long bristle marks turn concrete into decking.
+#ifndef LOOK_FLOOR
+#define LOOK_FLOOR 0.0
+#endif
 
 varying float lk_rim;
 varying vec3 lk_w;
@@ -94,6 +99,7 @@ float look_stroke(vec3 w, vec3 wn, mat4 mm) {
 	float wide = textureGrad(look_brush_tex, u * vec2(0.03, 0.09) + 0.4, gx * 0.03, gy * 0.09).b;
 	// (kept light: any stronger and steel looks like stained timber)
 	float drawn = (line - 0.5) * 0.6 * (1.0 - 0.7 * k) + (wide - 0.5) * 0.9;
+	drawn = mix(drawn, daub * 0.45, LOOK_FLOOR * smoothstep(0.93, 0.99, wn.y));
 	return mix(daub, drawn, LOOK_BRISTLE);
 }
 

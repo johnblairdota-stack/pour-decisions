@@ -4,6 +4,7 @@ render_mode diffuse_toon, specular_toon;
 // (0 for stone and concrete, which take flat daubs)
 uniform float bristle = 1.0;
 #define LOOK_BRISTLE bristle
+#define LOOK_FLOOR 1.0
 #include "res://shaders/look.gdshaderinc"
 #include "res://shaders/paint.gdshaderinc"
 
