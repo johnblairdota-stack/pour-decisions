@@ -20,9 +20,9 @@ const COLORS := {
 	"lens": Color("f6f2dc"), "amber": Color("ff9a1f"), "hook": Color("d9302c"), "rope": Color("c9c2b0"),
 	"tyre": Color("1e1e1e"), "rim_black": Color("2a2d31"), "badge": Color("d8dde2"), "rack": Color("26292d"),
 	"shell": Color("3a3e44"), "canvas": Color("4a5560"), "canopy": Color("2b2e33"), "glass": Color("26323d"),
-	"drawer": Color("2f3338"), "carpet": Color("3a3d40"), "handle": Color("b9bfc4"), "fridge": Color("c4c8cc"),
-	"fridge_lid": Color("2b2f36"), "jerry": Color("c8402e"), "jerry_d": Color("e8b830"), "swag": Color("6f6a4a"),
-	"strap": Color("1d1f22"),
+	"drawer": Color("2f3338"), "carpet": Color("3a3d40"), "handle": Color("b9bfc4"), "fridge": Color("4a4f55"),
+	"fridge_lid": Color("23262b"), "jerry": Color("c8402e"), "jerry_d": Color("e8b830"), "swag": Color("6f6a4a"),
+	"strap": Color("1d1f22"), "webbing": Color("3c4147"), "cap": Color("1f56b0"),
 }
 
 static var _lib: Node

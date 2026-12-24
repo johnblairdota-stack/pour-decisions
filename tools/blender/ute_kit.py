@@ -19,7 +19,8 @@ middle, front towards +z), so it goes under the ute's body with no offset.
               the utes' own wheels: a chunky mud terrain tyre 0.045 m taller
               (raise the wheel centres by that) on a black steel rim
   roofrack    a flat platform rack on the cab's roof
-  rooftent    a hard shell rooftop tent, closed, on the rack (needs the rack)
+  rooftent    a soft rooftop tent packed under its cover, on the rack (needs
+              the rack)
   awning      a rolled awning in its bag down the rack's left side (ditto)
   canopy      a powder coated canopy over the tub: frame, roof, front and back
               door; its sides are the gull wing doors (canopywing)
@@ -62,9 +63,9 @@ OUT = os.path.join(ROOT, "assets", "cars", "ute_kit.glb")
 PALETTE = {
 	"bar": "1d1f22", "bar_plate": "2a2d31", "steel": "9aa0a6", "light": "eef3f6", "lens": "f6f2dc",
 	"amber": "ff9a1f", "hook": "d9302c", "rope": "c9c2b0", "tyre": "1e1e1e", "rim_black": "2a2d31",
-	"badge": "d8dde2", "rack": "26292d", "shell": "3a3e44", "canvas": "4a5560", "canopy": "2b2e33",
-	"glass": "26323d", "drawer": "2f3338", "carpet": "3a3d40", "handle": "b9bfc4", "fridge": "c4c8cc",
-	"fridge_lid": "2b2f36", "jerry": "c8402e", "jerry_d": "e8b830", "swag": "6f6a4a", "strap": "1d1f22",
+	"badge": "d8dde2", "webbing": "3c4147", "cap": "1f56b0", "rack": "26292d", "shell": "3a3e44", "canvas": "4a5560", "canopy": "2b2e33",
+	"glass": "26323d", "drawer": "2f3338", "carpet": "3a3d40", "handle": "b9bfc4", "fridge": "4a4f55",
+	"fridge_lid": "23262b", "jerry": "c8402e", "jerry_d": "e8b830", "swag": "6f6a4a", "strap": "1d1f22",
 	"body": "f4f4f2",
 }
 
@@ -278,20 +279,21 @@ def winch(u):
 
 
 def spotlights(u):
-	"""Two nine-inch LED driving lights on the pan, in front of the grille."""
+	"""Two nine-inch LED driving lights on the pan, in front of the grille: eight sided, four rows of cells."""
 	y = PAN_Y[1] + 0.155
 	p = []
 	for side in (1, -1):
 		x = side * 0.215
 		z = _pan_at(u, 0.215) - 0.030
 		r = 0.112
-		p.append(lathe([(0.0, -0.075), (r * 0.62, -0.072), (r * 0.90, -0.045), (r, -0.02), (r, 0.02), (r * 0.94, 0.026), (r * 0.90, 0.014), (0.0, 0.014)], 24, "bar").rot("x", math.pi / 2).move(x, y, z))
+		p.append(lathe([(0.0, -0.075), (r * 0.62, -0.072), (r * 0.90, -0.045), (r, -0.02), (r, 0.02), (r * 0.94, 0.026), (r * 0.90, 0.014), (0.0, 0.014)], 8, "bar").rot("y", math.pi / 8).rot("x", math.pi / 2).move(x, y, z))
 		# the ring of light round the rim, the cells
-		p.append(lathe([(r * 0.80, 0.0145), (r * 0.89, 0.0165), (r * 0.80, 0.0175)], 24, "light", cap_top=False, cap_bottom=False).rot("x", math.pi / 2).move(x, y, z))
-		for k, (n, rr) in enumerate(((1, 0.0), (6, 0.034), (11, 0.067))):
+		p.append(lathe([(r * 0.80, 0.0145), (r * 0.89, 0.0165), (r * 0.80, 0.0175)], 8, "light", cap_top=False, cap_bottom=False).rot("y", math.pi / 8).rot("x", math.pi / 2).move(x, y, z))
+		for row, n in ((0.054, 3), (0.018, 4), (-0.018, 4), (-0.054, 3)):
 			for i in range(n):
-				a = 2 * math.pi * i / n
-				p.append(cylinder(0.0125, 0.004, "lens", 7).rot("x", math.pi / 2).move(x + math.cos(a) * rr, y + math.sin(a) * rr, z + 0.0145))
+				cx = (i - (n - 1) / 2) * 0.038
+				p.append(lathe([(0.0, 0.0), (0.0165, 0.0), (0.0185, 0.007)], 8, "light", cap_top=False).rot("x", math.pi / 2).move(x + cx, y + row, z + 0.0145))
+				p.append(cylinder(0.0075, 0.004, "lens", 6).rot("x", math.pi / 2).move(x + cx, y + row, z + 0.0155))
 		# cooling fins, the U bracket and its foot
 		for i in range(5):
 			p.append(box(r * 1.35, 0.006, 0.03, "bar", 0.0, (x, y - 0.05 + i * 0.025, z - 0.080)))
@@ -364,9 +366,9 @@ def snorkel(u):
 
 
 def lightbar(u):
-	"""A 50 inch double row LED bar on the front of the roof, a slight curve to it."""
-	w = 2 * u.gt - 0.10
-	y = u.H + 0.068
+	"""A 40 inch single row LED bar on the front of the roof, a slight curve to it, blue end caps."""
+	w = min(1.08, 2 * u.gt - 0.10)
+	y = u.H + 0.062
 	z = u.rz - 0.085
 
 	def bow(v):
@@ -376,17 +378,17 @@ def lightbar(u):
 	sec = [(-0.045, -0.030), (-0.045, 0.030), (0.0, 0.041), (0.022, 0.041), (0.026, 0.034), (0.026, -0.034), (0.022, -0.041), (0.0, -0.041)]
 	p.append(loft([[(-w / 2 + w * i / n, y + b, z + a) for a, b in sec] for i in range(n + 1)], "bar").warp(bow))
 	p.append(loft([[(-w / 2 + 0.03 + (w - 0.06) * i / n, y + b, z + 0.0265) for b in (-0.031, 0.031)] for i in range(n + 1)], "bar_plate", caps=False, closed=False).warp(bow))
-	k = 22
+	k = 20
 	for i in range(k):
 		x = -w / 2 + 0.055 + (w - 0.11) * i / (k - 1)
-		for b in (-0.0155, 0.0155):
-			p.append(box(0.041, 0.024, 0.004, "light", 0.0, (x, y + b, z + 0.0285)).warp(bow))
+		p.append(box(0.045, 0.048, 0.004, "light", 0.0, (x, y, z + 0.0285)).warp(bow))
+		p.append(box(0.016, 0.018, 0.004, "lens", 0.0, (x, y, z + 0.0320)).warp(bow))
 	# fins down its back, the end caps with their brackets
 	for i in range(5):
 		p.append(loft([[(-w / 2 + 0.05 + (w - 0.1) * j / n, y - 0.024 + i * 0.012 + b, z + a) for a, b in ((-0.058, -0.002), (-0.058, 0.002), (-0.044, 0.002), (-0.044, -0.002))] for j in range(n + 1)], "bar").warp(bow))
 	for side in (1, -1):
 		x = side * (w / 2 - 0.012)
-		p.append(box(0.012, 0.088, 0.082, "bar_plate", 0.006, (x, y, z - 0.010)).warp(bow))
+		p.append(box(0.016, 0.088, 0.082, "cap", 0.006, (x, y, z - 0.010)).warp(bow))
 		p.append(cylinder(0.011, 0.010, "steel", 6).rot("z", math.pi / 2).move(x + side * 0.014, y, z - 0.11))
 		p.append(box(0.012, 0.13, 0.045, "bar_plate", 0.004, (x + side * 0.010, y - 0.045, z - 0.115)))
 		p.append(box(0.055, 0.010, 0.075, "bar_plate", 0.003, (x + side * 0.004, y - 0.108, z - 0.115)))
@@ -485,8 +487,17 @@ def roofrack(u):
 	p = []
 	o = rounded_rect(w, ln, 0.09, 3)
 	p.append(tube([(a, y + 0.004, zc + b) for a, b in o], 0.021, "rack", 8, closed=True))
-	i_ = rounded_rect(w - 0.035, ln - 0.035, 0.075, 3)
-	p.append(tube([(a, y - 0.014, zc + b) for a, b in i_], 0.014, "rack", 6, closed=True))
+	# the side rails it hangs on: a pressed plate each side with long cut-outs
+	for side in (1, -1):
+		x = side * (w / 2 - 0.006)
+		za, zb_ = zc - ln / 2 + 0.07, zc + ln / 2 - 0.07
+		k = 4
+		p.append(box(0.007, 0.018, zb_ - za, "rack", 0.0, (x, y - 0.070, zc)))
+		for i in range(k + 1):
+			z = za + (zb_ - za) * i / k
+			b = box(0.007, 0.060, 0.050, "rack", 0.0, (x, y - 0.036, z))
+			b.warp(lambda v: (v.x, v.y, v.z + (v.y - y + 0.036) * (0.9 if i < k / 2 else -0.9 if i > k / 2 else 0.0)))
+			p.append(b)
 	n = 9
 	for i in range(n):
 		z = zb + 0.085 + (ln - 0.17) * i / (n - 1)
@@ -506,41 +517,51 @@ def roofrack(u):
 
 
 def rooftent(u):
-	"""A hard shell clamshell tent, shut: two pressed alloy shells with a seal between, latches, the ladder
-	strapped along its side."""
+	"""A soft rooftop tent, packed: folded in half on its alloy base under a black PVC cover that sags between
+	the poles, two buckled straps over it, the ladder laid along its side."""
 	zf, _ = _rack_span(u)
-	w = 2 * (u.gt - 0.025)
+	w = 2 * (u.gt - 0.015)
 	y = u.rack_y + 0.022
-	ln = 2.02
-	zc = zf - 0.02 - ln / 2
+	ln = 1.28
+	zc = zf - 0.03 - ln / 2
+	h = 0.30
 	p = []
-
-	def shell(y0, y1, r0, r1, mat, grow=0.0):
-		o0, o1 = rounded_rect(w + grow, ln + grow, 0.07, 3), rounded_rect(w + grow - r1, ln + grow - r1, 0.06, 3)
-		om = rounded_rect(w + grow - r0, ln + grow - r0, 0.07, 3)
-		return loft([[(a, y0, zc + b) for a, b in om], [(a, y0 + min(0.02, (y1 - y0) * 0.3), zc + b) for a, b in o0], [(a, y1 - min(0.03, (y1 - y0) * 0.4), zc + b) for a, b in o0], [(a, y1, zc + b) for a, b in o1]], mat)
-	p.append(shell(y, y + 0.085, 0.03, 0.0, "shell"))
-	p.append(shell(y + 0.083, y + 0.103, 0.0, 0.0, "strap", -0.012))
-	p.append(shell(y + 0.101, y + 0.205, 0.0, 0.10, "shell", 0.010))
-	# the ribs pressed along the lid, its trim strip, vents at the back
-	for i in range(5):
-		x = (i - 2) * w / 6.0
-		p.append(loft([[(x + a, y + 0.203 + b, zc + z) for a, b in ((-0.045, 0.0), (-0.034, 0.009), (0.034, 0.009), (0.045, 0.0))] for z in (-ln / 2 + 0.16, ln / 2 - 0.16)], "shell"))
-	for side in (1, -1):
-		p.append(box(0.006, 0.014, ln - 0.16, "steel", 0.0, (side * (w / 2 + 0.007), y + 0.124, zc)))
-		for z in (zc + ln / 2 - 0.30, zc - ln / 2 + 0.30):
-			p.append(box(0.016, 0.085, 0.05, "handle", 0.004, (side * (w / 2 + 0.010), y + 0.092, z)))
-			p.append(box(0.022, 0.02, 0.055, "bar", 0.004, (side * (w / 2 + 0.014), y + 0.118, z)))
-	for x in (-0.22, 0.22):
-		p.append(box(0.16, 0.035, 0.010, "bar", 0.004, (x, y + 0.150, zc - ln / 2 - 0.004)))
-	# mounting channels under it; the telescopic ladder, along the right side
 	for x in (-w / 4, w / 4):
-		p.append(box(0.05, 0.022, ln - 0.2, "rack", 0.0, (x, y - 0.010, zc)))
-	x = -(w / 2 + 0.045)
+		p.append(box(0.05, 0.026, ln - 0.06, "steel", 0.0, (x, y - 0.006, zc)))
+	p.append(box(w, 0.026, ln, "steel", 0.006, (0, y + 0.018, zc)))
+	# the cover: full at the sides, its top slack, pulled in under the straps
+	n, m = 14, 12
+	rings = []
+	for i in range(n + 1):
+		z = -ln / 2 + ln * i / n
+		end = max(0.0, (abs(z) - ln / 2 + 0.10) / 0.10)
+		st = math.exp(-((abs(z) - 0.33) / 0.05) ** 2)
+		row = [(w / 2 - 0.004, y + 0.012), (w / 2 + 0.014 - 0.010 * st, y + 0.10)]
+		for k in range(m + 1):
+			a = math.pi * k / m
+			c = math.cos(a)
+			xx = (w / 2 + 0.004) * (1 if c > 0 else -1) * abs(c) ** 0.28
+			top = h * (1.0 - 0.10 * end ** 2) - 0.018 * st + 0.010 * math.sin(z * 17 + c * 4) * (1 - end)
+			row.append((xx * (1.0 - 0.02 * end), y + 0.17 + (top - 0.17) * math.sin(a) ** 0.35 - 0.012 * math.sin(a) * (1 - abs(c))))
+		row += [(-(w / 2 + 0.014 - 0.010 * st), y + 0.10), (-(w / 2 - 0.004), y + 0.012)]
+		rings.append([(a, b, zc + z * (1.0 - 0.03 * (b > y + 0.2) * end)) for a, b in row])
+	p.append(loft(rings, "bar"))
+	for e in (1, -1):
+		row = rings[round((e * 0.33 + ln / 2) / ln * n)]
+		z = zc + e * 0.33
+		p.append(loft([[(a * 1.006, b + (0.006 if b > y + 0.15 else 0.0), z + d) for a, b, _ in row] for d in (-0.021, 0.021)], "webbing", caps=False, closed=False))
+		for side in (1, -1):
+			p.append(box(0.016, 0.060, 0.056, "steel", 0.004, (side * (w / 2 + 0.018), y + 0.115, z)))
+	# the zip round it, the maker's patch at the back
+	p.append(tube([(w / 2 + 0.016, y + 0.062, zc + ln / 2 - 0.03), (w / 2 + 0.016, y + 0.062, zc - ln / 2 + 0.03)], 0.006, "strap", 5))
+	p.append(tube([(-w / 2 - 0.016, y + 0.062, zc + ln / 2 - 0.03), (-w / 2 - 0.016, y + 0.062, zc - ln / 2 + 0.03)], 0.006, "strap", 5))
+	p.append(box(0.26, 0.075, 0.004, "handle", 0.0, (0, y + 0.150, zc - ln / 2 - 0.004)))
+	# the telescopic ladder, along the right side
+	x = -(w / 2 + 0.050)
 	for b in (0.0, 0.042):
-		p.append(tube([(x, y + 0.028 + b, zc - 0.55), (x, y + 0.028 + b, zc + 0.55)], 0.016, "steel", 8))
-	for z in (-0.5, -0.25, 0.0, 0.25, 0.5):
-		p.append(box(0.036, 0.085, 0.022, "bar", 0.004, (x, y + 0.049, zc + z)))
+		p.append(tube([(x, y + 0.016 + b, zc - 0.52), (x, y + 0.016 + b, zc + 0.52)], 0.016, "steel", 8))
+	for z in (-0.5, -0.17, 0.17, 0.5):
+		p.append(box(0.036, 0.085, 0.022, "bar", 0.004, (x, y + 0.037, zc + z)))
 	return p
 
 
@@ -705,7 +726,7 @@ def drawers(u):
 
 
 def fridge(u):
-	"""A steel cased chest fridge on its slide, across the tub's front left corner: fold-down handles, the
+	"""A dark cased chest fridge on its slide, across the tub's front left corner: fold-down handles, the
 	lid's latch, the vents and the little screen."""
 	w, h, d = 0.63, 0.45, 0.37
 	x = u.tw / 2 - w / 2 - 0.075

@@ -18,6 +18,7 @@ utebody.py makes the skin, utedress.py what's drawn on it.
 For each:
   <Name>        the whole ute (parked, and the traffic)
   <Name>Body    without its wheels, for driving: the game spins and steers
+  <Name>Plate   its front number plate, for the Body (a bull bar hides it)
   <Name>Wheel   one wheel, centred, axle along x, rim face towards +x
   <Name>Lite    a lighter whole ute for the far kerbs and the traffic
   <Name>Under   what's under it, for the Body: chassis rails and cross
@@ -60,7 +61,7 @@ OUT = os.path.join(ROOT, "assets", "cars", "utes.glb")
 
 PALETTE = {
 	"body": "f4f4f2", "glass": "26323d", "tyre": "1e1e1e", "rim": "b9bfc4", "rim_dark": "3a3e44", "light": "eef3f6",
-	"drl": "ffffff", "tail": "c8282a", "tail_hi": "ff5a4a", "glass_hi": "6f8494", "amber": "ff9a1f", "trim": "25282c", "chrome": "d8dde2", "grille": "1a1c1f",
+	"drl": "ffffff", "tail": "c8282a", "tail_hi": "ff5a4a", "amber": "ff9a1f", "trim": "25282c", "chrome": "d8dde2", "grille": "1a1c1f",
 	"plate": "f4f4f2", "liner": "2c2e31", "skid": "9aa0a6", "badge": "d8dde2", "hook": "c23a2e", "ford_blue": "1f4f9a",
 	"chassis": "26282b", "diff": "4a4d52", "spring": "1b1d20", "shock": "3a3e44", "drum": "6b6460",
 	"exhaust": "8a847b", "battery": "39424d", "well": "1c1d1f", "lamp_in": "2e343b",
@@ -75,47 +76,47 @@ PALETTE = {
 SPECS = {
 	"Hilux": dict(L=5.33, hw=0.9275, H=1.815, wb=3.085, front=0.985, track=1.55, r=0.39, tw=0.265, gap=0.07,
 		plan=[(2.665, 0.895), (2.2, 0.915), (1.6, 0.922), (0.5, 0.918), (-1.4, 0.922), (-2.665, 0.895)],
-		shoulder=[(2.665, 1.03), (2.2, 1.115), (1.6, 1.175), (1.1, 1.205), (0, 1.225), (-1.2, 1.245), (-2.665, 1.25)],
-		sill=[(2.665, 0.47), (1.2, 0.46), (-0.95, 0.47), (-1.9, 0.50), (-2.665, 0.62)],
-		bonnet=[(2.665, 1.07), (2.45, 1.125), (2.0, 1.19), (1.5, 1.235), (1.0, 1.26)],
+		shoulder=[(2.665, 1.03), (2.2, 1.125), (1.6, 1.19), (1.1, 1.225), (0, 1.24), (-1.2, 1.265), (-2.665, 1.285)],
+		sill=[(2.665, 0.47), (1.2, 0.46), (-0.95, 0.47), (-1.9, 0.51), (-2.665, 0.64)],
+		bonnet=[(2.665, 1.07), (2.45, 1.135), (2.0, 1.21), (1.5, 1.265), (1.2, 1.285)],
 		dome=[(0.95, 0.014), (0.86, 0.018), (0.72, 0.004), (0.62, 0.022), (0.40, 0.030), (0, 0.034)],
 		side=[(0, 0.045), (0.07, 0.018), (0.2, 0.010), (0.42, 0.016), (0.66, 0.010), (0.78, 0.0), (0.88, 0.004), (0.95, 0.018), (1, 0.045)],
 		bulge=0.016, sweep=(0.33, 2.6), face=[(0.46, 0.13), (0.53, 0.05), (0.60, 0.02), (0.68, 0), (0.76, 0.02), (0.90, 0.035), (1.02, 0.06), (1.05, 0.10)],
 		rear=[(0.6, 0.02), (0.72, 0), (1.1, 0.0), (1.25, 0.03)], tail_sweep=0.05,
-		cowl_z=1.16, back_z=-1.10, floor=0.80, belt=1.22,
-		cab=dict(half=[(0, 0.865), (0.25, 0.845), (1, 0.655)], edge=1.735, screen=[(0, 1.20), (0.5, 0.82), (1, 0.41)], back=[(0, -1.09), (1, -0.94)], bow=0.17),
-		win=dict(y0=1.245, y1=1.665, a=0.075, a_top=0.10, lift=0.025, rear=(-0.93, -0.80), rise=0.03, b=0.06, chrome="chrome", wy0=1.285, ww=(0.755, 0.60)),
-		doors=dict(front=1.02, rear=-0.93, arch=0.05, hz=0.14, hy=1.075, handle="chrome"), step="trim",
-		mirror=dict(z=0.80, y=1.27, w=0.20, h=0.165, d=0.15, mat="chrome"), gate=0.735, rim="rim", rim_r=0.236, spokes=6, alloy="split", bar="chrome", fuel=(-1.33, 1.08)),
+		cowl_z=1.42, back_z=-0.875, floor=0.80, belt=1.24,
+		cab=dict(half=[(0, 0.865), (0.25, 0.845), (1, 0.655)], edge=1.735, screen=[(0, 1.44), (0.5, 1.06), (1, 0.67)], back=[(0, -0.865), (1, -0.76)], bow=0.17),
+		win=dict(y0=1.262, y1=1.675, a=0.075, a_top=0.10, lift=0.025, rear=(-0.70, -0.63), rise=0.045, b=0.08, chrome="chrome", wy0=1.305, ww=(0.755, 0.60)),
+		doors=dict(front=1.12, rear=-0.79, arch=0.05, hz=0.14, hy=1.10, handle="chrome"), step="trim",
+		mirror=dict(z=0.95, y=1.285, w=0.20, h=0.165, d=0.15, mat="chrome"), gate=0.735, rim="rim", rim_r=0.236, spokes=6, alloy="split", bar="chrome", fuel=(-1.33, 1.08)),
 	"Ranger": dict(L=5.37, hw=0.959, H=1.884, wb=3.27, front=0.925, track=1.62, r=0.395, tw=0.265, gap=0.075,
 		plan=[(2.685, 0.945), (2.2, 0.952), (1.6, 0.948), (0.5, 0.940), (-1.4, 0.948), (-2.685, 0.925)],
-		shoulder=[(2.685, 1.135), (2.2, 1.185), (1.6, 1.225), (1.1, 1.245), (0, 1.265), (-1.2, 1.285), (-2.685, 1.29)],
-		sill=[(2.685, 0.47), (1.2, 0.47), (-0.95, 0.48), (-1.9, 0.52), (-2.685, 0.63)],
-		bonnet=[(2.685, 1.165), (2.45, 1.215), (2.0, 1.255), (1.5, 1.285), (1.0, 1.305)],
+		shoulder=[(2.685, 1.14), (2.2, 1.195), (1.6, 1.24), (1.1, 1.262), (0, 1.28), (-1.2, 1.31), (-2.685, 1.33)],
+		sill=[(2.685, 0.47), (1.2, 0.47), (-0.95, 0.48), (-1.9, 0.54), (-2.685, 0.68)],
+		bonnet=[(2.685, 1.17), (2.45, 1.225), (2.0, 1.275), (1.5, 1.31), (1.2, 1.32)],
 		dome=[(0.95, 0.020), (0.86, 0.030), (0.76, 0.026), (0.66, 0.002), (0.50, 0.014), (0, 0.018)],
 		side=[(0, 0.040), (0.07, 0.014), (0.2, 0.006), (0.36, 0.012), (0.58, 0.028), (0.70, 0.020), (0.80, 0.002), (0.86, 0), (0.94, 0.014), (1, 0.040)],
 		bulge=0.010, sweep=(0.20, 3.4), face=[(0.44, 0.10), (0.52, 0.02), (0.62, 0), (0.78, 0.012), (0.95, 0.02), (1.08, 0.03), (1.15, 0.07), (1.18, 0.10)],
 		rear=[(0.6, 0.02), (0.72, 0), (1.1, 0.0), (1.29, 0.025)], tail_sweep=0.04,
-		cowl_z=1.18, back_z=-1.16, floor=0.82, belt=1.26,
-		cab=dict(half=[(0, 0.892), (0.25, 0.875), (1, 0.695)], edge=1.80, screen=[(0, 1.20), (0.5, 0.80), (1, 0.38)], back=[(0, -1.14), (1, -1.01)], bow=0.14),
-		win=dict(y0=1.29, y1=1.735, a=0.075, a_top=0.10, lift=0.02, rear=(-1.00, -0.88), rise=0.025, b=0.03, wy0=1.325, ww=(0.785, 0.64)),
-		doors=dict(front=1.00, rear=-0.99, arch=0.05, hz=0.14, hy=1.12, handle="body"), step="trim",
-		mirror=dict(z=0.80, y=1.32, w=0.205, h=0.18, d=0.16, mat="body"), gate=0.755, fuel=(-1.45, 1.12),
+		cowl_z=1.42, back_z=-0.895, floor=0.82, belt=1.275,
+		cab=dict(half=[(0, 0.892), (0.25, 0.875), (1, 0.695)], edge=1.80, screen=[(0, 1.445), (0.5, 1.03), (1, 0.59)], back=[(0, -0.885), (1, -0.80)], bow=0.14),
+		win=dict(y0=1.302, y1=1.74, a=0.075, a_top=0.10, lift=0.02, rear=(-0.75, -0.70), rise=0.025, b=-0.02, wy0=1.34, ww=(0.785, 0.64)),
+		doors=dict(front=1.04, rear=-0.81, arch=0.05, hz=0.14, hy=1.145, handle="body"), step="trim",
+		mirror=dict(z=0.93, y=1.335, w=0.205, h=0.18, d=0.16, mat="body"), gate=0.755, fuel=(-1.45, 1.12),
 		flare_mat="trim", flare_w=0.062, flare_out=0.022, rim="rim", rim_r=0.225, spokes=6, alloy="chunky", bar="trim"),
 	"Shark": dict(L=5.457, hw=0.9855, H=1.925, wb=3.26, front=0.98, track=1.67, r=0.405, tw=0.275, gap=0.075,
 		plan=[(2.729, 0.965), (2.2, 0.978), (1.6, 0.972), (0.5, 0.965), (-1.4, 0.972), (-2.729, 0.955)],
-		shoulder=[(2.729, 1.13), (2.2, 1.19), (1.6, 1.235), (1.1, 1.26), (0, 1.285), (-1.2, 1.30), (-2.729, 1.305)],
-		sill=[(2.729, 0.47), (1.2, 0.48), (-0.95, 0.49), (-1.9, 0.53), (-2.729, 0.64)],
-		bonnet=[(2.729, 1.165), (2.5, 1.225), (2.0, 1.275), (1.5, 1.305), (1.0, 1.32)],
+		shoulder=[(2.729, 1.14), (2.2, 1.205), (1.6, 1.255), (1.1, 1.28), (0, 1.30), (-1.2, 1.335), (-2.729, 1.355)],
+		sill=[(2.729, 0.43), (2.2, 0.45), (1.2, 0.48), (-0.95, 0.49), (-1.9, 0.55), (-2.729, 0.70)],
+		bonnet=[(2.729, 1.175), (2.5, 1.235), (2.0, 1.29), (1.5, 1.33), (1.2, 1.34)],
 		dome=[(0.95, 0.018), (0.86, 0.024), (0.74, 0.006), (0.64, 0.020), (0.40, 0.026), (0, 0.028)],
 		side=[(0, 0.035), (0.07, 0.012), (0.2, 0.006), (0.40, 0.018), (0.62, 0.022), (0.74, 0.006), (0.80, 0), (0.88, 0.006), (0.95, 0.018), (1, 0.045)],
-		bulge=0.010, sweep=(0.24, 3.0), face=[(0.44, 0.09), (0.52, 0.02), (0.62, 0), (0.78, 0.018), (0.95, 0.022), (1.10, 0.035), (1.15, 0.07), (1.18, 0.10)],
+		bulge=0.010, sweep=(0.24, 3.0), face=[(0.40, 0.09), (0.47, 0.02), (0.62, 0), (0.78, 0.018), (0.95, 0.022), (1.10, 0.035), (1.15, 0.07), (1.18, 0.10)],
 		rear=[(0.6, 0.02), (0.72, 0), (1.1, 0.0), (1.30, 0.03)], tail_sweep=0.045,
-		cowl_z=1.18, back_z=-1.20, floor=0.83, belt=1.275,
-		cab=dict(half=[(0, 0.92), (0.25, 0.90), (1, 0.71)], edge=1.84, screen=[(0, 1.21), (0.5, 0.80), (1, 0.36)], back=[(0, -1.18), (1, -1.04)], bow=0.15),
-		win=dict(y0=1.305, y1=1.77, a=0.075, a_top=0.10, lift=0.02, rear=(-1.04, -0.92), rise=0.03, b=0.02, wy0=1.34, ww=(0.81, 0.655)),
-		doors=dict(front=1.01, rear=-1.03, arch=0.05, hz=0.14, hy=1.135, handle="body"), step="trim",
-		mirror=dict(z=0.80, y=1.335, w=0.205, h=0.17, d=0.16, mat="trim"), gate=0.78, gate_handle=0.215, fuel=(-1.50, 1.13),
+		cowl_z=1.45, back_z=-0.945, floor=0.83, belt=1.295,
+		cab=dict(half=[(0, 0.92), (0.25, 0.90), (1, 0.71)], edge=1.84, screen=[(0, 1.475), (0.5, 1.09), (1, 0.69)], back=[(0, -0.935), (1, -0.85)], bow=0.15),
+		win=dict(y0=1.322, y1=1.78, a=0.075, a_top=0.10, lift=0.02, rear=(-0.79, -0.75), rise=0.03, b=-0.01, wy0=1.36, ww=(0.81, 0.655)),
+		doors=dict(front=1.10, rear=-0.85, arch=0.05, hz=0.14, hy=1.165, handle="body"), step="trim",
+		mirror=dict(z=0.94, y=1.355, w=0.205, h=0.17, d=0.16, mat="trim"), gate=0.78, gate_handle=None, fuel=(-1.50, 1.13),
 		flare_mat="trim", flare_w=0.078, flare_out=0.026, rim="rim_dark", rim_r=0.235, spokes=5, alloy="blade", bar="trim"),
 }
 
@@ -123,6 +124,7 @@ SPECS = {
 def put(name, pieces):
 	o = build(name, pieces, PALETTE, None, crease=32)
 	o["ao_floor"] = 0.7       # (paint is smooth panels between few corners: full shading would smear)
+	o["ao_panel"] = 0.8
 	return o
 
 
@@ -220,7 +222,7 @@ def wheel(s, lite=False):
 			for d in (1, -1):
 				p.append(spoke(0.045, rr - 0.008, 0.024, 0.030, xh, xr, 0.030, "rim", a, d * 0.034))
 		elif kind == "chunky":
-			p.append(spoke(0.045, rr - 0.008, 0.060, 0.088, xh, xr, 0.034, "rim", a))
+			p.append(spoke(0.045, rr - 0.008, 0.052, 0.074, xh, xr, 0.034, "rim", a))
 			if not lite:
 				p.append(spoke(0.10, rr - 0.035, 0.012, 0.034, xh + 0.004, xr + 0.0015, 0.006, "rim_dark", a))
 		else:                      # blades: machined on one side, dark on the other
@@ -254,10 +256,10 @@ def wheels_at(s, lite):
 
 # ------------------------------------------------------------------ the body
 
-def body(name, s, lite=False, mid=False, bar=True):
+def body(name, s, lite=False, mid=False, bar=True, plate=True):
 	"""The body with everything on it (utebody.py, utedress.py), and its wheel arches."""
 	u = utedress.dress(name, s, lite, mid)
-	p = u.p
+	p = u.p + (u.front_plate if plate else [])
 	for z in (u.zf, u.zr):
 		p += wells(s, z, u.R, lite or mid, u)
 	if bar:
@@ -428,11 +430,11 @@ def under(name, s, lite=False):
 	p.append(box(2 * rx + 0.1, 0.07, 0.07, "chassis", bevel=0.01, at=(0, ty, tz + 0.18)))
 	for side in (1, -1):
 		p.append(box(0.05, 0.16, 0.25, "chassis", at=(side * rx, ty + 0.08, tz + 0.27)))
-	p.append(box(0.075, 0.075, 0.42, "chassis", bevel=0.008, at=(0, ty, tz + 0.06)))
-	p.append(box(0.055, 0.055, 0.3, "chassis", bevel=0.006, at=(0, ty, tz - 0.2)))
-	p.append(box(0.12, 0.02, 0.12, "chassis", bevel=0.005, at=(0, ty + 0.03, tz - 0.32)))
-	p.append(cylinder(0.014, 0.05, "chrome", 8).move(0, ty + 0.04, tz - 0.32))
-	p.append(lathe([(0.0, -0.025), (0.025, 0.0), (0.0, 0.025)], 12, "chrome").move(0, ty + 0.115, tz - 0.32))
+	p.append(box(0.075, 0.075, 0.42, "chassis", bevel=0.008, at=(0, ty, tz + 0.14)))
+	p.append(box(0.055, 0.055, 0.3, "chassis", bevel=0.006, at=(0, ty, tz - 0.04)))
+	p.append(box(0.12, 0.02, 0.12, "chassis", bevel=0.005, at=(0, ty + 0.03, tz - 0.16)))
+	p.append(cylinder(0.014, 0.05, "chrome", 8).move(0, ty + 0.04, tz - 0.16))
+	p.append(lathe([(0.0, -0.025), (0.025, 0.0), (0.0, 0.025)], 12, "chrome").move(0, ty + 0.115, tz - 0.16))
 	for side in (1, -1):
 		p.append(tube([(side * 0.06, ty - 0.03, tz - 0.08), (side * 0.09, ty - 0.07, tz - 0.12),
 			(side * 0.06, ty - 0.07, tz - 0.16), (side * 0.04, ty - 0.03, tz - 0.12)], 0.009, "chassis", 5))
@@ -554,7 +556,8 @@ def main():
 	reset()
 	made = []
 	for name, s in SPECS.items():
-		made.append(put(name + "Body", body(name, s, bar=False)))
+		made.append(put(name + "Body", body(name, s, bar=False, plate=False)))
+		made.append(put(name + "Plate", utedress.dress(name, s).front_plate))
 		bp = []
 		sports_bar(bp, s)
 		made.append(put(name + "SportsBar", bp))
