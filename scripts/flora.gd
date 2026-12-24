@@ -20,22 +20,22 @@ const MIDS := ["Fig", "Jacaranda", "Poinciana", "PoincianaBloom", "Gum", "Paperb
 
 const COLORS := {
 	"bark": Color("6f5d4b"), "bark_dark": Color("54473b"), "fig_bark": Color("8d877b"),
-	"fig": Color("3f6f38"), "fig_dark": Color("335d2f"),
+	"fig": Color("41623a"), "fig_dark": Color("36532f"),
 	"jacaranda": Color("9b83d6"), "jacaranda_leaf": Color("5f8a48"), "jacaranda_fallen": Color("9d80d2"),
 	"poinciana": Color("6c9e45"), "poinciana_red": Color("e04a2c"),
-	"gum_bark": Color("ddd6c6"), "gum_patch": Color("a8a69a"), "gum_leaf": Color("71895a"),
+	"gum_bark": Color("ddd6c6"), "gum_patch": Color("a8a69a"), "gum_leaf": Color("61774f"),
 	"paperbark": Color("e6dcc5"), "paperbark_leaf": Color("5e7d4c"), "tuckeroo": Color("4f7a3c"),
 	"sheoak": Color("5f7352"), "palm_trunk": Color("8a7a63"), "palm": Color("5f8f3e"), "palm_dead": Color("a68d5f"),
 	"palm_grey": Color("b9b4a8"), "crownshaft": Color("86a650"), "foxtail": Color("5a9440"),
 	"pandanus": Color("6b8f48"), "pandanus_fruit": Color("e08a3a"), "mangrove": Color("5b7550"),
 	"pneumato": Color("6e6455"), "bottlebrush_leaf": Color("4e6f3e"), "bottlebrush_red": Color("d0342c"),
-	"lomandra": Color("7e9c4e"),
+	"lomandra": Color("7e9c4e"), "lomandra_dark": Color("5d7a3a"), "mangrove_bark": Color("b9b5a8"), "paper_dark": Color("a8825f"),
 }
 ## Strap leaves and fronds: thin, so drawn from both sides, and they shimmer
-const STRAP := ["palm", "palm_dead", "foxtail", "pandanus", "lomandra"]
+const STRAP := ["palm", "palm_dead", "foxtail", "pandanus", "lomandra", "lomandra_dark", "paperbark", "paper_dark"]
 ## Crowns of leaf cards (tools/blender/trees.py LEAVES), each a spray from LEAVES
 const CARDS := ["fig", "fig_dark", "jacaranda", "jacaranda_leaf", "poinciana", "poinciana_red", "gum_leaf",
-	"paperbark_leaf", "tuckeroo", "sheoak", "mangrove", "bottlebrush_leaf"]
+	"paperbark_leaf", "tuckeroo", "sheoak", "mangrove", "bottlebrush_leaf", "bottlebrush_red"]
 
 ## Per species: how much it moves in the breeze, and its range of sizes
 const SPECIES := {
@@ -97,7 +97,7 @@ static func mesh(sp: String) -> Mesh:
 			mat.set_shader_parameter("leaves", LEAVES)
 		mat.set_shader_parameter("albedo", COLORS.get(key, Color.MAGENTA))
 		mat.set_shader_parameter("sway", sway)
-		mat.set_shader_parameter("flutter", 0.03 if key in STRAP else 0.0)
+		mat.set_shader_parameter("flutter", 0.03 if key in STRAP and not key.begins_with("paper") else 0.0)
 		# (darker deep in the crown, brighter at the tips: foliage.gdshaderinc)
 		var box := m.get_aabb()
 		mat.set_shader_parameter("crown_top", maxf(box.end.y, 0.5))

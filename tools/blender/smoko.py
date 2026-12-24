@@ -40,8 +40,8 @@ PALETTE = {
 	"rim": "c9d1d8", "light": "fff4c2", "tail": "e5383b", "awning_a": "f4f7fa", "awning_b": "c8402e",
 	"van_inside": "3a2a20", "counter": "b98a55", "steel": "afc0d2", "grip": "22262b", "menu": "26302b",
 	"chalk": "eef0e8", "timber": "b98a55", "cup": "f6f4ee", "sleeve": "9a6a42", "lid": "f6f4ee",
-	"pulp": "b9ad94", "foil": "c9d1d8", "pastry": "c98d45", "pastry_dark": "b87a32", "sauce": "c8241c",
-	"sausage": "b86a4e", "paper": "f4f7fa", "sign": "f4f7fa", "coffee": "5a3a26",
+	"pulp": "b9ad94", "foil": "c9d1d8", "pastry": "cf9040", "pastry_dark": "ad6a2a", "pastry_gold": "e2b265", "pastry_burnt": "7d4520", "mince_dark": "5e3022", "sauce": "c8241c",
+	"sausage": "8a4a36", "paper": "f4f7fa", "sign": "f4f7fa", "coffee": "5a3a26",
 }
 
 
@@ -202,60 +202,126 @@ def menu_board():
 # ---------------------------------------------------------------- the smoko run
 
 def cup_pieces(at=(0, 0, 0), s=1.0):
-	"""A takeaway cup: 95 mm tall, base at `at`."""
+	"""A takeaway cup: 95 mm tall, base at `at`; a kraft sleeve, a lid with its
+	rolled rim, the raised lip you drink from and the slot in it."""
 	x, y, z = at
-	pc = [lathe([(0.0, 0.0), (0.028, 0.0), (0.04, 0.088), (0.0, 0.088)], 16, "cup", cap_top=False)]
-	pc.append(lathe([(0.0315, 0.022), (0.038, 0.07), (0.0395, 0.07), (0.033, 0.022)], 16, "sleeve",
+	pc = [lathe([(0.0, 0.004), (0.026, 0.004), (0.028, 0.0), (0.0293, 0.0), (0.0405, 0.088), (0.0, 0.088)], 28, "cup", cap_top=False)]
+	pc.append(lathe([(0.0322, 0.020), (0.0389, 0.068), (0.0402, 0.068), (0.0335, 0.020)], 28, "sleeve",
 		cap_top=False, cap_bottom=False, loop=True))
-	pc.append(lathe([(0.0, 0.088), (0.043, 0.088), (0.043, 0.094), (0.032, 0.1), (0.0, 0.1)], 16, "lid",
-		cap_bottom=True))
-	pc.append(box(0.012, 0.004, 0.006, "grip", at=(0.025, 0.1, 0)))
+	pc.append(lathe([(0.0405, 0.0845), (0.0438, 0.085), (0.0446, 0.0872), (0.0438, 0.0895), (0.0418, 0.0903), (0.0405, 0.0915), (0.0392, 0.0990),
+		(0.0378, 0.1005), (0.0358, 0.1002), (0.0340, 0.0955), (0.0325, 0.0945), (0.0, 0.0940)], 28, "lid", cap_bottom=False))
+	# (the drinking lip rises on one side, the slot in its top)
+	pc.append(sphere(0.012, "lid", 14, 6, at=(0.0245, 0.0945, 0), s=(0.72, 0.42, 1.25)))
+	pc.append(cylinder(0.0030, 0.0006, "grip", 12).scale(0.75, 1, 1.9).move(0.0245, 0.0993, 0))
 	for p in pc:
 		p.scale(s, s, s).move(x, y, z)
 	return pc
 
 
 def tray():
-	# Moulded pulp: a flat base with four round wells and a ridge in the middle
-	pc = [box(0.23, 0.012, 0.23, "pulp", bevel=0.005, at=(0, 0.006, 0))]
-	for x in (-0.055, 0.055):
-		for z in (-0.055, 0.055):
-			pc.append(lathe([(0.042, 0.0), (0.05, 0.05), (0.054, 0.05), (0.047, 0.0)], 16, "pulp",
-				cap_top=True, cap_bottom=False, loop=True).move(x, 0.0, z))
-	pc.append(box(0.025, 0.07, 0.15, "pulp", bevel=0.01, at=(0, 0.04, 0)))
-	pc.append(box(0.15, 0.07, 0.025, "pulp", bevel=0.01, at=(0, 0.04, 0)))
-	return pc
+	"""Moulded pulp, all one skin: four wells the cups drop into, a raised
+	cross between them, and a rolled-down edge."""
+	def pulp(u, v):
+		a, b = 2 * u - 1, 2 * v - 1
+		# (a square with soft corners)
+		x, z = 0.115 * a * math.sqrt(1 - 0.16 * b * b), 0.115 * b * math.sqrt(1 - 0.16 * a * a)
+		d = min(math.hypot(x - cx, z - cz) for cx in (-0.055, 0.055) for cz in (-0.055, 0.055))
+		t = min(1.0, max(0.0, (d - 0.031) / 0.016))
+		y = 0.003 + 0.045 * t * t * (3 - 2 * t)
+		mid = math.exp(-(min(abs(x), abs(z)) / 0.016) ** 2)
+		y += 0.010 * mid * t
+		e = max(abs(a), abs(b))
+		if e > 0.90:
+			y = max(0.0, y * (1.0 - ((e - 0.90) / 0.10) ** 2 * 0.62))
+		return (x, y, z)
+	return [skin(pulp, 34, 34, 0.0025, "pulp")]
+
+
+def bake(p, tone):
+	"""Oven colour on pastry: gold where it's pale, brown where it's high and caught."""
+	def pick(c, lo, hi):
+		k = tone(c)
+		return lo < k <= hi
+	from wildlife import cut_marks
+	cut_marks(p.bm, lambda c: sum(tone(c) > k for k in (0.40, 0.72, 0.93)))
+	p.bm.faces.index_update()
+	p.paint("pastry_gold", lambda c: pick(c, -9, 0.40))
+	p.paint("pastry_dark", lambda c: pick(c, 0.72, 0.93))
+	p.paint("pastry_burnt", lambda c: pick(c, 0.93, 9))
+	return p
+
+
+def blotch(x, y, z, f=1.0):
+	"""Smooth lumps, about 0 to 1, a couple of centimetres across."""
+	s = math.sin
+	return 0.5 + 0.22 * s(x * 170 * f + 2.1 * s(z * 120 * f)) + 0.20 * s(z * 210 * f + 1.7 * s(x * 150 * f + 1.0)) + 0.12 * s((x + z) * 420 * f + 40 * y)
 
 
 def pie():
-	pc = [lathe([(0.0, 0.0), (0.052, 0.0), (0.064, 0.03), (0.07, 0.032), (0.07, 0.034), (0.0, 0.034)], 20, "foil")]
-	# the pastry lid: domed, with a crimped rim and a steam slit
-	def crust(u, v):
-		a, r = 2 * math.pi * u, 0.066 * v
-		edge = max(0.0, (v - 0.8) / 0.2)
-		return (math.cos(a) * r * (1 + 0.02 * edge * math.sin(18 * a)), 0.034 + 0.019 * (1 - v ** 3) + 0.0012 * math.sin(5 * a + 9 * v) * (1 - v) + edge * 0.005 * (0.5 + 0.5 * math.sin(18 * a)), math.sin(a) * r)
-	pc.append(skin(crust, 54, 7, 0.002, "pastry"))
-	for k in range(5):      # (browned on top, where the oven caught it)
-		a = 1.3 * k + 0.4
-		pc.append(sphere(0.012, "pastry_dark", 8, 4, s=(1.2, 0.12, 0.9), at=(math.cos(a) * 0.043, 0.0465, math.sin(a) * 0.043)))
-	pc.append(box(0.02, 0.003, 0.004, "pastry_dark", at=(0, 0.053, 0)))
-	# a squiggle of sauce on top
-	pts = [(-0.03 + k * 0.006, 0.055, 0.012 * math.sin(k * 1.2)) for k in range(11)]
-	pc.append(tube(pts, 0.0055, "sauce", 6))
+	"""A hand-size meat pie: a shallow foil tray, straight pastry sides, a flaky
+	lid that's puffed up and browned, crimped round its edge, sauce on top."""
+	pc = [lathe([(0.0, 0.0), (0.047, 0.0), (0.053, 0.014), (0.0565, 0.016), (0.0570, 0.0145), (0.0540, 0.0125), (0.0485, 0.001)], 40, "foil", cap_top=False)]
+	side = skin(lambda u, v: (math.cos(2 * math.pi * u) * (0.0495 + 0.0085 * v), 0.004 + 0.026 * v, math.sin(2 * math.pi * u) * (0.0495 + 0.0085 * v)), 48, 4, 0.002, "pastry_gold")
+	pc.append(side)
+
+	def top(x, z):
+		r = min(1.0, math.hypot(x, z) / 0.0605)
+		a = math.atan2(z, x)
+		y = 0.030 + 0.0135 * (1 - r ** 4) + 0.0024 * (blotch(x, 0, z) - 0.5) * (1 - r ** 6)
+		y += 0.0035 * math.exp(-((r - 0.93) / 0.055) ** 2) * (0.62 + 0.38 * math.sin(26 * a))      # (the crimp)
+		return y - 0.004 * max(0.0, r - 0.95) / 0.05
+
+	def lid(u, v):
+		a = 2 * math.pi * u
+		r = 0.0605 * v * (1 + 0.012 * math.sin(26 * a) * max(0.0, v - 0.8) * 5)
+		x, z = math.cos(a) * r, math.sin(a) * r
+		return (x, top(x, z), z)
+	crust = skin(lid, 104, 20, 0.002, "pastry")
+	bake(crust, lambda c: blotch(c.x + 0.013, 0, c.z, 0.8) + (0.22 if math.hypot(c.x, c.z) > 0.053 and c.y > 0.0325 else 0.0) - (0.35 if math.hypot(c.x, c.z) > 0.0585 else 0.0))
+	pc.append(crust)
+
+	# A good squeeze of sauce, run out where it likes
+	def sauce(u, v):
+		a = 2 * math.pi * u
+		r = v * (0.021 + 0.0075 * math.sin(2 * a + 0.6) + 0.0045 * math.sin(3 * a) + 0.003 * math.sin(5 * a + 1))
+		x, z = 0.006 + math.cos(a) * r * 1.15, -0.002 + math.sin(a) * r
+		return (x, top(x, z) + 0.0028 * math.sqrt(max(0.0, 1 - v ** 4)) + 0.0006, z)
+	pc.append(skin(sauce, 40, 7, 0.0008, "sauce"))
 	return pc
 
 
 def sausage_roll():
-	pc = [box(0.18, 0.003, 0.14, "paper", at=(0, 0.0015, 0)).rot("y", 0.2)]
-	roll = lathe([(0.018, -0.066), (0.0255, -0.062), (0.027, -0.045), (0.0262, -0.02), (0.0272, 0.0), (0.0262, 0.02), (0.027, 0.045), (0.0255, 0.062), (0.018, 0.066)], 18, "pastry")
-	roll.rot("z", math.pi / 2).scale(1, 0.88, 1).move(0, 0.0252, 0)
-	pc.append(roll)
-	for sx in (-1, 1):
-		pc.append(rod(0.016, 0.004, "sausage", 10).rot("z", math.pi / 2).move(sx * 0.066, 0.024, 0))
-		pc.append(torus(0.02, 0.006, "pastry_dark", 12, 5).rot("z", math.pi / 2).move(sx * 0.064, 0.025, 0))
-	# the flaky scored top
-	for k in range(4):
-		pc.append(box(0.005, 0.003, 0.03, "pastry_dark").rot("y", 0.6).move(-0.045 + k * 0.03, 0.0465, 0))
+	"""A sausage roll on its paper bag: puff pastry folded over and pressed
+	down along one side, scored and browned on top, the mince at each end."""
+	pc = [skin(lambda u, v: ((u - 0.5) * 0.20, 0.0015 + 0.004 * max(0.0, abs(2 * u - 1) - 0.7) + 0.003 * max(0.0, abs(2 * v - 1) - 0.6) * (1 + math.sin(u * 9)), (v - 0.5) * 0.14), 12, 8, 0.0008, "paper").rot("y", 0.2)]
+	L = 0.068
+
+	def roll(u, v):
+		a, x = 2 * math.pi * u, (v - 0.5) * 2 * L
+		ca, sa = math.cos(a), math.sin(a)
+		# (a loaf, flat underneath, plumper in the middle, its ends pinched in a little)
+		end = max(0.0, abs(2 * v - 1) - 0.86) / 0.14
+		w = 0.0285 * (1 - 0.10 * end) * (1 + 0.03 * math.sin(x * 95 + 1))
+		h = (0.0235 if sa > 0 else 0.0165) * (1 - 0.08 * end)
+		k = 2 / 2.7
+		z = math.copysign(abs(ca) ** k, ca) * w
+		y = math.copysign(abs(sa) ** k, sa) * h
+		if sa > 0.15:      # (the layers lift between the knife's slashes)
+			y += 0.0022 * abs(math.sin((x + z * 0.5) * 118)) * sa + 0.0012 * (blotch(x, 0, z) - 0.5)
+		if ca > 0.72 and sa < 0.25:      # (the pressed seam)
+			z += 0.0045 * (0.6 + 0.4 * math.sin(x * 330))
+		return (x, 0.0185 + y, z)
+	p = skin(roll, 60, 56, 0.0024, "pastry")
+	bake(p, lambda c: (blotch(c.x, 0, c.z, 0.8) - 0.10 + 13.0 * (c.y - 0.033)) if c.y > 0.022 else 0.55 - 26.0 * (0.022 - c.y))
+	pc.append(p)
+	for s in (-1, 1):
+		def mince(u, v, s=s):
+			a = 2 * math.pi * u
+			r = v * (1 + 0.05 * math.sin(7 * a))
+			return (s * (L - 0.004 + 0.0045 * math.sqrt(max(0.0, 1 - v * v)) + 0.0011 * math.sin(a * 5 + v * 14) * v), 0.0195 + math.sin(a) * r * 0.0165, math.cos(a) * r * 0.0215)
+		m = skin(mince, 26, 6, 0.0008, "sausage")
+		m.paint("mince_dark", lambda c: math.sin(c.y * 900) * math.sin(c.z * 760 + 1) > 0.25)
+		pc.append(m)
 	return pc
 
 

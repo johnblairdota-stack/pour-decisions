@@ -2,11 +2,13 @@
 
 Run:  python tools/looks/leaves.py
 
-Four sprays side by side, each growing up from the middle of its bottom edge:
+Six sprays side by side, each growing up from the middle of its bottom edge:
   0  broad glossy leaves (fig, tuckeroo, mangrove)
   1  ferny, small paired leaflets (jacaranda, poinciana)
   2  long narrow leaves that hang (gum, paperbark, bottlebrush)
   3  fine needles (she-oak)
+  4  blossom: loose heads of small flowers (jacaranda, poinciana)
+  5  one bottlebrush: a stem furred all round with bristles
 Alpha is the leaf's outline, the colour a grey that lightens or darkens each
 leaf (the game tints it: shaders/foliage_card.gdshader).
 """
@@ -74,10 +76,53 @@ def spray(kind):
 	return im.resize((N, N), Image.LANCZOS)
 
 
+def blossom():
+	"""Flower heads on short stalks, gaps between them."""
+	rng = random.Random(90)
+	z = N * S
+	im = Image.new("LA", (z, z), (150, 0))
+	d = ImageDraw.Draw(im)
+	for i in range(9):
+		a = -1.15 + 2.3 * i / 8 + rng.uniform(-0.1, 0.1)
+		ln = z * rng.uniform(0.5, 0.86) * (1.0 - 0.3 * abs(a))
+		tip = (z * 0.5 + math.sin(a) * ln, z * 0.97 - math.cos(a) * ln)
+		d.line([(z * 0.5, z * 0.97), tip], fill=(92, 255), width=int(z * 0.008))
+		for k in range(26):
+			t = rng.uniform(0.35, 1.04)
+			w = z * 0.085 * math.sin(math.pi * min(1.0, 0.25 + (t - 0.35) * 0.9))
+			x = z * 0.5 + math.sin(a) * ln * t + rng.uniform(-w, w)
+			y = z * 0.97 - math.cos(a) * ln * t + rng.uniform(-w, w)
+			tone = int(rng.uniform(150, 250))
+			b = rng.uniform(0, 6.28)
+			for q in range(5):
+				leaf(d, x, y, b + q * 1.2566, z * rng.uniform(0.026, 0.04), z * 0.026, max(90, tone - (q % 2) * 26))
+	return im.resize((N, N), Image.LANCZOS)
+
+
+def bristles():
+	rng = random.Random(91)
+	z = N * S
+	im = Image.new("LA", (z, z), (150, 0))
+	d = ImageDraw.Draw(im)
+	for k in range(620):
+		t = rng.random()
+		y = z * (0.93 - 0.80 * t)
+		sd = rng.choice((-1, 1))
+		a = sd * rng.uniform(0.75, 1.45)
+		ln = z * 0.24 * rng.uniform(0.75, 1.0) * (0.75 + 0.25 * math.sin(math.pi * t))
+		tip = (z * 0.5 + math.sin(a) * ln, y - math.cos(a) * ln)
+		tone = int(rng.uniform(120, 215))
+		d.line([(z * 0.5 + rng.uniform(-0.02, 0.02) * z, y), tip], fill=(tone, 255), width=int(z * 0.007))
+		d.ellipse([tip[0] - z * 0.007, tip[1] - z * 0.007, tip[0] + z * 0.007, tip[1] + z * 0.007], fill=(250, 255))
+	return im.resize((N, N), Image.LANCZOS)
+
+
 def main():
-	W = Image.new("LA", (N * 4, N), (150, 0))
+	W = Image.new("LA", (N * 6, N), (150, 0))
 	for k in range(4):
 		W.paste(spray(k), (k * N, 0))
+	W.paste(blossom(), (4 * N, 0))
+	W.paste(bristles(), (5 * N, 0))
 	# (the grey bleeds out past each leaf's edge, so no dark fringe)
 	g, a = W.split()
 	fill = Image.composite(g, Image.new("L", g.size, 165), a.point(lambda v: 255 if v > 128 else 0))

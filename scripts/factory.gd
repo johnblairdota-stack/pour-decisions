@@ -262,7 +262,7 @@ const PROP_COLORS := {
 	"drum": Color("e8ebee"), "livery": Color("ff7a1a"), "light": Color("fff4c2"), "tail": Color("e5383b"),
 	"amber": Color("ffb020"), "machine_dark": Color("e0a800"), "water": Color("4f8fbf"), "grille": Color("2b2b2b"),
 	"agi_green": Color("0b6239"), "black": Color("24272b"), "steel": Color("afc0d2"), "lamp_glass": Color("fff4c2"),
-	"yellow": Color("f0b41e"), "pump_white": Color("eef0ee"), "pump_red": Color("c8202a"),
+	"yellow": Color("f0b41e"), "pump_white": Color("eef0ee"), "pump_red": Color("c8202a"), "pipe_cream": Color("e9e2c8"),
 	# The tall plant (tools/blender/towers.py)
 	"orange": Color("ff7a1a"), "ballast": Color("a7aaa6"), "hc_yellow": Color("e6a417"), "galv": Color("aeb6bb"),
 	"bolt": Color("3b3d40"),
@@ -287,8 +287,8 @@ const PROP_COLORS := {
 	"van": Color("f2efe6"), "van_stripe": Color("5a3a26"), "van_trim": Color("2b2e33"), "awning_a": Color("f4f7fa"),
 	"awning_b": Color("c8402e"), "van_inside": Color("3a2a20"), "counter": Color("b98a55"), "menu": Color("26302b"),
 	"chalk": Color("eef0e8"), "cup": Color("f6f4ee"), "sleeve": Color("9a6a42"), "lid": Color("f6f4ee"),
-	"pulp": Color("b9ad94"), "foil": Color("c9d1d8"), "pastry": Color("c98d45"), "pastry_dark": Color("b87a32"),
-	"sauce": Color("c8241c"), "sausage": Color("b86a4e"), "paper": Color("f4f7fa"), "coffee": Color("5a3a26"),
+	"pulp": Color("b9ad94"), "foil": Color("c9d1d8"), "pastry": Color("cf9040"), "pastry_dark": Color("ad6a2a"), "pastry_gold": Color("e2b265"), "pastry_burnt": Color("7d4520"), "mince_dark": Color("5e3022"),
+	"sauce": Color("c8241c"), "sausage": Color("8a4a36"), "paper": Color("f4f7fa"), "coffee": Color("5a3a26"),
 }
 static var _libs := {}
 static var _paints := {}

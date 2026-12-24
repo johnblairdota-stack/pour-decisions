@@ -47,10 +47,10 @@ PALETTE = {
 	"turkey": "1d1d1f", "turkey_brown": "3a2e26", "wattle_red": "d0342c", "wattle_yellow": "f2c14e",
 	"leg_grey": "6d6c6e", "ibis": "f1efe8", "ibis_dirty": "d8d2c0", "black": "151515", "lap_brown": "8a6f4e",
 	"lap_white": "f4f2ea", "lap_yellow": "f2d23c", "leg_pink": "c98a7a", "curlew": "8d7f6b", "curlew_streak": "5a4d3e",
-	"eye_yellow": "f2c94c", "eye": "151515", "magpie_white": "f4f4f2", "kooka_brown": "7a5a3c", "kooka_cream": "efe4cf",
+	"eye_yellow": "f2c94c", "eye": "151515", "magpie_white": "f4f4f2", "kooka_brown": "5c4532", "kooka_cream": "efe4cf",
 	"kooka_blue": "4f7fb0", "bill_dark": "2e2a26", "bill_pale": "d9c7a0", "lori_green": "3f9a3a", "lori_blue": "3255b0",
 	"lori_orange": "f08a24", "lori_red": "d9302c", "pelican": "f6f4ee", "pelican_black": "222222", "bill_pink": "f2b8a8",
-	"koala": "8d9196", "koala_light": "e6e2da", "nose": "1d1d1d", "possum": "6d6c6e", "possum_dark": "2a2a2a",
+	"koala": "8d9196", "koala_light": "cfcac0", "koala_brown": "837b75", "koala_dark": "55524f", "nose": "1d1d1d", "possum": "7f7768", "possum_dark": "2a2a2a",
 	"possum_pink": "e7a7a0", "dragon": "6f7a5a", "dragon_dark": "3a3f33", "dragon_red": "b8553a",
 }
 
@@ -292,15 +292,15 @@ def magpie():
 
 def kookaburra():
 	root = empty("Kookaburra")
-	pc = [flesh([(0.105, -0.095, 0.016, 0.016), (0.125, -0.070, 0.046, 0.044), (0.175, -0.025, 0.070, 0.066), (0.235, 0.010, 0.072, 0.070), (0.290, 0.022, 0.060, 0.060), (0.335, 0.028, 0.052, 0.052)], "kooka_cream", 20,
-		marks=lambda c: "kooka_brown" if c.z < -0.02 and c.y > 0.15 else ("ibis_dirty" if c.z > 0.02 and math.sin(c.y * 260) > 0.75 else None))]
+	pc = [flesh([(0.105, -0.095, 0.016, 0.016), (0.125, -0.070, 0.046, 0.044), (0.175, -0.025, 0.070, 0.066), (0.235, 0.010, 0.072, 0.070), (0.290, 0.022, 0.060, 0.060), (0.335, 0.028, 0.052, 0.052)], "kooka_cream", 26, 5,
+		marks=lambda c: "kooka_brown" if c.z < -0.02 and c.y > 0.15 else None)]
 	for s in (-1, 1):
 		pc += folded(s, [(0.292, 0.010, 0.006, 0.012, 0.055), (0.262, -0.004, 0.015, 0.036, 0.068), (0.205, -0.034, 0.016, 0.042, 0.068), (0.150, -0.066, 0.009, 0.028, 0.048)], "kooka_brown",
 			[((0.066, 0.190, -0.040 - 0.014 * k), (0.026, 0.080 + 0.012 * k, -0.120 - 0.006 * k), 0.022) for k in range(3)], "kooka_brown",
-			marks=lambda c: "kooka_blue" if c.y > 0.215 and math.sin(c.y * 190) * math.sin(c.z * 170 + 1) > 0.15 else None)
+			marks=lambda c: "kooka_blue" if ((c.y - 0.243) / 0.026) ** 2 + ((c.z + 0.012 + (0.243 - c.y) * 0.5) / 0.030) ** 2 < 1.0 else None)
 	put("Kookaburra_Body", pc, root)
 	h = empty("Head", (0, 0.36, 0.03), root)
-	head = flesh([(-0.030, -0.002, 0.052, 0.050), (-0.006, -0.012, 0.058, 0.058), (0.020, 0.000, 0.060, 0.056), (0.022, 0.030, 0.054, 0.046), (0.010, 0.058, 0.036, 0.031), (0.004, 0.068, 0.026, 0.024)], "kooka_cream", 22,
+	head = flesh([(-0.030, -0.002, 0.052, 0.050), (-0.006, -0.012, 0.058, 0.058), (0.020, 0.000, 0.060, 0.056), (0.022, 0.030, 0.054, 0.046), (0.010, 0.058, 0.036, 0.031), (0.004, 0.068, 0.026, 0.024)], "kooka_cream", 32, 6,
 		marks=lambda c: "kooka_brown" if (abs(c.x) > 0.030 and -0.004 < c.y < 0.020) or (abs(c.x) < 0.024 and c.y > 0.045) else None)
 	up = beak([(0.010, 0.056, 0.026, 0.016), (0.008, 0.095, 0.020, 0.012), (0.003, 0.130, 0.011, 0.008), (-0.004, 0.152, 0.002, 0.003)], "bill_dark", 12)
 	low = beak([(-0.008, 0.056, 0.024, 0.013), (-0.007, 0.095, 0.018, 0.010), (-0.007, 0.128, 0.009, 0.006), (-0.006, 0.146, 0.002, 0.002)], "bill_pale", 12)
@@ -394,15 +394,14 @@ def tufts(centre, r, n, ln, mat, seed, arc=(0.0, 2 * math.pi), flat=(1, 1, 0.5))
 def koala():
 	"""Sitting up against a trunk (on its -z side, 0.4 m off), arms round it."""
 	root = empty("Koala")
-	body = flesh([(-0.005, -0.03, 0.05, 0.05), (0.03, 0.0, 0.130, 0.125), (0.13, 0.02, 0.170, 0.160), (0.25, 0.01, 0.160, 0.150), (0.36, 0.0, 0.130, 0.120), (0.44, 0.0, 0.092, 0.090), (0.50, 0.005, 0.075, 0.075)], "koala", 22,
-		marks=lambda c: "koala_light" if c.z > 0.055 + 0.25 * abs(c.x) and c.y > 0.05 else None)
+	body = flesh([(-0.005, -0.03, 0.05, 0.05), (0.03, 0.015, 0.150, 0.130), (0.12, 0.035, 0.185, 0.165), (0.23, 0.030, 0.165, 0.150), (0.34, 0.010, 0.132, 0.122), (0.43, 0.0, 0.100, 0.096), (0.50, 0.005, 0.075, 0.075)], "koala", 32, 6,
+		marks=lambda c: "koala_light" if c.y < 0.075 + 2.0 * c.x * c.x and c.z > -0.02 else ("koala_brown" if c.y > 0.25 + 3.5 * c.x * c.x and c.z > 0.01 else None))
 	pc = [body]
 	for s in (-1, 1):
 		pc.append(flesh([(0.40, 0.01, 0.040, 0.045, 0.10 * s), (0.385, -0.04, 0.054, 0.058, 0.150 * s), (0.355, -0.14, 0.047, 0.050, 0.188 * s), (0.350, -0.24, 0.038, 0.040, 0.180 * s), (0.375, -0.315, 0.034, 0.030, 0.150 * s), (0.390, -0.335, 0.012, 0.012, 0.140 * s)], "koala", 12, 3))
 		pc.append(flesh([(0.09, 0.02, 0.060, 0.070, 0.09 * s), (0.10, -0.01, 0.076, 0.082, 0.150 * s), (0.075, -0.12, 0.058, 0.060, 0.185 * s), (0.050, -0.22, 0.045, 0.045, 0.172 * s), (0.070, -0.30, 0.038, 0.034, 0.150 * s), (0.085, -0.325, 0.012, 0.012, 0.142 * s)], "koala", 12, 3))
 		pc += claws((0.150 * s, 0.395, -0.322), (-0.030 * s, 0.0, -0.030), 4, 0.0065, "nose", 0.013)
 		pc += claws((0.150 * s, 0.090, -0.312), (-0.030 * s, 0.0, -0.030), 4, 0.0065, "nose", 0.013)
-	pc += tufts((0, 0.41, 0.075), 0.045, 9, 0.030, "koala_light", 3, (math.pi, 2 * math.pi))
 	put("Koala_Body", pc, root)
 	h = empty("Head", (0, 0.52, 0.02), root)
 	head = flesh([(0.005, -0.115, 0.03, 0.03), (0.010, -0.085, 0.092, 0.080), (0.010, -0.02, 0.126, 0.108), (0.002, 0.04, 0.116, 0.098), (-0.012, 0.085, 0.082, 0.066), (-0.022, 0.115, 0.050, 0.038), (-0.024, 0.128, 0.02, 0.016)], "koala", 22,
@@ -412,9 +411,9 @@ def koala():
 	pc.append(tube([(-0.034, -0.050, 0.098), (0.0, -0.057, 0.113), (0.034, -0.050, 0.098)], 0.003, "nose", 4))
 	for s in (-1, 1):
 		c = (0.142 * s, 0.072, -0.020)
-		pc += [sphere(0.066, "koala", 14, 8, at=c, s=(1.0, 0.95, 0.42)), sphere(0.048, "possum_pink", 12, 7, at=(c[0], c[1] - 0.004, c[2] + 0.016), s=(0.9, 0.85, 0.35))]
-		pc += tufts(c, 0.056, 24, 0.021, "koala", 11 + s, (-0.9, 2.6) if s > 0 else (0.55, 4.05))
-		pc += tufts((c[0], c[1] - 0.012, c[2] + 0.022), 0.034, 14, 0.022, "koala_light", 21 + s, (math.pi, 2 * math.pi))
+		pc += [sphere(0.066, "koala", 14, 8, at=c, s=(1.0, 0.95, 0.42)), sphere(0.048, "koala_dark", 12, 7, at=(c[0], c[1] - 0.004, c[2] + 0.016), s=(0.9, 0.85, 0.35))]
+		pc += tufts(c, 0.054, 46, 0.040, "koala", 11 + s, (-1.2, 2.6) if s > 0 else (0.55, 4.35))
+		pc += tufts((c[0], c[1] - 0.012, c[2] + 0.022), 0.026, 44, 0.040, "koala_light", 21 + s, (math.pi * 0.9, 2.1 * math.pi))
 	put("Head_Parts", pc, h)
 
 

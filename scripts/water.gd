@@ -52,6 +52,8 @@ static func mesh(name: String) -> Mesh:
 		var key := src.resource_name if src != null else ""
 		if not _mats.has(key):
 			_mats[key] = F.painted(F.color_mat(COLORS.get(key, Color.MAGENTA), false), LIB)
+			if key.begins_with("rock"):
+				_mats[key].set_shader_parameter("bristle", 0.0)
 		m.surface_set_material(i, _mats[key])
 	_meshes[name] = m
 	return m

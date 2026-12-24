@@ -354,9 +354,11 @@ def channel_pile(name, mat, top):
 
 
 def mooring_buoy():
-	put("MooringBuoy", [lathe([(0.0, -0.20), (0.20, -0.16), (0.335, 0.0), (0.36, 0.10), (0.335, 0.20), (0.20, 0.34), (0.07, 0.37), (0.0, 0.37)], 18, "buoy"),
-		torus(0.358, 0.016, "sail_cover", 20, 5).move(0, 0.10, 0), tube([(0, 0.35, 0), (0, 0.45, 0)], 0.035, "rail", 8),
-		torus(0.075, 0.016, "rail", 14, 6).rot("x", math.pi / 2).move(0, 0.51, 0)])
+	put("MooringBuoy", [lathe([(0.0, -0.22), (0.12, -0.21), (0.24, -0.15), (0.32, -0.05), (0.352, 0.05)], 32, "buoy", cap_top=False),
+		lathe([(0.352, 0.05), (0.358, 0.055), (0.358, 0.145), (0.352, 0.15)], 32, "sail_cover", cap_top=False, cap_bottom=False),
+		lathe([(0.352, 0.15), (0.32, 0.25), (0.24, 0.34), (0.13, 0.395), (0.05, 0.41), (0.0, 0.41)], 32, "buoy", cap_bottom=False),
+		lathe([(0.055, 0.40), (0.055, 0.425), (0.022, 0.43), (0.022, 0.46), (0.0, 0.46)], 14, "rail"),
+		torus(0.042, 0.011, "rail", 18, 7).rot("x", math.pi / 2).move(0, 0.495, 0)])
 
 
 def pontoon():
@@ -407,27 +409,27 @@ def pontoon():
 # ---------------------------------------------------------------- the bank
 
 def rocks():
-	"""Three quarried revetment rocks, about a metre across: broken faces,
-	chipped edges."""
+	"""Three quarried revetment rocks, about a metre across: split blocks with
+	flat broken faces and sharp corners."""
 	for k in range(3):
-		rng = random.Random(40 + k)
+		rng = random.Random(61 + k)
 		p = Piece("rock")
 		p.wound = True
-		bmesh.ops.create_icosphere(p.bm, subdivisions=2, radius=0.62)
-		cuts = []
-		for _ in range(13):      # (split off flat faces, as the quarry does)
-			d = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
-			cuts.append((d, rng.uniform(0.38, 0.54)))
+		# (a block knocked out of true, then its corners broken off)
+		hx, hy, hz = rng.uniform(0.48, 0.60), rng.uniform(0.34, 0.44), rng.uniform(0.42, 0.52)
+		bmesh.ops.create_cube(p.bm, size=2.0)
 		for v in p.bm.verts:
-			for d, r in cuts:
-				h = v.co.dot(d) - r
-				if h > 0:
-					v.co -= d * h
-			v.co *= 1.0 + 0.035 * math.sin(v.co.x * 17 + k) * math.sin(v.co.y * 13) * math.sin(v.co.z * 19)
-		bmesh.ops.dissolve_limit(p.bm, angle_limit=0.22, verts=p.bm.verts, edges=p.bm.edges)
+			v.co = Vector((v.co.x * hx * rng.uniform(0.78, 1.1), v.co.y * hy * rng.uniform(0.8, 1.12), v.co.z * hz * rng.uniform(0.78, 1.1)))
+		for i in range(17):
+			d = Vector((rng.gauss(0, 1), rng.gauss(0.25, 0.8), rng.gauss(0, 1))).normalized()
+			reach = max(v.co.dot(d) for v in p.bm.verts)
+			g = p.bm.verts[:] + p.bm.edges[:] + p.bm.faces[:]
+			bmesh.ops.bisect_plane(p.bm, geom=g, plane_co=d * reach * rng.uniform(0.76, 0.93), plane_no=d, clear_outer=True)
+			bmesh.ops.holes_fill(p.bm, edges=[e for e in p.bm.edges if e.is_boundary])
 		bmesh.ops.triangulate(p.bm, faces=p.bm.faces)
-		p.scale(rng.uniform(0.95, 1.3), rng.uniform(0.62, 0.85), rng.uniform(0.85, 1.1))
-		p.paint("rock_dark", lambda c: c.y < -0.12)
+		bmesh.ops.recalc_face_normals(p.bm, faces=p.bm.faces[:])
+		bmesh.ops.split_edges(p.bm, edges=[e for e in p.bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > 0.12])
+		p.paint("rock_dark", lambda c: c.y < -0.16)
 		put("Rock%d" % k, [p])
 
 

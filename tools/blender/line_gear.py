@@ -11,7 +11,7 @@ from kit import arc_points, box, cylinder, extrude, lathe, panel, plate, sphere,
 
 LINE = 1.65                       # how much bigger than life the line is drawn
 PIPE_R, FLANGE_R = 0.0665, 0.074  # real, m
-RING_IN, RING_OUT, RING_W = 0.0745, 0.0975, 0.052
+RING_IN, RING_OUT, RING_W = 0.0745, 0.0975, 0.064
 HINGE = RING_OUT + 0.017          # the hinge pin's distance from the pipe's middle
 HALF_PI = math.pi / 2
 

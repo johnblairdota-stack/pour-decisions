@@ -14,7 +14,7 @@ import math
 from mathutils import Matrix, Vector
 
 import kit
-from kit import box, empty, loft, panel, plate, tube
+from kit import box, empty, lathe, loft, panel, plate, tube
 
 LS = 4.14
 LW = 2.3
@@ -264,29 +264,42 @@ def crane_trolley():
 
 
 def crane_hook():
+	"""The hook block off John's crane photo: a wide red box of two cheek plates
+	with cut corners, a sheave near each end for the outer falls, the middle fall
+	on a socket on top, a swivel under it and a dark forged hook. Rope at y 0."""
 	p = []
-	# The block: two cheek plates round the sheaves, weights either side, hazard stripes
-	outline = [(-0.2, -0.66), (0.2, -0.66), (0.36, -0.34), (0.3, 0.0), (0.12, 0.08), (-0.12, 0.08), (-0.3, 0.0), (-0.36, -0.34)]
+	outline = [(-0.33, -0.60), (0.33, -0.60), (0.50, -0.44), (0.50, -0.12), (0.42, -0.06), (-0.42, -0.06), (-0.50, -0.12), (-0.50, -0.44)]
 	for s in (-1, 1):
-		p.append(plate(outline, s * 0.12 - 0.02, s * 0.12 + 0.02, Y).move(0, 0, 0))
-		for k, x in enumerate((-0.17, 0.0, 0.17)):
-			p.append(panel(0.13, 0.34, 0.09, Y if k % 2 else "grille", 0.01, at=(x, -0.36, s * 0.185)))
-	p.append(cylinder(0.25, 0.09, "dark_steel", 18).rot("x", math.pi / 2).move(0, -0.2, 0))
-	p.append(cylinder(0.05, 0.38, "galv", 8).rot("x", math.pi / 2).move(0, -0.2, 0))
-	p.append(panel(0.26, 0.16, 0.22, "dark_steel", 0.02, at=(0, -0.68, 0)))
-	p.append(cylinder(0.05, 0.16, "galv", 10, at=(0, -0.8, 0)))
-	# The hook itself: thick at the bowl, thin at the tip, a sprung latch across the mouth
-	pts = [(0, -0.84, 0), (0.05, -0.92, 0)]
-	for k in range(13):
-		a = math.radians(38 - k * 20.5)
-		pts.append((math.cos(a) * 0.15 - 0.03, -1.05 + math.sin(a) * 0.15, 0))
+		p.append(plate(outline, s * 0.105 - 0.018, s * 0.105 + 0.018, "red", 0.008))
+		for x in (-0.30, 0.30):
+			# the sheave's pin: boss, washer and nut
+			p.append(cylinder(0.075, 0.02, "red", 16).rot("x", math.pi / 2).move(x, -0.30, s * 0.133 - 0.01))
+			p.append(cylinder(0.042, 0.05, "galv", 6).rot("x", math.pi / 2).move(x, -0.30, s * 0.15 - 0.025))
+		for x, y in ((-0.44, -0.16), (0.44, -0.16), (-0.13, -0.12), (0.13, -0.12), (-0.30, -0.54), (0.30, -0.54), (0.0, -0.44)):
+			p.append(cylinder(0.018, 0.03, "galv", 6).rot("x", math.pi / 2).move(x, y, s * 0.13 - 0.015))
+	for x in (-0.30, 0.30):
+		p.append(lathe([(0.0, -0.035), (0.215, -0.035), (0.225, -0.028), (0.185, -0.008), (0.185, 0.008), (0.225, 0.028), (0.215, 0.035), (0.0, 0.035)], 24, "dark_steel").rot("x", math.pi / 2).move(x, -0.30, 0))
+	# The spacer along the bottom, and the socket the middle fall ends in
+	p.append(panel(0.62, 0.05, 0.19, "red", 0.01, at=(0, -0.57, 0)))
+	p.append(panel(0.13, 0.16, 0.19, "red", 0.01, at=(0, -0.13, 0)))
+	p.append(lathe([(0.05, -0.08), (0.06, -0.04), (0.035, 0.10), (0.022, 0.12)], 10, "dark_steel"))
+	# The swivel and the hook: thick at the bowl, thin at the tip, a sprung latch across the mouth
+	p.append(cylinder(0.10, 0.07, "red", 16, 0.012, at=(0, -0.665, 0)))
+	p.append(cylinder(0.068, 0.07, "dark_steel", 14, 0.01, at=(0, -0.73, 0)))
+	p.append(cylinder(0.045, 0.14, "dark_steel", 12, at=(0, -0.85, 0)))
+	c, R = (-0.012, -1.03), 0.125
+	pts = [(0, -0.80, 0), (0.012, -0.865, 0), (0.062, -0.925, 0)]
+	for k in range(17):
+		a = math.radians(28 - k * 14.2)
+		pts.append((c[0] + math.cos(a) * R, c[1] + math.sin(a) * R, 0))
+	pts.append((c[0] - 0.165, c[1] + 0.115, 0))
 	n = len(pts)
 
 	def thick(t):
 		i = t * (n - 1)
-		return 0.05 if i < 1.5 else 0.05 + 0.02 * math.sin(min(1.0, (i - 1.5) / 8.0) * math.pi) - 0.03 * max(0.0, (i - 9.0) / (n - 10.0))
-	p.append(tube(pts, thick, "red", 8))
-	p.append(sq((0.02, -0.9, 0), (-0.17, -0.99, 0), 0.05, 0.015, "galv"))
+		return 0.042 + 0.026 * math.sin(min(1.0, max(0.0, (i - 1.0) / 13.0)) * math.pi) - 0.026 * max(0.0, (i - 13.0) / (n - 14.0))
+	p.append(tube(pts, thick, "dark_steel", 14))
+	p.append(sq((0.03, -0.895, 0), (-0.135, -0.955, 0), 0.055, 0.014, "galv"))
 	return p
 
 
