@@ -722,16 +722,21 @@ def boxes(K, G):
     return n
 
 
-def footprints():
+def footprints(tiers=False, key=None):
+    """{osm: ring} of every footprint rebuilt here or in the house and tower notes; tiers: all its
+    rings, not the lowest; key: that value of the map record instead."""
     bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
     if not os.path.exists(bp):
         return {}
     import street_houses
-    want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms()
+    import street_towers
+    want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms()
     if not want:
         return {}
     d = json.load(gzip.open(bp))
-    return {b["osm"]: b["tiers"][0]["ring"] for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
+    if key:
+        return {b["osm"]: b[key] for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
+    return {b["osm"]: [t["ring"] for t in b["tiers"]] if tiers else b["tiers"][0]["ring"] for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
 
 
 def _band_corners(ring):
@@ -838,7 +843,8 @@ def clear(bpy, G):
     import bmesh
     import mathutils
     # 'clear_pad' (m): also cut a rim of the old tile just outside the plan (a LiDAR ledge traced a little wider than the walls)
-    fp = list(footprints().values())           # a 10 MB gz json (~2 s to load): load it once, never per ring
+    stacks = list(footprints(tiers=True).values())
+    fp = [t[0] for t in stacks]                # a 10 MB gz json (~2 s to load): load it once, never per ring
     rings = fp + [inset(b["plan"], -b["clear_pad"]) if b.get("clear_pad") else b["plan"] for b in specs()]
     cut = _clear_trees(bpy)
     if not rings:
@@ -849,7 +855,7 @@ def clear(bpy, G):
     # a cleared LiDAR footprint's eave and gable trims sit on its outline, a little outside it: they went unseen and
     # hung in the air over the rebuilt shop (grey "pyramids" over Racecourse Rd's KSD corner, 17 Dec)
     tol_of = {id(r): (0.7 if k < len(fp) else 0.15) for k, r in enumerate(rings)}
-    band = {id(r): _band_corners(r) for r in fp}
+    band = {id(t[0]): [p for r in t for p in _band_corners(r)] for t in stacks}      # an upper tier's bands hang round its own ring
     boxes = [(min(p[0] for p in r) - 1, min(p[1] for p in r) - 1, max(p[0] for p in r) + 1, max(p[1] for p in r) + 1) for r in rings]
     for ob in bpy.data.objects:
         if ob.type != "MESH" or "@" not in ob.name or ob.hide_render:
@@ -874,6 +880,8 @@ def clear(bpy, G):
             ws = [mw @ v.co for v in f.verts]
             if max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(_inside(r, cx, cy, tol_of[id(r)]) and min(v.z for v in ws) < top_of[id(r)] - 0.05 for r in here):
                 gone.append(f)
+            elif max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(id(r) in band and all(_inside(r, v.x, v.y, 0.7) for v in ws) for r in here):
+                gone.append(f)                     # the roof of an L or U shaped plan: its middle falls in the open corner
             elif any(id(r) in band and _on_band(ws, band[id(r)]) for r in here):
                 gone.append(f)
         if gone:

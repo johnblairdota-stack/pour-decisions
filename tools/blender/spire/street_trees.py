@@ -2,8 +2,9 @@
 crown of many leaf masses with sky showing through, at the real height and the real spread of each crown
 (features.json.gz "trees": LiDAR top and canopy radius).
 
-Each tree is an instance of one of a few built shapes (unit height, unit crown radius), turned and scaled to its
-own height and spread, so 8,000 trees cost the memory of a dozen. The shape follows the crown's proportions:
+Each tree is an instance of one of the game's painted trees (street_species picks the species and loads the models),
+turned and scaled to its own height and spread, so 8,000 trees cost the memory of a dozen. The shapes built here
+(unit height, unit crown radius) are the older stand-ins; only the pine, which has no painted model, is still planted:
   spread  wide and low, flat-topped (the poincianas and figs along Racecourse Road)
   round   a full dome
   tall    narrow, with the crown in separate clumps high on bare limbs (gums)
@@ -225,45 +226,53 @@ def wood_material(bpy):
     return m
 
 
-def build(trees, G, col, bpy, R=None):
-    """One linked copy a tree. Returns the count by kind."""
+def build(trees, G, col, bpy, R=None, photos=None, far=False):
+    """One linked copy a tree: the painted species that fits it (street_species), or a shape built here for a pine.
+    far: trees past the street layer, the lighter models on the LiDAR's own ground height. Returns the count by species."""
     if not trees:
         return {}
-    wood_m, leaf_m, palm_m = wood_material(bpy), leaf_material(bpy), leaf_material(bpy, True)
-    meshes = {}
-    for kind in ("spread", "round", "tall", "palm", "pine"):
-        for v in range(VARIANTS):
-            w, lf = proto(kind, v)
-            pair = []
-            for buf, tag, mat in ((w, "wood", wood_m), (lf, "leaf", palm_m if kind == "palm" else leaf_m)):
-                ob = buf.object("street_tree_%s_%s_%d" % (tag, kind, v), col, "tree")
-                ob.data.materials.clear()
-                ob.data.materials.append(mat)
-                for p in ob.data.polygons:
-                    p.use_smooth = True
-                pair.append(ob.data)
-                bpy.data.objects.remove(ob)
-            meshes[(kind, v)] = pair
+    import street_species as SP
+    painted = SP.meshes(bpy, far)
+    photo = SP.Photo(photos) if photos else None
+    wood_m, leaf_m = wood_material(bpy), leaf_material(bpy)
+    pines = []
+    for v in range(VARIANTS if any(len(t) > 5 and t[5] == "pine" for t in trees) else 0):
+        pair = []
+        for buf, tag, mat in zip(proto("pine", v), ("wood", "leaf"), (wood_m, leaf_m)):
+            ob = buf.object("street_tree_%s_pine_%d" % (tag, v), col, "tree")
+            ob.data.materials.clear()
+            ob.data.materials.append(mat)
+            for p in ob.data.polygons:
+                p.use_smooth = True
+            pair.append(ob.data)
+            bpy.data.objects.remove(ob)
+        pines.append(pair)
     count = {}
     for i, t in enumerate(trees):
         x, y, h, r, g = t[:5]
-        kind = t[5] if len(t) > 5 else kind_of(h, r)     # a kind noted from street photos beats the guess from the LiDAR shape
-        if kind not in ("spread", "round", "tall", "palm", "pine"):   # a note's kind this builder has no shape for (e.g. "small")
-            kind = kind_of(h, r)
-        if kind == "palm":
-            r = max(r, 2.2)
-        v = (int(x * 3) * 73856093 ^ int(y * 3) * 19349663) % VARIANTS
+        note = t[5] if len(t) > 5 else None                 # a kind noted from street photos beats the guess from the LiDAR shape
+        rgb = photo(x, y, r) if photo else None             # (read where the LiDAR top is, before the trunk moves off the road)
         rot = ((x * 12.9898 + y * 78.233) % 6.2832)
+        verge = False
         if R is not None:                                   # a LiDAR top over the carriageway is a crown leaning out: the trunk is on the verge
             d, hd, side, half, fx, fy = R.near(x, y)
+            verge = d < half + 5.0
             if d < half + 0.6:
                 x, y = fx - math.sin(hd) * side * (half + 1.1), fy + math.cos(hd) * side * (half + 1.1)
-        z = G.z(x, y) - 0.05
-        for data, tag in zip(meshes[(kind, v)], ("w", "l")):
-            ob = bpy.data.objects.new("street_tree.%s%05d" % (tag, i), data)
-            ob.location = (x, y, z)
-            ob.rotation_euler = (0, 0, rot)
-            ob.scale = (r, r, h)
+        z = (g if far else G.z(x, y)) - 0.05
+        if note == "pine":
+            kind = "pine"
+            parts = [(m, (r, r, h)) for m in pines[(int(x * 3) * 73856093 ^ int(y * 3) * 19349663) % VARIANTS]]
+        else:
+            kind = SP.choose(t[0], t[1], h, r, g, verge, rgb, note)
+            mr, mh = SP.SIZE[kind]
+            if "palm" in kind:
+                r = min(max(r, mr * 0.8), mr * 1.3)         # fronds keep their real length however thin the LiDAR reads them
+            parts = [(painted[kind], (r / mr, r / mr, h / mh))]
+        for data, sc in parts:
+            ob = bpy.data.objects.new("street_tree%s.%05d" % ("_far" if far else "", i), data)
+            ob.location, ob.rotation_euler, ob.scale = (x, y, z), (0, 0, rot), sc
+            ob.color = SP.tint(rgb, kind.endswith("bloom"))
             col.objects.link(ob)
         count[kind] = count.get(kind, 0) + 1
     return count
