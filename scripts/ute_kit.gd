@@ -78,6 +78,15 @@ static func fit(item: String, ute: String, kit: Array) -> Array:
 		if hung != null:
 			hung.name = "boards"
 			return [hung]
+	if item == "boards" and "canopy" in kit:
+		# (on edge along the canopy's roof, beside the swag: inside, nobody would see them)
+		var top := part("boardsrack", ute)
+		var can := mesh("canopy", ute)
+		if top != null and can != null:
+			var box := can.get_aabb()
+			top.name = "boards"
+			top.position = origin("canopy", ute) + Vector3(-0.66, box.end.y + 0.165, box.get_center().z)
+			return [top]
 	var p := part(item, ute)
 	if p == null:
 		return out
