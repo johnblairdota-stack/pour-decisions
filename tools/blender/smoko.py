@@ -234,7 +234,7 @@ def tray():
 		if e > 0.90:
 			y = max(0.0, y * (1.0 - ((e - 0.90) / 0.10) ** 2 * 0.62))
 		return (x, y, z)
-	return [skin(pulp, 34, 34, 0.0025, "pulp")]
+	return [skin(pulp, 22, 22, 0.0025, "pulp")]
 
 
 def bake(p, tone):
@@ -276,7 +276,7 @@ def pie():
 		r = 0.0605 * v * (1 + 0.012 * math.sin(26 * a) * max(0.0, v - 0.8) * 5)
 		x, z = math.cos(a) * r, math.sin(a) * r
 		return (x, top(x, z), z)
-	crust = skin(lid, 104, 20, 0.002, "pastry")
+	crust = skin(lid, 78, 11, 0.002, "pastry")
 	bake(crust, lambda c: blotch(c.x + 0.013, 0, c.z, 0.8) + (0.22 if math.hypot(c.x, c.z) > 0.053 and c.y > 0.0325 else 0.0) - (0.35 if math.hypot(c.x, c.z) > 0.0585 else 0.0))
 	pc.append(crust)
 
@@ -311,7 +311,7 @@ def sausage_roll():
 		if ca > 0.72 and sa < 0.25:      # (the pressed seam)
 			z += 0.0045 * (0.6 + 0.4 * math.sin(x * 330))
 		return (x, 0.0185 + y, z)
-	p = skin(roll, 60, 56, 0.0024, "pastry")
+	p = skin(roll, 32, 30, 0.0024, "pastry")
 	bake(p, lambda c: (blotch(c.x, 0, c.z, 0.8) - 0.10 + 13.0 * (c.y - 0.033)) if c.y > 0.022 else 0.55 - 26.0 * (0.022 - c.y))
 	pc.append(p)
 	for s in (-1, 1):
