@@ -14,7 +14,7 @@ const PLAIN := 70.0      # the lights, benches and shelters are plainer past thi
 const COLORS := {
 	"galv": Color("a9b0b5"), "galv_dark": Color("7d858b"), "lamp_head": Color("5a6168"), "lamp_glow": Color("fff4d0"),
 	"steel_black": Color("2e3236"), "timber": Color("b98a55"), "timber_dark": Color("8e6a44"), "concrete": Color("c4c2bb"),
-	"glass": Color("9cc3d6"), "shelter_roof": Color("e8e6df"), "sign_blue": Color("1f4f9a"), "sign_white": Color("f4f7fa"),
+	"glass": Color("9cc3d6"), "shelter_roof": Color("e8e6df"), "sign_blue": Color("1f4f9a"), "sign_white": Color("f4f7fa"), "sign_black": Color("1c1d1f"),
 	"sign_red": Color("d9302c"), "sign_yellow": Color("ffc72c"), "bin_green": Color("2f5f3f"), "bin_lid": Color("24442f"),
 	"stainless": Color("d2d6d8"), "bbq_roof": Color("3d6f73"), "seat": Color("2f6fd1"),
 }

@@ -480,6 +480,16 @@ def bake_ao(objects=None, samples=32, distance=0.5):
 			for d in ca.data:
 				c = d.color
 				d.color = [lift + (1.0 - lift) * c[k] for k in range(3)] + [1.0]
+		panel_ = o.get("ao_panel", 0.0)
+		if panel_:
+			# (car paint: a badge or a shut line laid on a big panel buries a corner of it, and the dark
+			# would smear right across the panel)
+			body = {i for i, m in enumerate(me.materials) if m is not None and m.name.split(".")[0] == "body"}
+			for f in me.polygons:
+				if f.material_index in body:
+					for li in f.loop_indices:
+						c = ca.data[li].color
+						ca.data[li].color = [panel_ + (1.0 - panel_) * c[k] for k in range(3)] + [1.0]
 	for o, h in was.items():
 		o.hide_render = h
 

@@ -65,7 +65,9 @@ static func dress(col: Node3D, length: float, bare := false) -> void:
 	var js := joints(length)
 	Steel.tube(col, ACROSS, 0.0, length, js, STROKE, white, dark, not bare)
 	# The delivery line up the +x flat, in galvanised holders on the cross plates
-	col.add_child(F.cylinder(0.07, length, red, Vector3(PIPE_OUT, length * 0.5, 0), 10))
+	col.add_child(F.cylinder(0.07, length, red, Vector3(PIPE_OUT, length * 0.5, 0), 14))
+	if bare:
+		Steel.pipe_ends(col, PIPE_OUT, length, F.color_mat(GALV), dark)
 	var hold: Array = []
 	var ends: Array = [0.0] + js + [length]
 	ends.sort()
@@ -99,8 +101,8 @@ static func dress(col: Node3D, length: float, bare := false) -> void:
 	lugs.name = "Lugs"
 	for i in 2:
 		var sx: float = [-0.2, 0.2][i]
-		var eye := F.cylinder(0.11, 0.04, red, Vector3(sx, length + 0.12, 0), 10)
-		eye.rotation.x = PI * 0.5
+		var eye := Steel.lifting_eye(red)
+		eye.position = Vector3(sx, length, 0)
 		lugs.add_child(eye)
 		var num := F.label3d(str(i + 1), 40, Color.WHITE)
 		num.no_depth_test = false
@@ -140,8 +142,8 @@ static func section(length: float) -> Node3D:
 	n.add_child(Steel.end_ring(ACROSS, 0.0, true, white, F.color_mat(DARK)))
 	n.add_child(Steel.end_ring(ACROSS, -length, false, white, F.color_mat(DARK)))
 	for sx in [-0.2, 0.2]:
-		var eye := F.cylinder(0.11, 0.04, F.color_mat(RED), Vector3(sx, 0.12, 0), 10)
-		eye.rotation.x = PI * 0.5
+		var eye := Steel.lifting_eye(F.color_mat(RED))
+		eye.position.x = sx
 		n.add_child(eye)
 	return n
 

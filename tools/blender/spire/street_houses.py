@@ -422,8 +422,8 @@ def one(K, G, R, note, rec):
     # the roof
     rb, cap = K(roofc), K(note.get("cap", roofc))
     if kind == "flat":
-        for r in rects:
-            H.box(rb, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, eave, r[1] - r[0], r[3] - r[2], 0.3)
+        for i, r in enumerate(rects):                                      # (a step each: two tops at one height render black where they overlap)
+            H.box(rb, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, eave, r[1] - r[0], r[3] - r[2], 0.3 + 0.012 * i)
     else:
         for r in rects:
             sub = kind if kind == "hip" or r is max(rects, key=lambda q: (q[1] - q[0]) * (q[3] - q[2])) else "hip"
@@ -636,6 +636,10 @@ def one(K, G, R, note, rec):
         H.box(K(trim), u, v - 0.06, zg + min(2.3, floor - zg - 0.35), w + 0.2, 0.1, 0.12)
         for k in range(1, 5):
             H.box(K((0.1, 0.09, 0.08)), u, v - 0.095, zg + k * 0.45, w, 0.01, 0.02)
+    return fences_of(H, K, G, R, note, rec)
+
+
+def fences_of(H, K, G, R, note, rec):
     done = {"fence": False}
     if note.get("fence"):
         for f in note["fence"] if isinstance(note["fence"], list) else [note["fence"]]:
@@ -648,6 +652,8 @@ def one(K, G, R, note, rec):
 
 
 def build(G, R, col):
+    import street_towers
+    towers = street_towers.osms()
     K = SF.Kit()
     recs, n, fences = records(), 0, 0
     for note in notes():
@@ -657,6 +663,9 @@ def build(G, R, col):
         r = rec["tiers"][0]["ring"]
         cx, cy = sum(p[0] for p in r) / len(r), sum(p[1] for p in r) / len(r)
         if not (G.x0 < cx < G.x1 and G.y0 < cy < G.y1) or not G.has(cx, cy):
+            continue
+        if note["osm"] in towers:                                  # the building itself has a tower note: only its fence is ours
+            fences += fences_of(House(note, rec), K, G, R, note, rec)["fence"]
             continue
         fences += one(K, G, R, note, rec)["fence"]
         n += 1

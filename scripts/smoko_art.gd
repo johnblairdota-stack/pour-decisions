@@ -7,7 +7,7 @@ extends RefCounted
 
 const F := preload("res://scripts/factory.gd")
 const LIB := "res://assets/props/smoko.glb"
-const FOOD := ["cup", "sleeve", "lid", "pulp", "foil", "pastry", "pastry_dark", "sauce", "sausage", "paper", "grip"]
+const FOOD := ["cup", "sleeve", "lid", "pulp", "foil", "pastry", "pastry_dark", "pastry_gold", "pastry_burnt", "mince_dark", "sauce", "sausage", "paper", "grip"]
 ## Where the cups sit in the tray (tray space; the tray's 0.23 m square)
 const SLOTS := [Vector3(-0.055, 0.0, -0.055), Vector3(0.055, 0.0, -0.055), Vector3(-0.055, 0.0, 0.055),
 	Vector3(0.055, 0.0, 0.055)]

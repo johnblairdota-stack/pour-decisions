@@ -27,7 +27,7 @@ OUT = os.path.join(ROOT, "assets", "street", "street.glb")
 PALETTE = {
 	"galv": "a9b0b5", "galv_dark": "7d858b", "lamp_head": "5a6168", "lamp_glow": "fff4d0",
 	"steel_black": "2e3236", "timber": "b98a55", "timber_dark": "8e6a44", "concrete": "c4c2bb",
-	"glass": "9cc3d6", "shelter_roof": "e8e6df", "sign_blue": "1f4f9a", "sign_white": "f4f7fa",
+	"glass": "9cc3d6", "shelter_roof": "e8e6df", "sign_blue": "1f4f9a", "sign_white": "f4f7fa", "sign_black": "1c1d1f",
 	"sign_red": "d9302c", "sign_yellow": "ffc72c", "bin_green": "2f5f3f", "bin_lid": "24442f",
 	"stainless": "d2d6d8", "bbq_roof": "3d6f73", "seat": "2f6fd1",
 }
@@ -307,6 +307,22 @@ def street_sign():
 	put("StreetSign", p)
 
 
+def words(text, high, at, mat):
+	"""Lettering as flat shapes facing +z, capitals `high` m, centred on `at`."""
+	cu = bpy.data.curves.new("words", "FONT")
+	cu.body, cu.align_x, cu.size, cu.resolution_u = text, "CENTER", high / 0.70, 3
+	cu.offset = 0.004
+	o = bpy.data.objects.new("words", cu)
+	bpy.context.scene.collection.objects.link(o)
+	bpy.context.view_layer.update()
+	me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+	p = Piece(mat)
+	p.wound = True
+	p.bm.from_mesh(me)
+	bpy.data.objects.remove(o)
+	return p.move(*at)
+
+
 def give_way_sign():
 	"""Give way: the red-bordered white triangle, point down, corners rounded."""
 	def tri(s, r):
@@ -319,7 +335,9 @@ def give_way_sign():
 	p = [post(0.030, 2.42, "galv"), cylinder(0.032, 0.012, "galv_dark", 10, at=(0, 2.42, 0))]
 	p.append(plate(tri(0.36, 0.05), 0.030, 0.036, "galv_dark", (0, 2.1, 0)))
 	p.append(plate(tri(0.36, 0.05), 0.036, 0.040, "sign_red", (0, 2.1, 0)))
-	p.append(plate(tri(0.245, 0.02), 0.040, 0.044, "sign_white", (0, 2.1, 0)))
+	p.append(plate(tri(0.275, 0.012), 0.040, 0.044, "sign_white", (0, 2.1, 0)))
+	p.append(words("GIVE", 0.115, (0, 2.150, 0.0445), "sign_black"))
+	p.append(words("WAY", 0.088, (0, 2.042, 0.0445), "sign_black"))
 	for y in (2.0, 2.2):
 		p.append(box(0.20, 0.03, 0.02, "galv_dark", at=(0, y, 0.024)))
 		p.append(cylinder(0.036, 0.03, "galv_dark", 10, at=(0, y - 0.015, 0)))

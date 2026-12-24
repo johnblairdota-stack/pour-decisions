@@ -23,7 +23,7 @@ const OWN_PAINT := {"Hilux": Color("f2f2ef"), "Ranger": Color("1f5fae"), "Shark"
 
 const COLORS := {
 	"glass": Color("26323d"), "tyre": Color("1e1e1e"), "rim": Color("b9bfc4"), "rim_dark": Color("3a3e44"),
-	"light": Color("eef3f6"), "drl": Color("ffffff"), "tail": Color("c8282a"), "tail_hi": Color("ff5a4a"), "glass_hi": Color("6f8494"), "amber": Color("ff9a1f"),
+	"light": Color("eef3f6"), "drl": Color("ffffff"), "tail": Color("c8282a"), "tail_hi": Color("ff5a4a"), "amber": Color("ff9a1f"),
 	"trim": Color("25282c"), "chrome": Color("d8dde2"), "grille": Color("1a1c1f"), "plate": Color("f4f4f2"),
 	"liner": Color("2c2e31"), "skid": Color("9aa0a6"), "badge": Color("d8dde2"), "hook": Color("c23a2e"), "ford_blue": Color("1f4f9a"),
 	# underneath (<Name>Under, <Name>AxleR) and the arch wells
@@ -65,11 +65,21 @@ static func _mat(key: String) -> Material:
 	if key == "body":
 		m = ShaderMaterial.new()
 		m.shader = preload("res://shaders/car_paint.gdshader")
+	elif key in ["glass", "chrome", "badge"]:
+		m = ShaderMaterial.new()
+		m.shader = preload("res://shaders/car_shine.gdshader")
+		if key != "glass":
+			m.set_shader_parameter("tint", COLORS[key])
+			m.set_shader_parameter("above", Color("f2f6f8"))
+			m.set_shader_parameter("below", Color("4a4f54"))
+			m.set_shader_parameter("amount", 0.6)
+		_mats[key] = m
+		return m
 	elif key in ["light", "drl"]:
 		m = F.color_mat(COLORS[key], false, Color(1.0, 0.97, 0.9) * (0.5 if key == "drl" else 0.25))
 	else:
 		m = F.color_mat(COLORS.get(key, Color.MAGENTA), false)
-	F.painted(m, LIB, 0.5 if key == "body" else 1.0)      # (car paint is smooth: less brush on it)
+	F.painted(m, LIB, 0.3 if key == "body" else 1.0)      # (car paint is smooth: less brush on it)
 	_mats[key] = m
 	return m
 
@@ -103,6 +113,14 @@ static func drivable(name: String, paint: Color) -> Node3D:
 		sb.mesh = bar
 		sb.set_instance_shader_parameter("tint", paint)
 		body.add_child(sb)
+	# the front number plate (a bull bar carries its own: apply_kit)
+	var plate := mesh(name + "Plate")
+	if plate != null:
+		var pm := MeshInstance3D.new()
+		pm.name = "Plate"
+		pm.mesh = plate
+		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(pm)
 	# (what's underneath: rails, front diff, sump guard, tow bar; and the
 	# rear axle, which rolls with the back wheels)
 	var under := mesh(name + "Under")
@@ -194,6 +212,9 @@ static func apply_kit(node: Node3D, ute: String, kit: Array) -> void:
 	var sb := body.get_node_or_null("SportsBar") as Node3D
 	if sb != null:
 		sb.visible = not kit.any(func(it): return String(it) == "canopy")
+	var own := body.get_node_or_null("Plate") as Node3D
+	if own != null:
+		own.visible = not kit.any(func(it): return String(it) == "bullbar")
 	for item in kit:
 		var it := String(item)
 		if it == "lift":

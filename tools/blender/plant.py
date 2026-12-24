@@ -33,7 +33,7 @@ OUT = os.path.join(ROOT, "assets", "plant", "plant.glb")
 PALETTE = {
 	"agi_green": "0f7a4a", "drum": "e8ebee", "glass": "33434f", "black": "24272b", "tyre": "1d1f23", "rim": "c9d1d8",
 	"steel": "afc0d2", "lamp_glass": "fff4c2", "tail": "c8202a", "amber": "ffb020", "yellow": "f0b41e",
-	"wet_crust": "9b968a", "pump_white": "eef0ee", "pump_red": "c8202a", "timber": "b98a55",
+	"wet_crust": "9b968a", "pump_white": "eef0ee", "pump_red": "c8202a", "timber": "b98a55", "pipe_cream": "e9e2c8", "dark_steel": "6b7480",
 }
 
 
@@ -326,10 +326,23 @@ def line_pump():
 	# The game's concrete rises from 0.95 to 1.75 inside it, 1.5 by 1.7
 	rows = [(0.40, -0.42, 0.34, 0.42), (0.92, -0.78, 0.77, 0.88), (1.84, -0.79, 0.82, 0.93)]
 	q = [loft(rows, r)]
-	inner = loft([(y + 0.03, a + 0.02, b - 0.02, h - 0.02) for y, a, b, h in rows[:-1]] + [(1.84, -0.77, 0.80, 0.91)], "wet_crust")
+	inner = loft([(y + 0.03, a + 0.02, b - 0.02, h - 0.02) for y, a, b, h in rows[:-1]] + [(1.84, -0.77, 0.80, 0.91)], "dark_steel")
 	for f in inner.bm.faces:
 		f.normal_flip()
 	q.append(inner)
+	# The agitator: a shaft across it with paddles that keep the mix moving
+	q.append(cyl_z(0.045, -0.84, 0.84, 0.0, 0.86, "steel", 10))
+	for k, z in enumerate((-0.62, -0.32, 0.32, 0.62)):
+		a = 0.5 + k * 1.3
+		for e in (0.0, math.pi):
+			q.append(tube([(0, 0.86, z), (math.cos(a + e) * 0.34, 0.86 + math.sin(a + e) * 0.34, z)], 0.026, "steel", 6))
+			q.append(panel(0.10, 0.03, 0.22, "steel", at=(0, 0, 0)).rot("z", a + e).move(math.cos(a + e) * 0.36, 0.86 + math.sin(a + e) * 0.36, z))
+	# Pressed ribs down the outside, and the clean-out door at the foot
+	for x in (-0.45, 0.45):
+		for s in (-1, 1):
+			q.append(tube([(x * 0.98, 1.80, s * 0.93), (x * 0.94, 0.95, s * 0.885), (x * 0.5, 0.46, s * 0.47)], 0.028, r, 4))
+	for z in (-0.5, 0.0, 0.5):
+		q.append(tube([(0.825, 1.80, z), (0.775, 0.95, z * 0.94), (0.37, 0.46, z * 0.5)], 0.028, r, 4))
 	for s in (-1, 1):
 		q.append(panel(1.62, 0.05, 0.05, r, at=(0.015, 1.84, s * 0.93)))
 		q.append(panel(1.60, 0.24, 0.025, "black", at=(0.0, 1.97, s * 0.94)))
@@ -367,11 +380,14 @@ def pump_truck():
 		p.append(panel(3.40, 0.05, 0.03, k_, at=(0.95, 1.50, s * 1.215)))
 		p.append(panel(0.55, 0.52, 0.03, k_, 0.01, at=(2.32, 1.82, s * 1.215)))
 		# Tail lamps on their arms, side markers
-		p.append(panel(0.34, 0.20, 0.55, "steel", 0.015, at=(-3.30, 0.72, s * 0.95)))
-		p.append(panel(0.02, 0.11, 0.36, "tail", at=(-3.48, 0.72, s * 1.00)))
+		p.append(panel(0.34, 0.16, 0.62, "steel", 0.015, at=(-3.36, 0.42, s * 1.02)))
+		p.append(panel(0.02, 0.09, 0.40, "tail", at=(-3.54, 0.42, s * 1.06)))
 		# Steps up to the deck
 		for j in range(3):
 			p.append(panel(0.40, 0.03, 0.22, "steel", at=(-0.42, 0.50 + 0.28 * j, s * 1.12)))
+		# (hung off the deck on a stringer each side)
+		for x in (-0.63, -0.21):
+			p.append(panel(0.025, 0.90, 0.20, k_, at=(x, 0.89, s * 1.12)))
 		# The outrigger housings (boom_truck.gd's legs slide out of them)
 		p.append(panel(0.52, 0.52, 2.0 if s > 0 else 0.1, w, 0.02, at=(3.40, 1.25, 0)))
 		p.append(panel(0.52, 0.52, 2.0 if s > 0 else 0.1, w, 0.02, at=(-2.40, 1.25, 0)))
@@ -393,9 +409,11 @@ def pump_truck():
 	for z in (-0.26, 0.26):
 		p.append(cyl_x(0.12, -2.4, 0.4, 1.02, z, "steel"))
 	# The red delivery line: from the hopper's valve up the side to the boom
-	p.append(tube([(-2.75, 0.75, -0.55), (-2.95, 0.90, -1.02), (-2.50, 1.35, -1.12), (-0.98, 2.30, -1.02), (-0.55, 2.45, -0.90),
-		(0.60, 2.50, -0.76), (1.10, 2.62, -0.70)], 0.075, r, 10))
-	for x, y, z in ((-2.05, 1.63, -1.09), (-0.98, 2.30, -1.02), (0.45, 2.49, -0.77)):
+	# (as on John's truck: down past the last wheel, a cream elbow at the corner, in to the hopper's foot)
+	p.append(tube([(-3.42, 1.12, -1.17), (-2.80, 1.42, -1.17), (-2.20, 1.71, -1.16), (-1.55, 2.03, -1.12), (-0.98, 2.30, -1.02), (-0.55, 2.45, -0.90), (0.60, 2.50, -0.76), (1.10, 2.62, -0.70)], 0.075, r, 12))
+	p.append(tube([(-3.42, 1.12, -1.16), (-3.58, 1.02, -1.165), (-3.66, 0.88, -1.15), (-3.67, 0.74, -1.10), (-3.63, 0.64, -1.0), (-3.55, 0.60, -0.86)], 0.078, "pipe_cream", 12))
+	p.append(tube([(-3.55, 0.60, -0.86), (-3.38, 0.58, -0.50)], 0.075, r, 12))
+	for x, y, z in ((-3.42, 1.12, -1.16), (-3.55, 0.60, -0.86), (-2.05, 1.78, -1.08), (-0.98, 2.30, -1.02), (0.45, 2.49, -0.77)):
 		p.append(sphere(0.115, "steel", 10, 6, at=(x, y, z), s=(0.7, 1.0, 1.0)))
 	for pc in p:
 		pc.rot("y", math.pi)
