@@ -1369,14 +1369,116 @@
    "clear_osm": [
     219610204
    ],
-   "wall": "e6e6e2",
-   "parapet_wall": "e6e6e2",
+   "wall": "9a978c",
+   "parapet_wall": "9a978c",
    "roof": "a4a7a9",
    "photos": [
     "489164678947686",
-    "826923417928872"
+    "826923417928872",
+    "1144732051725242"
    ],
-   "seen": "489164678947686 (2018, lower SE street heading NE): white render podium at the corner where the lower street turns uphill: big corner shop windows filled with vintage tailor posters and a 'DRY CLEANERS' strip (shop artwork), louvres and a car-park door, a glazed corner box and balconies above; 826923417928872: its NE flank up the side street is plain grey-white with louvres and a poster panel (not modelled). OSM calls it brick; the photos show white render. [back slab: builder floor taken as mean corner ground 10.68 AHD; storeys put the real floor levels [10.4, 13.6, 16.8, 20.0, 23.0] AHD, top 23.2 AHD]"
+   "seen": "489164678947686 (2018, lower SE street heading NE): white render podium at the corner where the lower street turns uphill: big corner shop windows filled with vintage tailor posters and a 'DRY CLEANERS' strip (shop artwork), louvres and a car-park door, a glazed corner box and balconies above; 826923417928872: its NE flank up the side street is plain grey-white with louvres and a poster panel (not modelled). OSM calls it brick; the photos show white render. [back slab: builder floor taken as mean corner ground 10.68 AHD; storeys put the real floor levels [10.4, 13.6, 16.8, 20.0, 23.0] AHD, top 23.2 AHD] Dec 2026 dashcam frame 1144732051725242: the Adelaide St end is a black wine-bar front under a pale canopy with tall dark steel windows above.",
+   "faces": {
+    "1": {
+     "upper": {
+      "frame": "2b2e30",
+      "sill": 0.6,
+      "windows": [
+       {
+        "at": 3.0,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "tall"
+       },
+       {
+        "at": 8.0,
+        "w": 1.8,
+        "h": 2.0,
+        "kind": "tall"
+       }
+      ]
+     }
+    },
+    "2": {
+     "ground": {
+      "base": "1f2021",
+      "frame": "161718",
+      "wall": "232425",
+      "bays": [
+       {
+        "w": 1.6,
+        "kind": "wall"
+       },
+       {
+        "w": 3.0,
+        "kind": "shop",
+        "fill": "4a3a24"
+       },
+       {
+        "w": 2.6,
+        "kind": "shop",
+        "fill": "4a3a24",
+        "door": false
+       },
+       {
+        "w": 2.8,
+        "kind": "shop",
+        "fill": "4a3a24",
+        "door": false
+       },
+       {
+        "kind": "wall"
+       }
+      ]
+     },
+     "upper": {
+      "frame": "232628",
+      "sill": 0.35,
+      "windows": [
+       {
+        "at": 1.5,
+        "w": 1.95,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 3.7,
+        "w": 1.95,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 5.9,
+        "w": 1.95,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 8.1,
+        "w": 1.95,
+        "h": 2.4,
+        "kind": "tall"
+       },
+       {
+        "at": 10.3,
+        "w": 1.95,
+        "h": 2.4,
+        "kind": "tall"
+       }
+      ]
+     },
+     "band": "2b2e30",
+     "awning": {
+      "out": 2.6,
+      "z": 2.75,
+      "fascia": "c9cac6",
+      "fascia_h": 0.35,
+      "from": 0.2,
+      "to": 11.6,
+      "roof": "b9bbb8"
+     }
+    }
+   }
   },
   {
    "id": "cbd_b899_front",
