@@ -1020,7 +1020,7 @@ def build(col=None, d=None, near=None):
     front = street_frontage.build(T, G, col)               # whole blocks rebuilt from street photos
     objs += front.pop("objects", [])
     out["frontage"] = front
-    houses = street_houses.build(G, R, col)                # single houses rebuilt from a short note each
+    houses = street_houses.build(G, R, col, T)               # single houses rebuilt from a short note each
     objs += houses.pop("objects", [])
     out["houses"] = houses
     towers = street_towers.build(G, col)                   # apartment towers rebuilt from drone photos
