@@ -856,6 +856,8 @@ def build(col=None, d=None, near=None):
     doc = json.load(L.ropen(f))
     col = col or C.collection("street_detail")
     G, R = Ground(doc), Roads(doc["roads"])
+    import street_park
+    street_park.level(G)                                    # boats and pontoons are not ground
     ROADS.append(R)
     if near:                                                # only the tiles a camera is near get the heavy parts
         G.want = [b for b in doc["boxes"] if any(b[0] - near[1] < x < b[2] + near[1] and b[1] - near[1] < y < b[3] + near[1] for x, y in near[0])]
@@ -1026,6 +1028,9 @@ def build(col=None, d=None, near=None):
     towers = street_towers.build(G, col)                   # apartment towers rebuilt from drone photos
     objs += towers.pop("objects", [])
     out["towers"] = towers
+    park = street_park.build(T, G, col)                    # park lights, steps, jetties, boats, sculptures
+    objs += park.pop("objects", [])
+    out["park"] = park
     if PHOTO_GROUND and os.environ.get("STREET_PHOTO_PAINT") != "1":     # the photo's own paint only
         for k in ("paint", "yellow_line", "road_red"):
             B[k] = C.MeshBuf()
