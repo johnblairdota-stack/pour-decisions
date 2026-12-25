@@ -46,7 +46,8 @@ const MU_AIRED := {"": 0.9, "dirt": 1.06, "grass": 1.08, "mud": 1.15, "sand": 1.
 ## ground: it raises the centre of mass)
 const LOAD := {"canopy": [150.0, 1.3], "rooftent": [65.0, 2.1], "roofrack": [28.0, 1.95], "awning": [22.0, 1.9],
 	"drawers": [60.0, 0.9], "fridge": [45.0, 1.0], "jerrycans": [40.0, 1.0], "swag": [10.0, 1.1],
-	"winch": [42.0, 0.6], "bullbar": [65.0, 0.7], "lightbar": [6.0, 1.9], "spotlights": [8.0, 0.9], "snorkel": [4.0, 1.4]}
+	"winch": [42.0, 0.6], "bullbar": [65.0, 0.7], "lightbar": [6.0, 1.9], "spotlights": [8.0, 0.9], "snorkel": [4.0, 1.4],
+	"boards": [11.0, 1.1], "compressor": [9.0, 0.9], "recoverykit": [14.0, 0.9]}
 
 const LIFT_TRAVEL := 0.035   # and the longer shocks' extra travel each way
 const SNORKEL_WADE := 1.35   # the intake up at the roof (m of water)

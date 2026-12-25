@@ -24,6 +24,8 @@ const Cars := preload("res://scripts/cars.gd")
 const Crash := preload("res://scripts/crash.gd")
 const Park := preload("res://scripts/park4x4.gd")
 const Offroad := preload("res://scripts/offroad.gd")
+const Flora := preload("res://scripts/flora.gd")
+const SelfRecovery := preload("res://scripts/self_recovery.gd")
 
 const WALK := 4.6
 const RUN := 9.0
@@ -396,6 +398,7 @@ func enter(who = null) -> void:
 	if not can_enter():
 		return
 	active = true
+	Flora.solid(true)
 	_who = who if who != null else (game.crew.human(1) if game.crew != null else null)
 	_paused_it = true
 	get_tree().paused = true
@@ -451,6 +454,7 @@ func leave() -> void:
 	if mode == "ride":
 		_leave_boat()
 	active = false
+	Flora.solid(false)
 	game.far_shadows(false)
 	for c in _hidden:
 		if is_instance_valid(c):
@@ -485,6 +489,7 @@ func leave() -> void:
 		get_tree().paused = false
 
 func _clear_utes() -> void:
+	gear.clear()
 	for c in utes:
 		(c["node"] as Node3D).queue_free()
 	utes.clear()
@@ -567,6 +572,7 @@ func _spawn_me() -> void:
 		else:
 			model = F.chibi(Color("ff7a1a"), UI.P_COLORS[0])
 		model.position = Vector3(0, -HIP, 0)
+		model.set_meta("rest_y", -HIP)
 		model.rotation = Vector3.ZERO
 		model.scale = Vector3.ONE
 		tumble.add_child(model)
@@ -684,7 +690,7 @@ func _read() -> Dictionary:
 		p.look_drag = Vector2.ZERO
 	var dt := get_process_delta_time()
 	_look_hold = maxf(0.0, _look_hold - dt)
-	if rs.length() > 0.2:
+	if rs.length() > 0.2 and not (gear.asking and not phone):
 		_cam_yaw -= rs.x * dt * 2.4
 		_cam_pitch = clampf(_cam_pitch + rs.y * dt * 1.2, 0.05, 1.2)
 		_look_hold = LOOK_HOLD
@@ -734,6 +740,8 @@ func _process(delta: float) -> void:
 				if p.remote_id >= 0:
 					_live = false
 					enter(p)
+					if OS.get_cmdline_user_args().has("--bogged"):
+						gear.live()
 					break
 		return
 	var dt := minf(delta, 1.0 / 20.0)
@@ -793,6 +801,7 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ on foot
 
 func _walk(dt: float, inp: Dictionary) -> void:
+	gear.on_foot(dt, inp)
 	var p2 := Vector2(me.position.x, me.position.z)
 	var fl := floor_y(p2)
 	_swim = fl < SWIM_Y - 0.05 and me.position.y <= SWIM_Y + 0.3
@@ -860,6 +869,7 @@ func _walk(dt: float, inp: Dictionary) -> void:
 			_cam_yaw = lerp_angle(_cam_yaw, _yaw + PI, minf(1.0, dt * 0.8))
 	tumble.basis = Basis(Vector3.UP, _yaw)
 	_pose(dt, flat.length())
+	gear.pose()
 	if inp["use"]:
 		var c := _near_ute()
 		if not c.is_empty():
@@ -1179,6 +1189,7 @@ func _bubbles(at: Vector3) -> void:
 # ------------------------------------------------------------------ the ute
 
 func _get_in(c: Dictionary) -> void:
+	gear.hands_off()
 	car = c
 	mode = "drive"
 	me.visible = false
@@ -1192,6 +1203,7 @@ func _get_out(quiet := false) -> void:
 	_end_rec()
 	_drop_spotter()
 	var c := car
+	gear.got_out(c)
 	car = {}
 	mode = "walk"
 	me.visible = true
@@ -1292,6 +1304,12 @@ func _drive(dt: float, inp: Dictionary) -> void:
 		res += 0.03
 	# (dug in: the wheels sitting in their own holes)
 	res += float(c["dig"]) * 0.35
+	# (up on the recovery boards: something to bite on)
+	if gear.on_boards(c, surf, gas, low or drive == "MUD", vf, dt):
+		mu = maxf(mu, SelfRecovery.BOARD_MU)
+		grip = maxf(grip, 0.8)
+		res *= 0.25
+		vf = minf(vf, gear.top_speed(c))
 	var air: bool = c.get("air", false)
 	if air:
 		grip = 0.0
@@ -1493,7 +1511,7 @@ func _drive(dt: float, inp: Dictionary) -> void:
 		if surf in ["mud", "sand", "water", "grass", "dirt"] and _car_block(c, c["pos"], c["yaw"], 0.0, Vector2.ZERO).is_empty():
 			# (bogged or beaten by the hill: a mate with a snatch strap, unless
 			# you've a winch to get yourself out; they wait longer for that)
-			if float(c["stuck"]) > (12.0 if "winch" in (c["kit"] as Array) else 6.0) and _rec.is_empty():
+			if float(c["stuck"]) > (12.0 if "winch" in (c["kit"] as Array) or gear.has_boards(c) else 6.0) and _rec.is_empty():
 				c["stuck"] = 0.0
 				_start_strap(c, -fwd)
 		else:
@@ -1515,6 +1533,7 @@ const SPOT_AT := ["hill", "logs", "moguls"]
 
 var _rec := {}               # the winch or strap job on now: kind, t, anchor, rope, the mate's ute
 var _winch := 0.0            # the winch motor's grind
+var gear := SelfRecovery.new(self)   # the boards, the compressor and the recovery kit in use (self_recovery.gd)
 var _winch_ph := 0.0
 var _spot: Node3D            # the spotter, out in front on the hard stuff
 var _spot_label: Label3D
@@ -1553,15 +1572,16 @@ func _winch_anchor(c: Dictionary) -> Dictionary:
 	var best := {}
 	var bd := INF
 	if crash != null:
-		for it in crash.near(p + fwd * WINCH_LINE * 0.5, WINCH_LINE * 0.5):
+		var reach := WINCH_LINE + gear.extra_reach(c)
+		for it in crash.near(p + fwd * reach * 0.5, reach * 0.5):
 			if it["kind"] != "tree":
 				continue
 			var d := (it["p"] as Vector2) - p
-			if d.length() < 6.0 or d.length() > WINCH_LINE or d.normalized().dot(fwd) < 0.8:
+			if d.length() < 6.0 or d.length() > reach or d.normalized().dot(fwd) < 0.8:
 				continue
 			if d.length() < bd:
 				bd = d.length()
-				best = {"p": it["p"], "tree": true}
+				best = {"p": it["p"], "tree": true, "r": it["r"], "it": it}
 	if best.is_empty():
 		best = {"p": p + fwd * 18.0, "tree": false}
 	return best
@@ -1569,7 +1589,7 @@ func _winch_anchor(c: Dictionary) -> Dictionary:
 func _start_winch(c: Dictionary) -> void:
 	var a := _winch_anchor(c)
 	var ap: Vector2 = a["p"]
-	var gy := floor_y(ap)
+	var gy: float = gear.top(ap)
 	var rope := F.box(Vector3(0.04, 0.04, 1.0), F.color_mat(Color("5a5550")), Vector3.ZERO, false)
 	add_child(rope)
 	var stake: Node3D = null
@@ -1581,7 +1601,8 @@ func _start_winch(c: Dictionary) -> void:
 		stake.rotate_object_local(Vector3.RIGHT, 0.45)
 		add_child(stake)
 	_rec = {"kind": "winch", "t": 0.0, "p": ap, "y": gy + (0.9 if a["tree"] else 0.4), "rope": rope, "stake": stake}
-	_toast_msg("Winching out to %s. Keep holding A; a touch of throttle helps." % ("that tree" if a["tree"] else "a ground anchor"))
+	gear.rig(c, _rec, a)
+	_toast_msg(gear.rig_says(a) if gear.rigged() else "Winching out to %s. Keep holding A; a touch of throttle helps." % ("that tree" if a["tree"] else "a ground anchor"))
 	if _who != null:
 		game.haptic(_who, "40,30,40")
 
@@ -1595,14 +1616,16 @@ func _start_strap(c: Dictionary, dir: Vector2) -> void:
 	var mp := (c["pos"] as Vector2) + dir * gap
 	mate.position = Vector3(mp.x, floor_y(mp), mp.y)
 	mate.basis = Basis(Vector3.UP, atan2(dir.x, dir.y))
-	var m := F.color_mat(Color("ff8c1a"), true)
+	# (your own strap out of the recovery kit, if you carry one: no carton owing)
+	var own := gear.has_kit(c)
+	var m := F.color_mat(Color("ebe6d6") if own else Color("ff8c1a"), true)
 	var r1 := F.box(Vector3(0.07, 0.02, 1.0), m, Vector3.ZERO, false)
 	var r2 := F.box(Vector3(0.07, 0.02, 1.0), m, Vector3.ZERO, false)
 	add_child(r1)
 	add_child(r2)
 	_rec = {"kind": "strap", "t": 0.0, "dir": dir, "from": c["pos"], "mate": mate, "mate_l": float(Utes.SPEC[nm]["L"]),
-		"mp": mp, "rope": r1, "rope2": r2, "done": false}
-	_toast_msg("Bogged. Your mate's backed up with a snatch strap.")
+		"mp": mp, "rope": r1, "rope2": r2, "done": false, "own": own}
+	_toast_msg("Bogged. Your mate's backed up. On goes your snatch strap, rated shackles both ends." if own else "Bogged. Your mate's backed up with a snatch strap.")
 
 func _end_rec() -> void:
 	for k in ["rope", "rope2", "stake", "mate"]:
@@ -1611,6 +1634,7 @@ func _end_rec() -> void:
 			(n as Node).queue_free()
 	_rec = {}
 	_winch = 0.0
+	gear.unrig()
 
 ## The winch and the strap, each frame: true while one's moving the ute (so
 ## it isn't driving itself).
@@ -1631,7 +1655,7 @@ func _recover(c: Dictionary, hb: bool, gas: float, dt: float) -> bool:
 		if float(_rec["idle"]) > 1.5 or (c["v"] as Vector2).length() > 2.0:
 			_end_rec()
 		else:
-			_rope(_rec["rope"], _bar(c), hook)
+			gear.rope_out(_rec, _bar(c), hook)
 		return false
 	_rec["idle"] = 0.0
 	var to := anchor - (c["pos"] as Vector2)
@@ -1640,14 +1664,14 @@ func _recover(c: Dictionary, hb: bool, gas: float, dt: float) -> bool:
 		_end_rec()
 		return false
 	var dir := to.normalized()
-	var sp := WINCH_PULL * (1.0 + gas * 0.8)
+	var sp := WINCH_PULL * (1.0 + gas * 0.8) * gear.pull_speed()
 	c["pos"] = (c["pos"] as Vector2) + dir * sp * dt
 	c["v"] = dir * sp
 	c["yaw_rate"] = 0.0
 	# (the nose swings round to line up with the rope)
 	var want := atan2(dir.x, dir.y)
 	c["yaw"] = float(c["yaw"]) + clampf(wrapf(want - float(c["yaw"]), -PI, PI), -0.35 * dt, 0.35 * dt)
-	c["dig"] = maxf(0.0, float(c["dig"]) - dt * 0.2)
+	c["dig"] = maxf(0.0, float(c["dig"]) - dt * 0.2 * gear.pull_force())
 	c["stuck"] = 0.0
 	c["winched"] = true
 	c["winching"] = true
@@ -1656,7 +1680,7 @@ func _recover(c: Dictionary, hb: bool, gas: float, dt: float) -> bool:
 	_chassis(c, dt)
 	c["winching"] = false
 	c["spin"] = float(c["spin"]) + sp / float(Utes.SPEC[c["name"]]["r"]) * dt
-	_rope(_rec["rope"], _bar(c), hook)
+	gear.rope_out(_rec, _bar(c), hook)
 	_place_car(c, dt)
 	_park_challenges(c, dt)
 	_spotter(c, dt)
@@ -1688,12 +1712,13 @@ func _strap(c: Dictionary, dt: float) -> bool:
 			c["dig"] = 0.0
 			c["stuck"] = 0.0
 			c["v"] = dir * 1.0
-			var paid := _char() != "" and Wallet.cash(_char()) >= CARTON
+			var paid: bool = not _rec["own"] and _char() != "" and Wallet.cash(_char()) >= CARTON
 			if paid:
 				Wallet.pay(_char(), -CARTON)
 				Wallet.save()
-			_toast_msg("Out! That's a carton you owe your mate%s." % (" (%s)" % Wallet.money(CARTON) if paid else ""))
-			_hint(c, "nowinch", "A bull bar and winch from the 4x4 shop and you'd get yourself out.")
+			_toast_msg("Out! Your strap, your shackles: no carton owing." if _rec["own"] else
+				"Out! That's a carton you owe your mate%s." % (" (%s)" % Wallet.money(CARTON) if paid else ""))
+			_hint(c, "nowinch", "Recovery boards or a winch from the 4x4 shop and you'd get yourself out.")
 		return false
 	# (you, dragged out the way you came)
 	var k := 0.0
@@ -1885,20 +1910,21 @@ func _drive_to(c: Dictionary, to: String, spd: float) -> void:
 		"4L": "4L: low range. Crawl it.", "4L+LOCK": "Rear diff locked: both back wheels turn together.",
 		"AWD": "AWD: normal.", "MUD": "MUD mode: grabs a spinning wheel."}[to])
 
-## Y held at a stop: let the tyres down, or pump them back up (only at an
-## air station: there's no compressor in the tub).
+## Y held at a stop: let the tyres down, or pump them back up (at an air
+## station, or anywhere with a compressor in the tub).
 func _start_air(c: Dictionary) -> void:
 	var psi: float = c["psi"]
 	if psi > Offroad.PSI_LOW + 1.0:
 		c["air_job"] = Offroad.PSI_LOW
 		_toast_msg("Letting the tyres down to %d psi..." % int(Offroad.PSI_LOW))
-	elif park != null and park.air_near(c["pos"]):
+	elif "compressor" in (c["kit"] as Array) or (park != null and park.air_near(c["pos"])):
 		c["air_job"] = Offroad.PSI_ROAD
 		_toast_msg("Pumping the tyres back up to %d psi..." % int(Offroad.PSI_ROAD))
 	else:
-		_toast_msg("Tyres are down. Pump them up at the FREE AIR post by the park gate.")
+		_toast_msg("Tyres are down. Pump them up at the FREE AIR post by the park gate, or buy a compressor.")
 
 func _tyre_job(c: Dictionary, spd: float, dt: float) -> void:
+	gear.air(c)
 	if not c.has("air_job"):
 		_hiss = maxf(0.0, _hiss - dt * 3.0)
 		return
@@ -1908,7 +1934,7 @@ func _tyre_job(c: Dictionary, spd: float, dt: float) -> void:
 		_toast_msg("Tyres at %d psi." % roundi(float(c["psi"])))
 		return
 	var psi: float = c["psi"]
-	psi = move_toward(psi, to, dt * (5.0 if to < psi else 3.5))
+	psi = move_toward(psi, to, dt * (5.0 if to < psi else 3.5) * gear.air_speed(c))
 	c["psi"] = psi
 	_hiss = 0.6
 	if is_equal_approx(psi, to):
@@ -3526,7 +3552,10 @@ func _update_ui(dt: float) -> void:
 	match mode:
 		"walk":
 			var c := _near_ute()
-			if not c.is_empty():
+			if gear.prompt != "":
+				key = gear.prompt_key
+				text = gear.prompt
+			elif not c.is_empty():
 				key = "X"
 				text = "Get in the " + Utes.TITLE[c["name"]]
 			elif _on_pontoon():
@@ -3549,7 +3578,7 @@ func _update_ui(dt: float) -> void:
 				text = "Hold: winch out"
 			elif (car["v"] as Vector2).length() < 7.0:
 				key = "X"
-				text = "Get out"
+				text = gear.out_says(car)
 		"ride":
 			if _boat_ready():
 				key = "X"
@@ -3694,6 +3723,8 @@ func _run_demo(dt: float) -> void:
 		_demo_step = 60
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=recovery"):
 		_demo_step = 70
+	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=boards"):
+		_demo_step = 100
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=traffic"):
 		_demo_step = 90
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=obstacles"):
@@ -3709,13 +3740,16 @@ func _run_demo(dt: float) -> void:
 	if _quit_code >= 0 and _shot_q.is_empty():
 		get_tree().quit(_quit_code)
 		return
-	_drawn = not _shot_q.is_empty() or Engine.get_process_frames() % 10 == 0
+	_drawn = not _shot_q.is_empty() or Engine.get_process_frames() % (10 if _demo_step < 100 else 300) == 0
 	RenderingServer.render_loop_enabled = _drawn
 	var t := _demo_t - _demo_mark
 	_fake["move"] = Vector2.ZERO
 	_fake["gas"] = 0.0
 	_fake["hold_a"] = false
 	_fake["run"] = false
+	if _demo_step >= 100:
+		gear.demo(t)
+		return
 	if _demo_step >= 90:
 		_demo_traffic(t)
 		return
@@ -4827,6 +4861,7 @@ func phone_state() -> Dictionary:
 		st["air"] = car.has("air_job")
 		st["low"] = float(car["psi"]) < Offroad.PSI_ROAD - 1.0
 		st["winch"] = "winch" in (car["kit"] as Array) and _hung_up(car)
+		st["dig"] = gear.bogged(car)
 	elif mode == "walk":
 		st["near"] = "ute" if not _near_ute().is_empty() else ("boat" if _boat_ready() and _on_pontoon() else "")
 	return st

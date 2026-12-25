@@ -101,6 +101,12 @@ static func worked(p, kind: String, share: float) -> void:
 	gs[kind] = g
 	_go[id] = gs
 
+## Back to the full move for this one next time: it went wrong in a way that costs nothing
+## (off the clock: self_recovery.gd).
+static func start_over(p, kind: String) -> void:
+	if p != null and _reps.has(p.get_instance_id()):
+		(_reps[p.get_instance_id()] as Dictionary)[kind] = 0
+
 ## A move done wrong. `word` is the phone's fix-it word, or the gamepad's equivalent.
 static func botch(p, word: String) -> void:
 	if p == null or p.bot or p.bot_hands():

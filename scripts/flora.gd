@@ -106,6 +106,19 @@ static func mesh(sp: String) -> Mesh:
 	_meshes[sp] = m
 	return m
 
+## On foot or in a ute (free roam) trees stand solid till they're right at the
+## camera. The site camera hides them from much further off (foliage.gdshaderinc).
+static func solid(on: bool) -> void:
+	for sp in _meshes:
+		var m: Mesh = _meshes[sp]
+		if m == null:
+			continue
+		for i in m.get_surface_count():
+			var mat := m.surface_get_material(i) as ShaderMaterial
+			if mat != null:
+				mat.set_shader_parameter("fade_near", 1.5 if on else 10.0)
+				mat.set_shader_parameter("fade_far", 4.5 if on else 30.0)
+
 ## How tall a species' model stands at scale 1.
 static func height(sp: String) -> float:
 	var m := mesh(sp)
