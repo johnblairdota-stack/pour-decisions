@@ -1,0 +1,104 @@
+{
+ "about": "All Hallows' School on Ann St, north of the Spire: the sandstone and tuff retaining wall along the footpath and the cream wall and iron fence in front of St Ann's, read from the 2020 street panoramas 1618712335185889, 322701309215742 and 186926853282031. The wall's line and heights are the LiDAR ground's.",
+ "walls": [
+  {
+   "pts": [
+    [
+     199.88,
+     248.52,
+     33.0
+    ],
+    [
+     213.33,
+     263.32,
+     34.2
+    ],
+    [
+     229.33,
+     281.21,
+     35.0
+    ],
+    [
+     240.99,
+     294.93,
+     35.6
+    ],
+    [
+     253.56,
+     310.54,
+     35.8
+    ],
+    [
+     262.83,
+     321.03,
+     34.2
+    ],
+    [
+     270.9,
+     329.91,
+     33.4
+    ],
+    [
+     278.89,
+     337.51,
+     31.8
+    ],
+    [
+     288.59,
+     337.48,
+     30.4
+    ],
+    [
+     295.86,
+     333.58,
+     29.6
+    ]
+   ],
+   "stone": [
+    "a5835f",
+    "8b6a4f",
+    "bb9d78",
+    "7a5d47",
+    "c9b08a",
+    "977455",
+    "b08c62",
+    "6d5544"
+   ],
+   "mortar": "96866f",
+   "cap": "b7ae9f",
+   "course": 0.34,
+   "deep": 5.0,
+   "rail": {
+    "from": 46,
+    "to": 92,
+    "h": 0.85,
+    "col": "a9a498"
+   },
+   "seen": "322701309215742"
+  }
+ ],
+ "fences": [
+  {
+   "pts": [
+    [
+     191.0,
+     233.0
+    ],
+    [
+     175.1,
+     212.8
+    ]
+   ],
+   "h": 2.4,
+   "every": 3.2,
+   "pier": "dccba4",
+   "panel": "dccba4",
+   "thick": 0.3,
+   "pickets": {
+    "wall_h": 1.5,
+    "col": "2f4a40"
+   },
+   "seen": "186926853282031"
+  }
+ ]
+}

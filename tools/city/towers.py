@@ -1,33 +1,29 @@
 #!/usr/bin/env python3
 """Number the walls of noted (or to be noted) towers, for the "edges" keys of tools/city/towers/*.json.
 
-  <blender python> tools/city/towers.py out.png 451256251,695017983 [simp]    a plan of each, walls numbered with their side
+  <blender python> tools/city/towers.py out.png 451256251,695017983 [simp] [tier]    a plan of each, walls numbered with their side
   <blender python> tools/city/towers.py check                                 every note builds without a plan that crosses itself
 
 Needs a Python with bpy and Pillow (tools/city/setup_cloud.sh). Notes and their keys: tools/blender/spire/street_towers.py.
 """
-import gzip
-import json
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender", "spire"))
 import common as C  # noqa: E402
-import layout as L  # noqa: E402
 import street_frontage as SF  # noqa: E402
 import street_towers as T  # noqa: E402
 
 
-def sheet(out, ids, simp):
+def sheet(out, ids, simp, tier=0):
     from PIL import Image, ImageDraw
-    d = json.load(gzip.open(os.path.join(L.REF, "wide", "buildings_wide.json.gz")))
-    by = {b["osm"]: b for b in (d["buildings"] if isinstance(d, dict) else d)}
+    by = SF.map_records()
     w = 460
     im = Image.new("RGB", (w * 4, w * ((len(ids) + 3) // 4)), "white")
     dr = ImageDraw.Draw(im)
     for k, o in enumerate(ids):
-        r = T.simplify(by[o]["tiers"][0]["ring"], simp)
+        r = T.simplify(by[o]["tiers"][min(tier, len(by[o]["tiers"]) - 1)]["ring"], simp)
         r = r if C.signed_area(r) > 0 else r[::-1]
         xs, ys = [p[0] for p in r], [p[1] for p in r]
         s = (w - 70) / max(max(xs) - min(xs), max(ys) - min(ys))
@@ -45,16 +41,16 @@ def sheet(out, ids, simp):
 
 
 def check():
-    fp, bad = SF.footprints(), 0
+    fp, bad = SF.footprints(tiers=True), 0
     for n in T.notes():
         if n["osm"] not in fp:
-            print(n["name"], "is not in buildings_wide")
+            print(n["name"], "is not on the map")
             bad += 1
             continue
         for k, p in enumerate(n["parts"]):
-            r = [tuple(q) for q in p["plan"]] if p.get("plan") else T.simplify(fp[n["osm"]], p.get("simp", 1.0))
+            r = T.plan_of(p, fp[n["osm"]])
             a = abs(C.signed_area(r))
-            if a < 20 or abs(abs(C.signed_area(T.untangle(r))) - a) > 0.5:
+            if a < (0.1 if p.get("plan") else 20) or abs(abs(C.signed_area(T.untangle(r))) - a) > 0.5:
                 print(n["name"], "part", k, "has a plan that crosses itself")
                 bad += 1
     print("%d towers noted, %d problems" % (len(T.notes()), bad))
@@ -64,4 +60,4 @@ def check():
 if __name__ == "__main__":
     if sys.argv[1] == "check":
         sys.exit(1 if check() else 0)
-    sheet(sys.argv[1], [int(v) for v in sys.argv[2].split(",")], float(sys.argv[3]) if len(sys.argv) > 3 else 1.0)
+    sheet(sys.argv[1], [int(v) for v in sys.argv[2].split(",")], float(sys.argv[3]) if len(sys.argv) > 3 else 1.0, int(sys.argv[4]) if len(sys.argv) > 4 else 0)
