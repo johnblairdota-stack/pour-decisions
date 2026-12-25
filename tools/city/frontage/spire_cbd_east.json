@@ -948,8 +948,8 @@
    "clear_osm": [
     219610201
    ],
-   "wall": "d8c6a2",
-   "parapet_wall": "d8c6a2",
+   "wall": "cfae68",
+   "parapet_wall": "cfae68",
    "cap": "e8dcc2",
    "roof": "b4b0a8",
    "photos": [
@@ -957,7 +957,7 @@
     "983683672371658",
     "1093117181170080"
    ],
-   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [front slab: builder floor taken as mean corner ground 6.11 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD]",
+   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [front slab: builder floor taken as mean corner ground 6.11 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD] Ochre yellow in the Dec 2026 dashcam frames.",
    "faces": {
     "0": {
      "ground": {
@@ -1042,8 +1042,8 @@
    "clear_osm": [
     219610201
    ],
-   "wall": "d8c6a2",
-   "parapet_wall": "d8c6a2",
+   "wall": "cfae68",
+   "parapet_wall": "cfae68",
    "cap": "e8dcc2",
    "roof": "b4b0a8",
    "photos": [
@@ -1051,7 +1051,7 @@
     "983683672371658",
     "1093117181170080"
    ],
-   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [mid slab: builder floor taken as mean corner ground 9.03 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD]"
+   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [mid slab: builder floor taken as mean corner ground 9.03 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD] Ochre yellow in the Dec 2026 dashcam frames."
   },
   {
    "id": "cbd_bellagio_back",
@@ -1087,8 +1087,8 @@
    "clear_osm": [
     219610201
    ],
-   "wall": "d8c6a2",
-   "parapet_wall": "d8c6a2",
+   "wall": "cfae68",
+   "parapet_wall": "cfae68",
    "cap": "e8dcc2",
    "roof": "b4b0a8",
    "photos": [
@@ -1096,7 +1096,7 @@
     "983683672371658",
     "1093117181170080"
    ],
-   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [back slab: builder floor taken as mean corner ground 11.92 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD]",
+   "seen": "4372057392846077/983683672371658 (2018, lower SE street heading SW): beige render/stone face with tall dark windows in white lattice frames and a deep arched opening at street level, the same look as the Marriott next door. 1093117181170080 (upper NW street): beige stone corner with tall green-tinted windows, a cafe ('Coffee') under a black awning with white pots in front. Which of these faces is Bellagio and which is the Marriott is read from photo GPS (5-15 m off), so treat it as likely, not sure. [back slab: builder floor taken as mean corner ground 11.92 AHD; storeys put the real floor levels [9.35, 12.75, 16.15, 19.55, 22.95, 26.35, 29.75, 33.15, 36.55] AHD, top 37.8 AHD] Ochre yellow in the Dec 2026 dashcam frames.",
    "faces": {
     "2": {
      "ground": {
@@ -1221,8 +1221,8 @@
    "clear_osm": [
     219610204
    ],
-   "wall": "e6e6e2",
-   "parapet_wall": "e6e6e2",
+   "wall": "a9aaa2",
+   "parapet_wall": "a9aaa2",
    "roof": "a4a7a9",
    "photos": [
     "489164678947686",
@@ -1329,8 +1329,8 @@
    "clear_osm": [
     219610204
    ],
-   "wall": "e6e6e2",
-   "parapet_wall": "e6e6e2",
+   "wall": "a9aaa2",
+   "parapet_wall": "a9aaa2",
    "roof": "a4a7a9",
    "photos": [
     "489164678947686",
@@ -1369,15 +1369,15 @@
    "clear_osm": [
     219610204
    ],
-   "wall": "9a978c",
-   "parapet_wall": "9a978c",
+   "wall": "7f8152",
+   "parapet_wall": "7f8152",
    "roof": "a4a7a9",
    "photos": [
     "489164678947686",
     "826923417928872",
     "1144732051725242"
    ],
-   "seen": "489164678947686 (2018, lower SE street heading NE): white render podium at the corner where the lower street turns uphill: big corner shop windows filled with vintage tailor posters and a 'DRY CLEANERS' strip (shop artwork), louvres and a car-park door, a glazed corner box and balconies above; 826923417928872: its NE flank up the side street is plain grey-white with louvres and a poster panel (not modelled). OSM calls it brick; the photos show white render. [back slab: builder floor taken as mean corner ground 10.68 AHD; storeys put the real floor levels [10.4, 13.6, 16.8, 20.0, 23.0] AHD, top 23.2 AHD] Dec 2026 dashcam frame 1144732051725242: the Adelaide St end is a black wine-bar front under a pale canopy with tall dark steel windows above.",
+   "seen": "489164678947686 (2018, lower SE street heading NE): white render podium at the corner where the lower street turns uphill: big corner shop windows filled with vintage tailor posters and a 'DRY CLEANERS' strip (shop artwork), louvres and a car-park door, a glazed corner box and balconies above; 826923417928872: its NE flank up the side street is plain grey-white with louvres and a poster panel (not modelled). OSM calls it brick; the photos show white render. [back slab: builder floor taken as mean corner ground 10.68 AHD; storeys put the real floor levels [10.4, 13.6, 16.8, 20.0, 23.0] AHD, top 23.2 AHD] Dec 2026 dashcam frame 1144732051725242: the Adelaide St end is a black wine-bar front under a pale canopy with tall dark steel windows above. Olive green at the Macrossan St corner in the Dec 2026 dashcam frames.",
    "faces": {
     "1": {
      "upper": {

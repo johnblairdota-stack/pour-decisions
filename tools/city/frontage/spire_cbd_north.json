@@ -11,7 +11,7 @@
     "840613016802399",
     "1144732051725242"
    ],
-   "seen": "2020 panos 3865180143589797 (h100/h125/h240 crops, from Queen St at 36,41) and 147081947395423 (h70/h125, from 29,20) show the Queen St face: a tall glass ground floor (lobby under a long dark canopy lettered '... QUEEN STREET', a cafe 'CULTIVATE' at the south end where the face curves round), then four office floors wrapped in pivoted perforated silver aluminium fins over dark glass, a thin parapet, and a dark grey clad full-height stair/plant panel at the north end. The tower above (white framed boxes and green glass) is the LiDAR tier over 36.5 AHD and stays (clear_top). Plan: LiDAR podium ring (36.5 AHD tier) squared to 8 corners, the gentle bow of the Queen St face kept as three straight runs. 2018 photos 331676015018024 / 840613016802399 show the east end: a low grey loading dock (separate entry cbd_n_queen_dock). Back faces not seen from a street: plain wall. Round 2: the fins are 'fins' (upright perforated silver panels on pivots, each turned its own way) in place of horizontal slats; the glass behind them dark-framed. Dec 2026 dashcam frame 1144732051725242: the Adelaide St side has a glazed ground floor under a long grey canopy (cbd_n_queen_adelaide_*).",
+   "seen": "2020 panos 3865180143589797 (h100/h125/h240 crops, from Queen St at 36,41) and 147081947395423 (h70/h125, from 29,20) show the Queen St face: a tall glass ground floor (lobby under a long dark canopy lettered '... QUEEN STREET', a cafe 'CULTIVATE' at the south end where the face curves round), then four office floors wrapped in pivoted perforated silver aluminium fins over dark glass, a thin parapet, and a dark grey clad full-height stair/plant panel at the north end. The tower above (white framed boxes and green glass) is the LiDAR tier over 36.5 AHD and stays (clear_top). Plan: LiDAR podium ring (36.5 AHD tier) squared to 8 corners, the gentle bow of the Queen St face kept as three straight runs. 2018 photos 331676015018024 / 840613016802399 show the east end: a low grey loading dock (separate entry cbd_n_queen_dock). Back faces not seen from a street: plain wall. Round 2: the fins are 'fins' (upright perforated silver panels on pivots, each turned its own way) in place of horizontal slats; the glass behind them dark-framed. Dec 2026 dashcam frame 1144732051725242: the Adelaide St side has a glazed ground floor under a long grey canopy (cbd_n_queen_adelaide_*). Dec 2026 dashcam frames from the Wharf St corner: the south nose is dark brown cladding round broad green-tinted glass, over a glazed shop with a white canopy band; the fins read mid grey. The Macrossan St end is green glass in white frames (Dec 2026).",
    "plan": [
     [
      57.0,
@@ -54,9 +54,9 @@
     3.3
    ],
    "parapet": 0.2,
-   "wall": "c9ccce",
-   "parapet_wall": "b4b8ba",
-   "cap": "8c9093",
+   "wall": "5e5850",
+   "parapet_wall": "5e5850",
+   "cap": "4c4843",
    "roof": "8a8e90",
    "clear_top": 36.5,
    "faces": {
@@ -155,7 +155,7 @@
       "every": 1.6,
       "w": 1.35,
       "out": 0.45,
-      "col": "c4c8cb",
+      "col": "8b9093",
       "from": 6.5
      },
      "screens": [
@@ -315,7 +315,7 @@
       "every": 1.6,
       "w": 1.35,
       "out": 0.45,
-      "col": "c4c8cb"
+      "col": "8b9093"
      }
     },
     "7": {
@@ -463,63 +463,53 @@
       "every": 1.6,
       "w": 1.35,
       "out": 0.45,
-      "col": "c4c8cb"
+      "col": "8b9093"
      }
     },
     "0": {
-     "upper": {
-      "frame": "3a3e42",
-      "sill": 0.6,
-      "windows": [
+     "ground": {
+      "base": "3a3d40",
+      "frame": "2e3134",
+      "bays": [
        {
-        "at": 0.81,
-        "w": 1.49,
-        "h": 3.4,
-        "kind": "tall"
+        "w": 3.75,
+        "kind": "glass"
        },
        {
-        "at": 2.42,
-        "w": 1.49,
-        "h": 3.4,
-        "kind": "tall"
+        "w": 3.75,
+        "kind": "glass"
        },
        {
-        "at": 4.04,
-        "w": 1.49,
-        "h": 3.4,
-        "kind": "tall"
-       },
-       {
-        "at": 5.65,
-        "w": 1.49,
-        "h": 3.4,
-        "kind": "tall"
-       },
-       {
-        "at": 7.26,
-        "w": 1.49,
-        "h": 3.4,
-        "kind": "tall"
-       },
-       {
-        "at": 8.88,
-        "w": 1.49,
-        "h": 3.4,
-        "kind": "tall"
-       },
-       {
-        "at": 10.49,
-        "w": 1.49,
-        "h": 3.4,
-        "kind": "tall"
+        "w": 3.75,
+        "kind": "glass"
        }
       ]
      },
-     "fins": {
-      "every": 1.6,
-      "w": 1.35,
-      "out": 0.45,
-      "col": "c4c8cb"
+     "upper": {
+      "frame": "3a3e42",
+      "sill": 0.4,
+      "windows": [
+       {
+        "at": 2.96,
+        "w": 4.53,
+        "h": 2.6,
+        "kind": "slider"
+       },
+       {
+        "at": 8.29,
+        "w": 4.53,
+        "h": 2.6,
+        "kind": "slider"
+       }
+      ]
+     },
+     "awning": {
+      "out": 1.8,
+      "z": 4.4,
+      "fascia": "dfe1e0",
+      "fascia_h": 0.9,
+      "from": 0.0,
+      "to": 11.26
      }
     },
     "1": {
@@ -713,7 +703,133 @@
       "every": 1.6,
       "w": 1.35,
       "out": 0.45,
-      "col": "c4c8cb"
+      "col": "8b9093"
+     }
+    },
+    "2": {
+     "upper": {
+      "frame": "c9d2cf",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 2.18,
+        "w": 3.41,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 5.94,
+        "w": 3.41,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 9.71,
+        "w": 3.41,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 13.47,
+        "w": 3.41,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 17.23,
+        "w": 3.41,
+        "h": 2.5,
+        "kind": "slider"
+       }
+      ]
+     }
+    },
+    "3": {
+     "upper": {
+      "frame": "c9d2cf",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 2.1,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 5.7,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 9.3,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 12.91,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 16.51,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 20.11,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 23.71,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 27.31,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 30.92,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 34.52,
+        "w": 3.25,
+        "h": 2.5,
+        "kind": "slider"
+       }
+      ]
+     }
+    },
+    "4": {
+     "upper": {
+      "frame": "c9d2cf",
+      "sill": 0.5,
+      "windows": [
+       {
+        "at": 2.54,
+        "w": 4.13,
+        "h": 2.5,
+        "kind": "slider"
+       },
+       {
+        "at": 7.01,
+        "w": 4.13,
+        "h": 2.5,
+        "kind": "slider"
+       }
+      ]
      }
     }
    },
