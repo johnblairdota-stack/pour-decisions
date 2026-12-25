@@ -9,7 +9,10 @@ A note: {"osm", "seen": what the fronts were read from, "hidden": sides no photo
 "parts": [part, ...]}. A part is a stack of equal floors over one plan:
   "plan"    [[x, y], ...] local metres (default: the map's outline, straightened by "simp" metres, 1.0)
   "smooth"  rounds the plan's corners, that many passes (curved buildings)
-  "z"       height of the part's floor above the ground (0), "levels", "h" storey height (3.1), "h1" ground storey (h)
+  "tier"    k: the plan is the k-th outline the LiDAR traced (0 = the podium, 1 = the tower on it ...), straightened
+            by "simp"
+  "z"       height of the part's floor above the ground (0), "levels", "h" storey height (3.1), "h1" ground storey (h),
+            "skirt" how far the walls go on below the floor (1.6; more on a sloping street)
   "wall"    hex, "slab" hex (the balcony edges and roof edge; default the wall's)
   "sides"   {"N"|"E"|"S"|"W"|"*": face or [[share, face], ...] left to right as seen from outside}. The sides are the
             local street grid's: N faces 62 deg up from local east, W faces the river
@@ -28,6 +31,8 @@ A face:
   "wall"    hex, this face's own wall colour, "panels": [hex, ...] a patchwork over it, "mural": [hex, ...],
             "wedge": hex, one tall triangle painted from its left edge
   "from"    first floor that has the face's balconies or windows (0)
+  "glass"   hex, the tint of this face's panes
+  "ribs", "ledge", "stripes", "dashes", "awning", "sign", and the round and pitched tops: tower_skin.py
 """
 import glob
 import json
@@ -38,6 +43,7 @@ import random
 import layout as L
 import common as C
 import street_frontage as SF
+import tower_skin
 
 NOTES = os.path.join(L.REPO, "tools", "city", "towers")
 SIDES = {"N": 62.0, "E": -28.0, "S": -118.0, "W": 152.0}
@@ -108,8 +114,11 @@ class Kit:
         key = "%s_%02x%02x%02x" % ((shader,) + tuple(int(255 * c ** (1 / 2.2)) for c in rgb))
         return self.bufs.setdefault(key, (C.MeshBuf(), rgb, shader))[0]
 
-    def pane(self, rnd):
+    def pane(self, rnd, tint=None):
         r = rnd.random()
+        if tint:                                                   # one colour of glass, a little lighter or darker by the pane
+            k = 0.72 if r < 0.35 else 1.0 if r < 0.8 else 1.35
+            return self(tuple(min(1.0, c * k) for c in SF._hx(tint)), "glass")
         return self(GLASS["glass_dark" if r < 0.5 else "glass_mid" if r < 0.82 else "glass_curtain"], "glass")
 
 
@@ -275,7 +284,7 @@ def balconies(K, s, wl, wr, ol, orr, zf, h, f, lev, last, rnd, wallc, slabc, end
             nm = max(1, round(gw / 1.1))
             for m in range(nm):
                 o = -gw / 2 + (m + 0.5) * gw / nm
-                K.pane(rnd).box(x + ux * o + s.n[0] * 0.02, y + uy * o + s.n[1] * 0.02, zf + gz, gw / nm - 0.06, 0.05, gh, hd)
+                K.pane(rnd, f.get("glass")).box(x + ux * o + s.n[0] * 0.02, y + uy * o + s.n[1] * 0.02, zf + gz, gw / nm - 0.06, 0.05, gh, hd)
             if rnd.random() < f.get("screen", 0.0):
                 o = rnd.choice((-1, 1)) * bw * 0.22
                 K(f.get("screen_col", "8a8478")).box(x + ux * o + s.n[0] * (dep - 0.25), y + uy * o + s.n[1] * (dep - 0.25), zf, bw * 0.36, 0.05, clear, hd)
@@ -292,10 +301,10 @@ def balconies(K, s, wl, wr, ol, orr, zf, h, f, lev, last, rnd, wallc, slabc, end
 def windows(K, s, zf, h, f, lev, rnd, wallc, out=0.0):
     kind = f.get("win", "punch")
     ln = s.len
-    if kind == "none" or ln < 1.4:
+    if kind == "none" or ln < (0.5 if kind == "curtain" and f.get("glass") else 1.4):
         return
     if kind == "slot":
-        s.box(K.pane(rnd), ln / 2, out, zf, min(f.get("w", 1.2), ln - 0.4), 0.08, h)
+        s.box(K.pane(rnd, f.get("glass")), ln / 2, out, zf, min(f.get("w", 1.2), ln - 0.4), 0.08, h)
         s.box(K(f.get("bar", "3a3c3e")), ln / 2, out + 0.03, zf - 0.1, min(f.get("w", 1.2), ln - 0.4), 0.08, 0.5)
         return
     wh, sill = f.get("h", 1.45), f.get("sill", 0.85)
@@ -304,11 +313,11 @@ def windows(K, s, zf, h, f, lev, rnd, wallc, out=0.0):
     if kind in ("strip", "curtain"):
         m = f.get("margin", 0.5 if kind == "strip" else 0.05)
         w = ln - 2 * m
-        if w < 1:
+        if w < (0.4 if f.get("glass") else 1):
             return
         n = max(1, round(w / f.get("bay", 1.5)))
         for k in range(n):
-            s.box(K.pane(rnd), m + (k + 0.5) * w / n, out, zf + sill, w / n - 0.07, 0.08, wh)
+            s.box(K.pane(rnd, f.get("glass")), m + (k + 0.5) * w / n, out, zf + sill, w / n - 0.07, 0.08, wh)
         s.box(K(f.get("frame", "2e3032")), ln / 2, out - 0.01, zf + sill - 0.04, w + 0.08, 0.06, wh + 0.08)
         if f.get("hood"):
             s.box(K(f["hood"]), ln / 2, out + 0.25, zf + sill + wh + 0.04, w + 0.2, 0.5, 0.08)
@@ -321,7 +330,7 @@ def windows(K, s, zf, h, f, lev, rnd, wallc, out=0.0):
             continue
         s.box(K(f.get("frame", "3a3c3e")), u, out - 0.01, zf + sill - 0.05, w + 0.1, 0.06, wh + 0.1)
         for q in ((-0.25, 0.25) if w > 0.9 else (0.0,)):
-            s.box(K.pane(rnd), u + q * w, out, zf + sill, (w / 2 if w > 0.9 else w) - 0.04, 0.08, wh)
+            s.box(K.pane(rnd, f.get("glass")), u + q * w, out, zf + sill, (w / 2 if w > 0.9 else w) - 0.04, 0.08, wh)
         if f.get("hood"):
             s.box(K(f["hood"]), u, out + 0.2, zf + sill + wh + 0.05, w + 0.3, 0.45, 0.07)
 
@@ -436,6 +445,8 @@ def tops(K, part, ring, z, rnd):
             x0, y0 = centre(ring)
         w, d, h = t["size"]
         kind = t["kind"]
+        if tower_skin.cap(K, t, x0, y0, z, hd):
+            continue
 
         def box(col, u, v, zz, bw, bd, bh, shader="render"):
             K(col, shader).box(x0 + u * c - v * s, y0 + u * s + v * c, zz, bw, bd, bh, hd)
@@ -485,12 +496,19 @@ def planting(K, segs, z, rnd):
             k += rnd.uniform(1.2, 2.6)
 
 
-def one(K, G, note, ring0):
+def plan_of(part, tiers):
+    """The part's plan, counter-clockwise: its own, or the LiDAR outline it names, straightened."""
+    ring = [tuple(p) for p in part["plan"]] if part.get("plan") else simplify(tiers[min(part.get("tier", 0), len(tiers) - 1)], part.get("simp", 1.0))
+    return ring if C.signed_area(ring) > 0 else ring[::-1]
+
+
+def one(K, G, note, tiers, texts=None):
     rnd = random.Random(note["osm"])
+    ring0 = tiers[0]
+    texts = [] if texts is None else texts
     zg = note["ground"] if "ground" in note else sorted(G.z(x, y) for x, y in ring0)[len(ring0) // 2]
     for part in note["parts"]:
-        ring = [tuple(p) for p in part["plan"]] if part.get("plan") else simplify(ring0, part.get("simp", 1.0))
-        ring = ring if C.signed_area(ring) > 0 else ring[::-1]
+        ring = plan_of(part, tiers)
         if part.get("shrink"):
             ring = SF.inset(ring, part["shrink"])
         if part.get("smooth"):
@@ -503,7 +521,7 @@ def one(K, G, note, ring0):
         walls = offset(segs, lambda s: -s.d)
         outer = offset(segs, lambda s: s.face.get("out", 0.0) if s.d else 0.0)
         body = ring_of(walls)
-        K(wallc).prism(body, z0 - (1.6 if not part.get("z") else 0.0), floors[-1])
+        K(wallc).prism(body, z0 - part.get("skirt", 1.6 if not part.get("z") else 0.0), floors[-1])
         n = len(segs)
         for i, s in enumerate(segs):
             f = s.face
@@ -521,6 +539,8 @@ def one(K, G, note, ring0):
                     balconies(K, s, wl, wr, ol, orr, floors[lev], fh, f, lev, lev == part["levels"] - 1, rnd, wallc, f.get("slab", slabc), ends)
                 else:
                     windows(K, s, floors[lev], fh, f, lev, rnd, f.get("wall", wallc), 0.04 if f.get("wall") else 0.0)
+            if any(k in f for k in ("ribs", "ledge", "stripes", "dashes", "awning", "sign")):
+                tower_skin.front(K, s, floors, f, lambda d, i=i: offset(segs, lambda q: d if q.face is f or not q.d else 0.0)[i], texts)
             if s.d:                                                 # full-height blades at the ends of a balcony run
                 for q, (w, o, nb) in enumerate(((wl, ol, segs[i - 1]), (wr, orr, segs[(i + 1) % n]))):
                     if f.get("blade") and abs(nb.d - s.d) > 0.3:
@@ -542,7 +562,8 @@ def build(G, col):
     """The noted towers on this street set's ground; G None: the ones no set had ground for, on the map's ground height."""
     import bpy
     K = Kit()
-    fp = SF.footprints()
+    fp = SF.footprints(tiers=True)
+    texts = []
     done = _cache.setdefault("built", set())
     if not any(ob.name.startswith("street_tower_") for ob in bpy.data.objects):
         done.clear()                                                # a new scene
@@ -550,21 +571,24 @@ def build(G, col):
     tiles = {ob.name.partition("@")[2].split(".")[0] for ob in bpy.data.objects} if G is None else set()
     n = 0
     for note in notes():
-        ring = fp.get(note["osm"])
-        if ring is None or note["osm"] in done:
+        tiers = fp.get(note["osm"])
+        if tiers is None or note["osm"] in done:
             continue
-        ring = [tuple(p) for p in ring]
+        tiers = [[tuple(p) for p in r] for r in tiers]
+        ring = tiers[0]
         cx, cy = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
         if G is None:
             if "%d_%d" % ((cx + L.ORIGIN_MGA56[0]) // 1000, (cy + L.ORIGIN_MGA56[1]) // 1000) not in tiles:
                 continue
-            one(K, None, {"ground": base[note["osm"]], **note}, ring)
+            one(K, None, {"ground": base[note["osm"]], **note}, tiers, texts)
         elif not (G.x0 < cx < G.x1 and G.y0 < cy < G.y1) or not G.has(cx, cy):
             continue
         else:
-            one(K, G, note, ring)
+            one(K, G, note, tiers, texts)
         done.add(note["osm"])
         n += 1
+    if os.environ.get("STREET_NO_TEXT") != "1":
+        tower_skin.write(col, texts)
     objs = []
     for key, (mb, rgb, shader) in K.bufs.items():
         ob = mb.object("street_tower_" + key, col, "road")

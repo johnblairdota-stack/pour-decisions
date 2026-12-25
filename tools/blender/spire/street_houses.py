@@ -30,7 +30,6 @@ or a list of them on a corner block, "edge": the outline's edge a side fence run
 "hedge": {"from", "to", "h", "off"}}
 """
 import glob
-import gzip
 import json
 import math
 import os
@@ -60,10 +59,8 @@ def osms():
 def records():
     """{osm: footprint record} of the noted houses."""
     if "r" not in _cache:
-        p = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
         want = osms()
-        d = json.load(gzip.open(p)) if want and os.path.exists(p) else []
-        _cache["r"] = {b["osm"]: b for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
+        _cache["r"] = {o: b for o, b in SF.map_records().items() if o in want} if want else {}
     return _cache["r"]
 
 
