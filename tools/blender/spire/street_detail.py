@@ -1007,7 +1007,7 @@ def build(col=None, d=None, near=None):
     trees = [off_road(t, R) for t in trees]
     out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R, AERIAL)
     import street_fronts
-    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms()
+    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms() | street_park.osms()
     fronts = street_fronts.build(T, G, R, col, skip=rebuilt)
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts

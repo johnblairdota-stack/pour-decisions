@@ -730,7 +730,8 @@ def footprints(tiers=False, key=None):
         return {}
     import street_houses
     import street_towers
-    want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms()
+    import street_park
+    want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms() | street_park.osms()
     if not want:
         return {}
     d = json.load(gzip.open(bp))

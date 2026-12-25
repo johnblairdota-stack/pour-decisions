@@ -13,7 +13,13 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
   terminal land (4 corners), low (4 corners), bridge, gangway, float (4 corners), piles, sign
   ferry    at, len, w, face                                boat     at, len, face, mast (true)
   pool     ring, deck                                      pergola  at, size [along, deep, high], face, col
-  fence    path, h, col (thin bars)                        rocks    path, w (rock armour along a bank)
+  fence    path, h, col (thin bars)                        rocks    path, w (rock armour along a bank)            path     path, w, col (a footpath on the ground)
+  wall     path, w, h, col (a garden wall)                shrubs   path, w, h (a planted strip)
+  deck     ring, z (a wharf on piles, "z" AHD)            court    corners (4), n (tennis courts side by side), h
+  containers  list [[x, y, long, wide, turn, levels, col], ...], z   shipping containers, one on another
+  marquee  corners (4: the arch spans 0-1, the tent runs 1-2), h (eave), rise, arch (true: round), open, z
+  umbrellas at [[x, y, r, col], ...], z                   board    at, z, w, h, face, col, text, fg, size
+"clear": [osm, ...] on any note takes the traced boxes of those numbers out (the thing they stand for is built here).
 """
 import glob
 import json
@@ -37,8 +43,12 @@ def notes():
     return out
 
 
+def osms():
+    return {o for t in notes() for o in t.get("clear", [])}
+
+
 def _centre(t):
-    p = t.get("at") or t.get("centre") or t.get("ring") or t.get("path") or t.get("posts") or t.get("corners") or t.get("land")
+    p = t.get("at") or t.get("centre") or t.get("ring") or t.get("path") or t.get("posts") or t.get("corners") or t.get("land") or t.get("list")
     while isinstance(p[0], (list, tuple)):
         p = p[0]
     return p[0], p[1]
@@ -461,6 +471,167 @@ def rocks(K, T, G, t):
             m.loft(R[0], z - 0.25, R[1], z + top * 0.4)
             m.loft(R[1], z + top * 0.4, R[2], z + top)
 
+
+
+def ribbon(path, w):
+    """The two edges of a strip along a line."""
+    return C.offset_line(path, w / 2), C.offset_line(path, -w / 2)
+
+
+def path(K, T, G, t):
+    pts = [tuple(t["path"][0])]
+    for p, q in zip(t["path"], t["path"][1:]):
+        n = max(1, int(math.dist(p, q) / 1.5))
+        pts += [lerp(p, q, (i + 1) / n) for i in range(n)]
+    a, b = ribbon(pts, t["w"])
+    up = lambda p: (p[0], p[1], G.z(*p) + 0.05)
+    for i in range(len(pts) - 1):
+        m0, m1 = lerp(a[i], b[i], 0.5), lerp(a[i + 1], b[i + 1], 0.5)
+        K(t.get("col", "cbc3b3")).add([up(a[i]), up(m0), up(b[i]), up(b[i + 1]), up(m1), up(a[i + 1])], [[0, 1, 4, 5], [1, 2, 3, 4]])
+        if i % 2 == 0:                                      # a sawn joint every 3 m
+            K("a39c8f").beam((*a[i][:2], G.z(*a[i]) + 0.046), (*b[i][:2], G.z(*b[i]) + 0.046), 0.03, 0.02)
+
+
+def wall(K, T, G, t):
+    for p, q in zip(t["path"], t["path"][1:]):
+        z = min(G.z(*p), G.z(*q))
+        a = math.atan2(q[1] - p[1], q[0] - p[0])
+        K(t.get("col", "eceae4")).box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z - 0.3, math.dist(p, q), t.get("w", 0.25), t["h"] + 0.3, a)
+
+
+def shrubs(K, T, G, t):
+    rnd = random.Random(5)
+    for p, q in zip(t["path"], t["path"][1:]):
+        a = math.atan2(q[1] - p[1], q[0] - p[0])
+        for i in range(int(math.dist(p, q) * t["w"] * 1.3)):
+            u, o, r = rnd.random(), rnd.uniform(-0.5, 0.5) * t["w"], rnd.uniform(0.3, 0.6)
+            x, y = lerp(p, q, u)
+            x, y = x - math.sin(a) * o, y + math.cos(a) * o
+            z, h, c = G.z(x, y), t.get("h", 0.8) * rnd.uniform(0.6, 1.25), K(rnd.choice(("4d6334", "5d7340", "6f7d4b", "7f7c4e", "3f5630")))
+            for k in range(9):                              # a tussock: leaves leaning out from one foot
+                th, l = rnd.uniform(0, 6.28), rnd.uniform(0.7, 1.1)
+                c.loft(circle(x, y, 0.09, 3, th), z - 0.03, circle(x + r * l * math.cos(th), y + r * l * math.sin(th), 0.02, 3, th), z + h * rnd.uniform(0.55, 1.0))
+
+
+def deck(K, T, G, t):
+    ring, z = [tuple(p) for p in t["ring"]], t["z"]
+    K("6c675f").prism(ring, z - 0.6, z)
+    for P in _cells(ring, 6.0, 6.0, t.get("face", 0.0)):
+        m = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+        K("57524b").prism(circle(m[0], m[1], 0.25, 8), -3.0, z - 0.6)
+
+
+def _box3(K, col, x, y, z, ln, w, h, a):
+    """A shipping container: ribbed sides, a frame, door bars at one end."""
+    c, s = math.cos(a), math.sin(a)
+    b = K(col)
+    b.box(x, y, z, ln - 0.1, w - 0.1, h - 0.05, a)
+    for v in (z, z + h - 0.16):
+        for o in (-1, 1):
+            b.box(x - s * o * (w / 2 - 0.05), y + c * o * (w / 2 - 0.05), v, ln, 0.1, 0.14, a)
+    for i in (-1, 1):
+        for o in (-1, 1):
+            b.box(x + c * i * (ln / 2 - 0.08) - s * o * (w / 2 - 0.08), y + s * i * (ln / 2 - 0.08) + c * o * (w / 2 - 0.08), z, 0.16, 0.16, h, a)
+    n = max(2, int(ln / 0.55))
+    for k in range(n):
+        u = (k + 0.5) / n * (ln - 0.3) - (ln - 0.3) / 2
+        for o in (-1, 1):
+            b.box(x + c * u - s * o * (w / 2 - 0.045), y + s * u + c * o * (w / 2 - 0.045), z + 0.14, 0.24, 0.04, h - 0.3, a)
+    for o in (-0.6, -0.2, 0.2, 0.6):
+        K("b9bcbc").box(x + c * (ln / 2) - s * o, y + s * (ln / 2) + c * o, z + 0.2, 0.04, 0.04, h - 0.4, a)
+
+
+def containers(K, T, G, t):
+    for x, y, ln, w, turn, lv, col in t["list"]:
+        z = t["z"] if "z" in t else G.z(x, y)
+        for k in range(lv):
+            _box3(K, col, x, y, z + k * 2.62, ln, w, 2.6, math.radians(turn))
+        if lv == 1 and ln > 5 and t.get("stalls"):          # a food stall: the side let down, a counter and dark kitchen behind
+            a = math.radians(turn)
+            for o in (-1, 1):
+                K("232527").box(x - math.sin(a) * o * w / 2, y + math.cos(a) * o * w / 2, z + 1.0, ln * 0.6, 0.06, 1.15, a)
+                K("8c5a3a").box(x - math.sin(a) * o * (w / 2 + 0.15), y + math.cos(a) * o * (w / 2 + 0.15), z + 0.95, ln * 0.62, 0.35, 0.05, a)
+
+
+def marquee(K, T, G, t):
+    P = [tuple(p) for p in t["corners"]]
+    z, h, rise = t["z"] if "z" in t else G.z(*P[0]), t["h"], t["rise"]
+    n = 14 if t.get("arch") else 2
+    low = 0.0 if t.get("arch") else h
+    prof = [(i / n, low + (h + rise - low) * math.sin(math.pi * i / n) ** 0.75 if t.get("arch") else h + rise * (1 - abs(2 * i / n - 1))) for i in range(n + 1)]
+    A = [(*lerp(P[0], P[1], u), z + v) for u, v in prof]
+    B = [(*lerp(P[3], P[2], u), z + v) for u, v in prof]
+    ln = math.dist(P[1], P[2])
+    m = max(1, int(ln / 5))
+    for j in range(m):                                      # one sheet per bay, a rib between them
+        p0, p1 = (j + 0.01) / m, (j + 0.99) / m
+        a, b = [lerp(p, q, p0) for p, q in zip(A, B)], [lerp(p, q, p1) for p, q in zip(A, B)]
+        K(t.get("col", "f0f0ee")).add(a + b, [[i, i + 1, n + 2 + i, n + 1 + i] for i in range(n)])
+    for j in range(m + 1):
+        a = [lerp(p, q, j / m) for p, q in zip(A, B)]
+        for p, q in zip(a, a[1:]):
+            K("c9ccce").beam(p, q, 0.14)
+        for e in (a[0], a[-1]):
+            K("c9ccce").beam((e[0], e[1], z), e, 0.14)
+    if not t.get("open"):
+        for a in (A, B):
+            K("e4e4e2").add(a + [(a[-1][0], a[-1][1], z + min(2.6, h)), (a[0][0], a[0][1], z + min(2.6, h))], [list(range(n + 3))])
+
+
+def umbrellas(K, T, G, t):
+    for x, y, r, col in t["at"]:
+        z = t["z"] if "z" in t else G.z(x, y)
+        K("d5d5d2").prism(circle(x, y, 0.04, 6), z, z + 2.9)
+        K(col).loft(circle(x, y, r, 8), z + 2.35, circle(x, y, 0.06, 8), z + 2.95)
+        K("8a5f41").prism(circle(x, y, 0.55, 8), z + 0.7, z + 0.76)
+        for k in range(4):
+            K("8a5f41").box(x + 0.95 * math.cos(k * 1.57 + 0.8), y + 0.95 * math.sin(k * 1.57 + 0.8), z, 0.38, 0.38, 0.46, k)
+
+
+def board(K, T, G, t):
+    x, y = t["at"]
+    a = math.radians(t["face"])
+    K(t["col"]).box(x, y, t["z"], 0.1, t["w"], t["h"], a)
+    if t.get("text"):
+        T.append((t["text"], (x + 0.07 * math.cos(a), y + 0.07 * math.sin(a), t["z"] + t["h"] / 2), a, t["size"], F._hx(t["fg"])))
+
+
+def court(K, T, G, t):
+    """Tennis courts in a row: green surround, blue court with its white lines, nets, a wire fence round them all."""
+    P = [tuple(p) for p in t["corners"]]
+    at = lambda u, v: lerp(lerp(P[0], P[1], u), lerp(P[3], P[2], u), v)
+    up = lambda p, d: (p[0], p[1], G.z(*p) + d)
+    n, wd, dp = t["n"], math.dist(P[0], P[1]) / t["n"], math.dist(P[1], P[2])
+    def quad(u0, u1, v0, v1, d, col):
+        k = max(1, int((v1 - v0) * dp / 3))
+        for i in range(k):
+            a, b = v0 + (v1 - v0) * i / k, v0 + (v1 - v0) * (i + 1) / k
+            K(col).add([up(at(u0, a), d), up(at(u1, a), d), up(at(u1, b), d), up(at(u0, b), d)], [[0, 1, 2, 3]])
+    quad(0, 1, 0, 1, 0.05, "7f9a72")
+    a = math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0])
+    for i in range(n):
+        c = (i + 0.5) / n
+        hw, hd = 5.49 / wd / n, 11.89 / dp
+        quad(c - hw, c + hw, 0.5 - hd, 0.5 + hd, 0.06, "5f7fae")
+        lw, ld = 0.06 / wd / n, 0.06 / dp
+        s = 4.115 / wd / n
+        for u in (c - hw, c - s, c + s, c + hw):
+            quad(u - lw, u + lw, 0.5 - hd, 0.5 + hd, 0.07, "f2f2ee")
+        for v, e in ((0.5 - hd, hw), (0.5 + hd, hw), (0.5 - 6.4 / dp, s), (0.5 + 6.4 / dp, s)):
+            quad(c - e, c + e, v - ld, v + ld, 0.07, "f2f2ee")
+        quad(c - lw, c + lw, 0.5 - 6.4 / dp, 0.5 + 6.4 / dp, 0.07, "f2f2ee")
+        p = at(c, 0.5)
+        K("2b2f2c").box(p[0], p[1], G.z(*p) + 0.1, 12.2, 0.03, 0.85, a)
+        K("f2f2ee").box(p[0], p[1], G.z(*p) + 0.93, 12.2, 0.05, 0.07, a)
+    lines = [(at(0, 0), at(1, 0)), (at(1, 0), at(1, 1)), (at(1, 1), at(0, 1)), (at(0, 1), at(0, 0))] + [(at(i / n, 0), at(i / n, 1)) for i in range(1, n)]
+    for p, q in lines:
+        k = max(1, int(math.dist(p, q) / 3))
+        h = t.get("h", 3.4)
+        for i in range(k + 1):
+            m = lerp(p, q, i / k)
+            K("3a3f40").box(m[0], m[1], G.z(*m), 0.06, 0.06, h)
+        for v in (0.1, 0.9, 1.7, 2.5, h):
+            K("3a3f40").beam((*p, G.z(*p) + v), (*q, G.z(*q) + v), 0.03)
 
 
 def level(G):
