@@ -9418,7 +9418,7 @@
     "198841732204907",
     "182320857156658"
    ],
-   "seen": "Mapillary 2021 (bccamsurvey) 607292077327613 (beside it: full-height grey-framed glass bifold shopfronts with frosted film and FOR LEASE / 1 BEDROOM UNITS posters, a timber-look dado, charcoal batten band above, a raised garden bed with cordylines and a small tree at the kerb) and 198841732204907 (from the Mallon corner: charcoal two-storey podium with roller doors and a dark entry on Mallon Street, small trees in front). Plan: the OSM / LiDAR podium ring. The tower above is bh_brookes_tower (one cleared trace, rebuilt as two entries because the builder stacks no tiers). Split in two along Brookes Street because the street falls about 2.7 m along the podium (the south half sits about 1.3 m lower). Mallon Street climbs about 1.5 m east along the podium; the floor follows the Brookes Street front, so the Mallon Street side (charcoal, roller doors) is left plain and dug into the slope at its east end.",
+   "seen": "25 Dec 2026, 238456984664131, 2462116301201713, 238456984664131: grey battens and glass at the footpath, two dark balcony bands above. | Mapillary 2021 (bccamsurvey) 607292077327613 (beside it: full-height grey-framed glass bifold shopfronts with frosted film and FOR LEASE / 1 BEDROOM UNITS posters, a timber-look dado, charcoal batten band above, a raised garden bed with cordylines and a small tree at the kerb) and 198841732204907 (from the Mallon corner: charcoal two-storey podium with roller doors and a dark entry on Mallon Street, small trees in front). Plan: the OSM / LiDAR podium ring. The tower above is bh_brookes_tower (one cleared trace, rebuilt as two entries because the builder stacks no tiers). Split in two along Brookes Street because the street falls about 2.7 m along the podium (the south half sits about 1.3 m lower). Mallon Street climbs about 1.5 m east along the podium; the floor follows the Brookes Street front, so the Mallon Street side (charcoal, roller doors) is left plain and dug into the slope at its east end.",
    "plan": [
     [
      475.1,
@@ -9449,41 +9449,41 @@
    "faces": {
     "0": {
      "ground": {
-      "base": "8a6a48",
-      "frame": "6b6f73",
+      "base": "5b5e60",
+      "frame": "2a2c2e",
       "bays": [
-       {
-        "w": 1.0,
-        "kind": "wall"
-       },
-       {
-        "w": 3.0,
-        "kind": "entry"
-       },
-       {
-        "w": 4.5,
-        "kind": "glass",
-        "fill": "d6e6e4"
-       },
        {
         "w": 0,
         "kind": "wall"
        }
       ]
-     },
-     "upper": {
-      "windows": [
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "5b5e60",
+      "frame": "2a2c2e",
+      "bays": [
        {
-        "at": 5.0,
-        "w": 5.0,
-        "h": 2.2,
-        "kind": "tall"
+        "w": 0,
+        "kind": "wall"
        }
-      ],
-      "frame": "1b1d20"
+      ]
      }
     }
-   }
+   },
+   "shapes": [
+    {"do": "win", "line": [505.7, 1366.4, 475.1, 1359.3], "at": [2.6, 8.6], "z": 0.3, "w": 5.4, "h": 2.9, "col": "a9c4c0", "frame": "3a3d40", "cols": 4, "out": 0.03},
+    {"do": "slats", "line": [505.7, 1366.4, 475.1, 1359.3], "to": 31.01, "z": 0.3, "h": 3.6, "every": 0.3, "w": 0.18, "d": 0.1, "out": 0.02, "dir": "h", "col": "b5b0a6", "from": 11.6},
+    {"do": "box", "line": [505.7, 1366.4, 475.1, 1359.3], "at": [5.6], "out": 0, "z": 3.4, "w": 11.0, "d": 2.2, "h": 0.45, "col": "26282b"},
+    {"do": "win", "line": [505.7, 1366.4, 475.1, 1359.3], "at": [3.0, 8.08, 13.17, 18.25, 23.33, 28.41], "z": 5.4, "w": 4.2, "h": 1.7, "col": "2b3034", "frame": "6b6f73", "cols": 3, "out": 0.03},
+    {"do": "box", "line": [505.7, 1366.4, 475.1, 1359.3], "at": [15.71], "out": 0, "z": 4.25, "w": 31.41, "d": 1.0, "h": 1.1, "col": "3b3d40"},
+    {"do": "box", "line": [505.7, 1366.4, 475.1, 1359.3], "at": [15.71], "out": 0, "z": 7.3, "w": 31.41, "d": 1.0, "h": 1.2, "col": "3b3d40"},
+    {"do": "win", "line": [475.1, 1359.3, 477.6, 1348.35], "at": [2.6, 8.2], "z": 0.3, "w": 4.6, "h": 2.9, "col": "a9c4c0", "frame": "3a3d40", "cols": 4, "out": 0.03},
+    {"do": "box", "line": [475.1, 1359.3, 477.6, 1348.35], "at": [5.62], "out": 0, "z": 4.25, "w": 11.23, "d": 1.0, "h": 1.1, "col": "3b3d40"},
+    {"do": "box", "line": [475.1, 1359.3, 477.6, 1348.35], "at": [5.62], "out": 0, "z": 7.3, "w": 11.23, "d": 1.0, "h": 1.2, "col": "3b3d40"},
+    {"do": "win", "line": [475.1, 1359.3, 477.6, 1348.35], "at": [3, 8], "z": 5.4, "w": 4, "h": 1.7, "col": "2b3034", "frame": "6b6f73", "cols": 3, "out": 0.03}
+   ]
   },
   {
    "id": "bh_brookes_tower_podium_s",
@@ -9496,7 +9496,7 @@
     "198841732204907",
     "182320857156658"
    ],
-   "seen": "Mapillary 2021 (bccamsurvey) 607292077327613 (beside it: full-height grey-framed glass bifold shopfronts with frosted film and FOR LEASE / 1 BEDROOM UNITS posters, a timber-look dado, charcoal batten band above, a raised garden bed with cordylines and a small tree at the kerb) and 198841732204907 (from the Mallon corner: charcoal two-storey podium with roller doors and a dark entry on Mallon Street, small trees in front). Plan: the OSM / LiDAR podium ring. The tower above is bh_brookes_tower (one cleared trace, rebuilt as two entries because the builder stacks no tiers). Split in two along Brookes Street because the street falls about 2.7 m along the podium (the south half sits about 1.3 m lower).",
+   "seen": "25 Dec 2026, 198841732204907, 1459175239534534, 238456984664131: grey battens and glass at the footpath, two dark balcony bands above. | Mapillary 2021 (bccamsurvey) 607292077327613 (beside it: full-height grey-framed glass bifold shopfronts with frosted film and FOR LEASE / 1 BEDROOM UNITS posters, a timber-look dado, charcoal batten band above, a raised garden bed with cordylines and a small tree at the kerb) and 198841732204907 (from the Mallon corner: charcoal two-storey podium with roller doors and a dark entry on Mallon Street, small trees in front). Plan: the OSM / LiDAR podium ring. The tower above is bh_brookes_tower (one cleared trace, rebuilt as two entries because the builder stacks no tiers). Split in two along Brookes Street because the street falls about 2.7 m along the podium (the south half sits about 1.3 m lower).",
    "plan": [
     [
      477.6,
@@ -9527,42 +9527,41 @@
    "faces": {
     "0": {
      "ground": {
-      "base": "8a6a48",
-      "frame": "6b6f73",
+      "base": "5b5e60",
+      "frame": "2a2c2e",
       "bays": [
-       {
-        "w": 1.0,
-        "kind": "wall"
-       },
-       {
-        "w": 4.5,
-        "kind": "shop",
-        "fill": "d6e6e4"
-       },
-       {
-        "w": 4.5,
-        "kind": "shop",
-        "fill": "d6e6e4"
-       },
        {
         "w": 0,
         "kind": "wall"
        }
       ]
-     },
-     "upper": {
-      "windows": [
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "5b5e60",
+      "frame": "2a2c2e",
+      "bays": [
        {
-        "at": 5.5,
-        "w": 5.0,
-        "h": 2.2,
-        "kind": "tall"
+        "w": 0,
+        "kind": "wall"
        }
-      ],
-      "frame": "1b1d20"
+      ]
      }
     }
-   }
+   },
+   "shapes": [
+    {"do": "win", "line": [508.25, 1355.4, 477.6, 1348.35], "at": [2.6, 8.6], "z": 0.3, "w": 5.4, "h": 2.9, "col": "a9c4c0", "frame": "3a3d40", "cols": 4, "out": 0.03},
+    {"do": "slats", "line": [508.25, 1355.4, 477.6, 1348.35], "to": 31.05, "z": 0.3, "h": 3.6, "every": 0.3, "w": 0.18, "d": 0.1, "out": 0.02, "dir": "h", "col": "b5b0a6", "from": 11.6},
+    {"do": "box", "line": [508.25, 1355.4, 477.6, 1348.35], "at": [5.6], "out": 0, "z": 3.4, "w": 11.0, "d": 2.2, "h": 0.45, "col": "26282b"},
+    {"do": "win", "line": [508.25, 1355.4, 477.6, 1348.35], "at": [3.0, 8.09, 13.18, 18.27, 23.36, 28.45], "z": 5.4, "w": 4.2, "h": 1.7, "col": "2b3034", "frame": "6b6f73", "cols": 3, "out": 0.03},
+    {"do": "box", "line": [508.25, 1355.4, 477.6, 1348.35], "at": [15.73], "out": 0, "z": 4.25, "w": 31.45, "d": 1.0, "h": 1.1, "col": "3b3d40"},
+    {"do": "box", "line": [508.25, 1355.4, 477.6, 1348.35], "at": [15.73], "out": 0, "z": 7.3, "w": 31.45, "d": 1.0, "h": 1.2, "col": "3b3d40"},
+    {"do": "win", "line": [477.6, 1348.35, 480.1, 1337.4], "at": [2.6, 8.2], "z": 0.3, "w": 4.6, "h": 2.9, "col": "a9c4c0", "frame": "3a3d40", "cols": 4, "out": 0.03},
+    {"do": "box", "line": [477.6, 1348.35, 480.1, 1337.4], "at": [5.62], "out": 0, "z": 4.25, "w": 11.23, "d": 1.0, "h": 1.1, "col": "3b3d40"},
+    {"do": "box", "line": [477.6, 1348.35, 480.1, 1337.4], "at": [5.62], "out": 0, "z": 7.3, "w": 11.23, "d": 1.0, "h": 1.2, "col": "3b3d40"},
+    {"do": "win", "line": [477.6, 1348.35, 480.1, 1337.4], "at": [3, 8], "z": 5.4, "w": 4, "h": 1.7, "col": "2b3034", "frame": "6b6f73", "cols": 3, "out": 0.03}
+   ]
   },
   {
    "id": "bh_brookes_tower",
@@ -9607,7 +9606,7 @@
     3.0,
     3.0
    ],
-   "wall": "e6e2d8",
+   "wall": "cfc7b8",
    "parapet": 1.0,
    "parapet_wall": "2d3035",
    "cap": "25282c",
@@ -9644,7 +9643,7 @@
        "floor": 2,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9652,7 +9651,7 @@
        "floor": 3,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9660,7 +9659,7 @@
        "floor": 4,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9668,7 +9667,7 @@
        "floor": 5,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9676,7 +9675,7 @@
        "floor": 6,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9684,7 +9683,7 @@
        "floor": 7,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9692,7 +9691,7 @@
        "floor": 8,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9700,7 +9699,7 @@
        "floor": 9,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 8.5,
@@ -9708,7 +9707,7 @@
        "floor": 10,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       }
      ]
     },
@@ -9749,7 +9748,7 @@
        "floor": 2,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9757,7 +9756,7 @@
        "floor": 3,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9765,7 +9764,7 @@
        "floor": 4,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9773,7 +9772,7 @@
        "floor": 5,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9781,7 +9780,7 @@
        "floor": 6,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9789,7 +9788,7 @@
        "floor": 7,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9797,7 +9796,7 @@
        "floor": 8,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9805,7 +9804,7 @@
        "floor": 9,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       },
       {
        "at": 13.0,
@@ -9813,7 +9812,7 @@
        "floor": 10,
        "out": 1.6,
        "rail": "bcc8cc",
-       "slab": "34373b"
+       "slab": "56544f"
       }
      ]
     }
@@ -10079,7 +10078,7 @@
     "461529431802122",
     "916679845558828"
    ],
-   "seen": "Mapillary 2019 (hamish) 461529431802122 and 916679845558828 from St Pauls Terrace: warm grey-beige render, three storeys, the upper two with long ribbons of green-tinted glass in white frames, a vertical louvred/fin bay near the corner, the ground floor open on round columns (parking) behind a dark wall; 2021 (bccamsurvey) 548604649510460 on Brookes Street: a curved beige rendered stair tower with a tiled terrace and a steel-frame canopy, hedges along the footpath. Plan: the OSM trace (matches the aerial roof). LiDAR 10.1 m. The site falls about 3 m from Brookes Street down to St Pauls Terrace; the floor is set from the St Pauls Terrace face, the Brookes Street entry terrace sits up a few steps (548604649510460).",
+   "seen": "25 Dec 2026, 3080685902214549, 590980248977388: rounded beige corner with sunk grey strips, teal glass bands. | Mapillary 2019 (hamish) 461529431802122 and 916679845558828 from St Pauls Terrace: warm grey-beige render, three storeys, the upper two with long ribbons of green-tinted glass in white frames, a vertical louvred/fin bay near the corner, the ground floor open on round columns (parking) behind a dark wall; 2021 (bccamsurvey) 548604649510460 on Brookes Street: a curved beige rendered stair tower with a tiled terrace and a steel-frame canopy, hedges along the footpath. Plan: the OSM trace (matches the aerial roof). LiDAR 10.1 m. The site falls about 3 m from Brookes Street down to St Pauls Terrace; the floor is set from the St Pauls Terrace face, the Brookes Street entry terrace sits up a few steps (548604649510460).",
    "plan": [
     [
      496.2,
@@ -10162,36 +10161,32 @@
      }
     },
     "6": {
-     "upper": {
-      "windows": [
+     "ground": {
+      "base": "8b867c",
+      "frame": "2a2c2e",
+      "bays": [
        {
-        "at": 5.0,
-        "w": 5.0,
-        "h": 1.8,
-        "kind": "slider"
-       },
-       {
-        "at": 12.0,
-        "w": 5.0,
-        "h": 1.8,
-        "kind": "slider"
+        "w": 0,
+        "kind": "wall"
        }
-      ],
-      "frame": "f0f0ee"
-     },
-     "awning": {
-      "out": 2.2,
-      "z": 3.0,
-      "from": 3.5,
-      "to": 7.0,
-      "fascia": "8c8f92",
-      "soffit": "c9cccc",
-      "posts": 3.5,
-      "post": "8c8f92",
-      "post_r": 0.05
+      ]
      }
     }
-   }
+   },
+   "shapes": [
+    {"do": "drum", "xy": [495.25, 1289.55], "r": 4.45, "z": -1.5, "h": 11.7, "n": 28, "col": "c0b19a"},
+    {"do": "drum", "xy": [495.25, 1289.55], "r": 4.51, "z": 6.6, "h": 0.12, "n": 28, "col": "a3957f"},
+    {"do": "drum", "xy": [495.25, 1289.55], "r": 4.51, "z": 9.9, "h": 0.12, "n": 28, "col": "a3957f"},
+    {"do": "box", "line": [491.44, 1291.89, 492.2, 1292.82], "at": [0.6], "out": -0.1, "z": 0.4, "w": 0.85, "d": 0.2, "h": 5.8, "col": "8b867c"},
+    {"do": "box", "line": [490.78, 1289.67, 490.97, 1290.85], "at": [0.6], "out": -0.1, "z": 0.4, "w": 0.85, "d": 0.2, "h": 5.8, "col": "8b867c"},
+    {"do": "box", "line": [491.32, 1287.42, 490.89, 1288.54], "at": [0.6], "out": -0.1, "z": 0.4, "w": 0.85, "d": 0.2, "h": 5.8, "col": "8b867c"},
+    {"do": "box", "line": [492.91, 1285.74, 491.98, 1286.5], "at": [0.6], "out": -0.1, "z": 0.4, "w": 0.85, "d": 0.2, "h": 5.8, "col": "8b867c"},
+    {"do": "box", "line": [495.13, 1285.08, 493.95, 1285.27], "at": [0.6], "out": -0.1, "z": 0.4, "w": 0.85, "d": 0.2, "h": 5.8, "col": "8b867c"},
+    {"do": "box", "line": [497.38, 1285.62, 496.26, 1285.19], "at": [0.6], "out": -0.1, "z": 0.4, "w": 0.85, "d": 0.2, "h": 5.8, "col": "8b867c"},
+    {"do": "win", "line": [491.3, 1311.0, 496.2, 1293.9], "at": [4.6, 9.69, 14.79], "z": 1.0, "w": 4.0, "h": 1.8, "col": "2f7f80", "frame": "2a2c2e", "cols": 3, "out": 0.02},
+    {"do": "win", "line": [491.3, 1311.0, 496.2, 1293.9], "at": [4.6, 9.69, 14.79], "z": 4.4, "w": 4.0, "h": 1.8, "col": "2f7f80", "frame": "2a2c2e", "cols": 3, "out": 0.02},
+    {"do": "win", "line": [491.3, 1311.0, 496.2, 1293.9], "at": [4.6, 9.69, 14.79], "z": 7.7, "w": 4.0, "h": 1.8, "col": "2f7f80", "frame": "2a2c2e", "cols": 3, "out": 0.02}
+   ]
   },
   {
    "id": "bh_brookes_yellow_victorian",
@@ -10204,7 +10199,7 @@
     "873929719874847",
     "1030883367744344"
    ],
-   "seen": "Mapillary 2021 (bccamsurvey) 112034911175020 (across the road from the NE corner): ochre-yellow render with cream and red trims, arched ground-floor windows and door, a full-width first-floor verandah with a cast-iron lace balustrade and a red-and-cream striped bullnose verandah roof, an ornate parapet with small pediments above. 873929719874847 and 1030883367744344 (along Gregory Terrace) show the arched side windows. Plan: the OSM trace (matches the hipped roof in the aerial). Two storeys; the LiDAR top (13.8 m) is the parapet ornaments and roof.",
+   "seen": "25 Dec 2026, 520539882612885, 760910434614854, 520539882612885: hung verandah with iron lace on brackets (no posts to the ground), tall arched ground windows, small gabled parapet pieces with finials, chimney. | Mapillary 2021 (bccamsurvey) 112034911175020 (across the road from the NE corner): ochre-yellow render with cream and red trims, arched ground-floor windows and door, a full-width first-floor verandah with a cast-iron lace balustrade and a red-and-cream striped bullnose verandah roof, an ornate parapet with small pediments above. 873929719874847 and 1030883367744344 (along Gregory Terrace) show the arched side windows. Plan: the OSM trace (matches the hipped roof in the aerial). Two storeys; the LiDAR top (13.8 m) is the parapet ornaments and roof.",
    "plan": [
     [
      427.4,
@@ -10239,102 +10234,17 @@
     4.2,
     3.8
    ],
-   "wall": "d9a02e",
-   "parapet": 1.4,
-   "parapet_wall": "d9a02e",
+   "wall": "b98544",
+   "parapet": 0.9,
+   "parapet_wall": "b98544",
    "cap": "efe2c0",
-   "roof": "9a9d9f",
+   "roof": "7d8488",
    "faces": {
     "3": {
-     "band": "efe2c0",
-     "lower": {
-      "windows": [
-       {
-        "at": 2.2,
-        "w": 1.1,
-        "h": 2.2,
-        "kind": "tall"
-       },
-       {
-        "at": 7.8,
-        "w": 1.1,
-        "h": 2.2,
-        "kind": "tall"
-       },
-       {
-        "at": 10.6,
-        "w": 1.1,
-        "h": 2.2,
-        "kind": "tall"
-       }
-      ],
-      "frame": "7a2a1e"
-     },
-     "upper": {
-      "windows": [
-       {
-        "at": 2.2,
-        "w": 1.0,
-        "h": 2.2,
-        "kind": "tall"
-       },
-       {
-        "at": 5.0,
-        "w": 1.0,
-        "h": 2.2,
-        "kind": "tall"
-       },
-       {
-        "at": 7.8,
-        "w": 1.0,
-        "h": 2.2,
-        "kind": "tall"
-       },
-       {
-        "at": 10.6,
-        "w": 1.0,
-        "h": 2.2,
-        "kind": "tall"
-       }
-      ],
-      "frame": "7a2a1e"
-     },
-     "balconies": [
-      {
-       "at": 6.9,
-       "w": 13.6,
-       "floor": 1,
-       "out": 1.8,
-       "rail": "2a2a2a",
-       "slab": "efe2c0"
-      }
-     ],
-     "awning": {
-      "out": 1.9,
-      "z": 7.3,
-      "from": 0.2,
-      "to": 13.6,
-      "stripes": [
-       "b5322a",
-       "efe2c0"
-      ],
-      "fascia": "b5322a",
-      "posts": 2.3,
-      "post": "2a2a2a",
-      "post_r": 0.05
-     },
      "ground": {
-      "base": "b8862a",
-      "frame": "7a2a1e",
+      "base": "46423c",
+      "frame": "2a2c2e",
       "bays": [
-       {
-        "w": 4.3,
-        "kind": "wall"
-       },
-       {
-        "w": 1.4,
-        "kind": "door"
-       },
        {
         "w": 0,
         "kind": "wall"
@@ -10400,8 +10310,47 @@
        }
       ]
      }
+    },
+    "2": {
+     "ground": {
+      "base": "46423c",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
     }
-   }
+   },
+   "shapes": [
+    {"do": "arch", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [1.9, 4.48, 9.64, 12.22], "z": 0.9, "w": 1.15, "h": 2.75, "col": "23282a", "frame": "7a2a1e", "trim": "e6d6a4", "tw": 0.16, "cols": 2},
+    {"do": "arch", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [7.06], "z": 0.05, "w": 1.5, "h": 3.7, "col": "2b2320", "frame": "7a2a1e", "trim": "e6d6a4", "tw": 0.18, "cols": 2},
+    {"do": "win", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [1.9, 4.48, 7.06, 9.64, 12.22], "z": 4.6, "w": 1.0, "h": 2.3, "col": "23282a", "frame": "7a2a1e", "cols": 2},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [7.06], "out": 0, "z": 4.1, "w": 14.12, "d": 1.5, "h": 0.22, "col": "6a3d36"},
+    {"do": "rail", "line": [441.2, 1425.3, 437.8, 1439.0], "to": 14.02, "z": 4.3, "h": 1.0, "out": 1.4, "every": 0.13, "col": "6a3d36", "from": 0.1},
+    {"do": "posts", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [0.1, 2.88, 5.67, 8.45, 11.23, 14.02], "outs": [1.42], "z": 4.3, "h": 2.9, "w": 0.11, "col": "6a3d36"},
+    {"do": "slats", "line": [441.2, 1425.3, 437.8, 1439.0], "to": 14.02, "z": 6.85, "h": 0.32, "every": 0.16, "w": 0.08, "d": 0.04, "out": 1.4, "col": "6a3d36", "from": 0.1},
+    {"do": "ramp", "line": [441.2, 1425.3, 437.8, 1439.0], "to": 14.22, "o0": 0, "o1": 1.7, "z": [7.75, 7.75, 7.2, 7.2], "t": 0.08, "col": "84594e", "from": -0.1},
+    {"do": "posts", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [0.1, 2.88, 5.67, 8.45, 11.23, 14.02], "outs": [0.5], "z": 3.6, "h": 0.55, "w": 0.12, "col": "6a3d36"},
+    {"do": "plate", "line": [441.2, 1425.3, 437.8, 1439.0], "pts": [[-0.15, 8.8], [0.95, 8.8], [0.75, 9.35], [0.4, 9.75], [0.05, 9.35]], "col": "b98544", "out": -0.25, "t": 0.3},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [0.4], "out": -0.16, "z": 9.7, "w": 0.12, "d": 0.12, "h": 0.5, "col": "b98a38"},
+    {"do": "plate", "line": [441.2, 1425.3, 437.8, 1439.0], "pts": [[2.51, 8.8], [3.61, 8.8], [3.41, 9.35], [3.06, 9.75], [2.71, 9.35]], "col": "b98544", "out": -0.25, "t": 0.3},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [3.06], "out": -0.16, "z": 9.7, "w": 0.12, "d": 0.12, "h": 0.5, "col": "b98a38"},
+    {"do": "plate", "line": [441.2, 1425.3, 437.8, 1439.0], "pts": [[5.18, 8.8], [6.28, 8.8], [6.08, 9.35], [5.73, 9.75], [5.38, 9.35]], "col": "b98544", "out": -0.25, "t": 0.3},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [5.73], "out": -0.16, "z": 9.7, "w": 0.12, "d": 0.12, "h": 0.5, "col": "b98a38"},
+    {"do": "plate", "line": [441.2, 1425.3, 437.8, 1439.0], "pts": [[7.84, 8.8], [8.94, 8.8], [8.74, 9.35], [8.39, 9.75], [8.04, 9.35]], "col": "b98544", "out": -0.25, "t": 0.3},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [8.39], "out": -0.16, "z": 9.7, "w": 0.12, "d": 0.12, "h": 0.5, "col": "b98a38"},
+    {"do": "plate", "line": [441.2, 1425.3, 437.8, 1439.0], "pts": [[10.5, 8.8], [11.6, 8.8], [11.4, 9.35], [11.05, 9.75], [10.7, 9.35]], "col": "b98544", "out": -0.25, "t": 0.3},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [11.05], "out": -0.16, "z": 9.7, "w": 0.12, "d": 0.12, "h": 0.5, "col": "b98a38"},
+    {"do": "plate", "line": [441.2, 1425.3, 437.8, 1439.0], "pts": [[13.17, 8.8], [14.27, 8.8], [14.07, 9.35], [13.72, 9.75], [13.37, 9.35]], "col": "b98544", "out": -0.25, "t": 0.3},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [13.72], "out": -0.16, "z": 9.7, "w": 0.12, "d": 0.12, "h": 0.5, "col": "b98a38"},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [2.6], "out": -3.4, "z": 8, "w": 1.0, "d": 0.8, "h": 3.6, "col": "b98544"},
+    {"do": "box", "line": [441.2, 1425.3, 437.8, 1439.0], "at": [2.6], "out": -3.5, "z": 11.5, "w": 1.25, "d": 1.0, "h": 0.25, "col": "a87c30"},
+    {"do": "win", "line": [434.2, 1423.5, 441.2, 1425.3], "at": [5.2], "z": 4.9, "w": 0.95, "h": 1.8, "col": "2b3438", "frame": "7a2a1e", "rows": 2},
+    {"do": "box", "line": [434.2, 1423.5, 441.2, 1425.3], "at": [5.2], "out": 0, "z": 4.72, "w": 1.3, "d": 0.15, "h": 0.12, "col": "8a4a3a"}
+   ]
   },
   {
    "id": "bh_brookes_white_queenslander",
@@ -16253,7 +16202,7 @@
     "572112533752204",
     "809727663289705"
    ],
-   "seen": "Second half of bh_stpauls_constance_institution_sw (same footprint 222437997, cleared there). Mapillary 2019 dashcam (hamish) and 2021 GoPro (bccamsurvey) read by eye. A long four-storey institutional building on the SE side of St Pauls Terrace from Constance Street to the plaza: street floor a dark grey stone plinth under a band of vertical tiles in tan, grey, white and black stripes with a pale coping (315873666884185, 106403838358131, 1159196311264416), recessed glazing behind grey square columns near the middle (1159196311264416); three upper floors of pale grey cladding with deep projecting window boxes and a thin flat roof eave, the NE end screened by big sloping white fins over floors 1-3 (1084796898684587, 572112533752204, not modelled: no fin key); white rounded columns at the Constance corner (315873666884185). The Constance Street and SE faces are not in any photo: windows there are the St Pauls pattern repeated (a guess). Plan: the LiDAR roof ring with the 2-3 m notches dropped (aerial shows a NW wing along St Pauls and a raised hall box on the SE). Split in two across the plan because St Pauls Tce falls 4.7 m along the front (ground 11.3 at Constance, 6.6 at the NE end): both halves reach the LiDAR roof at 28.9 AHD. CHANGED since 2019: in the 2019 dashcam (1375821452817055, fitted view bh_constance_st_stpauls_sw_dashcam) the SW end is only a three-storey grey block with balconies over a white batten fence, about 11 m, well under the outline; the 2021 GoPro shows the taller striped-tile and white-column front. The newer LiDAR height (17.5 m over the Constance corner) is kept.",
+   "seen": "25 Dec 2026, 187258256796202, 525154802041522: fine upright concrete fins over the upper floors. | Second half of bh_stpauls_constance_institution_sw (same footprint 222437997, cleared there). Mapillary 2019 dashcam (hamish) and 2021 GoPro (bccamsurvey) read by eye. A long four-storey institutional building on the SE side of St Pauls Terrace from Constance Street to the plaza: street floor a dark grey stone plinth under a band of vertical tiles in tan, grey, white and black stripes with a pale coping (315873666884185, 106403838358131, 1159196311264416), recessed glazing behind grey square columns near the middle (1159196311264416); three upper floors of pale grey cladding with deep projecting window boxes and a thin flat roof eave, the NE end screened by big sloping white fins over floors 1-3 (1084796898684587, 572112533752204, not modelled: no fin key); white rounded columns at the Constance corner (315873666884185). The Constance Street and SE faces are not in any photo: windows there are the St Pauls pattern repeated (a guess). Plan: the LiDAR roof ring with the 2-3 m notches dropped (aerial shows a NW wing along St Pauls and a raised hall box on the SE). Split in two across the plan because St Pauls Tce falls 4.7 m along the front (ground 11.3 at Constance, 6.6 at the NE end): both halves reach the LiDAR roof at 28.9 AHD. CHANGED since 2019: in the 2019 dashcam (1375821452817055, fitted view bh_constance_st_stpauls_sw_dashcam) the SW end is only a three-storey grey block with balconies over a white batten fence, about 11 m, well under the outline; the 2021 GoPro shows the taller striped-tile and white-column front. The newer LiDAR height (17.5 m over the Constance corner) is kept.",
    "plan": [
     [
      388.47,
@@ -16431,7 +16380,11 @@
       "frame": "e9ebeb"
      }
     }
-   }
+   },
+   "shapes": [
+    {"do": "slats", "line": [331.26, 1037.84, 388.47, 986.33], "to": 76.68, "z": 5.0, "h": 13.6, "every": 1.1, "w": 0.16, "d": 0.45, "out": 0.02, "col": "d3cdbf", "from": 0.4},
+    {"do": "slats", "line": [362.9, 1073.0, 331.26, 1037.84], "to": 47.0, "z": 5.0, "h": 13.6, "every": 1.1, "w": 0.16, "d": 0.45, "out": 0.02, "col": "d3cdbf", "from": 0.4}
+   ]
   },
   {
    "id": "bh_constance_red_band_corner",
@@ -17642,6 +17595,597 @@
      }
     }
    }
+  },
+  {
+   "id": "bh11_park_rotunda",
+   "name": "Rotunda in Bowen Park",
+   "clear_osm": [
+    -47627
+   ],
+   "photos": [
+    "521653072577210"
+   ],
+   "seen": "25 Dec 2026, 521653072577210: eight-sided rotunda: brick base, white posts and rail, a pink bell-shaped roof with a point.",
+   "plan": [
+    [
+     -98.57,
+     1566.95
+    ],
+    [
+     -98.57,
+     1577.95
+    ],
+    [
+     -87.57,
+     1577.95
+    ],
+    [
+     -87.57,
+     1566.95
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "wall": "f2f1ec",
+   "roof": "b9706c",
+   "parapet": 0.0,
+   "faces": {},
+   "open": true,
+   "floor_ahd": 11.85,
+   "shapes": [
+    {"do": "drum", "xy": [-93.1, 1572.5], "r": 4.6, "z": -0.6, "h": 1.7, "n": 8, "turn": 22.5, "col": "7a4a40"},
+    {"do": "drum", "xy": [-93.1, 1572.5], "r": 4.75, "z": 1.1, "h": 0.15, "n": 8, "turn": 22.5, "col": "f0eee6"},
+    {"do": "posts", "line": [-89.03, 1574.18, -91.42, 1576.57], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-89.03, 1574.18, -91.42, 1576.57], "to": 3.28, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-89.03, 1574.18, -91.42, 1576.57], "at": [1.69], "out": -0.05, "z": 3.95, "w": 3.38, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-89.03, 1574.18, -91.42, 1576.57], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-89.03, 1574.18, -91.42, 1576.57], "p": [3.33, 0, 3.4], "q": [2.63, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "posts", "line": [-91.42, 1576.57, -94.78, 1576.57], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-91.42, 1576.57, -94.78, 1576.57], "to": 3.26, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-91.42, 1576.57, -94.78, 1576.57], "at": [1.68], "out": -0.05, "z": 3.95, "w": 3.36, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-91.42, 1576.57, -94.78, 1576.57], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-91.42, 1576.57, -94.78, 1576.57], "p": [3.31, 0, 3.4], "q": [2.61, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "posts", "line": [-94.78, 1576.57, -97.17, 1574.18], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-94.78, 1576.57, -97.17, 1574.18], "to": 3.28, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-94.78, 1576.57, -97.17, 1574.18], "at": [1.69], "out": -0.05, "z": 3.95, "w": 3.38, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-94.78, 1576.57, -97.17, 1574.18], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-94.78, 1576.57, -97.17, 1574.18], "p": [3.33, 0, 3.4], "q": [2.63, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "posts", "line": [-97.17, 1574.18, -97.17, 1570.82], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-97.17, 1574.18, -97.17, 1570.82], "to": 3.26, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-97.17, 1574.18, -97.17, 1570.82], "at": [1.68], "out": -0.05, "z": 3.95, "w": 3.36, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-97.17, 1574.18, -97.17, 1570.82], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-97.17, 1574.18, -97.17, 1570.82], "p": [3.31, 0, 3.4], "q": [2.61, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "posts", "line": [-97.17, 1570.82, -94.78, 1568.43], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-97.17, 1570.82, -94.78, 1568.43], "to": 3.28, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-97.17, 1570.82, -94.78, 1568.43], "at": [1.69], "out": -0.05, "z": 3.95, "w": 3.38, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-97.17, 1570.82, -94.78, 1568.43], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-97.17, 1570.82, -94.78, 1568.43], "p": [3.33, 0, 3.4], "q": [2.63, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "posts", "line": [-94.78, 1568.43, -91.42, 1568.43], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-94.78, 1568.43, -91.42, 1568.43], "to": 3.26, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-94.78, 1568.43, -91.42, 1568.43], "at": [1.68], "out": -0.05, "z": 3.95, "w": 3.36, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-94.78, 1568.43, -91.42, 1568.43], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-94.78, 1568.43, -91.42, 1568.43], "p": [3.31, 0, 3.4], "q": [2.61, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "posts", "line": [-91.42, 1568.43, -89.03, 1570.82], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-91.42, 1568.43, -89.03, 1570.82], "to": 3.28, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-91.42, 1568.43, -89.03, 1570.82], "at": [1.69], "out": -0.05, "z": 3.95, "w": 3.38, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-91.42, 1568.43, -89.03, 1570.82], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-91.42, 1568.43, -89.03, 1570.82], "p": [3.33, 0, 3.4], "q": [2.63, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "posts", "line": [-89.03, 1570.82, -89.03, 1574.18], "at": [0.0], "outs": [0], "z": 1.25, "h": 3.0, "w": 0.18, "col": "f0eee6"},
+    {"do": "rail", "line": [-89.03, 1570.82, -89.03, 1574.18], "to": 3.26, "z": 1.25, "h": 0.95, "every": 0.18, "w": 0.08, "col": "f0eee6", "from": 0.1},
+    {"do": "box", "line": [-89.03, 1570.82, -89.03, 1574.18], "at": [1.68], "out": -0.05, "z": 3.95, "w": 3.36, "d": 0.12, "h": 0.3, "col": "f0eee6"},
+    {"do": "beam", "line": [-89.03, 1570.82, -89.03, 1574.18], "p": [0.05, 0, 3.4], "q": [0.75, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "beam", "line": [-89.03, 1570.82, -89.03, 1574.18], "p": [3.31, 0, 3.4], "q": [2.61, 0, 3.95], "w": 0.08, "col": "f0eee6"},
+    {"do": "drum", "xy": [-93.1, 1572.5], "r": 5.5, "r1": 3.2, "z": 4.1, "h": 0.95, "n": 8, "turn": 22.5, "col": "b9706c"},
+    {"do": "drum", "xy": [-93.1, 1572.5], "r": 3.2, "r1": 1.5, "z": 5.05, "h": 1.25, "n": 8, "turn": 22.5, "col": "b9706c"},
+    {"do": "drum", "xy": [-93.1, 1572.5], "r": 1.5, "r1": 0.05, "z": 6.3, "h": 2.0, "n": 8, "turn": 22.5, "col": "b9706c"}
+   ]
+  },
+  {
+   "id": "bh11_donegal_front",
+   "name": "Donegal flats, brick front",
+   "clear_osm": [],
+   "photos": [
+    "154225540042711",
+    "2664794927368691"
+   ],
+   "seen": "25 Dec 2026, 154225540042711, 2664794927368691: dark red brick front with a stepped parapet, cream coping and a DONEGAL panel.",
+   "plan": [
+    [
+     173.31,
+     943.07
+    ],
+    [
+     193.97,
+     925.11
+    ],
+    [
+     194.07,
+     925.21
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "wall": "5a3630",
+   "roof": "c9c9c4",
+   "parapet": 0.0,
+   "faces": {},
+   "open": true,
+   "floor_ahd": 16.78,
+   "shapes": [
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [20.68], "out": 0.02, "z": -1.2, "w": 13.0, "d": 0.25, "h": 8.9, "col": "5a3630"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [15.78], "out": 0.02, "z": 7.6, "w": 3.2, "d": 0.27, "h": 0.9, "col": "5a3630"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [15.78], "out": -0.02, "z": 8.5, "w": 3.35, "d": 0.38, "h": 0.18, "col": "d9cfb0"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [20.68], "out": 0.02, "z": 7.6, "w": 4.6, "d": 0.27, "h": 1.3, "col": "5a3630"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [20.68], "out": -0.02, "z": 8.9, "w": 4.75, "d": 0.38, "h": 0.18, "col": "d9cfb0"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [25.58], "out": 0.02, "z": 7.6, "w": 3.2, "d": 0.27, "h": 0.9, "col": "5a3630"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [25.58], "out": -0.02, "z": 8.5, "w": 3.35, "d": 0.38, "h": 0.18, "col": "d9cfb0"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [18.18], "out": -0.02, "z": 7.7, "w": 1.8, "d": 0.38, "h": 0.18, "col": "d9cfb0"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [23.18], "out": -0.02, "z": 7.7, "w": 1.8, "d": 0.38, "h": 0.18, "col": "d9cfb0"},
+    {"do": "box", "line": [173.31, 943.07, 193.97, 925.11], "at": [20.68], "out": 0.28, "z": 6.4, "w": 3.2, "d": 0.05, "h": 0.6, "col": "d9cfb0"},
+    {"do": "text", "line": [173.31, 943.07, 193.97, 925.11], "at": 20.68, "z": 6.7, "size": 0.5, "text": "DONEGAL", "fg": "3a2a24", "out": 0.36},
+    {"do": "win", "line": [173.31, 943.07, 193.97, 925.11], "at": [15.98, 19.11, 22.24, 25.38], "z": 1.2, "w": 1.5, "h": 1.6, "col": "2b3438", "frame": "e2dcc6", "cols": 4, "rows": 2, "out": 0.28},
+    {"do": "win", "line": [173.31, 943.07, 193.97, 925.11], "at": [15.98, 19.11, 22.24, 25.38], "z": 4.3, "w": 1.5, "h": 1.6, "col": "2b3438", "frame": "e2dcc6", "cols": 4, "rows": 2, "out": 0.28},
+    {"do": "box", "line": [193.97, 925.11, 199.35, 931.3], "at": [4.1], "out": 0.05, "z": -1.0, "w": 8.5, "d": 0.5, "h": 7.9, "col": "dcdad0"},
+    {"do": "win", "line": [193.97, 925.11, 199.35, 931.3], "at": [1.3, 4.1, 6.9], "z": 4.3, "w": 1.4, "h": 1.7, "col": "4a5458", "frame": "efeee8", "cols": 3, "rows": 2, "out": 0.56},
+    {"do": "win", "line": [193.97, 925.11, 199.35, 931.3], "at": [1.3, 4.1, 6.9], "z": 1.2, "w": 1.4, "h": 1.7, "col": "4a5458", "frame": "efeee8", "cols": 3, "rows": 2, "out": 0.56}
+   ]
+  },
+  {
+   "id": "bh11_white_frame_offices",
+   "name": "White concrete frame, St Pauls Terrace offices",
+   "clear_osm": [],
+   "photos": [
+    "316256673464244"
+   ],
+   "seen": "25 Dec 2026, 316256673464244: thick white frame round three floors of set-back glass.",
+   "plan": [
+    [
+     136.33,
+     871.08
+    ],
+    [
+     120.67,
+     884.69
+    ],
+    [
+     128.59,
+     893.8
+    ],
+    [
+     124.65,
+     897.22
+    ],
+    [
+     128.43,
+     901.57
+    ],
+    [
+     130.32,
+     899.93
+    ],
+    [
+     136.82,
+     907.4
+    ],
+    [
+     154.52,
+     892.01
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "wall": "cccccc",
+   "roof": "c9c9c4",
+   "parapet": 0.0,
+   "faces": {},
+   "open": true,
+   "floor_ahd": 17.79,
+   "shapes": [
+    {"do": "box", "line": [136.33, 871.08, 154.52, 892.01], "at": [0.5, 9.41, 18.32, 27.23], "out": 0, "z": -0.6, "w": 1.0, "d": 0.7, "h": 11.9, "col": "e6e5df"},
+    {"do": "box", "line": [136.33, 871.08, 154.52, 892.01], "at": [13.86], "out": 0.01, "z": 3.0, "w": 27.73, "d": 0.72, "h": 0.75, "col": "e6e5df"},
+    {"do": "box", "line": [136.33, 871.08, 154.52, 892.01], "at": [13.86], "out": 0.01, "z": 6.6, "w": 27.73, "d": 0.72, "h": 0.75, "col": "e6e5df"},
+    {"do": "box", "line": [136.33, 871.08, 154.52, 892.01], "at": [13.86], "out": 0.01, "z": 10.4, "w": 27.73, "d": 0.72, "h": 1.0, "col": "e6e5df"},
+    {"do": "box", "line": [120.67, 884.69, 136.33, 871.08], "at": [0.5, 7.08, 13.67, 20.25], "out": 0, "z": -0.6, "w": 1.0, "d": 0.7, "h": 11.9, "col": "e6e5df"},
+    {"do": "box", "line": [120.67, 884.69, 136.33, 871.08], "at": [10.37], "out": 0.01, "z": 3.0, "w": 20.75, "d": 0.72, "h": 0.75, "col": "e6e5df"},
+    {"do": "box", "line": [120.67, 884.69, 136.33, 871.08], "at": [10.37], "out": 0.01, "z": 6.6, "w": 20.75, "d": 0.72, "h": 0.75, "col": "e6e5df"},
+    {"do": "box", "line": [120.67, 884.69, 136.33, 871.08], "at": [10.37], "out": 0.01, "z": 10.4, "w": 20.75, "d": 0.72, "h": 1.0, "col": "e6e5df"}
+   ]
+  },
+  {
+   "id": "bh11_wesley_hall_porch",
+   "name": "Porch of the Wesley Mission hall",
+   "clear_osm": [],
+   "photos": [
+    "739413153364003",
+    "487108779375452",
+    "2578587589302769"
+   ],
+   "seen": "25 Dec 2026, 739413153364003, 487108779375452: gabled timber porch with an arched front, sign board over it, battened gable.",
+   "plan": [
+    [
+     35.54,
+     853.88
+    ],
+    [
+     27.08,
+     861.5
+    ],
+    [
+     42.37,
+     878.49
+    ],
+    [
+     50.84,
+     870.87
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "wall": "cccccc",
+   "roof": "c9c9c4",
+   "parapet": 0.0,
+   "faces": {},
+   "open": true,
+   "floor_ahd": 20.38,
+   "shapes": [
+    {"do": "posts", "line": [27.08, 861.5, 35.54, 853.88], "at": [4.09, 7.29], "outs": [2.1], "z": 0.0, "h": 2.3, "w": 0.16, "col": "ece8dc"},
+    {"do": "box", "line": [27.08, 861.5, 35.54, 853.88], "at": [5.69], "out": 0.1, "z": -0.6, "w": 3.8, "d": 2.3, "h": 0.6, "col": "8a7f74"},
+    {"do": "ramp", "line": [27.08, 861.5, 35.54, 853.88], "to": 5.69, "o0": 0.05, "o1": 2.6, "z": [2.25, 3.5, 3.5, 2.25], "t": 0.1, "col": "6d6f74", "from": 3.39},
+    {"do": "rail", "line": [27.08, 861.5, 35.54, 853.88], "to": 4.94, "z": 0, "h": 0.9, "out": 2.1, "every": 0.12, "col": "ece8dc", "from": 4.09},
+    {"do": "beam", "line": [27.08, 861.5, 35.54, 853.88], "p": [3.34, 2.62, 2.2], "q": [5.69, 2.62, 3.5], "w": 0.08, "wh": 0.25, "col": "ece8dc"},
+    {"do": "ramp", "line": [27.08, 861.5, 35.54, 853.88], "to": 7.99, "o0": 0.05, "o1": 2.6, "z": [3.5, 2.25, 2.25, 3.5], "t": 0.1, "col": "6d6f74", "from": 5.69},
+    {"do": "rail", "line": [27.08, 861.5, 35.54, 853.88], "to": 7.29, "z": 0, "h": 0.9, "out": 2.1, "every": 0.12, "col": "ece8dc", "from": 6.44},
+    {"do": "beam", "line": [27.08, 861.5, 35.54, 853.88], "p": [8.04, 2.62, 2.2], "q": [5.69, 2.62, 3.5], "w": 0.08, "wh": 0.25, "col": "ece8dc"},
+    {"do": "plate", "line": [27.08, 861.5, 35.54, 853.88], "pts": [[3.99, 2.2], [7.39, 2.2], [6.89, 2.6], [5.69, 3.25], [4.49, 2.6]], "col": "e2dccb", "out": 2.45, "t": 0.06},
+    {"do": "arch", "line": [27.08, 861.5, 35.54, 853.88], "at": [5.69], "z": 0, "w": 1.5, "h": 2.4, "rise": 0.5, "col": "4a332a", "frame": "3a261e", "trim": "ece8dc", "tw": 0.12, "cols": 2, "out": 0.05},
+    {"do": "box", "line": [27.08, 861.5, 35.54, 853.88], "at": [5.69], "out": 0.1, "z": 4.05, "w": 4.4, "d": 0.1, "h": 0.75, "col": "6f7f8a"},
+    {"do": "text", "line": [27.08, 861.5, 35.54, 853.88], "at": 5.69, "z": 4.42, "size": 0.3, "text": "Wesley Mission Queensland", "fg": "f2f2ee", "out": 0.25}
+   ]
+  },
+  {
+   "id": "bh11_pink_flats",
+   "name": "Pink rendered flats, Brunswick Street",
+   "clear_osm": [
+    1369629537
+   ],
+   "photos": [
+    "254885793086313",
+    "2268807543249993",
+    "487108779375452"
+   ],
+   "seen": "25 Dec 2026, 254885793086313, 2268807543249993: pale pink render with slate-blue strips and plinth, casement windows with red sills; two floors to the street.",
+   "plan": [
+    [
+     -29.37,
+     845.25
+    ],
+    [
+     -12.47,
+     864.69
+    ],
+    [
+     -6.28,
+     859.3
+    ],
+    [
+     -7.35,
+     858.07
+    ],
+    [
+     -3.76,
+     854.94
+    ],
+    [
+     -19.58,
+     836.74
+    ]
+   ],
+   "storeys": [
+    3.3,
+    3.2
+   ],
+   "wall": "e0c9c0",
+   "roof": "9b8f88",
+   "parapet": 1.0,
+   "faces": {
+    "0": {
+     "ground": {
+      "base": "51677b",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "1": {
+     "ground": {
+      "base": "51677b",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "3": {
+     "ground": {
+      "base": "51677b",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    },
+    "4": {
+     "ground": {
+      "base": "51677b",
+      "frame": "2a2c2e",
+      "bays": [
+       {
+        "w": 0,
+        "kind": "wall"
+       }
+      ]
+     }
+    }
+   },
+   "cap": "51677b",
+   "shapes": [
+    {"do": "plate", "line": [-12.47, 864.69, -29.37, 845.25], "pts": [[0, -0.6], [25.76, -0.6], [25.76, 3.4], [0, 3.4]], "col": "e0c9c0", "out": 0, "t": 0.02},
+    {"do": "plate", "line": [-12.47, 864.69, -29.37, 845.25], "pts": [[0, -1.6], [25.76, -1.6], [25.76, -0.6], [0, -0.6]], "col": "51677b", "out": 0.02, "t": 0.03},
+    {"do": "win", "line": [-12.47, 864.69, -29.37, 845.25], "at": [1.4, 4.27, 7.14, 10.01, 12.88, 15.75, 18.62, 21.49, 24.36], "z": 1.2, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-12.47, 864.69, -29.37, 845.25], "at": [1.4, 4.27, 7.14, 10.01, 12.88, 15.75, 18.62, 21.49, 24.36], "out": 0, "z": 1.04, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "win", "line": [-12.47, 864.69, -29.37, 845.25], "at": [1.4, 4.27, 7.14, 10.01, 12.88, 15.75, 18.62, 21.49, 24.36], "z": 4.3, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-12.47, 864.69, -29.37, 845.25], "at": [1.4, 4.27, 7.14, 10.01, 12.88, 15.75, 18.62, 21.49, 24.36], "out": 0, "z": 4.14, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "box", "line": [-12.47, 864.69, -29.37, 845.25], "at": [0.18, 25.58], "out": 0, "z": 0, "w": 0.35, "d": 0.08, "h": 7.4, "col": "51677b"},
+    {"do": "plate", "line": [-6.28, 859.3, -12.47, 864.69], "pts": [[0, -0.6], [8.21, -0.6], [8.21, 3.4], [0, 3.4]], "col": "e0c9c0", "out": 0, "t": 0.02},
+    {"do": "plate", "line": [-6.28, 859.3, -12.47, 864.69], "pts": [[0, -1.6], [8.21, -1.6], [8.21, -0.6], [0, -0.6]], "col": "51677b", "out": 0.02, "t": 0.03},
+    {"do": "win", "line": [-6.28, 859.3, -12.47, 864.69], "at": [1.4, 4.1, 6.81], "z": 1.2, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-6.28, 859.3, -12.47, 864.69], "at": [1.4, 4.1, 6.81], "out": 0, "z": 1.04, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "win", "line": [-6.28, 859.3, -12.47, 864.69], "at": [1.4, 4.1, 6.81], "z": 4.3, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-6.28, 859.3, -12.47, 864.69], "at": [1.4, 4.1, 6.81], "out": 0, "z": 4.14, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "box", "line": [-6.28, 859.3, -12.47, 864.69], "at": [0.18, 8.03], "out": 0, "z": 0, "w": 0.35, "d": 0.08, "h": 7.4, "col": "51677b"},
+    {"do": "plate", "line": [-3.76, 854.94, -7.35, 858.07], "pts": [[0, -0.6], [4.76, -0.6], [4.76, 3.4], [0, 3.4]], "col": "e0c9c0", "out": 0, "t": 0.02},
+    {"do": "plate", "line": [-3.76, 854.94, -7.35, 858.07], "pts": [[0, -1.6], [4.76, -1.6], [4.76, -0.6], [0, -0.6]], "col": "51677b", "out": 0.02, "t": 0.03},
+    {"do": "win", "line": [-3.76, 854.94, -7.35, 858.07], "at": [2.38], "z": 1.2, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-3.76, 854.94, -7.35, 858.07], "at": [2.38], "out": 0, "z": 1.04, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "win", "line": [-3.76, 854.94, -7.35, 858.07], "at": [2.38], "z": 4.3, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-3.76, 854.94, -7.35, 858.07], "at": [2.38], "out": 0, "z": 4.14, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "box", "line": [-3.76, 854.94, -7.35, 858.07], "at": [0.18, 4.58], "out": 0, "z": 0, "w": 0.35, "d": 0.08, "h": 7.4, "col": "51677b"},
+    {"do": "plate", "line": [-19.58, 836.74, -3.76, 854.94], "pts": [[0, -0.6], [24.11, -0.6], [24.11, 3.4], [0, 3.4]], "col": "e0c9c0", "out": 0, "t": 0.02},
+    {"do": "plate", "line": [-19.58, 836.74, -3.76, 854.94], "pts": [[0, -1.6], [24.11, -1.6], [24.11, -0.6], [0, -0.6]], "col": "51677b", "out": 0.02, "t": 0.03},
+    {"do": "win", "line": [-19.58, 836.74, -3.76, 854.94], "at": [1.4, 4.44, 7.49, 10.53, 13.58, 16.62, 19.67, 22.71], "z": 1.2, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-19.58, 836.74, -3.76, 854.94], "at": [1.4, 4.44, 7.49, 10.53, 13.58, 16.62, 19.67, 22.71], "out": 0, "z": 1.04, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "win", "line": [-19.58, 836.74, -3.76, 854.94], "at": [1.4, 4.44, 7.49, 10.53, 13.58, 16.62, 19.67, 22.71], "z": 4.3, "w": 1.25, "h": 1.35, "col": "4a5458", "frame": "e6dcc0", "cols": 3, "rows": 2, "out": 0.03},
+    {"do": "box", "line": [-19.58, 836.74, -3.76, 854.94], "at": [1.4, 4.44, 7.49, 10.53, 13.58, 16.62, 19.67, 22.71], "out": 0, "z": 4.14, "w": 1.55, "d": 0.16, "h": 0.1, "col": "8a3f36"},
+    {"do": "box", "line": [-19.58, 836.74, -3.76, 854.94], "at": [0.18, 23.93], "out": 0, "z": 0, "w": 0.35, "d": 0.08, "h": 7.4, "col": "51677b"}
+   ]
+  },
+  {
+   "id": "bh11_herston_road_car_park",
+   "name": "Herston Road car park",
+   "clear_osm": [
+    38656911
+   ],
+   "photos": [
+    "1393288647730995",
+    "136800441816314",
+    "312427826949404"
+   ],
+   "seen": "25 Dec 2026, 1393288647730995, 136800441816314: open decks behind pale pink concrete upstands with rounded ends.",
+   "plan": [
+    [
+     -351.71,
+     1422.87
+    ],
+    [
+     -356.12,
+     1429.28
+    ],
+    [
+     -357.04,
+     1438.01
+    ],
+    [
+     -355.55,
+     1442.62
+    ],
+    [
+     -353.57,
+     1446.05
+    ],
+    [
+     -351.09,
+     1448.81
+    ],
+    [
+     -345.35,
+     1451.93
+    ],
+    [
+     -265.32,
+     1460.35
+    ],
+    [
+     -258.47,
+     1458.91
+    ],
+    [
+     -255.5,
+     1457.57
+    ],
+    [
+     -250.5,
+     1453.01
+    ],
+    [
+     -248.63,
+     1449.75
+    ],
+    [
+     -247.6,
+     1440.01
+    ],
+    [
+     -249.08,
+     1435.64
+    ],
+    [
+     -253.14,
+     1430.01
+    ],
+    [
+     -259.31,
+     1426.45
+    ],
+    [
+     -339.9,
+     1417.98
+    ],
+    [
+     -345.66,
+     1419.32
+    ]
+   ],
+   "storeys": [
+    4.0
+   ],
+   "wall": "cccccc",
+   "roof": "c9c9c4",
+   "parapet": 0.0,
+   "faces": {},
+   "open": true,
+   "floor_ahd": 17.03,
+   "shapes": [
+    {"do": "deck", "z": 2.7, "t": 0.3, "col": "8f8a86", "in": 0.5},
+    {"do": "deck", "z": 5.7, "t": 0.3, "col": "8f8a86", "in": 0.5},
+    {"do": "deck", "z": 8.7, "t": 0.3, "col": "8f8a86", "in": 0.5},
+    {"do": "deck", "z": 11.7, "t": 0.3, "col": "8f8a86", "in": 0.5},
+    {"do": "deck", "z": 14.7, "t": 0.3, "col": "8f8a86", "in": 0.5},
+    {"do": "deck", "z": -0.5, "t": 15.2, "col": "3a3a3a", "in": 12.0},
+    {"do": "box", "line": [-356.12, 1429.28, -351.71, 1422.87], "at": [3.89], "out": -0.25, "z": -1.0, "w": 7.84, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-356.12, 1429.28, -351.71, 1422.87], "at": [3.89], "out": -0.25, "z": 2.65, "w": 7.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-356.12, 1429.28, -351.71, 1422.87], "at": [3.89], "out": -0.25, "z": 5.65, "w": 7.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-356.12, 1429.28, -351.71, 1422.87], "at": [3.89], "out": -0.25, "z": 8.65, "w": 7.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-356.12, 1429.28, -351.71, 1422.87], "at": [3.89], "out": -0.25, "z": 11.65, "w": 7.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-356.12, 1429.28, -351.71, 1422.87], "at": [3.89], "out": -0.25, "z": 14.65, "w": 7.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-357.04, 1438.01, -356.12, 1429.28], "at": [4.39], "out": -0.25, "z": -1.0, "w": 8.84, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-357.04, 1438.01, -356.12, 1429.28], "at": [4.39], "out": -0.25, "z": 2.65, "w": 8.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-357.04, 1438.01, -356.12, 1429.28], "at": [4.39], "out": -0.25, "z": 5.65, "w": 8.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-357.04, 1438.01, -356.12, 1429.28], "at": [4.39], "out": -0.25, "z": 8.65, "w": 8.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-357.04, 1438.01, -356.12, 1429.28], "at": [4.39], "out": -0.25, "z": 11.65, "w": 8.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-357.04, 1438.01, -356.12, 1429.28], "at": [4.39], "out": -0.25, "z": 14.65, "w": 8.84, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-355.55, 1442.62, -357.04, 1438.01], "at": [2.42], "out": -0.25, "z": -1.0, "w": 4.9, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-355.55, 1442.62, -357.04, 1438.01], "at": [2.42], "out": -0.25, "z": 2.65, "w": 4.9, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-355.55, 1442.62, -357.04, 1438.01], "at": [2.42], "out": -0.25, "z": 5.65, "w": 4.9, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-355.55, 1442.62, -357.04, 1438.01], "at": [2.42], "out": -0.25, "z": 8.65, "w": 4.9, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-355.55, 1442.62, -357.04, 1438.01], "at": [2.42], "out": -0.25, "z": 11.65, "w": 4.9, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-355.55, 1442.62, -357.04, 1438.01], "at": [2.42], "out": -0.25, "z": 14.65, "w": 4.9, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-353.57, 1446.05, -355.55, 1442.62], "at": [1.98], "out": -0.25, "z": -1.0, "w": 4.02, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-353.57, 1446.05, -355.55, 1442.62], "at": [1.98], "out": -0.25, "z": 2.65, "w": 4.02, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-353.57, 1446.05, -355.55, 1442.62], "at": [1.98], "out": -0.25, "z": 5.65, "w": 4.02, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-353.57, 1446.05, -355.55, 1442.62], "at": [1.98], "out": -0.25, "z": 8.65, "w": 4.02, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-353.57, 1446.05, -355.55, 1442.62], "at": [1.98], "out": -0.25, "z": 11.65, "w": 4.02, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-353.57, 1446.05, -355.55, 1442.62], "at": [1.98], "out": -0.25, "z": 14.65, "w": 4.02, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.09, 1448.81, -353.57, 1446.05], "at": [1.86], "out": -0.25, "z": -1.0, "w": 3.77, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.09, 1448.81, -353.57, 1446.05], "at": [1.86], "out": -0.25, "z": 2.65, "w": 3.77, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.09, 1448.81, -353.57, 1446.05], "at": [1.86], "out": -0.25, "z": 5.65, "w": 3.77, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.09, 1448.81, -353.57, 1446.05], "at": [1.86], "out": -0.25, "z": 8.65, "w": 3.77, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.09, 1448.81, -353.57, 1446.05], "at": [1.86], "out": -0.25, "z": 11.65, "w": 3.77, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.09, 1448.81, -353.57, 1446.05], "at": [1.86], "out": -0.25, "z": 14.65, "w": 3.77, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.35, 1451.93, -351.09, 1448.81], "at": [3.27], "out": -0.25, "z": -1.0, "w": 6.59, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.35, 1451.93, -351.09, 1448.81], "at": [3.27], "out": -0.25, "z": 2.65, "w": 6.59, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.35, 1451.93, -351.09, 1448.81], "at": [3.27], "out": -0.25, "z": 5.65, "w": 6.59, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.35, 1451.93, -351.09, 1448.81], "at": [3.27], "out": -0.25, "z": 8.65, "w": 6.59, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.35, 1451.93, -351.09, 1448.81], "at": [3.27], "out": -0.25, "z": 11.65, "w": 6.59, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.35, 1451.93, -351.09, 1448.81], "at": [3.27], "out": -0.25, "z": 14.65, "w": 6.59, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-265.32, 1460.35, -345.35, 1451.93], "at": [40.24], "out": -0.25, "z": -1.0, "w": 80.53, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-265.32, 1460.35, -345.35, 1451.93], "at": [40.24], "out": -0.25, "z": 2.65, "w": 80.53, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-265.32, 1460.35, -345.35, 1451.93], "at": [40.24], "out": -0.25, "z": 5.65, "w": 80.53, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-265.32, 1460.35, -345.35, 1451.93], "at": [40.24], "out": -0.25, "z": 8.65, "w": 80.53, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-265.32, 1460.35, -345.35, 1451.93], "at": [40.24], "out": -0.25, "z": 11.65, "w": 80.53, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-265.32, 1460.35, -345.35, 1451.93], "at": [40.24], "out": -0.25, "z": 14.65, "w": 80.53, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "posts", "line": [-265.32, 1460.35, -345.35, 1451.93], "at": [2.0, 9.65, 17.29, 24.94, 32.59, 40.24, 47.88, 55.53, 63.18, 70.82, 78.47], "outs": [-1.4], "z": 0, "h": 14.8, "w": 0.5, "col": "9a9490"},
+    {"do": "box", "line": [-258.47, 1458.91, -265.32, 1460.35], "at": [3.5], "out": -0.25, "z": -1.0, "w": 7.06, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-258.47, 1458.91, -265.32, 1460.35], "at": [3.5], "out": -0.25, "z": 2.65, "w": 7.06, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-258.47, 1458.91, -265.32, 1460.35], "at": [3.5], "out": -0.25, "z": 5.65, "w": 7.06, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-258.47, 1458.91, -265.32, 1460.35], "at": [3.5], "out": -0.25, "z": 8.65, "w": 7.06, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-258.47, 1458.91, -265.32, 1460.35], "at": [3.5], "out": -0.25, "z": 11.65, "w": 7.06, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-258.47, 1458.91, -265.32, 1460.35], "at": [3.5], "out": -0.25, "z": 14.65, "w": 7.06, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-255.5, 1457.57, -258.47, 1458.91], "at": [1.63], "out": -0.25, "z": -1.0, "w": 3.32, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-255.5, 1457.57, -258.47, 1458.91], "at": [1.63], "out": -0.25, "z": 2.65, "w": 3.32, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-255.5, 1457.57, -258.47, 1458.91], "at": [1.63], "out": -0.25, "z": 5.65, "w": 3.32, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-255.5, 1457.57, -258.47, 1458.91], "at": [1.63], "out": -0.25, "z": 8.65, "w": 3.32, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-255.5, 1457.57, -258.47, 1458.91], "at": [1.63], "out": -0.25, "z": 11.65, "w": 3.32, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-255.5, 1457.57, -258.47, 1458.91], "at": [1.63], "out": -0.25, "z": 14.65, "w": 3.32, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-250.5, 1453.01, -255.5, 1457.57], "at": [3.38], "out": -0.25, "z": -1.0, "w": 6.83, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-250.5, 1453.01, -255.5, 1457.57], "at": [3.38], "out": -0.25, "z": 2.65, "w": 6.83, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-250.5, 1453.01, -255.5, 1457.57], "at": [3.38], "out": -0.25, "z": 5.65, "w": 6.83, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-250.5, 1453.01, -255.5, 1457.57], "at": [3.38], "out": -0.25, "z": 8.65, "w": 6.83, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-250.5, 1453.01, -255.5, 1457.57], "at": [3.38], "out": -0.25, "z": 11.65, "w": 6.83, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-250.5, 1453.01, -255.5, 1457.57], "at": [3.38], "out": -0.25, "z": 14.65, "w": 6.83, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-248.63, 1449.75, -250.5, 1453.01], "at": [1.88], "out": -0.25, "z": -1.0, "w": 3.82, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-248.63, 1449.75, -250.5, 1453.01], "at": [1.88], "out": -0.25, "z": 2.65, "w": 3.82, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-248.63, 1449.75, -250.5, 1453.01], "at": [1.88], "out": -0.25, "z": 5.65, "w": 3.82, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-248.63, 1449.75, -250.5, 1453.01], "at": [1.88], "out": -0.25, "z": 8.65, "w": 3.82, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-248.63, 1449.75, -250.5, 1453.01], "at": [1.88], "out": -0.25, "z": 11.65, "w": 3.82, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-248.63, 1449.75, -250.5, 1453.01], "at": [1.88], "out": -0.25, "z": 14.65, "w": 3.82, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-247.6, 1440.01, -248.63, 1449.75], "at": [4.9], "out": -0.25, "z": -1.0, "w": 9.85, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-247.6, 1440.01, -248.63, 1449.75], "at": [4.9], "out": -0.25, "z": 2.65, "w": 9.85, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-247.6, 1440.01, -248.63, 1449.75], "at": [4.9], "out": -0.25, "z": 5.65, "w": 9.85, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-247.6, 1440.01, -248.63, 1449.75], "at": [4.9], "out": -0.25, "z": 8.65, "w": 9.85, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-247.6, 1440.01, -248.63, 1449.75], "at": [4.9], "out": -0.25, "z": 11.65, "w": 9.85, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-247.6, 1440.01, -248.63, 1449.75], "at": [4.9], "out": -0.25, "z": 14.65, "w": 9.85, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-249.08, 1435.64, -247.6, 1440.01], "at": [2.31], "out": -0.25, "z": -1.0, "w": 4.67, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-249.08, 1435.64, -247.6, 1440.01], "at": [2.31], "out": -0.25, "z": 2.65, "w": 4.67, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-249.08, 1435.64, -247.6, 1440.01], "at": [2.31], "out": -0.25, "z": 5.65, "w": 4.67, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-249.08, 1435.64, -247.6, 1440.01], "at": [2.31], "out": -0.25, "z": 8.65, "w": 4.67, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-249.08, 1435.64, -247.6, 1440.01], "at": [2.31], "out": -0.25, "z": 11.65, "w": 4.67, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-249.08, 1435.64, -247.6, 1440.01], "at": [2.31], "out": -0.25, "z": 14.65, "w": 4.67, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-253.14, 1430.01, -249.08, 1435.64], "at": [3.47], "out": -0.25, "z": -1.0, "w": 7.0, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-253.14, 1430.01, -249.08, 1435.64], "at": [3.47], "out": -0.25, "z": 2.65, "w": 7.0, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-253.14, 1430.01, -249.08, 1435.64], "at": [3.47], "out": -0.25, "z": 5.65, "w": 7.0, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-253.14, 1430.01, -249.08, 1435.64], "at": [3.47], "out": -0.25, "z": 8.65, "w": 7.0, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-253.14, 1430.01, -249.08, 1435.64], "at": [3.47], "out": -0.25, "z": 11.65, "w": 7.0, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-253.14, 1430.01, -249.08, 1435.64], "at": [3.47], "out": -0.25, "z": 14.65, "w": 7.0, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-259.31, 1426.45, -253.14, 1430.01], "at": [3.56], "out": -0.25, "z": -1.0, "w": 7.18, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-259.31, 1426.45, -253.14, 1430.01], "at": [3.56], "out": -0.25, "z": 2.65, "w": 7.18, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-259.31, 1426.45, -253.14, 1430.01], "at": [3.56], "out": -0.25, "z": 5.65, "w": 7.18, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-259.31, 1426.45, -253.14, 1430.01], "at": [3.56], "out": -0.25, "z": 8.65, "w": 7.18, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-259.31, 1426.45, -253.14, 1430.01], "at": [3.56], "out": -0.25, "z": 11.65, "w": 7.18, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-259.31, 1426.45, -253.14, 1430.01], "at": [3.56], "out": -0.25, "z": 14.65, "w": 7.18, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-339.9, 1417.98, -259.31, 1426.45], "at": [40.52], "out": -0.25, "z": -1.0, "w": 81.09, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-339.9, 1417.98, -259.31, 1426.45], "at": [40.52], "out": -0.25, "z": 2.65, "w": 81.09, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-339.9, 1417.98, -259.31, 1426.45], "at": [40.52], "out": -0.25, "z": 5.65, "w": 81.09, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-339.9, 1417.98, -259.31, 1426.45], "at": [40.52], "out": -0.25, "z": 8.65, "w": 81.09, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-339.9, 1417.98, -259.31, 1426.45], "at": [40.52], "out": -0.25, "z": 11.65, "w": 81.09, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-339.9, 1417.98, -259.31, 1426.45], "at": [40.52], "out": -0.25, "z": 14.65, "w": 81.09, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "posts", "line": [-339.9, 1417.98, -259.31, 1426.45], "at": [2.0, 9.7, 17.41, 25.11, 32.81, 40.52, 48.22, 55.92, 63.63, 71.33, 79.03], "outs": [-1.4], "z": 0, "h": 14.8, "w": 0.5, "col": "9a9490"},
+    {"do": "box", "line": [-345.66, 1419.32, -339.9, 1417.98], "at": [2.96], "out": -0.25, "z": -1.0, "w": 5.97, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.66, 1419.32, -339.9, 1417.98], "at": [2.96], "out": -0.25, "z": 2.65, "w": 5.97, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.66, 1419.32, -339.9, 1417.98], "at": [2.96], "out": -0.25, "z": 5.65, "w": 5.97, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.66, 1419.32, -339.9, 1417.98], "at": [2.96], "out": -0.25, "z": 8.65, "w": 5.97, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.66, 1419.32, -339.9, 1417.98], "at": [2.96], "out": -0.25, "z": 11.65, "w": 5.97, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-345.66, 1419.32, -339.9, 1417.98], "at": [2.96], "out": -0.25, "z": 14.65, "w": 5.97, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.71, 1422.87, -345.66, 1419.32], "at": [3.51], "out": -0.25, "z": -1.0, "w": 7.07, "d": 0.25, "h": 1.9, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.71, 1422.87, -345.66, 1419.32], "at": [3.51], "out": -0.25, "z": 2.65, "w": 7.07, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.71, 1422.87, -345.66, 1419.32], "at": [3.51], "out": -0.25, "z": 5.65, "w": 7.07, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.71, 1422.87, -345.66, 1419.32], "at": [3.51], "out": -0.25, "z": 8.65, "w": 7.07, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.71, 1422.87, -345.66, 1419.32], "at": [3.51], "out": -0.25, "z": 11.65, "w": 7.07, "d": 0.25, "h": 1.45, "col": "c6b3ab"},
+    {"do": "box", "line": [-351.71, 1422.87, -345.66, 1419.32], "at": [3.51], "out": -0.25, "z": 14.65, "w": 7.07, "d": 0.25, "h": 1.45, "col": "c6b3ab"}
+   ]
   }
  ],
  "poles": [
