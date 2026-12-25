@@ -1,0 +1,564 @@
+{
+ "about": "Offices between the golf course drain and Kingsford Smith Drive, 350 to 450 m north-west of Riverlight. Mapillary has no photos here: roofs and plans off the 2022 council aerial, heights from the 2019 LiDAR, fronts guessed. Built by tools/blender/spire/street_towers.py.",
+ "towers": [
+  {
+   "osm": 1082605843,
+   "name": "white office and warehouse",
+   "seen": "2022 council aerial (roof, plan, plant); 2019 LiDAR (height)",
+   "hidden": [
+    "*: no open photo shows the fronts; long bands of glass guessed from the office park type"
+   ],
+   "parts": [
+    {
+     "plan": [
+      [
+       4996.99,
+       2478.27
+      ],
+      [
+       5042.75,
+       2470.64
+      ],
+      [
+       5051.94,
+       2475.32
+      ],
+      [
+       5054.88,
+       2500.81
+      ],
+      [
+       5000.45,
+       2506.53
+      ]
+     ],
+     "levels": 2,
+     "h": 3.8,
+     "wall": "e4e5e2",
+     "slab": "e4e5e2",
+     "sides": {
+      "*": {
+       "win": "strip",
+       "h": 1.9,
+       "sill": 0.8,
+       "margin": 0.8,
+       "bay": 1.6
+      }
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "e4e5e2",
+      "floor": "e9ebeb"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "at": [
+        5016.05,
+        2489.71
+       ],
+       "size": [
+        10,
+        10,
+        2
+       ],
+       "turn": -6
+      },
+      {
+       "kind": "units",
+       "at": [
+        5048.99,
+        2485.73
+       ],
+       "size": [
+        6,
+        3,
+        1.6
+       ],
+       "turn": -6
+      },
+      {
+       "kind": "units",
+       "at": [
+        4999.93,
+        2491.27
+       ],
+       "size": [
+        5,
+        2.4,
+        1.5
+       ],
+       "turn": -6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": 793665828,
+   "name": "four-storey office",
+   "seen": "2022 council aerial (roof, plan, plant); 2019 LiDAR (height)",
+   "hidden": [
+    "*: no open photo shows the fronts; long bands of glass guessed from the office park type"
+   ],
+   "parts": [
+    {
+     "plan": [
+      [
+       5066.67,
+       2477.06
+      ],
+      [
+       5090.94,
+       2464.92
+      ],
+      [
+       5110.01,
+       2463.71
+      ],
+      [
+       5111.39,
+       2494.39
+      ],
+      [
+       5072.74,
+       2498.73
+      ]
+     ],
+     "levels": 4,
+     "h": 3.3,
+     "wall": "e8e9e6",
+     "slab": "e8e9e6",
+     "sides": {
+      "*": [
+       [
+        0.8,
+        {
+         "win": "strip",
+         "h": 1.9,
+         "sill": 0.8,
+         "margin": 0.8,
+         "bay": 1.6
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "curtain",
+         "bay": 1.5
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "e8e9e6",
+      "floor": "e9ebeb"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "at": [
+        5097.0,
+        2474.8
+       ],
+       "size": [
+        10,
+        8,
+        2.2
+       ],
+       "turn": -8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": -49954,
+   "name": "office with a flat white roof",
+   "seen": "2022 council aerial (roof, plan, plant); 2019 LiDAR (height)",
+   "hidden": [
+    "*: no open photo shows the fronts; long bands of glass guessed from the office park type"
+   ],
+   "parts": [
+    {
+     "plan": [
+      [
+       5122.14,
+       2464.06
+      ],
+      [
+       5169.81,
+       2459.72
+      ],
+      [
+       5172.06,
+       2488.33
+      ],
+      [
+       5123.53,
+       2493.18
+      ]
+     ],
+     "levels": 2,
+     "h": 4.4,
+     "wall": "e6e7e4",
+     "slab": "e6e7e4",
+     "sides": {
+      "*": [
+       [
+        0.6,
+        {
+         "win": "strip",
+         "h": 1.9,
+         "sill": 0.8,
+         "margin": 0.8,
+         "bay": 1.6
+        }
+       ],
+       [
+        0.4,
+        {
+         "win": "curtain",
+         "bay": 1.5
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "e6e7e4",
+      "floor": "e9ebeb"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "at": [
+        5160.27,
+        2474.46
+       ],
+       "size": [
+        5,
+        3,
+        1.4
+       ],
+       "turn": -6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": -49955,
+   "name": "office with solar rows",
+   "seen": "2022 council aerial (roof, plan, plant); 2019 LiDAR (height)",
+   "hidden": [
+    "*: no open photo shows the fronts; long bands of glass guessed from the office park type"
+   ],
+   "parts": [
+    {
+     "plan": [
+      [
+       5181.07,
+       2456.78
+      ],
+      [
+       5200.14,
+       2452.27
+      ],
+      [
+       5225.28,
+       2451.06
+      ],
+      [
+       5225.8,
+       2489.71
+      ],
+      [
+       5182.46,
+       2491.27
+      ]
+     ],
+     "levels": 2,
+     "h": 4.4,
+     "wall": "dcdedd",
+     "slab": "dcdedd",
+     "sides": {
+      "*": {
+       "win": "strip",
+       "h": 1.9,
+       "sill": 0.8,
+       "margin": 0.8,
+       "bay": 1.6
+      }
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "dcdedd",
+      "floor": "e9ebeb"
+     },
+     "tops": [
+      {
+       "kind": "solar",
+       "at": [
+        5204.22,
+        2488.15
+       ],
+       "size": [
+        40,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5204.22,
+        2482.43
+       ],
+       "size": [
+        40,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5204.22,
+        2479.66
+       ],
+       "size": [
+        40,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5204.22,
+        2477.23
+       ],
+       "size": [
+        40,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5204.22,
+        2474.11
+       ],
+       "size": [
+        40,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5210.54,
+        2467.52
+       ],
+       "size": [
+        26,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5212.62,
+        2463.54
+       ],
+       "size": [
+        23,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5212.62,
+        2459.72
+       ],
+       "size": [
+        23,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5212.62,
+        2455.22
+       ],
+       "size": [
+        23,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5188.01,
+        2463.36
+       ],
+       "size": [
+        11,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      },
+      {
+       "kind": "solar",
+       "at": [
+        5188.01,
+        2459.72
+       ],
+       "size": [
+        11,
+        1.1,
+        0.1
+       ],
+       "turn": -1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": 503313378,
+   "name": "five-storey office by the park",
+   "seen": "2022 council aerial (roof, plan, plant); 2019 LiDAR (height)",
+   "hidden": [
+    "*: no open photo shows the fronts; long bands of glass guessed from the office park type"
+   ],
+   "parts": [
+    {
+     "plan": [
+      [
+       5236.28,
+       2435.57
+      ],
+      [
+       5260.6,
+       2422.14
+      ],
+      [
+       5271.75,
+       2453.3
+      ],
+      [
+       5286.19,
+       2492.57
+      ],
+      [
+       5251.48,
+       2498.15
+      ]
+     ],
+     "levels": 5,
+     "h": 3.4,
+     "wall": "e2e2dd",
+     "slab": "e2e2dd",
+     "sides": {
+      "*": [
+       [
+        0.15,
+        {
+         "win": "curtain",
+         "bay": 1.5
+        }
+       ],
+       [
+        0.7,
+        {
+         "win": "strip",
+         "h": 1.9,
+         "sill": 0.8,
+         "margin": 0.8,
+         "bay": 1.6
+        }
+       ],
+       [
+        0.15,
+        {
+         "win": "curtain",
+         "bay": 1.5
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "para": 0.9,
+      "para_col": "e2e2dd",
+      "floor": "e9ebeb"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "at": [
+        5256.04,
+        2479.4
+       ],
+       "size": [
+        16,
+        5,
+        2.4
+       ],
+       "turn": 72
+      },
+      {
+       "kind": "units",
+       "at": [
+        5252.74,
+        2462.17
+       ],
+       "size": [
+        12,
+        4,
+        2.2
+       ],
+       "turn": 72
+      },
+      {
+       "kind": "louvre",
+       "at": [
+        5244.38,
+        2459.64
+       ],
+       "size": [
+        40,
+        6,
+        1.2
+       ],
+       "turn": 74
+      }
+     ]
+    }
+   ],
+   "also": [
+    -49953
+   ]
+  }
+ ]
+}
