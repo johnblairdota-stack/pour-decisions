@@ -5,7 +5,7 @@ for the fronts, the 2022 aerial for the roof), so the box is cut out (street_fro
 again with real depth: balconies set into the front with slabs, balustrades, dividing walls and glass doors behind,
 windows, coloured panels, an overhanging or stepped roof with its plant, and the terrace, lawn or pool on top.
 
-A note: {"osm", "seen": what the fronts were read from, "hidden": sides no photo shows (built like the seen ones),
+A note: {"osm" (or "ring": its outline, for a building newer than the map; "ground": its AHD height), "seen": what the fronts were read from, "hidden": sides no photo shows (built like the seen ones),
 "parts": [part, ...]}. A part is a stack of equal floors over one plan:
   "plan"    [[x, y], ...] local metres (default: the map's outline, straightened by "simp" metres, 1.0)
   "smooth"  rounds the plan's corners, that many passes (curved buildings)
@@ -24,7 +24,8 @@ A face:
   "d"       depth of balconies set in behind the front (0 = no balconies); with it "rail": "solid"|"glass"|"bars",
             "rail_col" (on glass: a dark tint), "out" (slabs stand proud, m), "bay" (m between piers behind), "fin" (m between dividing walls
             that run the full height, "fin_col"), "screen" (share of bays with a sliding screen, "screen_col")
-  "win"     "punch"|"strip"|"curtain"|"slot"|"none", "bay", "w", "h", "sill" (m)
+  "win"     "punch"|"strip"|"curtain"|"slot"|"garage" (panel doors, "door_col")|"louvre" (a sliding screen of
+            slats over the window, "slat_col")|"none", "bay", "w", "h", "sill" (m)
   "wall"    hex, this face's own wall colour, "panels": [hex, ...] a patchwork over it, "mural": [hex, ...],
             "wedge": hex, one tall triangle painted from its left edge
   "from"    first floor that has the face's balconies or windows (0)
@@ -57,7 +58,7 @@ def notes():
 
 
 def osms():
-    return {n["osm"] for n in notes()}
+    return {n["osm"] for n in notes() if "osm" in n}
 
 
 def covers(x, y):
@@ -298,6 +299,25 @@ def windows(K, s, zf, h, f, lev, rnd, wallc, out=0.0):
         s.box(K.pane(rnd), ln / 2, out, zf, min(f.get("w", 1.2), ln - 0.4), 0.08, h)
         s.box(K(f.get("bar", "3a3c3e")), ln / 2, out + 0.03, zf - 0.1, min(f.get("w", 1.2), ln - 0.4), 0.08, 0.5)
         return
+    if kind in ("garage", "louvre"):
+        n = max(1, round(ln / f.get("bay", 5.8)))
+        bay = ln / n
+        w = min(f.get("w", 4.8 if kind == "garage" else 3.4), bay - 0.4)
+        zz, hh = (zf + 0.02, min(f.get("h", 2.3), h - 0.4)) if kind == "garage" else (zf + f.get("sill", 0.35), min(f.get("h", 2.4), h - 0.5))
+        for k in range(n):
+            u = (k + 0.5) * bay
+            if kind == "garage":
+                s.box(K(f.get("door_col", "5d5a54")), u, out, zz, w, 0.08, hh)
+                for q in range(1, 5):
+                    s.box(K("3a3835"), u, out + 0.02, zz + hh * q / 5, w, 0.06, 0.025)
+                continue
+            shut = rnd.choice((0.45, 0.6, 1.0))                     # how much of the opening its screen covers today
+            s.box(K("2a2b2c"), u, out - 0.01, zz - 0.06, w + 0.12, 0.06, hh + 0.12)
+            s.box(K.pane(rnd), u, out, zz, w - 0.06, 0.08, hh)
+            o = u + rnd.choice((-1, 1)) * w * (1 - shut) / 2
+            for q in range(int(hh / 0.15)):
+                s.box(K(f.get("slat_col", "8b8a87")), o, out + 0.09, zz + q * 0.15, w * shut, 0.05, 0.09)
+        return
     wh, sill = f.get("h", 1.45), f.get("sill", 0.85)
     if kind == "curtain":
         wh, sill = f.get("h", h - 0.75), f.get("sill", 0.0)
@@ -486,7 +506,7 @@ def planting(K, segs, z, rnd):
 
 
 def one(K, G, note, ring0):
-    rnd = random.Random(note["osm"])
+    rnd = random.Random(note.get("osm") or note["name"])
     zg = note["ground"] if "ground" in note else sorted(G.z(x, y) for x, y in ring0)[len(ring0) // 2]
     for part in note["parts"]:
         ring = [tuple(p) for p in part["plan"]] if part.get("plan") else simplify(ring0, part.get("simp", 1.0))
@@ -550,20 +570,21 @@ def build(G, col):
     tiles = {ob.name.partition("@")[2].split(".")[0] for ob in bpy.data.objects} if G is None else set()
     n = 0
     for note in notes():
-        ring = fp.get(note["osm"])
-        if ring is None or note["osm"] in done:
+        key = note.get("osm") or note["name"]
+        ring = fp.get(note["osm"]) if "osm" in note else note["ring"]
+        if ring is None or key in done:
             continue
         ring = [tuple(p) for p in ring]
         cx, cy = sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)
         if G is None:
             if "%d_%d" % ((cx + L.ORIGIN_MGA56[0]) // 1000, (cy + L.ORIGIN_MGA56[1]) // 1000) not in tiles:
                 continue
-            one(K, None, {"ground": base[note["osm"]], **note}, ring)
+            one(K, None, note if "ground" in note else {"ground": base[note["osm"]], **note}, ring)
         elif not (G.x0 < cx < G.x1 and G.y0 < cy < G.y1) or not G.has(cx, cy):
             continue
         else:
             one(K, G, note, ring)
-        done.add(note["osm"])
+        done.add(key)
         n += 1
     objs = []
     for key, (mb, rgb, shader) in K.bufs.items():

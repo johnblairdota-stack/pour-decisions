@@ -47,12 +47,13 @@ def sheet(out, ids, simp):
 def check():
     fp, bad = SF.footprints(), 0
     for n in T.notes():
-        if n["osm"] not in fp:
-            print(n["name"], "is not in buildings_wide")
+        ring = n.get("ring") or fp.get(n.get("osm"))   # a building newer than the map brings its own outline
+        if not ring:
+            print(n["name"], "is not in buildings_wide and has no ring")
             bad += 1
             continue
         for k, p in enumerate(n["parts"]):
-            r = [tuple(q) for q in p["plan"]] if p.get("plan") else T.simplify(fp[n["osm"]], p.get("simp", 1.0))
+            r = [tuple(q) for q in p["plan"]] if p.get("plan") else T.simplify(ring, p.get("simp", 1.0))
             a = abs(C.signed_area(r))
             if a < 20 or abs(abs(C.signed_area(T.untangle(r))) - a) > 0.5:
                 print(n["name"], "part", k, "has a plan that crosses itself")
