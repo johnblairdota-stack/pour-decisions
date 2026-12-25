@@ -18,7 +18,6 @@
   {"osm": 749114969, "front": 0, "seen": [], "hidden": ["walls"], "roof": "9d4b35", "wall": "b06a50", "trim": "efece4", "clad": "render", "storeys": 2, "floor": 0.4, "under": "block", "roof_kind": "hip"},
   {"osm": 1367628016, "front": 5, "seen": [], "hidden": ["walls"], "roof": "b4bcc4", "wall": "e6e3da", "trim": "efece4", "clad": "boards", "storeys": 1, "floor": 1.4, "under": "block", "roof_kind": "hip"},
   {"osm": 1369629556, "front": 5, "seen": [], "hidden": ["walls"], "roof": "b9c5ce", "wall": "e2ddcf", "trim": "efece4", "clad": "boards", "storeys": 1, "floor": 1.4, "under": "block", "roof_kind": "hip"},
-  {"osm": 1369629547, "front": 2, "seen": [], "hidden": ["walls"], "roof": "a14b33", "wall": "d9c9a6", "trim": "efece4", "clad": "boards", "storeys": 1, "floor": 1.4, "under": "block", "roof_kind": "hip"},
   {"osm": -47673, "front": 2, "seen": [], "hidden": ["walls"], "roof": "dfe2e4", "wall": "cfd8dc", "trim": "efece4", "clad": "boards", "storeys": 1, "floor": 1.4, "under": "block", "roof_kind": "hip"},
   {"osm": 1367628001, "front": 7, "seen": [], "hidden": ["walls"], "roof": "b1b6b9", "wall": "e8e3d5", "trim": "efece4", "clad": "boards", "storeys": 1, "floor": 1.4, "under": "block", "roof_kind": "hip"},
   {"osm": 1367628000, "front": 7, "seen": [], "hidden": ["walls"], "roof": "c0c5cb", "wall": "d3d9d2", "trim": "efece4", "clad": "boards", "storeys": 1, "floor": 1.4, "under": "block", "roof_kind": "hip"},
