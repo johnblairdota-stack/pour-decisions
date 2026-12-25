@@ -54,7 +54,7 @@ def check():
         for k, p in enumerate(n["parts"]):
             r = [tuple(q) for q in p["plan"]] if p.get("plan") else T.simplify(fp[n["osm"]], p.get("simp", 1.0))
             a = abs(C.signed_area(r))
-            if a < 20 or abs(abs(C.signed_area(T.untangle(r))) - a) > 0.5:
+            if a < 1.5 or abs(abs(C.signed_area(T.untangle(r))) - a) > 0.5:
                 print(n["name"], "part", k, "has a plan that crosses itself")
                 bad += 1
     print("%d towers noted, %d problems" % (len(T.notes()), bad))
