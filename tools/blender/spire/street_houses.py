@@ -39,7 +39,6 @@ colour, z up from the floor, all the way round), "rollers": [[u, width, height, 
 "awning": {"u": [u0, u1], "d", "z", "h": fascia height, "col", "text", "fg", "size", "posts": true}
 """
 import glob
-import gzip
 import json
 import math
 import os
@@ -69,10 +68,8 @@ def osms():
 def records():
     """{osm: footprint record} of the noted houses."""
     if "r" not in _cache:
-        p = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
         want = osms()
-        d = json.load(gzip.open(p)) if want and os.path.exists(p) else []
-        _cache["r"] = {b["osm"]: b for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
+        _cache["r"] = {o: b for o, b in SF.map_records().items() if o in want} if want else {}
     return _cache["r"]
 
 

@@ -1207,5 +1207,7 @@ def after_load(argv, points=None):
         out["towers_past_the_streets"] = street_towers.build(None, C.collection("street_detail"))["towers"]
     if cams and FAR_TREES > 0:
         out["far_trees"] = far_trees(bpy, cams, FAR_TREES)
+        import street_centre_trees
+        out["centre_trees"] = street_centre_trees.build(bpy, cams, C.collection("street_detail"), AERIAL)
     bpy.context.scene.cycles.transparent_max_bounces = max(bpy.context.scene.cycles.transparent_max_bounces, 16)   # leaves are cut-outs
     return out
