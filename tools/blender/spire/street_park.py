@@ -20,7 +20,7 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
   marquee  corners (4: the arch spans 0-1, the tent runs 1-2), h (eave), rise, arch (true: round), open, z
   umbrellas at [[x, y, r, col], ...], z                   board    at, z, w, h, face, col, text, fg, size
   smooth   ring, r (takes the laser scan's humps out of a mown park's ground, r m wide)
-  terrace  ring, out, top, col (a raised terrace or podium: the scan's ground slopes up to it like a heap of sand; the
+  terrace  ring, out, top, col, "fill": true (made level) (a raised terrace or podium: the scan's ground slopes up to it like a heap of sand; the
            ground within "out" metres outside is let down to the street's and a retaining wall stands along the ring to
            "top" AHD)
   shed     corners (4, the ridge runs along 0-1), h (eave), rise, roof, wall, "hip": true, "arch": true (a barrel roof),
@@ -507,8 +507,50 @@ def _relief(G, t):
         ij = ndimage.distance_transform_edt(d <= t["out"], return_indices=True)[1]
         new = np.where((d > 0) & (d <= t["out"]), np.minimum(Z, Z[ij[0], ij[1]] + 0.05), Z)
     ok = ~np.isnan(G.Z[rs, cs])
+    if t.get("fill"):                                       # made level behind its wall, over the gaps a pool leaves in the scan
+        deep = ndimage.binary_erosion(m)
+        new, ok = np.where(deep, np.clip(new, t["top"] - 0.2, t["top"] - 0.1), new), ok | deep
     G.fill[rs, cs] = new
     G.Z[rs, cs] = np.where(ok, new, np.nan)
+
+
+_cover = {}
+
+
+def shapes():
+    """(ring or (x, y, radius), its box) of everything here a tree cannot stand in: the laser scan took light towers,
+    tents and stacked containers for trees."""
+    if "s" not in _cover:
+        out = []
+        for t in notes():
+            k = t["kind"]
+            if k in ("shed", "marquee", "court", "bays"):
+                out.append(t["corners"])
+            elif k in ("deck", "carpark"):
+                out.append(t["ring"])
+                out += [(x, y, r + 1.0) for x, y, r, *_ in t.get("ramps", [])]
+            elif k in ("containers", "cabins"):
+                for x, y, ln, w, turn, *_ in t["list"]:
+                    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+                    out.append([(x + c * u - s * v, y + s * u + c * v) for u, v in ((-ln / 2 - 1, -w / 2 - 1), (ln / 2 + 1, -w / 2 - 1), (ln / 2 + 1, w / 2 + 1), (-ln / 2 - 1, w / 2 + 1))])
+            elif k in ("tank", "dome"):
+                out.append((*t["at"], t["r"] + 1.0))
+            elif k == "plant":
+                out.append((*t["at"], max(t["size"][:2]) * 0.7))
+            elif k == "portal":
+                out.append((*t["at"], t["gauge"]))
+            elif k == "masts":
+                out += [(x, y, 2.6) for x, y in t["at"]]
+            elif k == "conveyor":
+                (x0, y0, _), (x1, y1, _) = t["from"], t["to"]
+                out += [(*lerp((x0, y0), (x1, y1), i / 8), 2.5) for i in range(9)]
+        _cover["s"] = [(q, q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]) if isinstance(q, tuple) else
+                       (q, min(p[0] for p in q), min(p[1] for p in q), max(p[0] for p in q), max(p[1] for p in q)) for q in out]
+    return _cover["s"]
+
+
+def covers(x, y):
+    return any(x0 < x < x1 and y0 < y < y1 and (math.dist((x, y), q[:2]) < q[2] if isinstance(q, tuple) else C.point_in_ring(x, y, q)) for q, x0, y0, x1, y1 in shapes())
 
 
 def _centre(t):
@@ -1125,7 +1167,7 @@ def level(G):
             runs = [((x - h * math.cos(a), y - h * math.sin(a)), (x + h * math.cos(a), y + h * math.sin(a)), t.get("w", 5) / 2 + 1.5)]
         elif k == "shell":
             rim = [G.z(*p) for p in circle(x, y, t["r"] * 1.35, 12)]
-            runs = [((x, y), (x, y), t["r"] * 1.2)]
+            runs = [((x, y), (x, y), t["r"] * 1.2 + 5.0)]
         for a, b, w in runs:
             x0, x1, y0, y1 = min(a[0], b[0]) - w, max(a[0], b[0]) + w, min(a[1], b[1]) - w, max(a[1], b[1]) + w
             c0, c1, r0, r1 = int(x0 - G.x0), int(x1 - G.x0) + 1, int(G.y1 - y1), int(G.y1 - y0) + 1
@@ -1137,7 +1179,10 @@ def level(G):
                 G.Z[r0:r1, c0:c1][hit] = G.fill[r0:r1, c0:c1][hit] = -0.4
             else:
                 rs = sorted(rim)[len(rim) // 2]
-                G.Z[r0:r1, c0:c1][hit] = G.fill[r0:r1, c0:c1][hit] = rs
+                f = np.clip((w - np.hypot(X - x, Y - y)) / 5.0, 0, 1)       # its slab, and the ground sloping back over 5 m
+                hit &= G.fill[r0:r1, c0:c1] > 0.4
+                new = G.fill[r0:r1, c0:c1] * (1 - f) + rs * f
+                G.Z[r0:r1, c0:c1][hit] = G.fill[r0:r1, c0:c1][hit] = new[hit]
 
 
 def build(T, G, col):

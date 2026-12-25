@@ -275,6 +275,16 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
                     ground_img = os.path.join(CACHE, "ground_%s_nocars_%d_v%d.jpg" % (k, len(cj_["cars"]), street_clean.VERSION))
                     if not os.path.exists(ground_img):
                         street_clean.clean(f, cj_["cars"], prep, roads, cover, ground_img)
+                import street_frontage
+                sun = [q for q in street_frontage.doc().get("relight", []) if any(bx0 < x < bx0 + 1000 and by1 - 1000 < y < by1 for x, y in (q["ring"] if isinstance(q, dict) else q))]
+                if sun:                                     # lawns and roads noted as lying in a tower's shadow in the photo
+                    import hashlib
+                    import street_clean
+                    lit = os.path.join(CACHE, "%s_sun_%s.jpg" % (os.path.basename(ground_img)[:-4], hashlib.md5(json.dumps(sun).encode()).hexdigest()[:8]))
+                    if not os.path.exists(lit):
+                        os.makedirs(CACHE, exist_ok=True)
+                        street_clean.relight(ground_img, sun, bx0, by1, lit)
+                    ground_img = lit
             tex.image = bpy.data.images.load(ground_img)
             tex.extension, tex.interpolation = "EXTEND", "Cubic"
             nt = m.node_tree
@@ -1003,7 +1013,7 @@ def build(col=None, d=None, near=None):
     import street_towers
     roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs() + street_houses.boxes() + NO_TREES   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
-    trees = [t for t in trees if not street_towers.covers(t[0], t[1])]
+    trees = [t for t in trees if not street_towers.covers(t[0], t[1]) and not street_park.covers(t[0], t[1])]
     trees = [off_road(t, R) for t in trees]
     out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R, AERIAL)
     import street_fronts
@@ -1117,6 +1127,7 @@ def far_trees(bpy, cams, reach):
     """The loaded tiles past the street layer have every tree as one smooth ball. Within reach of a camera they get the
     painted species too (John, 24 Dec), each on its own LiDAR spot, and the tile's balls are hidden."""
     import street_frontage
+    import street_park
     import street_towers
     import street_trees
     balls = {}
@@ -1135,7 +1146,7 @@ def far_trees(bpy, cams, reach):
         if d not in docs:
             f = os.path.join(d, "features.json.gz")
             docs[d] = json.load(L.ropen(f)).get("trees", []) if os.path.exists(f) else []
-        mine = [t for t in docs[d] if x0 <= t[0] < x0 + 1000 and y0 <= t[1] < y0 + 1000 and not street_towers.covers(t[0], t[1])]
+        mine = [t for t in docs[d] if x0 <= t[0] < x0 + 1000 and y0 <= t[1] < y0 + 1000 and not street_towers.covers(t[0], t[1]) and not street_park.covers(t[0], t[1])]
         if not mine:
             continue
         for ob in balls[k]:
