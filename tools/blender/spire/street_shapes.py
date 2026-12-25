@@ -10,7 +10,7 @@ metres above the building's floor. Colours are 6-digit hex.
 
   win     at [u..], z, w, h, col, frame, fw, rows, cols, out      a flat window or panel with a frame and glazing bars
   arch    at [u..], z, w, h, rise, col, frame, trim, tw, cols     the same with an arched head (rise = w/2 unless given)
-  round   at [[u, z, r]..], col, rim                              portholes and clock faces
+  round   at [[u, z, r]..], col, rim, out                           portholes and clock faces
   plate   pts [[u, z]..], col, out, t                             any flat outline lying on the wall
   box     at [u..], out, z, w, d, h, col                          a box whose back is "out" metres in front of the line
   slats   from, to, z, h, every, w, d, out, col, dir "v"|"h"      a screen of battens
@@ -23,6 +23,9 @@ metres above the building's floor. Colours are 6-digit hex.
   rail    from, to, z, h, out, every, col                         a balustrade
   stair   from, to, z0, z1, out, w, col                           a straight flight climbing from "from" to "to"
   fan     at, w, out, z, t, col                                   a half-round canopy
+  patch   from, to, z, h, w, ph, cols [hex..], out, seed, fade    a patchwork of panels w x ph; fade: the last colour is commoner low down
+  mural   from, to, z, h, cols [hex..], n, seed, out             a painted wall: n overlapping blocks, triangles, discs and arches
+  stamp   pts [[u, z]..], at [[u, z, size, degrees]..], col, out  one small outline painted many times over
   text    at, z, size, text, fg, out, down                        words on the wall ("down": one letter under another)
 Without a line:
   deck    in, z, t, col                                           a floor plate of the plan, set in by "in"
@@ -80,6 +83,13 @@ def _hash(i, j):
     return ((i * 7349 + j * 9151 + 13) * 2654435761 % 4294967296) / 4294967296.0
 
 
+def _mix(i, j):
+    """Like _hash, without its stripes when both numbers step by one."""
+    n = (i * 374761393 + j * 668265263 + 1013904223) & 0xffffffff
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
+    return ((n ^ (n >> 16)) & 0xffffffff) / 4294967296.0
+
+
 def _pane(K, col):
     return K(col) if col else K.glass
 
@@ -115,6 +125,42 @@ def arch(K, L, s, zb):
             L.box(fr, u + x, out + 0.03, z, 0.05, 0.03, h - rise + rise * math.sqrt(max(0.0, 1 - (2 * x / w) ** 2)))
         for zz in ([z + h - rise] if h > rise + 0.3 else []) + ([z + (h - rise) / 2] if h - rise > 1.4 else []):
             L.box(fr, u, out + 0.03, zz, w, 0.03, 0.06)
+
+
+def patch(K, L, s, zb):
+    a, b, cols, seed, out = s.get("from", 0.0), s.get("to", L.len), s["cols"], s.get("seed", 0), s.get("out", 0.0)
+    nu, nz = max(1, round((b - a) / s["w"])), max(1, round(s["h"] / s["ph"]))
+    w, h = (b - a) / nu, s["h"] / nz
+    for i in range(nu):
+        lift = h * (0.5 if i % 2 else 0.0)                     # every second column starts half a panel up
+        for j in range(nz + (1 if lift else 0)):
+            r, z0, z1 = _mix(i + seed, j), max(0.0, j * h - lift), min(s["h"], (j + 1) * h - lift)
+            if "fade" in s and r < s["fade"] * (1 - j / nz) ** 2 + 0.12:
+                c = cols[-1]
+            else:
+                c = cols[int(_mix(j + seed, i + 31) * (len(cols) - ("fade" in s)))]
+            L.box(K(c), a + (i + 0.5) * w, out, zb + s["z"] + z0, w - 0.03, 0.05, z1 - z0 - 0.03)
+
+
+def mural(K, L, s, zb):
+    a, b, z, h, cols, seed = s.get("from", 0.0), s.get("to", L.len), s["z"], s["h"], s["cols"], s.get("seed", 0)
+    for k in range(s.get("n", 24)):
+        r = [_mix(k + seed, q) for q in range(5)]
+        size = h * (0.16 + 0.32 * r[1])
+        u = a + size + (b - a - 2 * size) * (k + r[0]) / s.get("n", 24)
+        c = z + size + max(0.0, h - 2 * size) * r[2] ** 1.6
+        if r[3] < 0.25:
+            pts = _circle(u, c, size)
+        elif r[3] < 0.5:
+            pts = _head(u, z, size * 1.3, min(h, c - z + size), size * 0.65)
+        elif r[3] < 0.75:
+            pts = [(u - size, z), (u + size, z), (u + size * (2 * r[4] - 1), min(z + h, c + size))]
+        else:
+            d = size * 0.5 * (2 * r[4] - 1)
+            pts = [(u - size, c - size * 0.6 + d), (u + size, c - size * 0.6 - d), (u + size, c + size * 0.5 - d), (u - size, c + size * 0.5 + d)]
+        pts = [(max(a, min(b, x)), zb + max(z, min(z + h, y))) for x, y in pts]
+        o = s.get("out", 0.0) + 0.02 + 0.002 * k               # each painted over the last, a hair in front
+        L.plate(K(cols[int(_mix(k + seed, 9) * len(cols))]), pts, o - 0.02, o)
 
 
 def dots(K, L, s, zb):
@@ -156,12 +202,17 @@ def ramp(K, L, s, zb):
 def on_line(K, T, s, zb, G):
     L, do = Line(s["line"]), s["do"]
     a, b = s.get("from", 0.0), s.get("to", L.len)
-    if do in ("win", "arch", "dots", "truss", "ramp"):
-        {"win": win, "arch": arch, "dots": dots, "truss": truss, "ramp": ramp}[do](K, L, s, zb)
+    if do in ("win", "arch", "dots", "truss", "ramp", "patch", "mural"):
+        {"win": win, "arch": arch, "dots": dots, "truss": truss, "ramp": ramp, "patch": patch, "mural": mural}[do](K, L, s, zb)
+    elif do == "stamp":
+        for u, z, r, deg in s["at"]:
+            c, n = math.cos(math.radians(deg)) * r, math.sin(math.radians(deg)) * r
+            L.plate(K(s["col"]), [(u + x * c - y * n, zb + z + x * n + y * c) for x, y in s["pts"]], s.get("out", 0.0), s.get("out", 0.0) + 0.03)
     elif do == "round":
         for u, z, r in s["at"]:
-            L.plate(_pane(K, s.get("col")), _circle(u, zb + z, r), -0.05, 0.03)
-            _ring(L, K(s.get("rim", "c9cdce")), _circle(u, zb + z, r), _circle(u, zb + z, r + s.get("rw", 0.12)), 0.0, 0.1, True)
+            o = s.get("out", 0.0)
+            L.plate(_pane(K, s.get("col")), _circle(u, zb + z, r), o - 0.05, o + 0.03)
+            _ring(L, K(s.get("rim", "c9cdce")), _circle(u, zb + z, r), _circle(u, zb + z, r + s.get("rw", 0.12)), o, o + 0.1, True)
     elif do == "plate":
         out = s.get("out", 0.0)
         L.plate(K(s["col"]), [(u, zb + z) for u, z in s["pts"]], out, out + s.get("t", 0.06))

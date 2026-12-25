@@ -772,6 +772,16 @@ def _on_band(ws, corners, tol=0.06):
     return all(any(abs(v.x - x) < tol and abs(v.y - y) < tol for x, y in corners) for v in ws)
 
 
+def _on_box(ring, ws, tol=0.5):
+    """All these corners stand within the ring's own box, squared to its longest side: a guessed gable roof is built on
+    that box, so on a skewed footprint its end triangles hang outside the ring."""
+    n = len(ring)
+    a, b = max(((ring[i], ring[(i + 1) % n]) for i in range(n)), key=lambda e: math.dist(*e))
+    c, d = (b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b)
+    us, vs = [x * c + y * d for x, y in ring], [y * c - x * d for x, y in ring]
+    return all(min(us) - tol < v.x * c + v.y * d < max(us) + tol and min(vs) - tol < v.y * c - v.x * d < max(vs) + tol for v in ws)
+
+
 def _inside(ring, x, y, tol=0.15):
     n = len(ring)
     c = False
@@ -910,6 +920,8 @@ def clear(bpy, G):
                 gone.append(f)
             elif max(v.z for v in ws) > G.z(cx, cy) + 1.0 and any(id(r) in band and all(_inside(r, v.x, v.y, 0.7) for v in ws) for r in here):
                 gone.append(f)                     # the roof of an L or U shaped plan: its middle falls in the open corner
+            elif len(ws) == 3 and "_roof_" in ob.name and any(id(r) in band and _on_box(r, ws) for r in here):
+                gone.append(f)
             elif any(id(r) in band and _on_band(ws, band[id(r)]) for r in here):
                 gone.append(f)
         if gone:
