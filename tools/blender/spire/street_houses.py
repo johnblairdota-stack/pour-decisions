@@ -29,6 +29,10 @@ or casements above the rail)}, "stairs": {"u", "w", "run": "out"|"left"|"right",
 or a list of them on a corner block, "edge": the outline's edge a side fence runs along),
 "hedge": {"from", "to", "h", "off"}}
 
+"units": [{"u": [u0, u1], "v": [v0, v1], "turn": deg, "h": roof top above the ground, ...}, ...]: the LiDAR trace often
+draws one box round several houses and their yards. Each unit is a building of its own inside that box, read off the
+aerial, with the note's colours and any key of its own (its u then runs from its own left end). [] = nothing stands there now.
+
 Sheds and shops: "tall": true (one storey from the ground to the eaves, whatever the height), "clad": "sheet" (ribbed wall sheeting), "bands": [[z0, z1, hex], ...] (a strip of the walls in another
 colour, z up from the floor, all the way round), "rollers": [[u, width, height, hex], ...] (roller doors on the front),
 "signs": [{"u", "z" (its middle, up from the floor), "w", "h", "col", "text", "fg", "size"}] (boards on the front),
@@ -336,7 +340,20 @@ def fence(H, K, G, R, f, seed):
     kind, h = f["kind"], f.get("h", 1.2)
     col, pier, wh = f.get("col", "f0f0ec"), f.get("pier"), f.get("wall_h", 0.0)
     gate = f.get("gate")
-    runs = [(u0, u1)] if gate is None else [(u0, gate - 0.55), (gate + 0.55, u1)]
+    # on a corner block the line runs on past the side street's kerb, and on a bend it cuts across the road: no fence there
+    clear, on = [], None
+    for k in range(int((u1 - u0) / 0.4) + 1):
+        u = u0 + 0.4 * k
+        q = R.near(*H.p(u, at(u)))
+        if q[0] - q[3] > 0.3:
+            on = on or [u, u]
+            on[1] = u
+        elif on:
+            clear.append(tuple(on))
+            on = None
+    clear += [tuple(on)] if on else []
+    gaps = [(-1e9, 1e9)] if gate is None else [(-1e9, gate - 0.55), (gate + 0.55, 1e9)]
+    runs = [(max(a, c), min(b, d)) for a, b in clear for c, d in gaps]
     for a, b in runs:
         if b - a < 0.4:
             continue
@@ -397,6 +414,20 @@ def fence(H, K, G, R, f, seed):
                 for j in range(m):
                     H.box(c, u + ln * (j + 0.5) / m, vm, z + 0.06, wd, 0.02, hh)
     return True
+
+
+def units(note, rec, G):
+    """A note's units as notes and records of their own."""
+    H = House(note, rec)
+    base = {k: v for k, v in note.items() if k not in ("units", "fence", "hedge")}
+    for q in note["units"]:
+        (a, b), (c, d) = q["u"], q["v"]
+        t, mu, mv = math.radians(q.get("turn", 0.0)), (a + b) / 2, (c + d) / 2
+        ring = [H.p(mu + (x - mu) * math.cos(t) - (y - mv) * math.sin(t), mv + (x - mu) * math.sin(t) + (y - mv) * math.cos(t)) for x, y in ((a, c), (b, c), (b, d), (a, d))]
+        tier = dict(rec["tiers"][0], ring=ring)
+        if "h" in q:
+            tier["top_ahd"] = G.z(*H.p(mu, mv)) + q["h"]
+        yield {**base, **{k: v for k, v in q.items() if k not in ("u", "v", "turn", "h")}, "front": 0}, dict(rec, tiers=[tier])
 
 
 def one(K, G, R, note, rec, T=None):
@@ -713,7 +744,12 @@ def build(G, R, col, T=None):
         if note["osm"] in towers:                                  # the building itself has a tower note: only its fence is ours
             fences += fences_of(House(note, rec), K, G, R, note, rec)["fence"]
             continue
-        fences += one(K, G, R, note, rec, T)["fence"]
+        if "units" in note:
+            for sub, srec in units(note, rec, G):
+                one(K, G, R, sub, srec, T)
+            fences += fences_of(House(note, rec), K, G, R, note, rec)["fence"]
+        else:
+            fences += one(K, G, R, note, rec, T)["fence"]
         n += 1
     objs = []
     ob = K.glass.object("street_house_glass", col, "road")
