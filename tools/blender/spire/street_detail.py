@@ -180,6 +180,16 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
         rows, cols = Z.shape
         xs = G.x0 + ca + 0.5 + np.arange(cols)
         ys = G.y1 - ra - 0.5 - np.arange(rows)
+        # At the edge of a set there is no row past the tile, and two sets each stopping at their last cell centre left a
+        # 1 m black slit across the road (Abbotsford Road, 25 Dec): the last row goes out to the tile's edge and a lap over.
+        if r0 - ra < 1:
+            ys[0] += 0.6
+        if rb - r0 < 1000:
+            ys[-1] -= 0.6
+        if c0 - ca < 1:
+            xs[0] -= 0.6
+        if cb - c0 < 1000:
+            xs[-1] += 0.6
         X, Y = np.meshgrid(xs, ys)
         from scipy import ndimage
         ok = np.isfinite(Z)
