@@ -19,6 +19,7 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
   containers  list [[x, y, long, wide, turn, levels, col], ...], z   shipping containers, one on another
   marquee  corners (4: the arch spans 0-1, the tent runs 1-2), h (eave), rise, arch (true: round), open, z
   umbrellas at [[x, y, r, col], ...], z                   board    at, z, w, h, face, col, text, fg, size
+  treeless ring (no tree the laser scan names is built inside it)
   smooth   ring, r (takes the laser scan's humps out of a mown park's ground, r m wide)
   terrace  ring, out, top, col, "fill": true (made level) (a raised terrace or podium: the scan's ground slopes up to it like a heap of sand; the
            ground within "out" metres outside is let down to the street's and a retaining wall stands along the ring to
@@ -456,6 +457,10 @@ def smooth(K, T, G, t):
     """Its work is done on the ground itself, in level()."""
 
 
+def treeless(K, T, G, t):
+    """Its work is done in covers()."""
+
+
 def _mask(G, ring, pad):
     """(row slice, column slice, which of those 1 m cells have their middle inside the ring)."""
     import numpy as np
@@ -526,7 +531,7 @@ def shapes():
             k = t["kind"]
             if k in ("shed", "marquee", "court", "bays"):
                 out.append(t["corners"])
-            elif k in ("deck", "carpark"):
+            elif k in ("deck", "carpark", "treeless"):
                 out.append(t["ring"])
                 out += [(x, y, r + 1.0) for x, y, r, *_ in t.get("ramps", [])]
             elif k in ("containers", "cabins"):

@@ -205,6 +205,12 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             Z = np.where(small, Z[tuple(ind)], Z)
             ok |= small
             wet |= ~ok
+        river = wet.any()                                   # (the bank runs on under the river's sheet, so the water's edge is a
+        if river and not wet.all():                         # smooth line where they cross, not the saw teeth of the 1 m cells)
+            far, ind = ndimage.distance_transform_edt(wet, return_indices=True)
+            bank = wet & (far < 4.5)
+            Z = np.where(bank, np.minimum(Z[tuple(ind)], WATER) - 0.45 * far, Z)
+            ok, wet = ok | bank, wet & ~bank
         gs = int(os.environ.get("STREET_GROUND_STEP", "1"))  # e.g. 2: a city film's ground mesh at 2 m (memory); the photo stays sharp
         if gs > 1:
             Z, ok, wet, X, Y = Z[::gs, ::gs], ok[::gs, ::gs], wet[::gs, ::gs], X[::gs, ::gs], Y[::gs, ::gs]
@@ -215,7 +221,7 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
         faces = np.stack([idx[1:, :-1][quad], idx[1:, 1:][quad], idx[:-1, 1:][quad], idx[:-1, :-1][quad]], axis=1)
         verts = np.stack([X.ravel(), Y.ravel(), np.where(ok, Z, 0).ravel()], axis=1)
         ob = C.mesh_fast("street_ground_" + k, verts, faces, col, "ground")
-        if wet.any():                                       # no LiDAR ground: the river. The coarse ground that carried the
+        if river:                                           # no LiDAR ground: the river. The coarse ground that carried the
             wv = [(bx0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1, WATER - 0.6), (bx0, by1, WATER - 0.6)]
             wo = C.mesh_fast("street_water_" + k, wv, [[0, 1, 2, 3]], col, "ground")       # river's picture is hidden with the tile
             wm = bpy.data.materials.new("street_water")
@@ -675,7 +681,7 @@ def gullies(B, rows, R, G):
                 ll = min(max(float(g.get("lintellength") or 2.4), 0.9), 4.8)
             except ValueError:
                 ll = 2.4
-            B["concrete"].box(x + ox * 0.18, y + oy * 0.18, z + 0.1, ll, 0.36, 0.09, h)       # lintel over the kerb opening
+            B["concrete"].box(x + ox * 0.18, y + oy * 0.18, z - 0.055, ll, 0.36, 0.4, h)     # lintel over the kerb opening, bedded in the ground
             B["black"].box(x + ox * 0.08, y + oy * 0.08, z + 0.01, ll - 0.3, 0.2, 0.09, h)    # the dark throat
         n += 1
     return n
