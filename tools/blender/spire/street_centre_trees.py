@@ -125,6 +125,9 @@ def build(bpy, cams, col, photos):
         t = [p[0], p[1], h, _size(kind, h), g]
         (near if any(math.hypot(x - c[0], y - c[1]) < NEAR for c in cams) else far).append(t)
     near = street_frontage.tree_kinds(near)
+    for n in street_frontage.doc().get("trees", []):         # "add": a photographed tree the LiDAR points do not have
+        if n.get("add") and any(math.hypot(n["at"][0] - c[0], n["at"][1] - c[1]) < NEAR for c in cams):
+            near.append([*n["at"], n["h"], n["r"], L.ground_z2019(*n["at"]), n["kind"]])
     count = street_trees.build(near, _Ground, col, bpy, None, photos)
     for s, c in street_trees.build(far, None, col, bpy, None, photos, far=True).items():
         count[s] = count.get(s, 0) + c

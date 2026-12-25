@@ -1,0 +1,13 @@
+[
+{"id": "spire_drone_dusk", "photo": "visuals/sites/spire-area/round_08/aerial_ne_dusk_photo.jpg", "pos": [163.0, 334.2], "z": 352.4, "size": [2000, 1500], "target": [-69.7, -134.6, 59.0], "at": [0.5, 0.5], "f35": 27.3},
+{"id": "spire_drone_nw", "photo": "visuals/sites/spire-area/round_08/crane_from_nw_photo.jpg", "pos": [-306.1, -2.0], "z": 300.3, "size": [800, 533], "target": [188.3, -0.3, -39.7], "at": [0.5, 0.5], "f35": 41.8},
+{"id": "spire_drone_s", "photo": "visuals/sites/spire-area/round_08/crane_from_south_photo.jpg", "pos": [-130.9, -143.9], "z": 291.3, "size": [800, 1200], "target": [167.2, 194.3, -104.6], "at": [0.5, 0.5], "f35": 59.7},
+{"id": "spire_ann_st_anns", "photo": "186926853282031_h161", "pos": [184.4, 242.9], "z": 26.3, "f35": 28.81, "size": [1600, 1200], "target": [215.99, 151.16, 50.49], "at": [0.5, 0.5]},
+{"id": "spire_ann_ellen_whitty", "photo": "172551301454435_h160", "pos": [158.24, 219.25], "z": 25.34, "f35": 25.71, "size": [1600, 1200], "target": [191.69, 127.33, 46.13], "at": [0.5, 0.5]},
+{"id": "spire_ann_west_to_spire", "photo": "1618712335185889_h196", "pos": [215.64, 278.36], "z": 26.61, "f35": 29.96, "size": [1600, 1200], "target": [188.68, 184.33, 47.4], "at": [0.5, 0.5]},
+{"id": "spire_ann_mcauley", "photo": "322701309215742_h181", "pos": [282.4, 354.41], "z": 24.94, "f35": 25.71, "size": [1600, 1200], "target": [280.72, 258.3, 52.5], "at": [0.5, 0.5]},
+{"id": "spire_boundary_marketplace", "photo": "1199449330846507_h186", "pos": [-29.23, 163.09], "z": 21.98, "f35": 19.99, "size": [1600, 1200], "target": [-39.45, 65.81, 42.77], "at": [0.5, 0.5]},
+{"id": "spire_ann_maxam_corner", "photo": "1382818488755412_h160", "pos": [70.12, 111.32], "z": 21.3, "f35": 23.89, "size": [1600, 1200], "target": [102.65, 21.95, 52.2], "at": [0.5, 0.5]},
+{"id": "spire_wickham_ieu", "photo": "3244397645849202_h318", "pos": [-169.93, 33.68], "z": 24.81, "f35": 23.89, "size": [1600, 1200], "target": [-236.19, 107.27, 38.73], "at": [0.5, 0.5]},
+{"id": "spire_wharf_boundary_corner", "photo": "2627641681049869_h1", "pos": [-261.59, -58.67], "z": 27.01, "f35": 23.89, "size": [1600, 1200], "target": [-259.87, 39.8, 44.37], "at": [0.5, 0.5]}
+]
