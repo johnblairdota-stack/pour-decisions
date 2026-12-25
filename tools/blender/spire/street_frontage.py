@@ -12,7 +12,7 @@ cut out first (clear()), by the traced footprints named in 'clear_osm' (a footpr
 shops, so an entry that clears one must rebuild every building in it).
 
 Face notes ("faces", keyed by edge index; edge i runs from plan[i] to plan[i+1] and u is metres along it):
-  ground  {"base": dado colour, "frame": hex, "bays": [{"w", "kind": shop|door|wall|entry|glass, "fill": hex}]}
+  ground  {"base": dado colour, "frame": hex, "wall": hex if painted unlike the storeys above, "bays": [{"w", "kind": shop|door|wall|entry|glass, "fill": hex}]}
   upper   {"windows": [{"at", "w", "h"?, "kind": "slider"|"tall"}], "frame": hex}  one row per upper storey
   awning  {"out", "z", "fascia", "fascia_h", "from", "to", "posts": every m, "signs": [{"at", "text", "size", "fg", "logo"}],
            "stripes": [hex, hex] for a canvas awning}
@@ -153,6 +153,8 @@ def ground_floor(K, T, E, f, zb, h1, wall):
             fr = K(frame)
             E.box(fr, c, -0.22, top, w - 0.2, 0.08, 0.09)
             E.box(fr, c, -0.22, zb + riser, w - 0.2, 0.08, 0.06)
+            if g.get("wall"):                                             # the painted wall over the opening
+                E.box(K(wall), c, -0.26, top + 0.09, w, 0.26, zb + h1 - top - 0.09)
             n = max(1, int(round((w - 0.3) / 1.6)))
             for k in range(n + 1):                                       # mullions
                 E.box(fr, c - (w - 0.3) / 2 + (w - 0.3) * k / n, -0.22, zb + riser, 0.07, 0.08, top - zb - riser)
@@ -439,7 +441,7 @@ def one(K, T, b, G):
                 E.box(K(b["boards"]), E.len / 2, 0.0, zz, E.len - 0.05, 0.015, 0.022)
                 zz += 0.18
         if "ground" in f:
-            ground_floor(K, T, E, f, zb, h1, wall)
+            ground_floor(K, T, E, f, zb, h1, f["ground"].get("wall", wall))
         else:
             E.box(K(wall), E.len / 2, -0.3, min(zb, zlow), E.len, 0.3, zb + h1 - min(zb, zlow))
         for k, z in enumerate(tops[:-1]):
