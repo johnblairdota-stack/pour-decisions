@@ -6,6 +6,7 @@ again with real depth: balconies set into the front with slabs, balustrades, div
 windows, coloured panels, an overhanging or stepped roof with its plant, and the terrace, lawn or pool on top.
 
 A note: {"osm" (or "ring": its outline, for a building newer than the map; "ground": its AHD height), "seen": what the fronts were read from, "hidden": sides no photo shows (built like the seen ones),
+"also": other traced boxes that are part of this building,
 "parts": [part, ...]}. A part is a stack of equal floors over one plan:
   "plan"    [[x, y], ...] local metres (default: the map's outline, straightened by "simp" metres, 1.0)
   "smooth"  rounds the plan's corners, that many passes (curved buildings)
@@ -58,7 +59,7 @@ def notes():
 
 
 def osms():
-    return {n["osm"] for n in notes() if "osm" in n}
+    return {n["osm"] for n in notes() if "osm" in n} | {o for n in notes() for o in n.get("also", [])}
 
 
 def covers(x, y):
