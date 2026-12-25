@@ -8,9 +8,10 @@
     "3865180143589797",
     "147081947395423",
     "331676015018024",
-    "840613016802399"
+    "840613016802399",
+    "1144732051725242"
    ],
-   "seen": "2020 panos 3865180143589797 (h100/h125/h240 crops, from Queen St at 36,41) and 147081947395423 (h70/h125, from 29,20) show the Queen St face: a tall glass ground floor (lobby under a long dark canopy lettered '... QUEEN STREET', a cafe 'CULTIVATE' at the south end where the face curves round), then four office floors wrapped in pivoted perforated silver aluminium fins over dark glass, a thin parapet, and a dark grey clad full-height stair/plant panel at the north end. The tower above (white framed boxes and green glass) is the LiDAR tier over 36.5 AHD and stays (clear_top). Plan: LiDAR podium ring (36.5 AHD tier) squared to 8 corners, the gentle bow of the Queen St face kept as three straight runs. 2018 photos 331676015018024 / 840613016802399 show the east end: a low grey loading dock (separate entry cbd_n_queen_dock). Back faces not seen from a street: plain wall. Round 2: the fins are 'fins' (upright perforated silver panels on pivots, each turned its own way) in place of horizontal slats; the glass behind them dark-framed.",
+   "seen": "2020 panos 3865180143589797 (h100/h125/h240 crops, from Queen St at 36,41) and 147081947395423 (h70/h125, from 29,20) show the Queen St face: a tall glass ground floor (lobby under a long dark canopy lettered '... QUEEN STREET', a cafe 'CULTIVATE' at the south end where the face curves round), then four office floors wrapped in pivoted perforated silver aluminium fins over dark glass, a thin parapet, and a dark grey clad full-height stair/plant panel at the north end. The tower above (white framed boxes and green glass) is the LiDAR tier over 36.5 AHD and stays (clear_top). Plan: LiDAR podium ring (36.5 AHD tier) squared to 8 corners, the gentle bow of the Queen St face kept as three straight runs. 2018 photos 331676015018024 / 840613016802399 show the east end: a low grey loading dock (separate entry cbd_n_queen_dock). Back faces not seen from a street: plain wall. Round 2: the fins are 'fins' (upright perforated silver panels on pivots, each turned its own way) in place of horizontal slats; the glass behind them dark-framed. Dec 2026 dashcam frame 1144732051725242: the Adelaide St side has a glazed ground floor under a long grey canopy (cbd_n_queen_adelaide_*).",
    "plan": [
     [
      57.0,
@@ -717,6 +718,216 @@
     }
    },
    "floor_ahd": 16.9
+  },
+  {
+   "id": "cbd_n_queen_adelaide_1",
+   "name": "Glazed Adelaide St ground floor of the Queen St offices, bay 1 of 3",
+   "photos": [
+    "1144732051725242"
+   ],
+   "seen": "Dec 2026 dashcam frame 1144732051725242 (h34): dark glass in grey frames at the footpath under a long pale canopy; the offices floor is 4 to 6 m above this footpath, so the shopfront is its own thin slab stepping with the street.",
+   "plan": [
+    [
+     68.08,
+     -15.24
+    ],
+    [
+     69.14,
+     -15.98
+    ],
+    [
+     78.26,
+     -2.83
+    ],
+    [
+     77.19,
+     -2.09
+    ]
+   ],
+   "storeys": [
+    3.8
+   ],
+   "parapet": 0.9,
+   "wall": "5a5e60",
+   "parapet_wall": "5a5e60",
+   "cap": "8c9093",
+   "roof": "8a8e90",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "4a4d4f",
+      "frame": "2e3134",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.2,
+      "z": 3.4,
+      "fascia": "b4b8ba",
+      "fascia_h": 0.45,
+      "from": 0.0,
+      "to": 16,
+      "roof": "8f9698"
+     }
+    }
+   },
+   "floor_ahd": 13.2
+  },
+  {
+   "id": "cbd_n_queen_adelaide_2",
+   "name": "Glazed Adelaide St ground floor of the Queen St offices, bay 2 of 3",
+   "photos": [
+    "1144732051725242"
+   ],
+   "seen": "Dec 2026 dashcam frame 1144732051725242 (h34): dark glass in grey frames at the footpath under a long pale canopy; the offices floor is 4 to 6 m above this footpath, so the shopfront is its own thin slab stepping with the street.",
+   "plan": [
+    [
+     77.19,
+     -2.09
+    ],
+    [
+     78.26,
+     -2.83
+    ],
+    [
+     87.37,
+     10.32
+    ],
+    [
+     86.3,
+     11.06
+    ]
+   ],
+   "storeys": [
+    4.3
+   ],
+   "parapet": 0.9,
+   "wall": "5a5e60",
+   "parapet_wall": "5a5e60",
+   "cap": "8c9093",
+   "roof": "8a8e90",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "4a4d4f",
+      "frame": "2e3134",
+      "bays": [
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       },
+       {
+        "w": 4.0,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.2,
+      "z": 3.4,
+      "fascia": "b4b8ba",
+      "fascia_h": 0.45,
+      "from": 0.0,
+      "to": 16,
+      "roof": "8f9698"
+     }
+    }
+   },
+   "floor_ahd": 12.7
+  },
+  {
+   "id": "cbd_n_queen_adelaide_3",
+   "name": "Glazed Adelaide St ground floor of the Queen St offices, bay 3 of 3",
+   "photos": [
+    "1144732051725242"
+   ],
+   "seen": "Dec 2026 dashcam frame 1144732051725242 (h34): dark glass in grey frames at the footpath under a long pale canopy; the offices floor is 4 to 6 m above this footpath, so the shopfront is its own thin slab stepping with the street.",
+   "plan": [
+    [
+     86.3,
+     11.06
+    ],
+    [
+     87.37,
+     10.32
+    ],
+    [
+     96.2,
+     23.06
+    ],
+    [
+     95.13,
+     23.8
+    ]
+   ],
+   "storeys": [
+    4.5
+   ],
+   "parapet": 0.9,
+   "wall": "5a5e60",
+   "parapet_wall": "5a5e60",
+   "cap": "8c9093",
+   "roof": "8a8e90",
+   "faces": {
+    "1": {
+     "ground": {
+      "base": "4a4d4f",
+      "frame": "2e3134",
+      "bays": [
+       {
+        "w": 3.88,
+        "kind": "glass"
+       },
+       {
+        "w": 3.88,
+        "kind": "glass"
+       },
+       {
+        "w": 3.88,
+        "kind": "glass"
+       },
+       {
+        "w": 3.88,
+        "kind": "glass"
+       }
+      ]
+     },
+     "awning": {
+      "out": 2.2,
+      "z": 3.4,
+      "fascia": "b4b8ba",
+      "fascia_h": 0.45,
+      "from": 0.0,
+      "to": 15.5,
+      "roof": "8f9698"
+     }
+    }
+   },
+   "floor_ahd": 12.5
   },
   {
    "id": "cbd_n_queen_dock",
