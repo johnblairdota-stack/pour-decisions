@@ -540,7 +540,8 @@ def one(K, G, note, tiers, texts=None):
                 else:
                     windows(K, s, floors[lev], fh, f, lev, rnd, f.get("wall", wallc), 0.04 if f.get("wall") else 0.0)
             if any(k in f for k in ("ribs", "ledge", "stripes", "dashes", "awning", "sign")):
-                tower_skin.front(K, s, floors, f, lambda d, i=i: offset(segs, lambda q: d if q.face is f or not q.d else 0.0)[i], texts)
+                g = f if s.len >= max(q.len for q in segs if q.face is f) - 0.01 else {**f, "sign": None}      # a name goes up once, on the longest wall
+                tower_skin.front(K, s, floors, g, lambda d, i=i: offset(segs, lambda q: d if q.face is f or not q.d else 0.0)[i], texts)
             if s.d:                                                 # full-height blades at the ends of a balcony run
                 for q, (w, o, nb) in enumerate(((wl, ol, segs[i - 1]), (wr, orr, segs[(i + 1) % n]))):
                     if f.get("blade") and abs(nb.d - s.d) > 0.3:
