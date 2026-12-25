@@ -467,6 +467,30 @@ def _mask(G, ring, pad):
     return slice(r0, r1), slice(c0, c1), np.asarray(im) > 0
 
 
+def _islets(G, most=300, river=5000):
+    """Boats that lay at their moorings when the laser flew are little hills in the river: patches of ground under
+    "most" m2 with nothing but wide water round them go back to river."""
+    import numpy as np
+    from scipy import ndimage
+    land = np.nan_to_num(G.Z, nan=-1.0) > 0.4
+    lab, n = ndimage.label(land)
+    wet, m = ndimage.label(~land)
+    if not n or not m:
+        return 0
+    size, wsize = np.bincount(lab.ravel()), np.bincount(wet.ravel())
+    gone = 0
+    boxes = ndimage.find_objects(lab)
+    for i in np.nonzero((size[1:] < most) & (size[1:] > 0))[0]:
+        r, c = boxes[i]
+        r, c = slice(max(r.start - 1, 0), r.stop + 1), slice(max(c.start - 1, 0), c.stop + 1)
+        me = lab[r, c] == i + 1
+        rim = ndimage.binary_dilation(me, np.ones((3, 3))) & ~me
+        if (wsize[np.unique(wet[r, c][rim & ~land[r, c]])] > river).all():
+            G.Z[r, c][me] = G.fill[r, c][me] = -0.4
+            gone += 1
+    return gone
+
+
 def _relief(G, t):
     import numpy as np
     from scipy import ndimage
@@ -1078,6 +1102,7 @@ def level(G):
     """The laser scan's ground also holds what floats or stands on it: a pontoon, a moored boat, a wide sculpture. Take
     those bumps out before the ground is built: back to river under what floats, level with its rim under a shell."""
     import numpy as np
+    _islets(G)
     for t in notes():
         x, y = _centre(t)
         if not (G.x0 < x < G.x1 and G.y0 < y < G.y1):
