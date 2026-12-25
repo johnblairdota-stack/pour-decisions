@@ -13,6 +13,8 @@ On a face:
   "sign"    {"text", "size", "z", "col", "u", "d"}: letters on the wall, z above the part's floor
 Tops (street_towers "tops"): "dome" (half an ellipsoid), "drum" (a round plant room), "hip" (four slopes to a ridge),
 "gable" (two slopes, the ridge along the first size; "wall": the colour of its two end walls),
+"crown" (the note's own "plan" carried up to two planes either side of a "ridge" [[x, y], [x, y]], dropping "fall" m a metre;
+edges under "chamfer" m long take "glass", the rest "wall"),
 "mast" (a slim pole), "blade" (an upright slab, e.g. a sail over the roof; "slope": m its far end is lower).
 """
 import math
@@ -20,7 +22,7 @@ import math
 import common as C
 import street_frontage as SF
 
-TOPS = ("dome", "drum", "hip", "gable", "mast", "blade")
+TOPS = ("dome", "drum", "hip", "gable", "mast", "blade", "crown")
 
 
 def _span(d, floors):
@@ -123,6 +125,38 @@ def _ellipse(x0, y0, hd, a, b, n=28):
     return out
 
 
+def crown(K, t, z):
+    """The plan carried up to two roof planes that fall either side of a straight ridge (Central Plaza One)."""
+    (ax, ay), (bx, by) = t["ridge"]
+    n = math.hypot(bx - ax, by - ay)
+    ux, uy = (bx - ax) / n, (by - ay) / n
+    h, fall = t["size"][2], t.get("fall", 1.0)
+
+    def off(p):
+        return ux * (p[1] - ay) - uy * (p[0] - ax)
+
+    def up(p):
+        return (p[0], p[1], z + h - fall * abs(off(p)))
+    plan = [tuple(p) for p in t["plan"]]
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(plan, plan[1:] + plan[:1])) < 0:
+        plan.reverse()
+    sides, wall = {1: [], -1: []}, t.get("wall", "e6e8e8")
+    for a, b in zip(plan, plan[1:] + plan[:1]):
+        da, db = off(a), off(b)
+        run = [a, b]
+        if da * db < 0:
+            k = da / (da - db)
+            run = [a, (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k), b]
+        glazed = t.get("glass") and math.dist(a, b) < t.get("chamfer", 0.0)
+        for p, q in zip(run, run[1:]):
+            K(t["glass"] if glazed else wall).add([(*p, z - 0.1), (*q, z - 0.1), up(q), up(p)], [[0, 1, 2, 3]])
+            side = sides[1 if off(p) + off(q) > 0 else -1]
+            side += [r for r in (p, q) if r not in side]
+    for ring in sides.values():
+        if len(ring) > 2:
+            K(t.get("col", "c9cac8")).add([up(p) for p in ring], [list(range(len(ring)))])
+
+
 def cap(K, t, x0, y0, z, hd):
     """One shaped roof cap; returns False for a kind this file does not know."""
     kind = t["kind"]
@@ -130,6 +164,9 @@ def cap(K, t, x0, y0, z, hd):
         return False
     w, d, h = t["size"]
     z += t.get("up", 0.0)
+    if kind == "crown":
+        crown(K, t, z)
+        return True
     c, s = math.cos(hd), math.sin(hd)
 
     def at(u, v):
