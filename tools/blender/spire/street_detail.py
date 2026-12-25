@@ -1197,7 +1197,9 @@ def after_load(argv, points=None):
         DIR = d
         out["hero_faces_cleared"] += street_hero.clear(bpy, Ground(doc))
         import street_frontage
-        out["hero_faces_cleared"] += street_frontage.clear(bpy, Ground(doc))
+        G = Ground(doc)
+        G.want = [b for k, b in zip(doc["tiles"], doc["boxes"]) if k in keys]
+        out["hero_faces_cleared"] += street_frontage.clear(bpy, G)
         out["low_pieces_off_roads"] = out.get("low_pieces_off_roads", 0) + off_roads(bpy, Ground(doc), doc["roads"], keys)
         one = build(d=d, near=(cams, reach) if cams else None)
         one.pop("objects", None)
