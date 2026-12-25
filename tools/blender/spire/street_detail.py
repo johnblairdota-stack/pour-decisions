@@ -207,6 +207,9 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             wet |= ~ok
         river = wet.any()                                   # (the bank runs on under the river's sheet, so the water's edge is a
         if river and not wet.all():                         # smooth line where they cross, not the saw teeth of the 1 m cells)
+            lab, n = ndimage.label(~wet)
+            cnt = np.bincount(lab.ravel(), minlength=n + 1)
+            wet |= (lab > 0) & (cnt < 40)[lab]              # a buoy, a pile or a moored boat, not land
             far, ind = ndimage.distance_transform_edt(wet, return_indices=True)
             bank = wet & (far < 4.5)
             Z = np.where(bank, np.minimum(Z[tuple(ind)], WATER) - 0.45 * far, Z)
@@ -681,7 +684,7 @@ def gullies(B, rows, R, G):
                 ll = min(max(float(g.get("lintellength") or 2.4), 0.9), 4.8)
             except ValueError:
                 ll = 2.4
-            B["concrete"].box(x + ox * 0.18, y + oy * 0.18, z - 0.055, ll, 0.36, 0.4, h)     # lintel over the kerb opening, bedded in the ground
+            B["concrete"].box(x + ox * 0.18, y + oy * 0.18, z - 0.25, ll, 0.36, 0.4, h)      # lintel over the kerb opening, bedded in the ground
             B["black"].box(x + ox * 0.08, y + oy * 0.08, z + 0.01, ll - 0.3, 0.2, 0.09, h)    # the dark throat
         n += 1
     return n
