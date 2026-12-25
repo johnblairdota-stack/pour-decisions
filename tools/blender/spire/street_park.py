@@ -36,6 +36,8 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
   portal   at, face, h, gauge, col (an old wharf crane on four legs, no jib)
   rails    list of paths, z (steel plates let into a wharf deck)      paint  polys [[ring, col], ...], z (a painted deck)
   dome     at, r, h (wall), rise, col (a round big top)
+  saplings at [[x, y], ...], h (street trees a few years old, too young for the laser scan: thin trunk, stake, small crown)
+  masts    at [[x, y], ...], h, face (car park light towers: a concrete foot, a pole, a bar of floodlights)
 "clear": [osm, ...] on any note takes the traced boxes of those numbers out (the thing they stand for is built here).
 """
 import glob
@@ -417,6 +419,37 @@ def dome(K, T, G, t):
         th = 2 * math.pi * i / n
         K("c4c6c5").beam((x + r * 1.03 * math.cos(th), y + r * 1.03 * math.sin(th), z + h), (x + r * 1.25 * math.cos(th), y + r * 1.25 * math.sin(th), z), 0.05)
         K("dcdcd9").beam((x + r * 1.03 * math.cos(th), y + r * 1.03 * math.sin(th), z + h + 0.02), (x + r * 0.42 * math.cos(th), y + r * 0.42 * math.sin(th), z + h + t["rise"] * 0.72 + 0.03), 0.07)
+
+
+def saplings(K, T, G, t):
+    for i, (x, y) in enumerate(t["at"]):
+        rnd = random.Random(int(x * 10) * 7919 + int(y * 10))
+        z, h = G.z(x, y), t.get("h", 4.0) * rnd.uniform(0.75, 1.2)
+        lx, ly = rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)
+        K("7a6a58").beam((x, y, z - 0.1), (x + lx, y + ly, z + h * 0.8), 0.07)
+        K("9b7f5c").beam((x + 0.3, y, z - 0.1), (x + 0.3, y, z + 1.3), 0.05)
+        c = K(("4f6b39", "5d7a43", "48623a")[i % 3])
+        for k in range(150):                                # leaves in clumps round the leader
+            v = rnd.random() ** 0.8
+            r = 0.85 * math.sin(math.pi * (0.12 + 0.8 * v)) * rnd.uniform(0.35, 1.0) * h / 4
+            th, zz, s = rnd.uniform(0, 6.28), z + h * (0.42 + 0.6 * v), rnd.uniform(0.09, 0.19) * h / 4
+            p = (x + lx + r * math.cos(th), y + ly + r * math.sin(th), zz)
+            a = rnd.uniform(0, 6.28)
+            q = [(p[0] + s * math.cos(a), p[1] + s * math.sin(a), zz - s * 0.4), (p[0] - s * math.sin(a), p[1] + s * math.cos(a), zz + s * 0.5), (p[0] - s * math.cos(a), p[1] - s * math.sin(a), zz - s * 0.2), (p[0] + s * math.sin(a), p[1] - s * math.cos(a), zz + s * 0.3)]
+            c.add(q, [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]])
+
+
+def masts(K, T, G, t):
+    a = math.radians(t.get("face", 0.0))
+    for x, y in t["at"]:
+        z, h = G.z(x, y), t.get("h", 11.0)
+        K("c9c8c2").box(x, y, z - 0.2, 0.95, 0.95, 1.05, a)
+        K("a9afb1").prism(circle(x, y, 0.11, 8), z + 0.8, z + h)
+        K("a9afb1").box(x, y, z + h - 0.1, 0.12, 2.6, 0.12, a)
+        for o in (-1.05, -0.35, 0.35, 1.05):
+            for d in (-1, 1):
+                p = (x - math.sin(a) * o + math.cos(a) * d * 0.3, y + math.cos(a) * o + math.sin(a) * d * 0.3)
+                K("e9ebea").box(*p, z + h, 0.42, 0.5, 0.16, a)
 
 
 def smooth(K, T, G, t):
