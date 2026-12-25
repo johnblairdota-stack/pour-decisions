@@ -13,7 +13,8 @@ A note: {"osm", "seen": what the fronts were read from, "hidden": sides no photo
   "tier"    k: the plan is the k-th outline the LiDAR traced (0 = the podium, 1 = the tower on it ...), straightened
             by "simp"
   "z"       height of the part's floor above the ground (0), "levels", "h" storey height (3.1), "h1" ground storey (h),
-            "skirt" how far the walls go on below the floor (1.6; more on a sloping street)
+            "skirt" how far the walls go on below the floor (1.6, or down to the lowest
+            ground round the plan on a slope)
   "wall"    hex, "slab" hex (the balcony edges and roof edge; default the wall's)
   "sides"   {"N"|"E"|"S"|"W"|"*": face or [[share, face], ...] left to right as seen from outside}. The sides are the
             local street grid's: N faces 62 deg up from local east, W faces the river
@@ -522,7 +523,10 @@ def one(K, G, note, tiers, texts=None):
         walls = offset(segs, lambda s: -s.d)
         outer = offset(segs, lambda s: s.face.get("out", 0.0) if s.d else 0.0)
         body = ring_of(walls)
-        K(wallc).prism(body, z0 - part.get("skirt", 1.6 if not part.get("z") else 0.0), floors[-1])
+        fall = 0.0 if part.get("z") else 1.6                                   # the walls go down to the lowest ground round the plan
+        if fall and G is not None:
+            fall = min(8.0, max(fall, z0 + 0.4 - min(G.z(x, y) for x, y in ring)))
+        K(wallc).prism(body, z0 - part.get("skirt", fall), floors[-1])
         n = len(segs)
         for i, s in enumerate(segs):
             f = s.face

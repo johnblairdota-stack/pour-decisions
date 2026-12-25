@@ -165,6 +165,9 @@ def _roofs(bx0, by1):
     return np.asarray(im).astype(bool)
 
 
+RIM = 1.1                                                    # m the ground runs on past the last cell centre at the edge of a set
+
+
 def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, known=None, paved=None, rails=None):
     """One mesh a tile: a vertex at every 1 m cell centre (one row and column past the tile, so tiles meet)."""
     objs = []
@@ -181,15 +184,20 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
         xs = G.x0 + ca + 0.5 + np.arange(cols)
         ys = G.y1 - ra - 0.5 - np.arange(rows)
         # At the edge of a set there is no row past the tile, and two sets each stopping at their last cell centre left a
-        # 1 m black slit across the road (Abbotsford Road, 25 Dec): the last row goes out to the tile's edge and a lap over.
+        # 1 m black slit across the road (Abbotsford Road, 25 Dec): the last row runs on over the tile's edge (see RIM).
+        rim = []
         if r0 - ra < 1:
-            ys[0] += 0.6
+            ys[0] += RIM
+            rim.append((np.s_[0, :], np.s_[1, :]))
         if rb - r0 < 1000:
-            ys[-1] -= 0.6
+            ys[-1] -= RIM
+            rim.append((np.s_[-1, :], np.s_[-2, :]))
         if c0 - ca < 1:
-            xs[0] -= 0.6
+            xs[0] -= RIM
+            rim.append((np.s_[:, 0], np.s_[:, 1]))
         if cb - c0 < 1000:
-            xs[-1] += 0.6
+            xs[-1] += RIM
+            rim.append((np.s_[:, -1], np.s_[:, -2]))
         X, Y = np.meshgrid(xs, ys)
         from scipy import ndimage
         ok = np.isfinite(Z)
@@ -215,6 +223,10 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             Z = np.where(small, Z[tuple(ind)], Z)
             ok |= small
             wet |= ~ok
+        if rim:                                             # each sheet keeps its slope out to the lap and dips a little, so its
+            Z = Z.copy()                                    # end goes under the other set's road and no lip shows
+            for edge, inner in rim:
+                Z[edge] += np.clip(Z[edge] - Z[inner], -0.15, 0.15) * RIM - 0.1
         gs = int(os.environ.get("STREET_GROUND_STEP", "1"))  # e.g. 2: a city film's ground mesh at 2 m (memory); the photo stays sharp
         if gs > 1:
             Z, ok, wet, X, Y = Z[::gs, ::gs], ok[::gs, ::gs], wet[::gs, ::gs], X[::gs, ::gs], Y[::gs, ::gs]
