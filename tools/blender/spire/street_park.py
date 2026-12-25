@@ -12,10 +12,10 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
   jetty    path [[x, y], ...], w, float [[x, y], [x, y]], fw, piles [[x, y], ...]
   terminal land (4 corners), low (4 corners), bridge, gangway, float (4 corners), piles, sign
   ferry    at, len, w, face                                boat     at, len, face, mast (true)
-  pool     ring, deck                                      pergola  at, size [along, deep, high], face, col
+  pool     ring, deck, water (hex)                                      pergola  at, size [along, deep, high], face, col
   fence    path, h, col (thin bars)                        rocks    path, w (rock armour along a bank)            path     path, w, col (a footpath on the ground)
   wall     path, w, h, col (a garden wall)                shrubs   path, w, h (a planted strip)
-  deck     ring, z (a wharf on piles, "z" AHD)            court    corners (4), n (tennis courts side by side), h
+  deck     ring, z (a wharf on piles, "z" AHD), wet [ring] (open water below it)            court    corners (4), n (tennis courts side by side), h
   containers  list [[x, y, long, wide, turn, levels, col], ...], z   shipping containers, one on another
   marquee  corners (4: the arch spans 0-1, the tent runs 1-2), h (eave), rise, arch (true: round), open, z
   umbrellas at [[x, y, r, col], ...], z                   board    at, z, w, h, face, col, text, fg, size
@@ -27,7 +27,15 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
            "mono": true (one slope, high at 0-1), "open": true (posts, no walls), "band": [z0, z1, col], "doors":
            [[side, share along it, w, h, col], ...] (roller doors), "windows": [side, ...], "solar": side, "vents": n
   cabins   list [[x, y, long, wide, turn], ...] (white site cabins: a door, two windows, a step)
-  tank     at, r, h, col (a silo or water tank)
+  tank     at, r, h, col, "cap": hex, "legs": m (a silo or water tank, on legs), "rust": true (streaked old steel)
+  bays     corners (4: the open side is 0-1), n, wall height h, cols (a row of concrete-walled bays of sand and stone)
+  conveyor from, to (each [x, y, height above ground]), w, col (a covered belt on trestles)
+  plant    at, size [along, across, high], face, col, "silos": n, silo_h (a batching tower: bins over a truck lane)
+  trucks   list [[x, y, face, "agi"|"tipper", cab colour, body colour], ...]
+  carpark  ring (the decks), decks [z, ...], ramps [[x, y, r outer, r inner, start deg], ...], sails [[p, q, w], ...]
+  portal   at, face, h, gauge, col (an old wharf crane on four legs, no jib)
+  rails    list of paths, z (steel plates let into a wharf deck)      paint  polys [[ring, col], ...], z (a painted deck)
+  dome     at, r, h (wall), rise, col (a round big top)
 "clear": [osm, ...] on any note takes the traced boxes of those numbers out (the thing they stand for is built here).
 """
 import glob
@@ -173,12 +181,242 @@ def cabins(K, T, G, t):
 
 
 def tank(K, T, G, t):
-    z = G.z(*t["at"])
-    k = K(t.get("col", "d9dcda"))
-    k.prism(circle(*t["at"], t["r"], 20), z - 0.2, z + t["h"])
-    k.loft(circle(*t["at"], t["r"] + 0.05, 20), z + t["h"], circle(*t["at"], 0.2, 20), z + t["h"] + t["r"] * 0.35)
+    x, y = t["at"]
+    z0 = G.z(x, y)
+    z = z0 + t.get("legs", 0.0)
+    r, h, k = t["r"], t["h"], K(t.get("col", "d9dcda"))
+    if t.get("legs"):                                       # a silo: a cone below, on four legs
+        k.loft(circle(x, y, 0.3, 20), z - r * 1.1, circle(x, y, r, 20), z)
+        for i in range(4):
+            px, py = x + r * 0.8 * math.cos(i * 1.571 + 0.785), y + r * 0.8 * math.sin(i * 1.571 + 0.785)
+            K("7f8688").box(px, py, z0 - 0.2, 0.22, 0.22, z - z0 + 0.4)
+    k.prism(circle(x, y, r, 24), z - (0.0 if t.get("legs") else 0.2), z + h)
+    K(t.get("cap", t.get("col", "d9dcda"))).loft(circle(x, y, r + 0.05, 24), z + h, circle(x, y, 0.2, 24), z + h + r * t.get("cone", 0.35))
     for v in (0.3, 0.6, 0.9):
-        K("b4b8b7").prism(circle(*t["at"], t["r"] + 0.04, 20), z + t["h"] * v, z + t["h"] * v + 0.08)
+        K("b4b8b7").prism(circle(x, y, r + 0.04, 24), z + h * v, z + h * v + 0.08)
+    if t.get("rust"):
+        rnd = random.Random(9)
+        for i in range(int(r * 9)):
+            th, w, v0 = rnd.uniform(0, 6.28), rnd.uniform(0.15, 0.6), rnd.uniform(0.0, 0.55)
+            K(rnd.choice(("7c4a33", "8d5a3e", "744b3a", "b39a86", "c2b1a0"))).box(x + (r + 0.02) * math.cos(th), y + (r + 0.02) * math.sin(th), z + h * v0, 0.05, w, h * rnd.uniform(0.25, 0.97 - v0), th)
+    a = t.get("ladder", 0.6)
+    for o in (-0.25, 0.25):
+        K("8a9092").box(x + (r + 0.15) * math.cos(a) - math.sin(a) * o, y + (r + 0.15) * math.sin(a) + math.cos(a) * o, z, 0.05, 0.05, h + 1.0, a)
+    for i in range(int(h / 0.4)):
+        K("8a9092").box(x + (r + 0.15) * math.cos(a), y + (r + 0.15) * math.sin(a), z + i * 0.4, 0.04, 0.5, 0.04, a)
+
+
+def bays(K, T, G, t):
+    P, n, h = [tuple(p) for p in t["corners"]], t["n"], t["h"]
+    at = lambda u, v: lerp(lerp(P[0], P[1], u), lerp(P[3], P[2], u), v)
+    z = min(G.z(*p) for p in P)
+    con = K("b3b1aa")
+
+    def wall(p, q, hh):
+        con.box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z - 0.3, math.dist(p, q), 0.35, hh + 0.3, math.atan2(q[1] - p[1], q[0] - p[0]))
+    wall(at(0, 1), at(1, 1), h)
+    for i in range(n + 1):
+        wall(at(i / n, 0), at(i / n, 1), h)
+    rnd = random.Random(3)
+    for i in range(n):
+        if not t["cols"][i % len(t["cols"])]:
+            continue
+        k, top, N = K(t["cols"][i % len(t["cols"])]), h * rnd.uniform(0.7, 1.15), 8
+        v, f = [], []
+        for a in range(N + 1):
+            for b in range(N + 1):
+                u, w = a / N, b / N
+                e = min(1.0, w * 1.5) * (0.72 + 0.28 * math.sin(math.pi * u)) * (0.93 + 0.12 * rnd.random())
+                v.append((*at((i + 0.03 + 0.94 * u) / n, 0.02 + 0.95 * w), z + 0.02 + top * (e if b else 0.0)))
+        for a in range(N):
+            for b in range(N):
+                f.append([a * (N + 1) + b, (a + 1) * (N + 1) + b, (a + 1) * (N + 1) + b + 1, a * (N + 1) + b + 1])
+        k.add(v, f)
+
+
+def conveyor(K, T, G, t):
+    (x0, y0, h0), (x1, y1, h1) = t["from"], t["to"]
+    a, b, w = (x0, y0, G.z(x0, y0) + h0), (x1, y1, G.z(x1, y1) + h1), t["w"]
+    col = K(t.get("col", "8d9396"))
+    col.beam(a, b, w, 0.25)
+    if t.get("cover", True):
+        K(t.get("roof", "aab0b2")).beam((a[0], a[1], a[2] + 0.75), (b[0], b[1], b[2] + 0.75), w * 0.9, 0.7)
+    n = max(1, int(math.dist(a[:2], b[:2]) / 8))
+    for i in range(1, n + 1):
+        p = lerp(a, b, i / (n + 0.3))
+        g, z = G.z(p[0], p[1]), a[2] + (b[2] - a[2]) * i / (n + 0.3)
+        th = math.atan2(b[1] - a[1], b[0] - a[0])
+        for o in (-1, 1):
+            K("7f8688").beam((p[0] - math.sin(th) * o * (w / 2 + 0.05 * (z - g)), p[1] + math.cos(th) * o * (w / 2 + 0.05 * (z - g)), g - 0.2), (p[0] - math.sin(th) * o * w / 2, p[1] + math.cos(th) * o * w / 2, z), 0.18)
+        if z - g > 3:
+            K("7f8688").beam((p[0] - math.sin(th) * w / 2, p[1] + math.cos(th) * w / 2, g + (z - g) * 0.5), (p[0] + math.sin(th) * w / 2, p[1] - math.cos(th) * w / 2, g + (z - g) * 0.5), 0.12)
+
+
+def plant(K, T, G, t):
+    """A batching tower: aggregate bins on legs over a lane a truck backs into, clad above, cement silos beside it."""
+    x, y = t["at"]
+    ln, w, h = t["size"]
+    a, z = math.radians(t["face"]), G.z(x, y)
+    c, s = math.cos(a), math.sin(a)
+    P = lambda u, v: (x + c * u - s * v, y + s * u + c * v)
+    st, clad = K("6f777a"), K(t.get("col", "8f999d"))
+    for u in (-ln / 2, 0, ln / 2):
+        for v in (-w / 2, w / 2):
+            st.box(*P(u, v), z - 0.2, 0.35, 0.35, h, a)
+    for lv in (5.0, h * 0.62, h - 0.3):
+        for v in (-w / 2, w / 2):
+            st.box(*P(0, v), z + lv, ln, 0.25, 0.3, a)
+        for u in (-ln / 2, 0, ln / 2):
+            st.box(*P(u, 0), z + lv, 0.25, w, 0.3, a)
+    for v in (-w / 2, w / 2):                               # bracing
+        st.beam((*P(-ln / 2, v), z), (*P(0, v), z + 5), 0.14)
+        st.beam((*P(ln / 2, v), z), (*P(0, v), z + 5), 0.14)
+    clad.box(x, y, z + h * 0.62, ln - 0.3, w - 0.3, h * 0.36, a)
+    for i in range(int(ln / 0.5)):
+        for v in (-1, 1):
+            clad.box(*P(-ln / 2 + 0.4 + i * 0.5, v * (w / 2 - 0.12)), z + h * 0.62, 0.1, 0.08, h * 0.36, a)
+    K("c4c8c8").box(x, y, z + h * 0.98, ln + 0.5, w + 0.5, 0.18, a)
+    for i in range(3):                                      # the bins' hoppers
+        u = -ln / 2 + (i + 0.5) * ln / 3
+        clad.loft([P(u - 0.5, -0.5), P(u + 0.5, -0.5), P(u + 0.5, 0.5), P(u - 0.5, 0.5)], z + 5.3, [P(u - ln / 6.4, -w / 2.3), P(u + ln / 6.4, -w / 2.3), P(u + ln / 6.4, w / 2.3), P(u - ln / 6.4, w / 2.3)], z + h * 0.62)
+    for v in (-w / 2 - 0.9,):                               # the walkway and its rail
+        K("7f8688").box(*P(0, v), z + 5.0, ln, 1.1, 0.08, a)
+        for hh in (0.55, 1.05):
+            K("e0b52c").box(*P(0, v - 0.5), z + 5.0 + hh, ln, 0.05, 0.05, a)
+        for i in range(int(ln / 1.5) + 1):
+            K("e0b52c").box(*P(-ln / 2 + i * 1.5, v - 0.5), z + 5.0, 0.05, 0.05, 1.1, a)
+    for i in range(t.get("silos", 0)):
+        u = -ln / 2 + 1.8 + i * 3.7
+        tank(K, T, G, dict(at=P(u, w / 2 + 2.4), r=1.6, h=t["silo_h"] - 4.5, legs=4.5, col=t.get("silo_col", "e3e5e3")))
+
+
+def trucks(K, T, G, t):
+    for x, y, face, kind, cab, body in t["list"]:
+        a, z = math.radians(face), G.z(x, y)
+        c, s = math.cos(a), math.sin(a)
+        P = lambda u, v: (x + c * u - s * v, y + s * u + c * v)
+        K("26292b").box(*P(-0.2, 0), z + 0.75, 8.0, 0.9, 0.3, a)
+        for u in (3.0, -1.6, -2.95):
+            for v in (-1.0, 1.0):
+                for r, hw, col in ((0.5, 0.16, "17191a"), (0.24, 0.18, "c9cccc")):
+                    A, B = [[(*P(u + r * math.cos(k * 0.5236), v + o), z + 0.5 + r * math.sin(k * 0.5236)) for k in range(12)] for o in (-hw, hw)]
+                    K(col).add(A + B, [list(range(12)), list(range(23, 11, -1))] + [[k, k + 12, (k + 1) % 12 + 12, (k + 1) % 12] for k in range(12)])
+        K(cab).box(*P(3.2, 0), z + 0.85, 1.9, 2.4, 2.0, a)
+        K("1a2228").box(*P(3.25, 0), z + 1.75, 1.88, 2.2, 0.85, a)
+        K(cab).box(*P(3.15, 0), z + 2.6, 1.7, 2.3, 0.2, a)
+        if kind == "agi":                                   # the drum lies nose down to the cab, mouth up at the back
+            ring = [(-3.6, 0.55, 3.35), (-2.6, 0.95, 3.05), (-0.9, 1.18, 2.55), (0.8, 1.05, 2.2), (1.9, 0.5, 2.05)]
+            for i, ((u0, r0, h0), (u1, r1, h1)) in enumerate(zip(ring, ring[1:])):
+                n = 14
+                A = [(*P(u0, r0 * math.cos(k * 2 * math.pi / n)), z + h0 + r0 * math.sin(k * 2 * math.pi / n)) for k in range(n)]
+                B = [(*P(u1, r1 * math.cos(k * 2 * math.pi / n)), z + h1 + r1 * math.sin(k * 2 * math.pi / n)) for k in range(n)]
+                K(body if i % 2 == 0 else "eef0ef").add(A + B, [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)])
+            K("33383b").box(*P(-3.75, 0), z + 1.0, 0.25, 1.0, 2.0, a)
+            K(cab).loft([P(-4.5, -0.25), P(-4.3, -0.25), P(-4.3, 0.25), P(-4.5, 0.25)], z + 1.3, [P(-4.1, -0.6), P(-3.6, -0.6), P(-3.6, 0.6), P(-4.1, 0.6)], z + 3.0)
+        else:
+            K(body).box(*P(-1.2, 0), z + 1.15, 5.4, 2.4, 1.35, a)
+            K("2d2f30").box(*P(-1.2, 0), z + 2.42, 5.1, 2.1, 0.1, a)
+
+
+def carpark(K, T, G, t):
+    """Long car park decks on columns, a round ramp at each end, shade sails along the top."""
+    ring = [tuple(p) for p in t["ring"]]
+    z = sorted(G.z(*p) for p in ring)[len(ring) // 2]
+    con, par = K("b9b7b0"), K("cfcdc6")
+    for d in t["decks"]:
+        con.prism(ring, z + d - 0.35, z + d)
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            if math.dist(p, q) > 1:
+                a = math.atan2(q[1] - p[1], q[0] - p[0])
+                par.box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z + d - 0.45, math.dist(p, q), 0.2, 1.5, a)
+    for P in _cells(ring, 8.0, 15.0, t.get("face", 0.0)):
+        for p in P[:1]:
+            con.box(*p, z - 0.3, 0.5, 0.5, t["decks"][-1])
+    for x, y, ro, ri, start in t.get("ramps", []):
+        n, turns = 40, len(t["decks"])
+        for k in range(n * turns):
+            a0, a1 = math.radians(start) + 2 * math.pi * k / n, math.radians(start) + 2 * math.pi * (k + 1) / n
+            z0, z1 = z + t["decks"][-1] * k / (n * turns), z + t["decks"][-1] * (k + 1) / (n * turns)
+            q = [(x + r * math.cos(v), y + r * math.sin(v)) for r, v in ((ri, a0), (ro, a0), (ro, a1), (ri, a1))]
+            zz = [z0, z0, z1, z1]
+            con.add([(*p, e) for p, e in zip(q, zz)] + [(*p, e - 0.3) for p, e in zip(q, zz)], [[0, 1, 2, 3], [7, 6, 5, 4]])
+            for i, j in ((1, 2), (3, 0)):
+                par.add([(*q[i], zz[i] - 0.4), (*q[j], zz[j] - 0.4), (*q[j], zz[j] + 1.0), (*q[i], zz[i] + 1.0)], [[0, 1, 2, 3], [3, 2, 1, 0]])
+            if k % 5 == 0 and z0 - z > 0.5:
+                con.box((q[1][0] * 0.95 + x * 0.05), (q[1][1] * 0.95 + y * 0.05), z - 0.3, 0.45, 0.45, z0 - z + 0.1, a0)
+    top = z + t["decks"][-1]
+    for p, q, w in t.get("sails", []):                      # a row of white barrel sails
+        n = max(1, round(math.dist(p, q) / 5.2))
+        a = math.atan2(q[1] - p[1], q[0] - p[0])
+        for i in range(n):
+            e, f = lerp(p, q, i / n), lerp(p, q, (i + 1) / n)
+            v = []
+            for k in range(7):
+                m, r = lerp(e, f, k / 6), 0.55 * math.sin(math.pi * k / 6)
+                for o in (-1, 0, 1):
+                    v.append((m[0] - math.sin(a) * o * w / 2, m[1] + math.cos(a) * o * w / 2, top + 2.5 + r - 0.12 * abs(o)))
+            K("f1f1ee").add(v, [[k * 3 + o, k * 3 + 3 + o, k * 3 + 4 + o, k * 3 + 1 + o] for k in range(6) for o in (0, 1)])
+        for i in range(n + 1):
+            e = lerp(p, q, i / n)
+            for o in (-1, 1):
+                K("dfe1df").box(e[0] - math.sin(a) * o * w * 0.42, e[1] + math.cos(a) * o * w * 0.42, top, 0.12, 0.12, 2.5)
+
+
+def portal(K, T, G, t):
+    """An old wharf crane: a travelling gate on four legs, the lattice tower on it, no jib left."""
+    x, y = t["at"]
+    a, z, h, g = math.radians(t["face"]), t["z"], t["h"], t["gauge"]
+    c, s = math.cos(a), math.sin(a)
+    P = lambda u, v, w: (x + c * u - s * v, y + s * u + c * v, z + w)
+    k = K(t.get("col", "c99a3a"))
+    b, tp = 0.42 * h, 0.16 * g                              # the gate's height; half width at the top
+    foot = [(-g / 2, -g / 2), (g / 2, -g / 2), (g / 2, g / 2), (-g / 2, g / 2)]
+    rows = [(1.0, 0.0), (0.86, b), (0.62, b + (h - b) * 0.33), (0.45, b + (h - b) * 0.66), (0.32, h)]
+    for (f0, h0), (f1, h1) in zip(rows, rows[1:]):
+        for i in range(4):
+            u, v = foot[i]
+            un, vn = foot[(i + 1) % 4]
+            k.beam(P(u * f0, v * f0, h0), P(u * f1, v * f1, h1), 0.45 if h0 == 0 else 0.3)
+            k.beam(P(u * f1, v * f1, h1), P(un * f1, vn * f1, h1), 0.5 if h1 == b else 0.22)
+            if h0 > 0:
+                k.beam(P(u * f0, v * f0, h0), P(un * f1, vn * f1, h1), 0.16)
+                k.beam(P(un * f0, vn * f0, h0), P(u * f1, v * f1, h1), 0.16)
+            elif i % 2 == 0:
+                k.beam(P(u * 0.93, v * 0.93, h0 + b * 0.55), P((u + un) / 2 * 0.86, (v + vn) / 2 * 0.86, b), 0.22)
+                k.beam(P(un * 0.93, vn * 0.93, h0 + b * 0.55), P((u + un) / 2 * 0.86, (v + vn) / 2 * 0.86, b), 0.22)
+    for i in (0, 2):                                        # the wheel bogies on their rails
+        u, v = foot[i]
+        w = foot[(i + 1) % 4]
+        K("5a4a3a").beam(P(u * 1.05, v, 0.35), P(w[0] * 1.05, w[1], 0.35), 0.5, 0.6)
+    k.box(x, y, z + h, 2 * tp + 1.2, 2 * tp + 1.2, 0.25, a)
+    K("8a7f70").box(*P(-1.0, 0, 0)[:2], z + b + 0.2, 3.0, 2.6, 2.6, a)
+    k.beam(P(1.5, -0.8, h + 0.2), P(1.5, 0.8, h + 0.2), 0.9)
+
+
+def rails(K, T, G, t):
+    for path in t["list"]:
+        for p, q in zip(path, path[1:]):
+            K(t.get("col", "e6e6e0")).beam((*p, t["z"] + 0.03), (*q, t["z"] + 0.03), t.get("w", 0.7), 0.06)
+
+
+def paint(K, T, G, t):
+    for i, (ring, col) in enumerate(t["polys"]):
+        z = t["z"] + 0.01 + 0.006 * i
+        K(col).add([(*p, z) for p in ring], [list(range(len(ring)))])
+
+
+def dome(K, T, G, t):
+    x, y = t["at"]
+    z, r, h = G.z(x, y), t["r"], t["h"]
+    k, n = K(t.get("col", "f3f3f1")), 28
+    k.prism(circle(x, y, r * 0.98, n), z - 0.2, z + h)
+    rows = [(1.03, 0.0), (0.72, 0.42), (0.42, 0.72), (0.4, 0.8), (0.18, 0.93), (0.02, 1.0)]
+    for (f0, h0), (f1, h1) in zip(rows, rows[1:]):
+        k.loft(circle(x, y, r * f0, n), z + h + t["rise"] * h0, circle(x, y, r * f1, n), z + h + t["rise"] * h1)
+    for i in range(0, n, 2):
+        th = 2 * math.pi * i / n
+        K("c4c6c5").beam((x + r * 1.03 * math.cos(th), y + r * 1.03 * math.sin(th), z + h), (x + r * 1.25 * math.cos(th), y + r * 1.25 * math.sin(th), z), 0.05)
+        K("dcdcd9").beam((x + r * 1.03 * math.cos(th), y + r * 1.03 * math.sin(th), z + h + 0.02), (x + r * 0.42 * math.cos(th), y + r * 0.42 * math.sin(th), z + h + t["rise"] * 0.72 + 0.03), 0.07)
 
 
 def smooth(K, T, G, t):
@@ -217,7 +455,7 @@ def _relief(G, t):
 
 
 def _centre(t):
-    p = t.get("at") or t.get("centre") or t.get("ring") or t.get("path") or t.get("posts") or t.get("corners") or t.get("land") or t.get("list")
+    p = t.get("at") or t.get("centre") or t.get("ring") or t.get("path") or t.get("posts") or t.get("corners") or t.get("land") or t.get("list") or t.get("from") or t.get("polys")
     while isinstance(p[0], (list, tuple)):
         p = p[0]
     return p[0], p[1]
@@ -600,7 +838,7 @@ def pool(K, T, G, t):
     n = len(ring)
     for i in range(n):
         K("d8d6ce").prism([out[i], out[(i + 1) % n], ring[(i + 1) % n], ring[i]], z - 0.5, z)
-    K("3f9fb4").add([(x, y, z - 0.08) for x, y in ring], [list(range(n))])
+    K(t.get("water", "3f9fb4")).add([(x, y, z - 0.08) for x, y in ring], [list(range(n))])
 
 
 def pergola(K, T, G, t):
@@ -814,6 +1052,10 @@ def level(G):
         k, runs = t["kind"], []                             # (from, to, half width)
         if k in ("smooth", "terrace"):
             _relief(G, t)
+        for ring in t.get("wet", []):                       # a wharf the scan took for ground: back to river under it
+            rs, cs, m = _mask(G, ring, 1)
+            G.Z[rs, cs] = np.where(m, -0.4, G.Z[rs, cs])
+            G.fill[rs, cs] = np.where(m, -0.4, G.fill[rs, cs])
         if k == "jetty":
             a, b = t["path"][0], t["path"][-1]
             runs = [(lerp(a, b, 0.3), b, t["w"] / 2 + 1.2), (*t["float"], t["fw"] / 2 + 2.6)]
