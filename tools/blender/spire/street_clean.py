@@ -191,3 +191,41 @@ def clean(photo, cars, doc, roads, cover, out):
         a[r0:r1, c0:c1] = np.clip(np.where(m[..., None], f, w), 0, 255).astype("u1")
     Image.fromarray(a).save(out, quality=92)
     return out
+
+
+def relight(photo, polys, bx0, by1, out):
+    """A tower's shadow and the crowns of the trees are in the photo, and the render casts them a second time: a lawn
+    in the shade of 11 floors came out black. Inside each noted polygon (one surface: a lawn, a stretch of road) the
+    dark ground is lifted to the tone of the sunny part of the same polygon; its fine grain stays."""
+    im = Image.open(photo).convert("RGB")
+    px = im.size[0] / 1000.0
+    for ring in polys:
+        ring, given = (ring["ring"], ring["tone"]) if isinstance(ring, dict) else (ring, None)     # "tone": hex, for ground with no sunny part
+        P = [((x - bx0) * px, (by1 - y) * px) for x, y in ring]
+        c0, c1 = max(0, int(min(p[0] for p in P)) - 8), min(im.size[0], int(max(p[0] for p in P)) + 9)
+        r0, r1 = max(0, int(min(p[1] for p in P)) - 8), min(im.size[1], int(max(p[1] for p in P)) + 9)
+        if c1 - c0 < 20 or r1 - r0 < 20:
+            continue
+        a = np.asarray(im.crop((c0, r0, c1, r1)), "f4")
+        m = Image.new("L", (c1 - c0, r1 - r0), 0)
+        ImageDraw.Draw(m).polygon([(x - c0, y - r0) for x, y in P], fill=255)
+        inside = np.asarray(m) > 0
+        lum = a.mean(axis=2)
+        v = lum[inside]
+        if v.size < 400:
+            continue
+        top = np.percentile(v, 90)
+        lit = inside & (lum > 0.66 * top) & (lum < 1.25 * top)
+        tone = np.median(a[lit], axis=0)
+        if given:
+            tone, lit = np.array([int(given[i:i + 2], 16) for i in (0, 2, 4)], "f4"), np.zeros_like(inside)
+        w = ndimage.gaussian_filter(lit.astype("f4"), 5 * px)       # the sunny tone near by, fading to the whole lawn's
+        near = np.stack([(ndimage.gaussian_filter(a[..., c] * lit, 5 * px) + 0.04 * tone[c]) / (w + 0.04) for c in range(3)], 2)
+        soft = np.stack([ndimage.gaussian_filter(a[..., c], 0.5 * px) for c in range(3)], 2)
+        dark = np.clip((0.86 * near.mean(axis=2) - soft.mean(axis=2)) / (0.2 * near.mean(axis=2)), 0, 1)
+        f = ndimage.gaussian_filter(dark * inside, 0.25 * px)[..., None] * np.clip(ndimage.distance_transform_edt(inside) / (0.6 * px), 0, 1)[..., None]
+        grain = np.clip(a.mean(axis=2) / np.maximum(soft.mean(axis=2), 6.0), 0.75, 1.3)[..., None]
+        a = a * (1 - f) + near * (1 + (grain - 1) * 0.35) * f
+        im.paste(Image.fromarray(np.clip(a, 0, 255).astype("u1")), (c0, r0))
+    im.save(out, quality=92)
+    return out

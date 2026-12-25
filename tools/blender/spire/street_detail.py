@@ -205,6 +205,15 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
             Z = np.where(small, Z[tuple(ind)], Z)
             ok |= small
             wet |= ~ok
+        river = wet.any()                                   # (the bank runs on under the river's sheet, so the water's edge is a
+        if river and not wet.all():                         # smooth line where they cross, not the saw teeth of the 1 m cells)
+            lab, n = ndimage.label(~wet)
+            cnt = np.bincount(lab.ravel(), minlength=n + 1)
+            wet |= (lab > 0) & (cnt < 40)[lab]              # a buoy, a pile or a moored boat, not land
+            far, ind = ndimage.distance_transform_edt(wet, return_indices=True)
+            bank = wet & (far < 4.5)
+            Z = np.where(bank, np.minimum(Z[tuple(ind)], WATER) - 0.45 * far, Z)
+            ok, wet = ok | bank, wet & ~bank
         gs = int(os.environ.get("STREET_GROUND_STEP", "1"))  # e.g. 2: a city film's ground mesh at 2 m (memory); the photo stays sharp
         if gs > 1:
             Z, ok, wet, X, Y = Z[::gs, ::gs], ok[::gs, ::gs], wet[::gs, ::gs], X[::gs, ::gs], Y[::gs, ::gs]
@@ -215,7 +224,7 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
         faces = np.stack([idx[1:, :-1][quad], idx[1:, 1:][quad], idx[:-1, 1:][quad], idx[:-1, :-1][quad]], axis=1)
         verts = np.stack([X.ravel(), Y.ravel(), np.where(ok, Z, 0).ravel()], axis=1)
         ob = C.mesh_fast("street_ground_" + k, verts, faces, col, "ground")
-        if wet.any():                                       # no LiDAR ground: the river. The coarse ground that carried the
+        if river:                                           # no LiDAR ground: the river. The coarse ground that carried the
             wv = [(bx0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1 - 1000.0, WATER - 0.6), (bx0 + 1000.0, by1, WATER - 0.6), (bx0, by1, WATER - 0.6)]
             wo = C.mesh_fast("street_water_" + k, wv, [[0, 1, 2, 3]], col, "ground")       # river's picture is hidden with the tile
             wm = bpy.data.materials.new("street_water")
@@ -275,6 +284,16 @@ def ground_meshes(G, col, bpy, roads=(), paint=None, kerbs=None, surf=None, know
                     ground_img = os.path.join(CACHE, "ground_%s_nocars_%d_v%d.jpg" % (k, len(cj_["cars"]), street_clean.VERSION))
                     if not os.path.exists(ground_img):
                         street_clean.clean(f, cj_["cars"], prep, roads, cover, ground_img)
+                import street_frontage
+                sun = [q for q in street_frontage.doc().get("relight", []) if any(bx0 < x < bx0 + 1000 and by1 - 1000 < y < by1 for x, y in (q["ring"] if isinstance(q, dict) else q))]
+                if sun:                                     # lawns and roads noted as lying in a tower's shadow in the photo
+                    import hashlib
+                    import street_clean
+                    lit = os.path.join(CACHE, "%s_sun_%s.jpg" % (os.path.basename(ground_img)[:-4], hashlib.md5(json.dumps(sun).encode()).hexdigest()[:8]))
+                    if not os.path.exists(lit):
+                        os.makedirs(CACHE, exist_ok=True)
+                        street_clean.relight(ground_img, sun, bx0, by1, lit)
+                    ground_img = lit
             tex.image = bpy.data.images.load(ground_img)
             tex.extension, tex.interpolation = "EXTEND", "Cubic"
             nt = m.node_tree
@@ -665,7 +684,7 @@ def gullies(B, rows, R, G):
                 ll = min(max(float(g.get("lintellength") or 2.4), 0.9), 4.8)
             except ValueError:
                 ll = 2.4
-            B["concrete"].box(x + ox * 0.18, y + oy * 0.18, z + 0.1, ll, 0.36, 0.09, h)       # lintel over the kerb opening
+            B["concrete"].box(x + ox * 0.18, y + oy * 0.18, z - 0.25, ll, 0.36, 0.4, h)      # lintel over the kerb opening, bedded in the ground
             B["black"].box(x + ox * 0.08, y + oy * 0.08, z + 0.01, ll - 0.3, 0.2, 0.09, h)    # the dark throat
         n += 1
     return n
@@ -856,6 +875,8 @@ def build(col=None, d=None, near=None):
     doc = json.load(L.ropen(f))
     col = col or C.collection("street_detail")
     G, R = Ground(doc), Roads(doc["roads"])
+    import street_park
+    street_park.level(G)                                    # boats and pontoons are not ground
     ROADS.append(R)
     if near:                                                # only the tiles a camera is near get the heavy parts
         G.want = [b for b in doc["boxes"] if any(b[0] - near[1] < x < b[2] + near[1] and b[1] - near[1] < y < b[3] + near[1] for x, y in near[0])]
@@ -1001,11 +1022,11 @@ def build(col=None, d=None, near=None):
     import street_towers
     roofs = [r for b in street_hero.specs() for r in street_hero.rects(b)] + street_frontage.roofs() + street_houses.boxes() + NO_TREES   # no LiDAR "tree" grows through a modelled roof
     trees = [t for t in doc.get("trees", []) if G.has(t[0], t[1]) and not any(r[0] - 1 < t[0] < r[2] + 1 and r[1] - 1 < t[1] < r[3] + 1 for r in roofs)]
-    trees = [t for t in trees if not street_towers.covers(t[0], t[1])]
+    trees = [t for t in trees if not street_towers.covers(t[0], t[1]) and not street_park.covers(t[0], t[1])]
     trees = [off_road(t, R) for t in trees]
     out["trees"] = street_trees.build(street_frontage.tree_kinds(trees), G, col, bpy, R, AERIAL)
     import street_fronts
-    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms()
+    rebuilt = {b["osm"] for b in street_hero.specs()} | {o for b in street_frontage.specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms() | street_park.osms()
     fronts = street_fronts.build(T, G, R, col, skip=rebuilt)
     objs += fronts.pop("objects", [])
     out["fronts"] = fronts
@@ -1020,12 +1041,15 @@ def build(col=None, d=None, near=None):
     front = street_frontage.build(T, G, col)               # whole blocks rebuilt from street photos
     objs += front.pop("objects", [])
     out["frontage"] = front
-    houses = street_houses.build(G, R, col)                # single houses rebuilt from a short note each
+    houses = street_houses.build(G, R, col, T)               # single houses rebuilt from a short note each
     objs += houses.pop("objects", [])
     out["houses"] = houses
     towers = street_towers.build(G, col)                   # apartment towers rebuilt from drone photos
     objs += towers.pop("objects", [])
     out["towers"] = towers
+    park = street_park.build(T, G, col)                    # park lights, steps, jetties, boats, sculptures
+    objs += park.pop("objects", [])
+    out["park"] = park
     if PHOTO_GROUND and os.environ.get("STREET_PHOTO_PAINT") != "1":     # the photo's own paint only
         for k in ("paint", "yellow_line", "road_red"):
             B[k] = C.MeshBuf()
@@ -1112,6 +1136,7 @@ def far_trees(bpy, cams, reach):
     """The loaded tiles past the street layer have every tree as one smooth ball. Within reach of a camera they get the
     painted species too (John, 24 Dec), each on its own LiDAR spot, and the tile's balls are hidden."""
     import street_frontage
+    import street_park
     import street_towers
     import street_trees
     balls = {}
@@ -1130,7 +1155,7 @@ def far_trees(bpy, cams, reach):
         if d not in docs:
             f = os.path.join(d, "features.json.gz")
             docs[d] = json.load(L.ropen(f)).get("trees", []) if os.path.exists(f) else []
-        mine = [t for t in docs[d] if x0 <= t[0] < x0 + 1000 and y0 <= t[1] < y0 + 1000 and not street_towers.covers(t[0], t[1])]
+        mine = [t for t in docs[d] if x0 <= t[0] < x0 + 1000 and y0 <= t[1] < y0 + 1000 and not street_towers.covers(t[0], t[1]) and not street_park.covers(t[0], t[1])]
         if not mine:
             continue
         for ob in balls[k]:
@@ -1172,7 +1197,9 @@ def after_load(argv, points=None):
         DIR = d
         out["hero_faces_cleared"] += street_hero.clear(bpy, Ground(doc))
         import street_frontage
-        out["hero_faces_cleared"] += street_frontage.clear(bpy, Ground(doc))
+        G = Ground(doc)
+        G.want = [b for k, b in zip(doc["tiles"], doc["boxes"]) if k in keys]
+        out["hero_faces_cleared"] += street_frontage.clear(bpy, G)
         out["low_pieces_off_roads"] = out.get("low_pieces_off_roads", 0) + off_roads(bpy, Ground(doc), doc["roads"], keys)
         one = build(d=d, near=(cams, reach) if cams else None)
         one.pop("objects", None)

@@ -512,7 +512,7 @@ def footpaths():
     """[(polygon, kerb polyline[, "asphalt"])]: footpaths (and lost road surface) traced from the aerial, for street_ground.prepare 'paved'."""
     out = []
     for f in doc().get("footpaths", []):
-        if f.get("surface") in ("asphalt", "grass", "repaint"):                     # road the photo reading lost under tree shade; garden beds and verges
+        if f.get("surface") in ("asphalt", "grass", "lawn", "repaint"):                     # road the photo reading lost under tree shade; garden beds and verges
             out += [(q, [], f["surface"]) for q in f["polys"]]
         else:
             out.append((f["poly"], f["kerb"]))
@@ -742,7 +742,8 @@ def footprints(tiers=False, key=None):
     rings, not the lowest; key: that value of the map record instead."""
     import street_houses
     import street_towers
-    want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms()
+    import street_park
+    want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms() | street_park.osms()
     if not want:
         return {}
     recs = {o: b for o, b in map_records().items() if o in want}
@@ -855,7 +856,9 @@ def clear(bpy, G):
     import bmesh
     import mathutils
     # 'clear_pad' (m): also cut a rim of the old tile just outside the plan (a LiDAR ledge traced a little wider than the walls)
-    stacks = list(footprints(tiers=True).values())
+    import street_towers
+    far, by_osm = street_towers.osms(), footprints(tiers=True)
+    stacks = list(by_osm.values())
     fp = [t[0] for t in stacks]                # a 10 MB gz json (~2 s to load): load it once, never per ring
     rings = fp + [inset(b["plan"], -b["clear_pad"]) if b.get("clear_pad") else b["plan"] for b in specs()]
     cut = _clear_trees(bpy)
@@ -868,10 +871,12 @@ def clear(bpy, G):
     # hung in the air over the rebuilt shop (grey "pyramids" over Racecourse Rd's KSD corner, 17 Dec)
     tol_of = {id(r): (0.7 if k < len(fp) else 0.15) for k, r in enumerate(rings)}
     band = {id(t[0]): [p for r in t for p in _band_corners(r)] for t in stacks}      # an upper tier's bands hang round its own ring
+    # past the street layer only the noted towers are rebuilt; everything else keeps its old box there
+    anywhere = {id(t[0]) for o, t in by_osm.items() if o in far}
     boxes = [(min(p[0] for p in r) - 1, min(p[1] for p in r) - 1, max(p[0] for p in r) + 1, max(p[1] for p in r) + 1) for r in rings]
     for ob in bpy.data.objects:
-        if ob.type != "MESH" or "@" not in ob.name or ob.hide_render:
-            continue
+        if ob.type != "MESH" or "@" not in ob.name or ob.hide_render or ob.name.startswith(("far_ground", "far_path", "far_roads")):
+            continue                                   # (the coarse ground is no building: cut, it left holes with the sky showing)
         bb = [ob.matrix_world @ mathutils.Vector(c) for c in ob.bound_box]
         mx0, mx1, my0, my1 = min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb)
         near = [(r, b) for r, b in zip(rings, boxes) if not (mx1 < b[0] or mx0 > b[2] or my1 < b[1] or my0 > b[3])]
@@ -887,6 +892,8 @@ def clear(bpy, G):
             c = mw @ f.calc_center_median()
             cx, cy = c.x, c.y
             here = [r for r, (x0, y0, x1, y1) in near if x0 - 1 < cx < x1 + 1 and y0 - 1 < cy < y1 + 1]
+            if not G.has(cx, cy):
+                here = [r for r in here if id(r) in anywhere]
             if not here:
                 continue
             ws = [mw @ v.co for v in f.verts]
