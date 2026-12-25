@@ -18,6 +18,7 @@ Face notes ("faces", keyed by edge index; edge i runs from plan[i] to plan[i+1] 
            "stripes": [hex, hex] for a canvas awning}
            "kind": "curved" = one quarter-round awning on brackets ("rise", "col", "valance")
   hoods   [{"at", "w", "z" | "floor"+"dz", "out", "rise", "col", "valance"}]  curved canvas hoods over windows
+  ground bay kind "wall" with "fill": hex = a painted mural, one block of colour per bay
   ground bay kind "roller" {"h", "fill", "rib", "hood"} = a roller door with its drum box
   building "boards": hex = weatherboard walls (a shadow line every 0.18 m)
   verandah  see verandah(); a building's "roof_plan" is the roof's own plan when a verandah is set in under it
@@ -184,8 +185,9 @@ def ground_floor(K, T, E, f, zb, h1, wall):
                 E.box(K(wall), c + sd * (w / 2 - 0.1), -0.3, zb, 0.2, 0.32, h1)
             E.box(K(wall), c, -0.3, zb + dh, w, 0.3, h1 - dh)
         else:                                                            # solid: rendered wall over a grey dado
-            E.box(K(wall), c, -0.3, zb + 0.6, w, 0.3, h1 - 0.6)
-            E.box(K(base), c, -0.3, zb, w, 0.32, 0.6)
+            fill = bay.get("fill")                                       # a painted mural: one block of colour, no dado
+            E.box(K(fill or wall), c, -0.3, zb + 0.6, w, 0.3, h1 - 0.6)
+            E.box(K(fill or base), c, -0.3, zb, w, 0.3 if fill else 0.32, 0.6)
         if bay.get("sign"):                                              # a small sign over the door, under the awning
             s = bay["sign"]
             E.box(K(s.get("bg", "8a1f2c")), c, 0.0, zb + h1 - 0.3, min(w - 0.4, s.get("w", 2.0)), 0.05, 0.28)
