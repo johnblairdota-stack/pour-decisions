@@ -23,6 +23,7 @@ Face notes ("faces", keyed by edge index; edge i runs from plan[i] to plan[i+1] 
   building "boards": hex = weatherboard walls (a shadow line every 0.18 m)
   verandah  see verandah(); a building's "roof_plan" is the roof's own plan when a verandah is set in under it
   parapet_signs [{"at", "w", "text", "size", "bg", "fg", "dz"}]
+  building "shapes": [..], "open", "stilts" = arches, domes, screens, posts and buildings that are not boxes: street_shapes.py
   aircon  [{"at", "z"}], downpipes [u], planters [{"at", "w", "out"}]
 """
 import gzip
@@ -417,8 +418,14 @@ def one(K, T, b, G):
     tops = [zb + sum(st[:k + 1]) for k in range(len(st))]
     eave = tops[-1]
     pz = eave + b.get("parapet", 1.0)
+    if b.get("shapes"):                                                  # arches, domes, screens, posts: what a box cannot show
+        import street_shapes
+        street_shapes.build(K, T, b, ring, zb, G)
+    if b.get("open"):                                                    # a shelter or a parking deck: no box at all
+        return
     wall = b["wall"]
-    K(wall).prism(inset(ring, 0.3), min(zb - 0.5, zlow), zb + h1)        # the ground floor, set back for the shopfronts
+    if not b.get("stilts"):
+        K(wall).prism(inset(ring, 0.3), min(zb - 0.5, zlow), zb + h1)    # the ground floor, set back for the shopfronts
     K(wall).prism(ring, zb + h1, eave)
     if b.get("gable") is not None and len(ring) == 4:                    # a gabled shop: the gable end faces the street on edge 'gable'
         gable_roof(K, ring, int(b["gable"]), eave, b.get("gable_rise", 2.0), wall, b.get("roof", "c9c7bd"))
@@ -436,13 +443,13 @@ def one(K, T, b, G):
         E = Edge(ring, i)
         f = faces.get(i, {})
         if b.get("boards"):                                              # weatherboards: a shadow line under each board's lap
-            zz = zb + 0.15
+            zz = zb + (h1 + 0.1 if b.get("stilts") else 0.1)
             while zz < eave - 0.1:
                 E.box(K(b["boards"]), E.len / 2, 0.0, zz, E.len - 0.05, 0.015, 0.022)
                 zz += 0.18
         if "ground" in f:
             ground_floor(K, T, E, f, zb, h1, f["ground"].get("wall", wall))
-        else:
+        elif not b.get("stilts"):
             E.box(K(wall), E.len / 2, -0.3, min(zb, zlow), E.len, 0.3, zb + h1 - min(zb, zlow))
         for k, z in enumerate(tops[:-1]):
             row = f.get("upper", {})
