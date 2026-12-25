@@ -945,6 +945,8 @@ def build(T, G, col):
     boxes(K, G)
     marks(K, G)
     nfen = fences(K, T, G)
+    import street_walls
+    street_walls.build(K, G)
     objs = []
     ob = K.glass.object("street_front_glass", col, "road")
     if ob:

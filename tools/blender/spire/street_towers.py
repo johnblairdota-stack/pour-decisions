@@ -6,6 +6,7 @@ again with real depth: balconies set into the front with slabs, balustrades, div
 windows, coloured panels, an overhanging or stepped roof with its plant, and the terrace, lawn or pool on top.
 
 A note: {"osm", "seen": what the fronts were read from, "hidden": sides no photo shows (built like the seen ones),
+"drop": [name prefix, ...] objects an earlier builder hung on the old box,
 "parts": [part, ...]}. A part is a stack of equal floors over one plan:
   "plan"    [[x, y], ...] local metres (default: the map's outline, straightened by "simp" metres, 1.0)
   "smooth"  rounds the plan's corners, that many passes (curved buildings)
@@ -586,6 +587,8 @@ def build(G, col):
             continue
         else:
             one(K, G, note, tiers, texts)
+        for ob in [q for q in bpy.data.objects if q.name.startswith(tuple(note.get("drop", ())) or ("\0",))]:
+            bpy.data.objects.remove(ob)                             # what an earlier builder hung on the old box
         done.add(note["osm"])
         n += 1
     if os.environ.get("STREET_NO_TEXT") != "1":
