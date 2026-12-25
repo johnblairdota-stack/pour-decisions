@@ -1,0 +1,316 @@
+[
+ {
+  "id": "t_98",
+  "photo": "311507337371808",
+  "pos": [
+   3666.63,
+   3143.82
+  ],
+  "z": 7.86,
+  "target": [
+   3707.95,
+   3052.76,
+   18.37
+  ],
+  "f35": 32.48,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 15.7
+  }
+ },
+ {
+  "id": "t_106",
+  "photo": "1293154317766615",
+  "pos": [
+   3645.97,
+   3138.73
+  ],
+  "z": 7.78,
+  "target": [
+   3742.26,
+   3165.69,
+   18.29
+  ],
+  "f35": 32.48,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 12.2
+  }
+ },
+ {
+  "id": "t_116",
+  "photo": "518467572861287",
+  "pos": [
+   3704.97,
+   3255.99
+  ],
+  "z": 8.61,
+  "target": [
+   3685.42,
+   3157.92,
+   19.12
+  ],
+  "f35": 32.48,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 5.1
+  }
+ },
+ {
+  "id": "t_161",
+  "photo": "1170388243433024",
+  "pos": [
+   3732.86,
+   3499.41
+  ],
+  "z": 10.63,
+  "target": [
+   3778.85,
+   3410.62,
+   21.14
+  ],
+  "f35": 32.48,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 11.1
+  }
+ },
+ {
+  "id": "t_25",
+  "photo": "835742330364198",
+  "pos": [
+   4408.25,
+   3028.17
+  ],
+  "z": 7.16,
+  "target": [
+   4370.01,
+   3120.57,
+   17.67
+  ],
+  "f35": 29.96,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 6.7
+  }
+ },
+ {
+  "id": "t_110",
+  "photo": "209352707444958",
+  "pos": [
+   3647.92,
+   3041.74
+  ],
+  "z": 7.99,
+  "target": [
+   3604.86,
+   3131.99,
+   18.5
+  ],
+  "f35": 32.48,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 5.3
+  }
+ },
+ {
+  "id": "t_135",
+  "photo": "210406870893910",
+  "pos": [
+   3706.93,
+   3246.89
+  ],
+  "z": 8.37,
+  "target": [
+   3670.51,
+   3340.02,
+   18.88
+  ],
+  "f35": 32.48,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 3.8
+  }
+ },
+ {
+  "id": "t_119",
+  "photo": "942733129872563",
+  "pos": [
+   3480.91,
+   2677.52
+  ],
+  "z": 7.0,
+  "target": [
+   3457.96,
+   2774.85,
+   17.51
+  ],
+  "f35": 29.96,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 16.1
+  }
+ },
+ {
+  "id": "t_63",
+  "photo": "177724977567206",
+  "pos": [
+   3864.36,
+   2798.42
+  ],
+  "z": 9.01,
+  "target": [
+   3848.42,
+   2897.14,
+   19.52
+  ],
+  "f35": 29.96,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 5.4
+  }
+ },
+ {
+  "id": "t_29",
+  "photo": "1115275688956571",
+  "pos": [
+   4335.62,
+   2985.03
+  ],
+  "z": 7.31,
+  "target": [
+   4340.88,
+   3084.89,
+   17.82
+  ],
+  "f35": 29.96,
+  "size": [
+   1200,
+   800
+  ],
+  "at": [
+   0.5,
+   0.5
+  ],
+  "fit": {
+   "how": "turned view out of the photo, fitted to the noted house corners from the GPS spot",
+   "gps_off_m": 17.3
+  }
+ },
+ {
+  "id": "t_air1",
+  "pos": [
+   3380,
+   2610
+  ],
+  "z": 60,
+  "target": [
+   3520,
+   2820,
+   5
+  ],
+  "f35": 30,
+  "size": [
+   1600,
+   1000
+  ],
+  "at": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "id": "t_air2",
+  "pos": [
+   3820,
+   3120
+  ],
+  "z": 55,
+  "target": [
+   3680,
+   3300,
+   5
+  ],
+  "f35": 28,
+  "size": [
+   1600,
+   1000
+  ],
+  "at": [
+   0.5,
+   0.5
+  ]
+ }
+]

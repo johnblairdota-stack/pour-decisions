@@ -10,7 +10,8 @@ Everything is measured in the house's own frame, as a person on the footpath see
 front from 0 at the left end of the outline, v runs back from the front. "w" below is the outline's whole width.
 
 A note: {"osm", "hidden": ["walls"] when trees or a wall hide the house itself (its fence and roof are then the real
-part, its walls plain), "open": true (a carport: posts, no walls), "front": the outline's edge that faces the street (its index in buildings_wide.json.gz), "seen": photo
+part, its walls plain), "guess": ["walls"] when no photo shows the front (a second row, or trees) but the walls get the
+builder's usual windows (the plan and roof are still real), "open": true (a carport: posts, no walls), "front": the outline's edge that faces the street (its index in buildings_wide.json.gz), "seen": photo
 ids, "wall", "trim", "roof": hex colours, "clad": "boards"|"brick"|"block"|"render"|"fibro",
 "roof_kind": "hip"|"gable" (the ridge runs back from the street)|"cross" (the ridge runs along the street)|"flat",
 "storeys": storeys above the floor line (1), "floor": floor height above the ground at the front, m (default: worked
@@ -22,7 +23,8 @@ a roof of its own), "rail": "balusters"|"battens"|"solid"|"glass"|"iron"|"none",
 or casements above the rail)}, "stairs": {"u", "w", "run": "out"|"left"|"right", "col"},
 "windows": [[u, width]] on the front (default: one in each closed part), "win": "casement"|"slider"|"louvre",
 "hoods": hex (a sheet hood over each front window), "side_windows": false,
-"balconies": true (flats: a balcony in each window bay of each floor),
+"balconies": true (flats: a balcony in each window bay of each floor) or [i, ...] (only in these bays, counted from 0, and
+none on the ground floor),
 "fence": {"kind": "picket"|"paling"|"battens"|"brick"|"block"|"render"|"chain"|"hedge"|"rail"|"piers", "h", "col",
 "pier": hex, "wall_h": a low wall under the panels, "gate": u, "from", "to": u, "path": m behind the kerb (3.4), or
 "off": m in front of the outline, "every": m between posts} ("kind" can also be "slats", "iron" or "sheet";
@@ -31,7 +33,8 @@ or a list of them on a corner block, "edge": the outline's edge a side fence run
 
 "units": [{"u": [u0, u1], "v": [v0, v1], "turn": deg, "h": roof top above the ground, ...}, ...]: the LiDAR trace often
 draws one box round several houses and their yards. Each unit is a building of its own inside that box, read off the
-aerial, with the note's colours and any key of its own (its u then runs from its own left end). [] = nothing stands there now.
+aerial, with the note's colours and any key of its own (its u then runs from its own left end). [] = nothing stands there
+now; with "trees": true the LiDAR box was a tree crown, so the tree is left to grow there.
 
 Sheds and shops: "tall": true (one storey from the ground to the eaves, whatever the height), "clad": "sheet" (ribbed wall sheeting), "bands": [[z0, z1, hex], ...] (a strip of the walls in another
 colour, z up from the floor, all the way round), "rollers": [[u, width, height, hex], ...] (roller doors on the front),
@@ -75,8 +78,10 @@ def records():
 
 def boxes():
     """Plan boxes of the noted houses, so no LiDAR 'tree' grows through a roof."""
-    out = []
-    for b in records().values():
+    out, trees = [], {n["osm"] for n in notes() if n.get("trees")}
+    for o, b in records().items():
+        if o in trees:
+            continue
         r = b["tiers"][0]["ring"]
         out.append([min(p[0] for p in r) + 1, min(p[1] for p in r) + 1, max(p[0] for p in r) - 1, max(p[1] for p in r) - 1])
     return out
@@ -592,8 +597,9 @@ def one(K, G, R, note, rec, T=None):
                 ws += [[a + (b - a) * (k + 0.5) / n, min(1.8, b - a - 0.8)] for k in range(n)]
     hoods = note.get("hoods")
     wh = note.get("win_h", 1.35)
+    bal = note.get("balconies")
     for lev in range(st):
-        for w in ws:
+        for wi, w in enumerate(ws):
             v = wall_v(w[0])
             if v is None:
                 continue
@@ -601,7 +607,7 @@ def one(K, G, R, note, rec, T=None):
             win(H, K, w[0], v, z, w[1], wh, note.get("win", "casement"), trim)
             if hoods and not (vu and vu[0] < w[0] < vu[1]):
                 hood(H, K, w[0], v, z + wh + 0.05, w[1], hoods, trim)
-            if note.get("balconies"):
+            if bal and (bal is True or (wi in bal and lev)):
                 zz = floor + lev * ch
                 bw = w[1] + 1.4
                 H.box(K(note.get("slab", trim)), w[0], v - 0.65, zz - 0.18, bw, 1.3, 0.18)

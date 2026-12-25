@@ -1,0 +1,323 @@
+{
+ "about": "Blocks of flats on Kingsford Smith Drive, west of Racecourse Road, 2 km from Riverlight. Keys: tools/blender/spire/street_towers.py.",
+ "towers": [
+  {
+   "osm": 1365455870,
+   "name": "The Kingsford",
+   "seen": "Mapillary street photos (CC BY-SA 4.0, by eye) from Kingsford Smith Drive, 2020; 2022 council aerial (roof, solar panels); LiDAR (height)",
+   "hidden": [
+    "N",
+    "W: small windows like the east side's"
+   ],
+   "parts": [
+    {
+     "plan": [
+      [
+       3527.2,
+       2707.4
+      ],
+      [
+       3542.3,
+       2711.4
+      ],
+      [
+       3537.2,
+       2731.8
+      ],
+      [
+       3522.3,
+       2728
+      ]
+     ],
+     "levels": 5,
+     "h": 2.85,
+     "h1": 3.2,
+     "wall": "e6e6e2",
+     "slab": "f0f0ec",
+     "edges": {
+      "0": [
+       [
+        0.12,
+        {
+         "win": "none"
+        }
+       ],
+       [
+        0.76,
+        {
+         "d": 2.4,
+         "rail": "glass",
+         "rail_col": "55666a",
+         "bay": 4.2,
+         "solid": 0.15
+        }
+       ],
+       [
+        0.12,
+        {
+         "win": "none"
+        }
+       ]
+      ],
+      "1": [
+       [
+        0.3,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "rail_col": "55666a",
+         "bay": 3.6,
+         "solid": 0.15
+        }
+       ],
+       [
+        0.7,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "w": 1.5,
+         "h": 1.6,
+         "sill": 0.7,
+         "frame": "35383b"
+        }
+       ]
+      ],
+      "2": {
+       "win": "punch",
+       "bay": 3.4,
+       "w": 1.5,
+       "h": 1.6,
+       "sill": 0.7,
+       "frame": "35383b"
+      },
+      "3": [
+       [
+        0.7,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "w": 1.5,
+         "h": 1.6,
+         "sill": 0.7,
+         "frame": "35383b"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 2.0,
+         "rail": "glass",
+         "rail_col": "55666a",
+         "bay": 3.6,
+         "solid": 0.15
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.7,
+      "t": 0.35,
+      "col": "d4d7d8",
+      "edge": "f0f0ec"
+     },
+     "tops": [
+      {
+       "kind": "solar",
+       "at": [
+        3532.5,
+        2720
+       ],
+       "size": [
+        13,
+        9,
+        0.3
+       ],
+       "turn": -76
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "osm": 1365455879,
+   "name": "six-storey flats at the corner",
+   "seen": "Mapillary street photo (CC BY-SA 4.0, by eye) of the east corner, 2018; 2022 council aerial (roof, terrace); LiDAR (height)",
+   "hidden": [
+    "the west and north sides: built like the corner that shows"
+   ],
+   "parts": [
+    {
+     "plan": [
+      [
+       3391.1,
+       2713.7
+      ],
+      [
+       3406.2,
+       2718
+      ],
+      [
+       3397.5,
+       2748.7
+      ],
+      [
+       3382.3,
+       2744.3
+      ]
+     ],
+     "levels": 6,
+     "h": 3.05,
+     "h1": 4,
+     "wall": "4e5356",
+     "slab": "d9d9d4",
+     "edges": {
+      "0": [
+       [
+        0.45,
+        {
+         "d": 2.2,
+         "rail": "glass",
+         "rail_col": "6d7f82",
+         "bay": 4,
+         "solid": 0.15
+        }
+       ],
+       [
+        0.2,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "w": 1.5,
+         "h": 1.6,
+         "sill": 0.7,
+         "frame": "35383b"
+        }
+       ],
+       [
+        0.35,
+        {
+         "d": 2.2,
+         "rail": "glass",
+         "rail_col": "6d7f82",
+         "bay": 4,
+         "solid": 0.15
+        }
+       ]
+      ],
+      "1": [
+       [
+        0.3,
+        {
+         "d": 2.2,
+         "rail": "glass",
+         "rail_col": "6d7f82",
+         "bay": 4,
+         "solid": 0.15
+        }
+       ],
+       [
+        0.4,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "w": 1.5,
+         "h": 1.6,
+         "sill": 0.7,
+         "frame": "35383b"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 2.2,
+         "rail": "glass",
+         "rail_col": "6d7f82",
+         "bay": 4,
+         "solid": 0.15
+        }
+       ]
+      ],
+      "2": [
+       [
+        0.5,
+        {
+         "d": 2.2,
+         "rail": "glass",
+         "rail_col": "6d7f82",
+         "bay": 4,
+         "solid": 0.15
+        }
+       ],
+       [
+        0.5,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "w": 1.5,
+         "h": 1.6,
+         "sill": 0.7,
+         "frame": "35383b"
+        }
+       ]
+      ],
+      "3": [
+       [
+        0.35,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "w": 1.5,
+         "h": 1.6,
+         "sill": 0.7,
+         "frame": "35383b"
+        }
+       ],
+       [
+        0.3,
+        {
+         "d": 2.2,
+         "rail": "glass",
+         "rail_col": "6d7f82",
+         "bay": 4,
+         "solid": 0.15
+        }
+       ],
+       [
+        0.35,
+        {
+         "win": "punch",
+         "bay": 3.4,
+         "w": 1.5,
+         "h": 1.6,
+         "sill": 0.7,
+         "frame": "35383b"
+        }
+       ]
+      ]
+     },
+     "roof": {
+      "over": 0.5,
+      "t": 0.35,
+      "col": "d9dcde",
+      "edge": "d9d9d4"
+     },
+     "tops": [
+      {
+       "kind": "units",
+       "at": [
+        3396,
+        2728
+       ],
+       "size": [
+        8,
+        4,
+        1.8
+       ],
+       "turn": 106
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
