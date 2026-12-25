@@ -724,21 +724,31 @@ def boxes(K, G):
     return n
 
 
+def map_records():
+    """Every footprint record of the model: the city's (wide) and, for the blocks round the Spire, the cleaned LiDAR
+    trace the centre is built from, which wins where both hold a building."""
+    out = {}
+    wide, near = os.path.join(L.REF, "wide", "buildings_wide.json.gz"), os.path.join(L.REF, "lidar", "buildings_clean.json")
+    if os.path.exists(wide):
+        d = json.load(gzip.open(wide))
+        out = {b["osm"]: b for b in (d["buildings"] if isinstance(d, dict) else d)}
+    if os.path.exists(near):
+        out.update((b["osm"], b) for b in json.load(open(near))["buildings"])
+    return out
+
+
 def footprints(tiers=False, key=None):
     """{osm: ring} of every footprint rebuilt here or in the house and tower notes; tiers: all its
     rings, not the lowest; key: that value of the map record instead."""
-    bp = os.path.join(L.REF, "wide", "buildings_wide.json.gz")
-    if not os.path.exists(bp):
-        return {}
     import street_houses
     import street_towers
     want = {o for b in specs() for o in b.get("clear_osm", [])} | street_houses.osms() | street_towers.osms()
     if not want:
         return {}
-    d = json.load(gzip.open(bp))
+    recs = {o: b for o, b in map_records().items() if o in want}
     if key:
-        return {b["osm"]: b[key] for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
-    return {b["osm"]: [t["ring"] for t in b["tiers"]] if tiers else b["tiers"][0]["ring"] for b in (d["buildings"] if isinstance(d, dict) else d) if b["osm"] in want}
+        return {o: b[key] for o, b in recs.items()}
+    return {o: [t["ring"] for t in b["tiers"]] if tiers else b["tiers"][0]["ring"] for o, b in recs.items()}
 
 
 def _band_corners(ring):
@@ -937,6 +947,8 @@ def build(T, G, col):
     boxes(K, G)
     marks(K, G)
     nfen = fences(K, T, G)
+    import street_walls
+    street_walls.build(K, G)
     objs = []
     ob = K.glass.object("street_front_glass", col, "road")
     if ob:
