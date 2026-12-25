@@ -444,10 +444,13 @@ def _hatch(lum, sat, px, near=None, cover=None):
         if len(found) < 3:
             continue
         found.sort(key=lambda c: -c[2] * c[3])
-        kept = []
+        kept, cells = [], {}                                # cells: the kept stripes by 0.4 m square, so a rail yard's thousands of pieces are not all measured against each other
         for c in found:                                     # the same stripe comes out of several angles: keep its fullest reading
-            if not any(math.hypot(c[0] - k_[0], c[1] - k_[1]) < 0.4 * px for k_ in kept):
+            gx, gy = int(c[0] // (0.4 * px)), int(c[1] // (0.4 * px))
+            near_ = (k_ for u in (-1, 0, 1) for v in (-1, 0, 1) for k_ in cells.get((gx + u, gy + v), ()))
+            if not any(math.hypot(c[0] - k_[0], c[1] - k_[1]) < 0.4 * px for k_ in near_):
                 kept.append(c)
+                cells.setdefault((gx, gy), []).append(c)
         # One blob of busy paint can hold several islands and walkways (a whole car park: John, 9 Dec). Stripes are
         # grouped first by which way they lie and then by nearness, so each island is worked out on its own: another
         # island's stripes, or the bay lines beside it, do not fall between its own when they are put in order.
