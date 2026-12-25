@@ -12,6 +12,7 @@ On a face:
   "awning"  {"z", "d", "t", "col"}: a canopy over the footpath
   "sign"    {"text", "size", "z", "col", "u", "d"}: letters on the wall, z above the part's floor
 Tops (street_towers "tops"): "dome" (half an ellipsoid), "drum" (a round plant room), "hip" (four slopes to a ridge),
+"gable" (two slopes, the ridge along the first size; "wall": the colour of its two end walls),
 "mast" (a slim pole), "blade" (an upright slab, e.g. a sail over the roof; "slope": m its far end is lower).
 """
 import math
@@ -19,7 +20,7 @@ import math
 import common as C
 import street_frontage as SF
 
-TOPS = ("dome", "drum", "hip", "mast", "blade")
+TOPS = ("dome", "drum", "hip", "gable", "mast", "blade")
 
 
 def _span(d, floors):
@@ -159,6 +160,11 @@ def cap(K, t, x0, y0, z, hd):
             buf.add([(x, y, z) for x, y in base] + [(*a, z + h), (*b, z + h)], [[0, 1, 5, 4], [1, 2, 5], [2, 3, 4, 5], [3, 0, 4]])
         else:
             buf.add([(x, y, z) for x, y in base] + [(*a, z + h)], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
+    elif kind == "gable":
+        base = [at(u, v) for u, v in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
+        v = [(x, y, z) for x, y in base] + [(*at(-w / 2, 0), z + h), (*at(w / 2, 0), z + h)]
+        buf.add(v, [[0, 1, 5, 4], [2, 3, 4, 5]])
+        K(t.get("wall", t.get("col", "c9cac8"))).add([(at(u, q)[0], at(u, q)[1], z + k) for u in (0.3 - w / 2, w / 2 - 0.3) for q, k in ((-d / 2 + 0.25, 0), (d / 2 - 0.25, 0), (0, h - 0.25))], [[1, 0, 2], [3, 4, 5]])
     elif kind == "blade":
         lo = h - t.get("slope", 0.0)
         p = [at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)]
