@@ -19,6 +19,15 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
   containers  list [[x, y, long, wide, turn, levels, col], ...], z   shipping containers, one on another
   marquee  corners (4: the arch spans 0-1, the tent runs 1-2), h (eave), rise, arch (true: round), open, z
   umbrellas at [[x, y, r, col], ...], z                   board    at, z, w, h, face, col, text, fg, size
+  smooth   ring, r (takes the laser scan's humps out of a mown park's ground, r m wide)
+  terrace  ring, out, top, col (a raised terrace or podium: the scan's ground slopes up to it like a heap of sand; the
+           ground within "out" metres outside is let down to the street's and a retaining wall stands along the ring to
+           "top" AHD)
+  shed     corners (4, the ridge runs along 0-1), h (eave), rise, roof, wall, "hip": true, "arch": true (a barrel roof),
+           "mono": true (one slope, high at 0-1), "open": true (posts, no walls), "band": [z0, z1, col], "doors":
+           [[side, share along it, w, h, col], ...] (roller doors), "windows": [side, ...], "solar": side, "vents": n
+  cabins   list [[x, y, long, wide, turn], ...] (white site cabins: a door, two windows, a step)
+  tank     at, r, h, col (a silo or water tank)
 "clear": [osm, ...] on any note takes the traced boxes of those numbers out (the thing they stand for is built here).
 """
 import glob
@@ -45,6 +54,166 @@ def notes():
 
 def osms():
     return {o for t in notes() for o in t.get("clear", [])}
+
+
+def terrace(K, T, G, t):
+    ring = [tuple(p) for p in t["ring"]]
+    wallk, cap = K(t.get("col", "e9e8e3")), K(t.get("cap", "c9c8c3"))
+    for p, q in zip(ring, ring[1:] + ring[:1]):
+        n = max(1, int(math.dist(p, q) / 4))
+        a = math.atan2(q[1] - p[1], q[0] - p[0])
+        for i in range(n):
+            b, c = lerp(p, q, i / n), lerp(p, q, (i + 1) / n)
+            m = lerp(b, c, 0.5)
+            low = min(G.z(m[0] + 2 * math.sin(a) * s, m[1] - 2 * math.cos(a) * s) for s in (-1, 0, 1)) - 0.5
+            if t["top"] - low > 0.6:
+                wallk.box(*m, low, math.dist(b, c), 0.24, t["top"] - low, a)
+                cap.box(*m, t["top"], math.dist(b, c), 0.32, 0.06, a)
+
+
+def shed(K, T, G, t):
+    """A works shed off the aerial: ribbed sheet walls, a sheet roof with its ribs, gutters, roller doors."""
+    P = [tuple(p) for p in t["corners"]]
+    if sum(P[i - 1][0] * P[i][1] - P[i][0] * P[i - 1][1] for i in range(4)) < 0:
+        P = [P[1], P[0], P[3], P[2]]                        # counter-clockwise, the ridge still along 0-1
+    z = min(G.z(*p) for p in P)
+    h, rise, ln, wd = t["h"], t.get("rise", 1.0), math.dist(P[0], P[1]), math.dist(P[1], P[2])
+    wallc, roofc = t.get("wall", "c9cdd0"), t.get("roof", "cfd3d5")
+    n = 10 if t.get("arch") else 1 if t.get("mono") else 2
+
+    def up(v):                                              # roof height across the width, 0 at side 0-1
+        if t.get("arch"):
+            return z + h + rise * math.sin(math.pi * v) ** 0.8
+        return z + h + (rise * (1 - v) if t.get("mono") else rise * (1 - abs(2 * v - 1)))
+    at = lambda u, v: lerp(lerp(P[0], P[1], u), lerp(P[3], P[2], u), v)
+    ou, ov = 0.35 / ln, 0.4 / wd                            # eaves
+    hip = min(0.45, wd / 2 / ln) if t.get("hip") else 0.0
+    vs = [-ov] + [i / n for i in range(1, n)] + [1 + ov]
+    top = K(roofc)
+    for v0, v1 in zip(vs, vs[1:]):
+        a0, a1 = (hip if 0 < v0 < 1 else -ou), (hip if 0 < v1 < 1 else -ou)
+        quad = [(*at(a0, v0), up(min(max(v0, 0), 1))), (*at(1 - a0, v0), up(min(max(v0, 0), 1))), (*at(1 - a1, v1), up(min(max(v1, 0), 1))), (*at(a1, v1), up(min(max(v1, 0), 1)))]
+        top.add(quad + [(x, y, q - 0.12) for x, y, q in quad], [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]])
+        m = max(2, int(ln / 0.8))                           # the sheet's ribs run down the slope
+        for i in range(m + 1):
+            u = i / m
+            p, q = lerp(quad[0], quad[1], u), lerp(quad[3], quad[2], u)
+            top.beam((p[0], p[1], p[2] + 0.02), (q[0], q[1], q[2] + 0.02), 0.05)
+    if hip:
+        for u, s in ((-ou, hip), (1 + ou, 1 - hip)):
+            top.add([(*at(u, -ov), up(0)), (*at(u, 1 + ov), up(1)), (*at(s, 0.5), up(0.5))], [[0, 1, 2]])
+    gut = K(t.get("trim", "aeb3b5"))
+    for v in ((0, 1) if not t.get("mono") else (1,)):
+        gut.beam((*at(-ou, -ov if v == 0 else 1 + ov), up(v) - 0.08), (*at(1 + ou, -ov if v == 0 else 1 + ov), up(v) - 0.08), 0.16)
+    sides = [(P[i], P[(i + 1) % 4]) for i in range(4)]
+    if t.get("open"):
+        for p, q in sides[::2]:
+            m = max(1, int(math.dist(p, q) / 5))
+            for i in range(m + 1):
+                c = lerp(p, q, i / m)
+                K("9da3a6").box(*c, z - 0.2, 0.16, 0.16, h + 0.2)
+        return
+    w = K(wallc)
+    for i, (p, q) in enumerate(sides):
+        a = math.atan2(q[1] - p[1], q[0] - p[0])
+        nx, ny, d = math.sin(a), -math.cos(a), math.dist(p, q)
+        if i % 2 == 0:
+            tops = [up(i // 2)] * 2
+            w.add([(*p, z - 0.4), (*q, z - 0.4), (*q, tops[0]), (*p, tops[0])], [[0, 1, 2, 3]])
+        else:
+            k = [j / n for j in range(n + 1)] if not hip else [0, 1]
+            line = [(*lerp(p, q, v), up(v if i == 1 else 1 - v)) for v in k]
+            w.add([(*p, z - 0.4), (*q, z - 0.4)] + line[::-1], [list(range(len(line) + 2))])
+        low = min(up(0), up(1))
+        for j in range(int(d / 0.4)):                       # ribs of the wall sheet
+            c = lerp(p, q, (j + 0.5) / int(d / 0.4))
+            w.box(c[0] + nx * 0.02, c[1] + ny * 0.02, z - 0.3, 0.12, 0.05, low - z + 0.3, a)
+        if t.get("band"):
+            b0, b1, bc = t["band"]
+            c = lerp(p, q, 0.5)
+            K(bc).box(c[0] + nx * 0.05, c[1] + ny * 0.05, z + b0, d + 0.1, 0.05, b1 - b0, a)
+        for s, u, dw, dh, dc in t.get("doors", []):
+            if s == i:
+                c = lerp(p, q, u)
+                K("33373a").box(c[0] + nx * 0.05, c[1] + ny * 0.05, z, dw + 0.3, 0.1, dh + 0.2, a)
+                for r in range(int(dh / 0.3)):
+                    K(dc).box(c[0] + nx * 0.1, c[1] + ny * 0.1, z + r * 0.3, dw, 0.08, 0.27, a)
+        if i in t.get("windows", []):
+            for j in range(int(d / 4)):
+                c = lerp(p, q, (j + 0.5) / int(d / 4))
+                K("e8eaea").box(c[0] + nx * 0.05, c[1] + ny * 0.05, z + 0.9, 2.0, 0.08, 1.3, a)
+                K("1b2329").box(c[0] + nx * 0.08, c[1] + ny * 0.08, z + 0.98, 1.84, 0.07, 1.14, a)
+    if "solar" in t:
+        v = 0.25 if t["solar"] == 0 else 0.75
+        tilt = up(v) + 0.12
+        for i in range(int(ln * 0.8 / 1.05)):
+            c = at(0.1 + i * 1.05 / ln, v)
+            e, f_ = at(0.1 + i * 1.05 / ln, v - 0.8 / wd), at(0.1 + i * 1.05 / ln, v + 0.8 / wd)
+            K("16202c").beam((*e, up(v - 0.8 / wd) + 0.1), (*f_, up(v + 0.8 / wd) + 0.1), 0.95, 0.05)
+    for i in range(t.get("vents", 0)):
+        c = at((i + 0.5) / t["vents"], 0.5)
+        K("b9bdbf").prism(circle(*c, 0.35, 10), up(0.5) - 0.1, up(0.5) + 0.6)
+
+
+def cabins(K, T, G, t):
+    for x, y, ln, w, turn in t["list"]:
+        a, z = math.radians(turn), G.z(x, y)
+        c, s = math.cos(a), math.sin(a)
+        K("dfe1df").box(x, y, z + 0.35, ln, w, 2.55, a)
+        K("f1f2f0").box(x, y, z + 2.9, ln + 0.15, w + 0.15, 0.1, a)
+        K("8e9393").box(x, y, z + 0.25, ln + 0.05, w + 0.05, 0.12, a)
+        for i in (-0.4, 0, 0.4):
+            K("6f6a60").box(x + c * i * ln, y + s * i * ln, z - 0.2, 0.4, w, 0.45, a)
+        for o in (-1, 1):
+            for u, ww, b, h, col in ((-0.3, 1.5, 1.35, 1.0, "1f272c"), (0.28, 1.5, 1.35, 1.0, "1f272c"), (0.0, 0.85, 0.45, 2.05, "9aa4a8")):
+                if col == "9aa4a8" and o < 0:
+                    continue
+                K(col).box(x + c * u * ln - s * o * (w / 2 + 0.02), y + s * u * ln + c * o * (w / 2 + 0.02), z + b, ww, 0.06, h, a)
+        K("7d8283").box(x - s * (w / 2 + 0.5), y + c * (w / 2 + 0.5), z, 1.1, 0.9, 0.38, a)
+
+
+def tank(K, T, G, t):
+    z = G.z(*t["at"])
+    k = K(t.get("col", "d9dcda"))
+    k.prism(circle(*t["at"], t["r"], 20), z - 0.2, z + t["h"])
+    k.loft(circle(*t["at"], t["r"] + 0.05, 20), z + t["h"], circle(*t["at"], 0.2, 20), z + t["h"] + t["r"] * 0.35)
+    for v in (0.3, 0.6, 0.9):
+        K("b4b8b7").prism(circle(*t["at"], t["r"] + 0.04, 20), z + t["h"] * v, z + t["h"] * v + 0.08)
+
+
+def smooth(K, T, G, t):
+    """Its work is done on the ground itself, in level()."""
+
+
+def _mask(G, ring, pad):
+    """(row slice, column slice, which of those 1 m cells have their middle inside the ring)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    c0, c1 = max(0, int(min(p[0] for p in ring) - pad - G.x0)), min(G.Z.shape[1], int(max(p[0] for p in ring) + pad - G.x0) + 1)
+    r0, r1 = max(0, int(G.y1 - max(p[1] for p in ring) - pad)), min(G.Z.shape[0], int(G.y1 - min(p[1] for p in ring) + pad) + 1)
+    im = Image.new("L", (c1 - c0, r1 - r0), 0)
+    ImageDraw.Draw(im).polygon([(p[0] - G.x0 - c0 - 0.5, G.y1 - p[1] - r0 - 0.5) for p in ring], fill=1)
+    return slice(r0, r1), slice(c0, c1), np.asarray(im) > 0
+
+
+def _relief(G, t):
+    import numpy as np
+    from scipy import ndimage
+    rs, cs, m = _mask(G, t["ring"], t.get("out", 0) + 8)
+    Z = G.fill[rs, cs]
+    if t["kind"] == "smooth":
+        land = Z > 0.6
+        w = ndimage.gaussian_filter(land.astype("f4"), t["r"])
+        soft = ndimage.gaussian_filter(np.where(land, Z, 0.0), t["r"]) / np.maximum(w, 1e-3)
+        f = np.clip(ndimage.distance_transform_edt(m) / 4.0, 0, 1) * land       # fades in over 4 m from its edge
+        new = Z * (1 - f) + soft * f
+    else:
+        d = ndimage.distance_transform_edt(~ndimage.binary_erosion(m))
+        ij = ndimage.distance_transform_edt(d <= t["out"], return_indices=True)[1]
+        new = np.where((d > 0) & (d <= t["out"]), np.minimum(Z, Z[ij[0], ij[1]] + 0.05), Z)
+    ok = ~np.isnan(G.Z[rs, cs])
+    G.fill[rs, cs] = new
+    G.Z[rs, cs] = np.where(ok, new, np.nan)
 
 
 def _centre(t):
@@ -643,6 +812,8 @@ def level(G):
         if not (G.x0 < x < G.x1 and G.y0 < y < G.y1):
             continue
         k, runs = t["kind"], []                             # (from, to, half width)
+        if k in ("smooth", "terrace"):
+            _relief(G, t)
         if k == "jetty":
             a, b = t["path"][0], t["path"][-1]
             runs = [(lerp(a, b, 0.3), b, t["w"] / 2 + 1.2), (*t["float"], t["fw"] / 2 + 2.6)]

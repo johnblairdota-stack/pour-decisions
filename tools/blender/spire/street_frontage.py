@@ -510,7 +510,7 @@ def footpaths():
     """[(polygon, kerb polyline[, "asphalt"])]: footpaths (and lost road surface) traced from the aerial, for street_ground.prepare 'paved'."""
     out = []
     for f in doc().get("footpaths", []):
-        if f.get("surface") in ("asphalt", "grass", "repaint"):                     # road the photo reading lost under tree shade; garden beds and verges
+        if f.get("surface") in ("asphalt", "grass", "lawn", "repaint"):                     # road the photo reading lost under tree shade; garden beds and verges
             out += [(q, [], f["surface"]) for q in f["polys"]]
         else:
             out.append((f["poly"], f["kerb"]))

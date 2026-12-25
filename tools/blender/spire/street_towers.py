@@ -284,8 +284,11 @@ def balconies(K, s, wl, wr, ol, orr, zf, h, f, lev, last, rnd, wallc, slabc, end
             elif rnd.random() < 0.35:                               # what people keep out there
                 o = rnd.uniform(-0.3, 0.3) * bw
                 g = rnd.random() < 0.45
-                K("3d5a2c" if g else rnd.choice(("6b5a48", "2f3133", "b9b3a6"))).box(
-                    x + ux * o + s.n[0] * dep * 0.55, y + uy * o + s.n[1] * dep * 0.55, zf, 0.6 if g else 1.1, 0.6, 1.25 if g else 0.72, hd)
+                at, r = (x + ux * o + s.n[0] * dep * 0.55, y + uy * o + s.n[1] * dep * 0.55), 0.45 if g else 0.62
+                if all(C.point_in_ring(at[0] + p * r, at[1] + q * r, [ol, orr, wr, wl]) for p, q in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    # (on a wedge-shaped balcony at a rounded corner there is no room: it would hang in the air)
+                    K("3d5a2c" if g else rnd.choice(("6b5a48", "2f3133", "b9b3a6"))).box(
+                        at[0], at[1], zf, 0.6 if g else 1.1, 0.6, 1.25 if g else 0.72, hd)
         if fin and k % fin == 0 and k:
             u = k * bw
             K(f.get("fin_col", slabc)).box(wl[0] + ux * u + s.n[0] * (dep / 2 + 0.04), wl[1] + uy * u + s.n[1] * (dep / 2 + 0.04), zf - 0.24, 0.22, dep + 0.08, h, hd)
