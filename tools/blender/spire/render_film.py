@@ -479,8 +479,9 @@ def main():
             mod = __import__(extra)
             c = TOWERS[TOWER].get("clear")
             if c:                                           # a noted tower on the game's own site (the finished Riverlight)
-                import street_towers                        # is not built at all: clear_site() left pieces of it standing
-                street_towers.OFF_SITE = lambda x, y: site_contains(c, x, y)
+                import street_park                          # is not built at all, nor a noted thing there (its pool):
+                import street_towers                        # clear_site() left pieces of them standing
+                street_towers.OFF_SITE = street_park.OFF_SITE = lambda x, y: site_contains(c, x, y)
             if c and hasattr(mod, "NO_TREES"):              # the cleared site stays bare: no street trees grow on it
                 a = math.radians(c["turn"])
                 for rx, rz, rw, rd in c["rects"]:
