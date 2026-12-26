@@ -53,6 +53,12 @@ var slot_on := false
 var _bar_sent: Array = []
 var _bar_mats := {}
 var _near_mats := {}          # a part's own material -> its copy that also takes the deck's section cut
+## The twice-a-second walk that gives new parts the cut-away material, spread over frames:
+## on Spire it is thousands of nodes, and done in one frame it was a 40-50 ms stutter
+## twice a second. [node, near] pairs still to visit; at most CUT_BUDGET_US of it a frame.
+var _cut_queue: Array = []
+var _cut_next: Array = []
+const CUT_BUDGET_US := 1000
 
 
 func _init(main: Main) -> void:
@@ -75,8 +81,10 @@ func update_see_through(delta: float) -> void:
 	# (the tower grows a section a level, the riser's rebuilt after a climb:
 	# every so often, give any new parts the cut-away material)
 	_cut_t -= delta
-	if _cut_t <= 0.0:
+	_walk_cuts()
+	if _cut_t <= 0.0 and _cut_queue.is_empty():
 		_cut_t = 0.5
+		_cut_next.clear()
 		# (not the boom or the tower it stands on: John, 28 Nov. They stay solid.)
 		var roots: Array = [game.hoist_mast, game.hoist_cage]
 		if game._spire_mast != null:
@@ -109,20 +117,20 @@ func update_see_through(delta: float) -> void:
 			# (not the clamps: they're the work in the close-up, and the cut dithered the wedge
 			# grey. John, 4 Dec)
 		for r in roots:
-			if r != null and is_instance_valid(r):
-				_give_cut(r)
+			_queue_cut(r, false)
 		if wrap_site():
 			# (Riverlight: the walkway's rails and the screens round both wings take the see-through
 			# circle, so whoever's behind them, on the tower's ladder or the hoist, still shows)
 			for r in game._rect_rails + game.stair_towers + [game._tower_ladder]:
-				if r != null and is_instance_valid(r):
-					_give_cut(r)
+				_queue_cut(r, false)
 		if game.spire:
 			# (the deck's section cut, DeckSection: the perimeter scaffold with its blue edge screens, and
 			# the floors under the deck)
 			for r in game._rect_rails + game.floor_nodes:
-				if r != null and is_instance_valid(r):
-					_give_cut(r, true)
+				_queue_cut(r, true)
+		_cut_next.reverse()
+		_cut_queue = _cut_next
+		_cut_next = []
 	# The work: whatever the close-ups are on (a small circle: they're right
 	# up close), then anyone on the deck and where the concrete's going in
 	# (those not on a climb day, when the climbing frame and riser are the work)
@@ -292,7 +300,36 @@ func wrap_site() -> bool:
 	return RiverlightDeck.on and not game.spire and not game.tutorial and not game.bowen
 
 
+## Roots go into _cut_next in walk order; when the round's list is done, it's flipped onto the stack.
+func _queue_cut(n: Node, near: bool) -> void:
+	if n != null and is_instance_valid(n):
+		_cut_next.append([n, near])
+
+
+func _walk_cuts() -> void:
+	if _cut_queue.is_empty():
+		return
+	var end := Time.get_ticks_usec() + CUT_BUDGET_US
+	while not _cut_queue.is_empty() and Time.get_ticks_usec() < end:
+		var e: Array = _cut_queue.pop_back()
+		var n = e[0]
+		if not is_instance_valid(n):
+			continue
+		_give_cut_one(n, e[1])
+		# (children pushed last-first, so they pop in the same order as the old one-frame walk)
+		var kids: Array = (n as Node).get_children()
+		for i in range(kids.size() - 1, -1, -1):
+			_cut_queue.append([kids[i], e[1]])
+
+
 func _give_cut(n: Node, near := false) -> void:
+	_give_cut_one(n, near)
+	for ch in n.get_children():
+		_give_cut(ch, near)
+
+
+## _give_cut for `n` alone, not what's under it.
+func _give_cut_one(n: Node, near := false) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).material_override == null and (n as MeshInstance3D).mesh != null:
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -314,8 +351,6 @@ func _give_cut(n: Node, near := false) -> void:
 		var cut := _cut_of(src, near)
 		if cut != null:
 			gi.material_override = cut
-	for ch in n.get_children():
-		_give_cut(ch, near)
 
 
 func _cut_of(src: Material, near := false) -> Material:
