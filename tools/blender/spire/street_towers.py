@@ -58,9 +58,7 @@ OFF_SITE = None   # render_film sets this to inside(x, y) for a site the game bu
 
 
 def _on_site(n):
-    rings = [p["plan"] for p in n.get("parts", []) if p.get("plan")]
-    if not rings and n.get("osm") in SF.footprints():
-        rings = [SF.footprints()[n["osm"]]]
+    rings = [p["plan"] for p in n.get("parts", []) if p.get("plan")]   # (not SF.footprints(): it reads these notes back)
     return any(OFF_SITE(sum(q[0] for q in r) / len(r), sum(q[1] for q in r) / len(r)) for r in rings)
 
 
