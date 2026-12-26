@@ -390,7 +390,10 @@ def clear_site():
         for j in range(nz):
             for i in range(nx):
                 k = base + j * (nx + 1) + i
-                if on_road(*to_model(r[0] + (i + 0.5) * step, r[1] + (j + 0.5) * step)):
+                cx_, cy_ = to_model(r[0] + (i + 0.5) * step, r[1] + (j + 0.5) * step)
+                # (only near the site's edge: a mapped street that runs into the site, from before the building, left
+                # a black slot in the deck of the wide frames)
+                if not site_contains(c, cx_, cy_, pad=-8.0) and on_road(cx_, cy_):
                     continue
                 faces.append((k, k + nx + 1, k + nx + 2, k + 1))        # (the map frame is mirrored: wound to face up)
     me = bpy.data.meshes.new("film_site_ground")
