@@ -263,6 +263,14 @@ def cut_tower(_meta):
                 ob.data.materials.append(m)
 
 
+def site_contains(c, x, y, pad=0.0):
+    """Is the model's spot x, y on the cleared site c (TOWERS[..]["clear"], rects in the game's map frame)?"""
+    a = math.radians(c["turn"])
+    e, n = x - c["origin"][0], y - c["origin"][1]
+    mx, mz = -(e * math.cos(a) - n * math.sin(a)), e * math.sin(a) + n * math.cos(a)
+    return any(r[0] - pad <= mx <= r[0] + r[2] + pad and r[1] - pad <= mz <= r[1] + r[3] + pad for r in c["rects"])
+
+
 def clear_site():
     """A tower the game builds itself: what the model has standing on its site (the finished building, its
     trees and paths) is taken off, and the site is bare ground, a little above the model's own."""
@@ -354,37 +362,43 @@ def clear_site():
     b.inputs["Roughness"].default_value = 0.95
     dg = bpy.context.evaluated_depsgraph_get()
     import numpy as np
-    verts, faces, step = [], [], 2.0
-    for r in c["rects"]:
-        nx, nz = int(round(r[2] / step)), int(round(r[3] / step))
-        base = len(verts)
-        zs = np.full((nz + 1, nx + 1), np.nan)
-        xy = {}
-        for j in range(nz + 1):
-            for i in range(nx + 1):
-                x, y = to_model(r[0] + i * step, r[1] + j * step)
-                xy[j, i] = (x, y)
-                for g in grounds:
-                    inv = g.matrix_world.inverted()
-                    ok, loc, _n, _i = g.evaluated_get(dg).ray_cast(inv @ Vector((x, y, 200.0)), inv.to_3x3() @ Vector((0, 0, -1)))
-                    if ok:
-                        z = (g.matrix_world @ loc).z
-                        zs[j, i] = z if np.isnan(zs[j, i]) else max(zs[j, i], z)
-        zs[np.isnan(zs)] = np.nanmedian(zs)
-        # (the highest ground within 6 m, so no bump of the model's ground comes up through it, then smoothed)
-        pad = np.pad(zs, 3, mode="edge")
-        hi = np.max([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
-        pad = np.pad(hi, 3, mode="edge")
-        hi = np.mean([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
-        for j in range(nz + 1):
-            for i in range(nx + 1):
-                verts.append((xy[j, i][0], xy[j, i][1], float(hi[j, i]) + 0.25))
-        for j in range(nz):
-            for i in range(nx):
-                k = base + j * (nx + 1) + i
-                if on_road(*to_model(r[0] + (i + 0.5) * step, r[1] + (j + 0.5) * step)):
-                    continue
-                faces.append((k, k + nx + 1, k + nx + 2, k + 1))        # (the map frame is mirrored: wound to face up)
+    # (one height grid over all the rects together: a grid per rect left overlapping sheets at slightly different heights, which showed as a black slot)
+    step = 2.0
+    in_map = lambda mx, mz: any(r[0] <= mx <= r[0] + r[2] and r[1] <= mz <= r[1] + r[3] for r in c["rects"])
+    x0, z0 = min(r[0] for r in c["rects"]), min(r[1] for r in c["rects"])
+    nx = int(math.ceil((max(r[0] + r[2] for r in c["rects"]) - x0) / step))
+    nz = int(math.ceil((max(r[1] + r[3] for r in c["rects"]) - z0) / step))
+    zs = np.full((nz + 1, nx + 1), np.nan)
+    xy = {}
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            x, y = to_model(x0 + i * step, z0 + j * step)
+            xy[j, i] = (x, y)
+            for g in grounds:
+                inv = g.matrix_world.inverted()
+                ok, loc, _n, _i = g.evaluated_get(dg).ray_cast(inv @ Vector((x, y, 200.0)), inv.to_3x3() @ Vector((0, 0, -1)))
+                if ok:
+                    z = (g.matrix_world @ loc).z
+                    zs[j, i] = z if np.isnan(zs[j, i]) else max(zs[j, i], z)
+    zs[np.isnan(zs)] = np.nanmedian(zs)
+    # (the highest ground within 6 m, so no bump of the model's ground comes up through it, then smoothed)
+    pad = np.pad(zs, 3, mode="edge")
+    hi = np.max([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
+    pad = np.pad(hi, 3, mode="edge")
+    hi = np.mean([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
+    verts = [(xy[j, i][0], xy[j, i][1], float(hi[j, i]) + 0.25) for j in range(nz + 1) for i in range(nx + 1)]
+    faces = []
+    for j in range(nz):
+        for i in range(nx):
+            mx_, mz_ = x0 + (i + 0.5) * step, z0 + (j + 0.5) * step
+            if not in_map(mx_, mz_):
+                continue
+            cx_, cy_ = to_model(mx_, mz_)
+            deep = all(in_map(mx_ + dx, mz_ + dz) for dx in (-8.0, 0.0, 8.0) for dz in (-8.0, 0.0, 8.0))
+            if not deep and on_road(cx_, cy_):      # (the bare ground stops at a street only near the site's edge)
+                continue
+            k = j * (nx + 1) + i
+            faces.append((k, k + nx + 1, k + nx + 2, k + 1))        # (the map frame is mirrored: wound to face up)
     me = bpy.data.meshes.new("film_site_ground")
     me.from_pydata(verts, [], faces)
     me.materials.append(m)
@@ -418,7 +432,10 @@ def main():
     import render_cbd as R
     from PIL import Image
     tiles_dir = next((a[6:] for a in argv if a.startswith("tiles=")), None)
-    if tiles_dir:
+    blend = next((a[6:] for a in argv if a.startswith("blend=")), None)
+    if blend:                                               # (the scene built by the run before this one, in a fresh process)
+        bpy.ops.wm.open_mainfile(filepath=blend)
+    elif tiles_dir:
         # (the whole city no longer builds in one go: load only the 1 km tiles these frames can see,
         # from tools/city/tiles.py bake. Run a few dozen frames a process (from= to=) so the high
         # frames' many tiles are not held for the low ones.)
@@ -470,6 +487,10 @@ def main():
             pts += [tuple(p) for p in TOWERS[TOWER].get("street_at", [])]
             mod = __import__(extra)
             c = TOWERS[TOWER].get("clear")
+            if c:                                           # a noted tower on the game's own site (the finished Riverlight)
+                import street_park                          # is not built at all, nor a noted thing there (its pool):
+                import street_towers                        # clear_site() left pieces of them standing
+                street_towers.OFF_SITE = street_park.OFF_SITE = lambda x, y: site_contains(c, x, y)
             if c and hasattr(mod, "NO_TREES"):              # the cleared site stays bare: no street trees grow on it
                 a = math.radians(c["turn"])
                 for rx, rz, rw, rd in c["rects"]:
@@ -481,6 +502,15 @@ def main():
         clear_site()
     else:
         cut_tower(build_all.build_all(None, write_meta=False))
+    if os.environ.get("RELOAD") == "1" and not blend:
+        # RELOAD=1: build, purge, save the scene, then render it from a fresh process. Building the street layer leaves
+        # memory behind, and the Spire's wide frames with the CBD's 540 noted buildings ran out at 15 GB.
+        bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+        path = os.path.join(out, "_scene.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path, compress=False)
+        print("RELOAD: saved", path, flush=True)
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + argv + ["blend=" + path])
     P.setup_morning()
     P.apply_light(78.0, 12.0)
     R.setup_cycles(int(os.environ.get("CYC_SAMPLES", "40")))

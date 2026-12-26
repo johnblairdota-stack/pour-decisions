@@ -54,6 +54,7 @@ import street_frontage as F
 DIR = os.path.join(L.REPO, "tools", "city", "parks")
 WATER = 0.35                                                # the river sheet's level, about mean high water
 STEEL, WHITE, TIMBER, DARK = "a9adb0", "e9ebea", "6d655c", "2c2e31"
+OFF_SITE = None   # render_film sets this to inside(x, y) for a site the game builds itself: things standing there are left out
 
 
 def notes():
@@ -1196,6 +1197,9 @@ def build(T, G, col):
     for t in notes():
         x, y = _centre(t)
         if not (G.x0 < x < G.x1 and G.y0 < y < G.y1 and G.has(x, y)):
+            continue
+        if OFF_SITE and OFF_SITE(x, y):                     # (the pool is "water" to clear_site, so it stayed: a black slot in the deck)
+            done["left off the game's site"] = done.get("left off the game's site", 0) + 1
             continue
         globals()[t["kind"]](K, T, G, t)
         done[t["kind"]] = done.get(t["kind"], 0) + 1

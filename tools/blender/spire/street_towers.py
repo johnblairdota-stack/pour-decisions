@@ -54,6 +54,12 @@ SIDES = {"N": 62.0, "E": -28.0, "S": -118.0, "W": 152.0}
 GLASS = {"glass_dark": (0.02, 0.028, 0.034), "glass_mid": (0.05, 0.075, 0.085), "glass_curtain": (0.27, 0.27, 0.25)}
 RAIL_GLASS = (0.10, 0.16, 0.17)
 _cache = {}
+OFF_SITE = None   # render_film sets this to inside(x, y) for a site the game builds itself: notes standing there are left out
+
+
+def _on_site(n):
+    rings = [p["plan"] for p in n.get("parts", []) if p.get("plan")]   # (not SF.footprints(): it reads these notes back)
+    return any(OFF_SITE(sum(q[0] for q in r) / len(r), sum(q[1] for q in r) / len(r)) for r in rings)
 
 
 def notes():
@@ -62,6 +68,10 @@ def notes():
         for f in sorted(glob.glob(os.path.join(NOTES, "*.json"))):
             if not f.endswith(".views.json"):
                 out += json.load(open(f))["towers"]
+        if OFF_SITE:
+            kept = [n for n in out if not _on_site(n)]
+            print("street_towers: left off the game's site:", [n.get("name", n.get("osm")) for n in out if n not in kept], flush=True)
+            out = kept
         _cache["n"] = out
     return _cache["n"]
 
