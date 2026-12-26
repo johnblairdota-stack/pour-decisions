@@ -362,42 +362,43 @@ def clear_site():
     b.inputs["Roughness"].default_value = 0.95
     dg = bpy.context.evaluated_depsgraph_get()
     import numpy as np
-    verts, faces, step = [], [], 2.0
-    for r in c["rects"]:
-        nx, nz = int(round(r[2] / step)), int(round(r[3] / step))
-        base = len(verts)
-        zs = np.full((nz + 1, nx + 1), np.nan)
-        xy = {}
-        for j in range(nz + 1):
-            for i in range(nx + 1):
-                x, y = to_model(r[0] + i * step, r[1] + j * step)
-                xy[j, i] = (x, y)
-                for g in grounds:
-                    inv = g.matrix_world.inverted()
-                    ok, loc, _n, _i = g.evaluated_get(dg).ray_cast(inv @ Vector((x, y, 200.0)), inv.to_3x3() @ Vector((0, 0, -1)))
-                    if ok:
-                        z = (g.matrix_world @ loc).z
-                        zs[j, i] = z if np.isnan(zs[j, i]) else max(zs[j, i], z)
-        zs[np.isnan(zs)] = np.nanmedian(zs)
-        # (the highest ground within 6 m, so no bump of the model's ground comes up through it, then smoothed)
-        pad = np.pad(zs, 3, mode="edge")
-        hi = np.max([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
-        pad = np.pad(hi, 3, mode="edge")
-        hi = np.mean([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
-        for j in range(nz + 1):
-            for i in range(nx + 1):
-                verts.append((xy[j, i][0], xy[j, i][1], float(hi[j, i]) + 0.25))
-        for j in range(nz):
-            for i in range(nx):
-                k = base + j * (nx + 1) + i
-                mx_, mz_ = r[0] + (i + 0.5) * step, r[1] + (j + 0.5) * step
-                cx_, cy_ = to_model(mx_, mz_)
-                deep = all(inside(*to_model(mx_ + dx, mz_ + dz)) for dx in (-8.0, 0.0, 8.0) for dz in (-8.0, 0.0, 8.0))
-                # (only within 8 m of the site's edge, the rects taken together: a mapped street that runs into the site, from before the building, left
-                # a black slot in the deck of the wide frames)
-                if not deep and on_road(cx_, cy_):
-                    continue
-                faces.append((k, k + nx + 1, k + nx + 2, k + 1))        # (the map frame is mirrored: wound to face up)
+    # (one height grid over all the rects together: a grid per rect left overlapping sheets at slightly different heights, which showed as a black slot)
+    step = 2.0
+    in_map = lambda mx, mz: any(r[0] <= mx <= r[0] + r[2] and r[1] <= mz <= r[1] + r[3] for r in c["rects"])
+    x0, z0 = min(r[0] for r in c["rects"]), min(r[1] for r in c["rects"])
+    nx = int(math.ceil((max(r[0] + r[2] for r in c["rects"]) - x0) / step))
+    nz = int(math.ceil((max(r[1] + r[3] for r in c["rects"]) - z0) / step))
+    zs = np.full((nz + 1, nx + 1), np.nan)
+    xy = {}
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            x, y = to_model(x0 + i * step, z0 + j * step)
+            xy[j, i] = (x, y)
+            for g in grounds:
+                inv = g.matrix_world.inverted()
+                ok, loc, _n, _i = g.evaluated_get(dg).ray_cast(inv @ Vector((x, y, 200.0)), inv.to_3x3() @ Vector((0, 0, -1)))
+                if ok:
+                    z = (g.matrix_world @ loc).z
+                    zs[j, i] = z if np.isnan(zs[j, i]) else max(zs[j, i], z)
+    zs[np.isnan(zs)] = np.nanmedian(zs)
+    # (the highest ground within 6 m, so no bump of the model's ground comes up through it, then smoothed)
+    pad = np.pad(zs, 3, mode="edge")
+    hi = np.max([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
+    pad = np.pad(hi, 3, mode="edge")
+    hi = np.mean([pad[a_:a_ + nz + 1, b_:b_ + nx + 1] for a_ in range(7) for b_ in range(7)], axis=0)
+    verts = [(xy[j, i][0], xy[j, i][1], float(hi[j, i]) + 0.25) for j in range(nz + 1) for i in range(nx + 1)]
+    faces = []
+    for j in range(nz):
+        for i in range(nx):
+            mx_, mz_ = x0 + (i + 0.5) * step, z0 + (j + 0.5) * step
+            if not in_map(mx_, mz_):
+                continue
+            cx_, cy_ = to_model(mx_, mz_)
+            deep = all(in_map(mx_ + dx, mz_ + dz) for dx in (-8.0, 0.0, 8.0) for dz in (-8.0, 0.0, 8.0))
+            if not deep and on_road(cx_, cy_):      # (the bare ground stops at a street only near the site's edge)
+                continue
+            k = j * (nx + 1) + i
+            faces.append((k, k + nx + 1, k + nx + 2, k + 1))        # (the map frame is mirrored: wound to face up)
     me = bpy.data.meshes.new("film_site_ground")
     me.from_pydata(verts, [], faces)
     me.materials.append(m)
