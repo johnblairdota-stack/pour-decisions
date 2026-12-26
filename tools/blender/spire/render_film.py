@@ -432,7 +432,10 @@ def main():
     import render_cbd as R
     from PIL import Image
     tiles_dir = next((a[6:] for a in argv if a.startswith("tiles=")), None)
-    if tiles_dir:
+    blend = next((a[6:] for a in argv if a.startswith("blend=")), None)
+    if blend:                                               # (the scene built by the run before this one, in a fresh process)
+        bpy.ops.wm.open_mainfile(filepath=blend)
+    elif tiles_dir:
         # (the whole city no longer builds in one go: load only the 1 km tiles these frames can see,
         # from tools/city/tiles.py bake. Run a few dozen frames a process (from= to=) so the high
         # frames' many tiles are not held for the low ones.)
@@ -499,6 +502,15 @@ def main():
         clear_site()
     else:
         cut_tower(build_all.build_all(None, write_meta=False))
+    if os.environ.get("RELOAD") == "1" and not blend:
+        # RELOAD=1: build, purge, save the scene, then render it from a fresh process. Building the street layer leaves
+        # memory behind, and the Spire's wide frames with the CBD's 540 noted buildings ran out at 15 GB.
+        bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
+        path = os.path.join(out, "_scene.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path, compress=False)
+        print("RELOAD: saved", path, flush=True)
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + argv + ["blend=" + path])
     P.setup_morning()
     P.apply_light(78.0, 12.0)
     R.setup_cycles(int(os.environ.get("CYC_SAMPLES", "40")))
