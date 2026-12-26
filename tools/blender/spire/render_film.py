@@ -263,6 +263,14 @@ def cut_tower(_meta):
                 ob.data.materials.append(m)
 
 
+def site_contains(c, x, y, pad=0.0):
+    """Is the model's spot x, y on the cleared site c (TOWERS[..]["clear"], rects in the game's map frame)?"""
+    a = math.radians(c["turn"])
+    e, n = x - c["origin"][0], y - c["origin"][1]
+    mx, mz = -(e * math.cos(a) - n * math.sin(a)), e * math.sin(a) + n * math.cos(a)
+    return any(r[0] - pad <= mx <= r[0] + r[2] + pad and r[1] - pad <= mz <= r[1] + r[3] + pad for r in c["rects"])
+
+
 def clear_site():
     """A tower the game builds itself: what the model has standing on its site (the finished building, its
     trees and paths) is taken off, and the site is bare ground, a little above the model's own."""
@@ -470,6 +478,9 @@ def main():
             pts += [tuple(p) for p in TOWERS[TOWER].get("street_at", [])]
             mod = __import__(extra)
             c = TOWERS[TOWER].get("clear")
+            if c:                                           # a noted tower on the game's own site (the finished Riverlight)
+                import street_towers                        # is not built at all: clear_site() left pieces of it standing
+                street_towers.OFF_SITE = lambda x, y: site_contains(c, x, y)
             if c and hasattr(mod, "NO_TREES"):              # the cleared site stays bare: no street trees grow on it
                 a = math.radians(c["turn"])
                 for rx, rz, rw, rd in c["rects"]:
