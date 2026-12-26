@@ -14,7 +14,7 @@ Improve what is there. Keep the design, the real site steps and the layout unles
 | The original says | In Pour Decisions |
 |---|---|
 | Sound: real recordings only, never generated | Our sounds are made with ElevenLabs (John's pick, 28 Nov). Keep that. Its timing, variation and mixing advice in `references/sound.md` still applies. |
-| Take a scanned CC0 model first | The look is **Painted** (John's pick, 22-23 Dec) for every game model. A scan only goes in when it is repainted to match. Real reference photos of the gear are fine to look at, even from sales sites (John, 24 Dec), but don't ship them. |
+| Take a scanned CC0 model first | The look is **Painted** (John's pick, 22-23 Dec). Free scanned models are welcome to try (John, 26 Dec): put the scan in, show it next to the Painted models around it (same camera, before and after), and let John judge whether it fits as is or needs repainting. Record each scan's source and licence. Real reference photos of the gear are fine to look at, even from sales sites (John, 24 Dec), but don't ship them. |
 | Four graphics levels, `graphics_settings.gd` | We have Looks presets (scripts/look.gd, look_fx.gd) and Full/Lite graphics (scripts/settings.gd). Add a cheaper path there, never a second preset system. |
 | Bake light for rooms that don't change | The site changes every pour and the sun moves (daylight.gd). Don't bake light. Do merge static meshes (`factory.gd` `bake()`, tag moving parts with meta `nobake`). |
 | `fixed_shots.gd` for cameras | Use what the game has: `--shots=DIR --only=...` (dev_shots.gd), `--spireshots=DIR`, and `tools/record` for clips. |
