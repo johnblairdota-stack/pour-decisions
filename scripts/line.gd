@@ -1323,7 +1323,8 @@ func _spike_gap(first := false) -> float:
 	if quiet:
 		# (one, once the pumping's settled in, and that's it)
 		return randf_range(30.0, 40.0) if first else INF
-	return randf_range(gap.x, gap.y) * (0.6 if first else 1.0)
+	# (more often up the tower: a taller line, a harder push, floor_curve.gd)
+	return randf_range(gap.x, gap.y) * (0.6 if first else 1.0) * FloorCurve.spike_gap(game)
 
 ## Every frame of the pour: run the spike that's on, count down to one a
 ## failure has set off (a clamp letting go, a plug forming), and, while the

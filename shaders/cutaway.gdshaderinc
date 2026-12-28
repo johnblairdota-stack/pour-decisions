@@ -20,21 +20,51 @@ uniform vec3 cut_slot_y = vec3(0.0);   // from this height, to this one; and the
 uniform bool near_on = false;
 uniform vec4 cut_near = vec4(0.0);
 uniform vec4 cut_near2 = vec4(0.0);
+// cut_shared: the see-through's own parts (see_through.gd) all show the same circles, slot and
+// section cut, so they read them from these globals, set once a frame, instead of each material
+// being written to (hundreds of them on Spire, every frame someone moves). Parts with circles of
+// their own (the barriers, the boom, the buildings across Ann St) leave it off and use the above.
+uniform bool cut_shared = false;
+global uniform int g_cut_n;
+global uniform vec4 g_cut_p0;
+global uniform vec4 g_cut_p1;
+global uniform vec4 g_cut_p2;
+global uniform vec4 g_cut_p3;
+global uniform vec4 g_cut_p4;
+global uniform vec4 g_cut_p5;
+global uniform vec4 g_cut_slot;
+global uniform vec3 g_cut_slot_y;
+global uniform vec4 g_cut_near;
+global uniform vec4 g_cut_near2;
+
+int cut_count() { return cut_shared ? g_cut_n : cut_n; }
+vec4 cut_point(int i) {
+	if (!cut_shared) {
+		return cut_p[i];
+	}
+	return i == 0 ? g_cut_p0 : i == 1 ? g_cut_p1 : i == 2 ? g_cut_p2 : i == 3 ? g_cut_p3 : i == 4 ? g_cut_p4 : g_cut_p5;
+}
+vec4 cut_slot_v() { return cut_shared ? g_cut_slot : cut_slot; }
+vec3 cut_slot_y_v() { return cut_shared ? g_cut_slot_y : cut_slot_y; }
+vec4 cut_near_v() { return cut_shared ? g_cut_near : cut_near; }
+vec4 cut_near2_v() { return cut_shared ? g_cut_near2 : cut_near2; }
 const float NEAR_TOE = 0.17;   // m over the deck the toe boards keep to
 const float NEAR_EDGE = 0.25;  // m, the hatched band along the cut
 
 // 0 kept, 1 cut away, 2 the hatched edge of the cut (world position `wp`).
 int cut_near_zone(vec3 wp) {
-	if (!near_on || cut_near2.w <= 0.0) {
+	vec4 cn = cut_near_v();
+	vec4 cn2 = cut_near2_v();
+	if (!near_on || cn2.w <= 0.0) {
 		return 0;
 	}
-	float s = dot(wp.xz - cut_near.zw, cut_near.xy);
-	float dy = wp.y - cut_near2.x;
+	float s = dot(wp.xz - cn.zw, cn.xy);
+	float dy = wp.y - cn2.x;
 	float line = 1e6;
 	if (dy > NEAR_TOE && dy < 4.0) {
-		line = cut_near2.y;
-	} else if (dy < -0.35 && dy > 0.25 - cut_near2.w) {
-		line = cut_near2.z;
+		line = cn2.y;
+	} else if (dy < -0.35 && dy > 0.25 - cn2.w) {
+		line = cn2.z;
 	}
 	if (s > line) {
 		return 1;
@@ -71,28 +101,32 @@ bool cut_hidden(vec3 v, mat4 view, mat4 inv_view, vec2 frag) {
 	if (near_on && cut_near_zone((inv_view * vec4(v, 1.0)).xyz) == 1) {
 		return true;
 	}
-	if (cut_slot.w > 0.5) {
+	vec4 sl = cut_slot_v();
+	if (sl.w > 0.5) {
+		vec3 sy = cut_slot_y_v();
 		vec3 wp = (inv_view * vec4(v, 1.0)).xyz;
-		if (wp.z > cut_slot.z && wp.z < cut_slot_y.z && wp.y > cut_slot_y.x && wp.y < cut_slot_y.y) {
+		if (wp.z > sl.z && wp.z < sy.z && wp.y > sy.x && wp.y < sy.y) {
 			// (soft at its two sides, so the floors either side fade in)
-			float e = min(min(wp.x - cut_slot.x, cut_slot.y - wp.x), min(wp.y - cut_slot_y.x, cut_slot_y.y - wp.y) * 2.0);
+			float e = min(min(wp.x - sl.x, sl.y - wp.x), min(wp.y - sy.x, sy.y - wp.y) * 2.0);
 			a = 1.0 - smoothstep(0.0, 0.9, e);
 		}
 	}
+	int cn = cut_count();
 	for (int i = 0; i < 6; i++) {
-		if (i >= cut_n) {
+		if (i >= cn) {
 			break;
 		}
-		vec3 w = (view * vec4(cut_p[i].xyz, 1.0)).xyz;
+		vec4 cp = cut_point(i);
+		vec3 w = (view * vec4(cp.xyz, 1.0)).xyz;
 		float wd = -w.z;
 		if (wd <= 0.5) {
 			continue;
 		}
 		// (on screen: the angle off the work, against the circle's angle)
-		float r = length(v.xy / fd - w.xy / wd) / (cut_p[i].w / wd);
+		float r = length(v.xy / fd - w.xy / wd) / (cp.w / wd);
 		float ring = smoothstep(0.45, 1.0, r);
 		// (only in front of the work, fading in over the last couple of metres)
-		float front = 1.0 - smoothstep(wd - cut_p[i].w * 0.6, wd - cut_p[i].w * 0.2, fd);
+		float front = 1.0 - smoothstep(wd - cp.w * 0.6, wd - cp.w * 0.2, fd);
 		a = min(a, mix(1.0, ring, front));
 	}
 	return a < cut_bayer(frag);
