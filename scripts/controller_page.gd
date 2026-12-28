@@ -336,8 +336,8 @@ body.mv #X:not(.cue),body.mv #Y:not(.cue){display:none}
 #ljobs .job.taken{opacity:.45}
 .charpick{display:flex;align-items:center;gap:1.4vmin;font-size:4.2vmin}
 .charpick button{width:9vmin;height:9vmin;border-radius:2.4vmin;background:#1a1c23;border:1px solid #2c2f39;font-size:4vmin}
-.newbie{border-radius:2.4vmin;background:#1a1c23;border:1px solid #2c2f39;color:#b9b6ad;font-size:3.2vmin;padding:1.4vmin 2.4vmin;text-align:left;line-height:1.15}
-.newbie b{display:block;font-size:3.8vmin;color:#fff}
+.newbie{border-radius:2.4vmin;background:#1a1c23;border:1px solid #2c2f39;color:#b9b6ad;font-size:3.2vmin;padding:1.4vmin 2.4vmin;text-align:left;line-height:1.15;flex-shrink:0;white-space:nowrap}
+.newbie b{display:block;font-size:3.8vmin;color:#fff;white-space:nowrap}
 .newbie.on{background:#f5b700;border-color:#f5b700;color:#3a2a00}
 .newbie.on b{color:#1a1300}
 #locked{padding:5vmin 6vmin;gap:6vmin;align-items:center;background:radial-gradient(100% 120% at 25% 55%,color-mix(in srgb,var(--job) 25%,#0d0f14) 0%,#0d0f14 65%)}
@@ -774,7 +774,12 @@ function drawTicket() {
   if (screen === 'site') { $('tk').textContent = 'P' + me.p + ' · NEXT UP'; name = 'Pick the floor'; goal = 'Anyone picks the floor on the TV: stick up or down, A to pour, B back to the crew.'; }
   else if (screen === 'roam') { $('tk').textContent = 'P' + me.p + ' · KNOCKED OFF'; name = 'Off the clock'; goal = 'Stick to walk, drag the right side to look round. In a ute: steer with the stick, GAS and BRAKE pedals, and the dash for 2H, 4H, 4L, the locker and the tyres.'; }
   else if (screen === 'pause') { $('tk').textContent = 'P' + me.p + ' · SMOKO'; name = 'Paused'; goal = 'Steer the menu on the TV: stick up and down, A to choose, B to get back to work.'; }
-  else { $('tk').textContent = 'P' + me.p + ' · YOUR JOB'; foot = (card.watch ? '<b>Watch for:</b> ' + esc(card.watch) + ' ' : '') + esc(card.climb || ''); }
+  else {
+    // (the trade goes up on the small line, so the job itself fits: "Concreter · P..." was cut off, critics 28 Dec)
+    let trade = '';
+    const cut = String(name || '').indexOf(' · ');
+    if (cut > 0) { trade = ' · ' + name.slice(0, cut).toUpperCase(); name = name.slice(cut + 3); }
+    $('tk').textContent = 'P' + me.p + ' · YOUR JOB' + trade; foot = (card.watch ? '<b>Watch for:</b> ' + esc(card.watch) + ' ' : '') + esc(card.climb || ''); }
   $('tn').textContent = name;
   $('goal').textContent = goal;
   $('tfoot').innerHTML = foot;

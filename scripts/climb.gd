@@ -3127,6 +3127,9 @@ func _update_guides(delta: float) -> void:
 func hud_task() -> Array:
 	match stage:
 		"jack":
+			# (the boom's packed first: the strip said PACK THE BOOM over "jack the frame 0/10", critics 28 Dec)
+			if not boom_parked():
+				return ["Climb · pack the boom: slew it round, fold it, lock it", "", (park_slew + park_fold) * 0.5]
 			var n := int(ceil((LS + CLEAR) / STROKE))
 			var done := int(floor(lifted / STROKE + 0.001))
 			return ["Climb · jack the frame  %d/%d" % [done, n], "", lifted / (LS + CLEAR)]
