@@ -139,10 +139,11 @@ func start_level() -> void:
 ## (6 Dec: halved from 30 and 40 s. At those the slack paid more than a fault really cost the
 ## bots, so each extra fault up the tower made the medal easier: the curve ran backwards,
 ## docs/scoreboard.md row 3.)
-## (28 Dec: halved again. At 15/25 the top floors still came out no harder than the bottom
-## for the same bots: each fault's slack about matched what it cost. Now part of each extra
-## fault's cost is the crew's to win back, so the top floors are harder.)
-const FAULT_T := {"clamp": 8.0, "block": 15.0}
+## (28 Dec: cut again. At 15/25 the top floors still came out no harder than the bottom for
+## the same bots (1.21x the gold time on L1-3 and on L9-11): the slack paid back what each
+## fault cost. 8/15 only moved it 4%; 0/8 made it 23% but left even gold bots on bronze at the
+## top. At 5/12 most of each extra fault is the crew's to win back.)
+const FAULT_T := {"clamp": 5.0, "block": 12.0}
 const FAULTS_TUNED := 1
 
 ## The slack for a day's planned faults ([{kind}] from main._plan_incidents).
