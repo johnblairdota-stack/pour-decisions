@@ -1320,7 +1320,7 @@ func _toolbox(wait: bool) -> Dictionary:
 		chips.append(["SHOWER DUE · DOUBLE PAY", ""])
 		notes.append("Shower mid-pour: keep pouring. Everyone works slower in the heavy rain, and everything earned in it pays double.")
 	if not tutorial and FloorCurve.frac(self) >= 0.5:
-		notes.append("Up this high the plant's loads wander more: about 1 in %d is off. Test every truck." % int(roundf(1.0 / FloorCurve.offspec(self))))
+		notes.append("Up this high the plant's loads wander more: about 1 in %d is off. Test every truck. The line's taller too: the pump pushes harder and spikes come more often." % int(roundf(1.0 / FloorCurve.offspec(self))))
 	if not tutorial and k <= 1:
 		notes.append("Fill to level and move on: concrete past %.1fx the slab comes off the quality." % Overpour.ALLOW)
 	if cfg["traffic"] > 1.0:
