@@ -108,9 +108,10 @@ var _t := 0.0
 # The screeder's green shows in strips strip_c columns wide (all of them open).
 const STRIPS_MAX := 32
 var strip_c := 6
-# The bull float: screeded concrete comes up shiny with bleed water and goes
-# matt; that's when the screeder floats it. Too early drags water up, too late
-# and it won't close. (Times scale with the open time, like everything else.)
+# The bull float goes on straight after the screed, before the bleed water comes up
+# (John, 28 Dec: waiting for the sheen to go is the broom's rule, not the float's). Leave
+# it too long and it won't close. The screeded concrete still comes up shiny with bleed
+# water and goes matt; the broom waits for that. (Times scale with the open time.)
 var scr_t := PackedFloat32Array()     # _t when it was screeded, -1 not yet
 var flt := PackedByteArray()          # 1 once it's been floated
 var fin_img: Image
@@ -131,6 +132,13 @@ func matt_t() -> float:
 	return open_time * 0.6
 func float_win() -> float:
 	return open_time
+## Seconds after the screed until it's too late for the bull float to close it up. Tuned on
+## all-bot L1-2 runs (28 Dec) so the crew misses about as much floating as before the move.
+func float_late() -> float:
+	return open_time * 1.5
+## The broom's turn: floated a while back, and the surface has lost its shine.
+func broom_due(i: int) -> bool:
+	return flt_t[i] >= 0.0 and _t - flt_t[i] >= broom_t0() and scr_t[i] >= 0.0 and _t - scr_t[i] >= matt_t()
 
 func build(width: float, depth: float, columns: Array) -> void:
 	bw = width
@@ -890,7 +898,6 @@ func _upload_state() -> void:
 ## and waiting for the float.
 func _upload_finish() -> void:
 	var mt := matt_t()
-	var win := float_win()
 	var b0 := broom_t0()
 	var bw_ := broom_win()
 	var ready_n := 0
@@ -903,14 +910,14 @@ func _upload_finish() -> void:
 		if scr_t[i] >= 0.0:
 			var el := _t - scr_t[i]
 			sh = 1.0 - clampf(el / mt, 0.0, 1.0)
-			if flt[i] == 0 and el >= mt * 0.7 and el <= mt + win and set_h[i] < 0.0:
+			if flt[i] == 0 and el <= float_late() and set_h[i] < 0.0:
 				ready = 255
 				ready_n += 1
 		if brm[i] == 1:
 			b = 255
 		elif flt_t[i] >= 0.0:
 			var ef := _t - flt_t[i]
-			if ef >= b0 and ef <= b0 + bw_:
+			if broom_due(i) and ef <= b0 + bw_:
 				b = 128
 				bready_n += 1
 		_fin[k] = int(sh * 255.0)
@@ -1650,16 +1657,15 @@ func screed_strip(a: Vector3, b: Vector3, dt: float, carry: float) -> Dictionary
 	return {"carry": carry, "done": done, "raw": raw, "held": held}
 
 ## The bull float's blade over the line a..b (pour-local) this frame.
-## Returns Vector3i(floated right, dragged water up, too late to close).
-## `careful` (the bots): still-shiny concrete under the blade is left alone.
-func float_line(a: Vector3, b: Vector3, careful := false) -> Vector3i:
+## Returns Vector3i(floated right, 0 (it used to cost to float while still shiny: no more, the
+## float goes on straight after the screed), too late to close). `careful` is kept for the bots' calls.
+func float_line(a: Vector3, b: Vector3, _careful := false) -> Vector3i:
 	var good := 0
 	var early := 0
 	var late := 0
 	var mid := (a + b) * 0.5
 	var ab := b - a
 	var abl := maxf(0.001, ab.length_squared())
-	var mt := matt_t()
 	for i in _cells_in(mid, a.distance_to(b) * 0.5 + 0.3):
 		if scr_t[i] < 0.0 or flt[i] == 1:
 			continue
@@ -1668,14 +1674,7 @@ func float_line(a: Vector3, b: Vector3, careful := false) -> Vector3i:
 		if c.distance_to(a + ab * u) > 0.35:
 			continue
 		var el := _t - scr_t[i]
-		if el < mt * 0.7:
-			if careful:
-				continue
-			# Still shiny: the float pulls the bleed water up into the top
-			flt[i] = 1
-			bleed[i] = 1
-			early += 1
-		elif el > mt + float_win():
+		if el > float_late():
 			late += 1
 		else:
 			flt[i] = 1
@@ -1701,7 +1700,7 @@ func broom_line(a: Vector3, b: Vector3) -> Vector3i:
 		if c.distance_to(a + ab * u) > 0.35:
 			continue
 		var ef := _t - flt_t[i]
-		if ef < b0:
+		if not broom_due(i):
 			early += 1
 		elif ef > b0 + broom_win():
 			late += 1
@@ -1711,7 +1710,7 @@ func broom_line(a: Vector3, b: Vector3) -> Vector3i:
 	return Vector3i(good, early, late)
 
 ## The finishing step each cell is waiting on, for the crew's markers and the
-## bots: "poke" (raw), "screed" (vibrated, not struck off), "float" (matt,
+## bots: "poke" (raw), "screed" (vibrated, not struck off), "float" (screeded,
 ## not floated) or "broom" (floated and firm). "" for none.
 func step_at(i: int) -> String:
 	if h[i] < 0.1 or mask[i] == 0:
@@ -1784,12 +1783,11 @@ func finish_missed() -> Vector2:
 	var n := 0
 	var mf := 0
 	var mb := 0
-	var mt := matt_t()
 	for i in h.size():
 		if scr_t[i] < 0.0:
 			continue
 		n += 1
-		if flt[i] == 0 and _t - scr_t[i] > mt + float_win():
+		if flt[i] == 0 and _t - scr_t[i] > float_late():
 			mf += 1
 		elif flt_t[i] >= 0.0 and brm[i] == 0 and _t - flt_t[i] > broom_t0() + broom_win():
 			mb += 1
@@ -1800,12 +1798,11 @@ func finish_missed() -> Vector2:
 ## stays as it is). Returns the cells finished.
 func crew_finish() -> int:
 	var n := 0
-	var mt := matt_t()
 	for i in h.size():
 		if scr_t[i] < 0.0 or mask[i] == 0:
 			continue
 		var did := false
-		if flt[i] == 0 and _t - scr_t[i] <= mt + float_win():
+		if flt[i] == 0 and _t - scr_t[i] <= float_late():
 			flt[i] = 1
 			flt_t[i] = _t
 			did = true
@@ -1981,7 +1978,7 @@ func set_edge_view(v: float) -> void:
 	if smat:
 		smat.set_shader_parameter("edge_view", v)
 
-## The gold glint on matt concrete waiting for the float (0 for none).
+## The gold glint on screeded concrete waiting for the float (0 for none).
 func set_float_view(v: float) -> void:
 	if smat:
 		smat.set_shader_parameter("float_view", v)

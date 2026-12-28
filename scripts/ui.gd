@@ -189,7 +189,7 @@ const JOB_CARD := {
 			["A", "Hold in the purple until the bubbles stop", ["plunge", "poke", "hold", "lift"]],
 			["Y", "Call the boom over here", ["call", "boom over"]],
 			["B", "Next tool, in the real order: poker, board, bull float, broom", ["screed board", "bull float", "broom", "poker", "grab the", "put down"]]]},
-	"screed": {"goal": "Strike the slab flat behind the pokers.", "watch": "the green: vibrated concrete, ready for the board. Float it once it goes matt.",
+	"screed": {"goal": "Strike the slab flat behind the pokers.", "watch": "the green: vibrated concrete, ready for the board. Bull float it straight after the screed, before the bleed water comes up.",
 		"steps": [["A", "Hold and walk back over the green: the board's already in your hands", ["screed", "stroke"]],
 			["B", "Next tool: bull float on the blue, broom on the orange, poker on the purple", ["bull float", "broom", "poker", "screed board", "grab the"]],
 			["A", "Hold to float under the blade, or pull the broom back across", ["float", "keep floating", "keep pulling"]]]},

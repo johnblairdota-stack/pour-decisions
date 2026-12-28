@@ -249,12 +249,12 @@ func _tip(p) -> String:
 			# (any concreter does any step: the tip follows the tool in hand)
 			match String(p.tool):
 				"float":
-					return "Hold A: float the blue (matt) strips. B: next tool."
+					return "Hold A: float the blue hatched strips, fresh off the screed. B: next tool."
 				"broom":
 					return "Hold A and pull the broom over the orange. B: next tool."
 				"screed":
 					if g.pour.float_ready_n > 20:
-						return "Strips gone matt (blue): B for the bull float."
+						return "Screeded strips (blue hatching): B for the bull float, before the bleed water comes up."
 					return "Hold A, walk back over the green."
 				"poker":
 					return "Hold A in purple till the bubbles stop."
