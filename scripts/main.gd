@@ -992,7 +992,18 @@ func riser_top_y(_deck := INF) -> float:
 
 ## The story's day for level k (Spire has 34 levels; the days go round).
 func story_k(i: int) -> int:
-	return i % 11 if spire else i
+	if not spire:
+		return i
+	# Spire: its first pour is the first slab and its roof the top-out; between them the days
+	# without a boom tower climb in their words (critics 28 Dec: pour 34 of 34 was "FIRST SLAB")
+	if i <= 0:
+		return 0
+	if i >= floors() - 1:
+		return Story.DAYS.size() - 1
+	return SPIRE_DAYS[(i - 1) % SPIRE_DAYS.size()]
+
+## Story days that read true on Spire's middle levels (not first, top or a Riverlight climb).
+const SPIRE_DAYS := [1, 4, 5, 7, 8]
 
 ## Spire's level title: "L06 · TRANSFER SLAB".
 func spire_title(i: int) -> String:
@@ -1300,7 +1311,7 @@ func _toolbox(wait: bool) -> Dictionary:
 	var notes: Array = []
 	var t: int = cfg["temp"]
 	if not tutorial:
-		notes.append(Story.line(story_k(k)))
+		notes.append(Bowen.DAY_LINE if bowen else Story.line(story_k(k)))
 		if spire and SpireSite.is_transfer(k):
 			notes.push_front("Transfer slab: 1250 mm deep. More trucks, a longer pour. The bot crew's pouring B with the other boom.")
 	if bool(cfg.get("quiet", false)):

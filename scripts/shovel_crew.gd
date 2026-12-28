@@ -387,7 +387,8 @@ func update(delta: float) -> void:
 				break
 	if _test and game.autotest:
 		_test_drive(delta)
-	var show: bool = on and heap_n >= HEAP_MIN and heap_at.x != INF
+	# (not once the line's washed out: the word hung on through the washout and the finish, critics 28 Dec)
+	var show: bool = on and game.line.live and heap_n >= HEAP_MIN and heap_at.x != INF
 	if show:
 		var to: Vector3 = heap_at + Vector3(0, 1.3 + maxf(0.0, pour.height_at(heap_at)) + 0.08 * sin(game.phase_t * 3.0), 0)
 		# (not cut off at the screen's edge, not on someone's name tag: screen_fit.gd)

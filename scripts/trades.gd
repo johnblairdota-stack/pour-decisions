@@ -109,7 +109,7 @@ const CLIMB_SEAT := {
 		"hose": ["pumpy", "Line hand"], "line": ["dogger", "Slinging dogger"], "screed": ["dogger", "Calling dogger"]},
 	"erect": {"boom": ["pumpy", "Boom op"], "pump": ["rigger", "Rigger"], "poker": ["rigger", "Hook rigger"],
 		"hose": ["pumpy", "Line hand"], "line": ["dogger", "Slinging dogger"], "screed": ["dogger", "Calling dogger"]},
-	"lattice": {"boom": ["dogger", "Dogman"], "line": ["dogger", "Slinger"], "pump": ["rigger", "Rigger"],
+	"lattice": {"boom": ["dogger", "Dogman"], "line": ["dogger", "Slinging dogger"], "pump": ["rigger", "Rigger"],
 		"poker": ["dogger", "Tag line"], "hose": ["dogger", "Tag line 2"], "screed": ["", "Breather"]},
 }
 

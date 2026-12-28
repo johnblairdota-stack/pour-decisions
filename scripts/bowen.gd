@@ -23,6 +23,7 @@ const LABEL := "BOWEN HILLS · FOOTING"
 ## back of the dig with a pile cap off its west end, as in John's photos.
 const OUTLINE := [Vector2(-7.5, -3.6), Vector2(6.0, -3.6), Vector2(6.0, -1.2), Vector2(-3.5, -1.2),
 	Vector2(-3.5, 2.6), Vector2(-7.5, 2.6)]
+const DAY_LINE := "A footing in the pit at the Showgrounds. Small pour, one boom truck, nowhere to hide."
 const PLAN := "Edges first: along the forms up to the pink nails, then fill the gap between."
 const NAIL_H := 0.25        # the pink nail: the footing's finished height over its base, m
 const FORM_TOP := 0.75      # the black formply stands this high
