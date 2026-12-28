@@ -11,7 +11,15 @@ physics), so playing the inputs back wouldn't show the same thing.
   you add `--replay`. `--noreplay` turns it off.
 - **REC 12:34** in the bottom left corner is the session clock. Write that time in your notes, or
   just the PC's clock time ("7:42 pm"). Both work.
-- **F9** drops a mark at this moment. **F10** pauses or resumes recording.
+- **F9** drops a mark at that moment and pauses the game while you type a few words about it
+  (Enter saves; Esc keeps the mark with no words). **F10** pauses or resumes recording.
+- The version is stamped on every session (`build` in session.json and beside the REC clock):
+  the release job writes `build.txt` (release name, main's commit, date) into the play folder; a
+  git clone shows its branch and commit. `scripts_md5` tells two runs of the same build apart if
+  the code was changed locally.
+- Trouble is flagged by itself (`check` events): a person's button waiting 20 s with no hands on
+  it, a person idle 45 s, Macca covering a person, the frame rate under 20 for 3 s, and in bot runs
+  every run_stats.gd [check]. Errors are logged too.
 - One session runs from launch to quit, through restarts and tower changes.
 - Where it goes: `Documents\PourDecisions-replays\<date-time>\`, next to the play folder. The
   release backup, the tablet copy and Godot's importer don't touch it. If that can't be written,
@@ -30,6 +38,27 @@ A session folder holds:
 On Forward+ (John's PC) the screen is read back from the GPU without stalling the frame. Other
 renderers use `get_image()`. Saving the jpg runs on a worker thread.
 
+## Watching one: tools/replay/player.html
+
+Open `tools/replay/player.html` (in the play folder too) in a browser. No server or Python needed.
+- **Open a playtest or bot replay folder**: pick a session folder (or the whole replays folder:
+  it opens the newest session).
+- **Open a clip**: pick a recording's `.mp4` and its `.log` (tools/record). Its [check] lines
+  carry the video time, so the problems line up with the video. Newer recordings also get a
+  `replays/` folder beside the videos: pick that session's `log.jsonl` with the `.mp4` to get the
+  whole game log alongside the video.
+- Play at 1x to 16x, step a picture at a time, type a time (REC "12:34" or the PC's "7:42pm"),
+  jump to the next or previous mark or problem, click any line in the list. Marks are red and
+  problems orange on the bar under the picture. Under the picture: the phase, fps, and each job's
+  driver, task and button at that moment.
+
+## Bot replays
+
+Test runs record the same way with `--replay`, on game time (so a slow cloud run still plays
+back at the game's pace). `tools/record/record.ps1` gives each video a replay beside it, and in the
+cloud `tools/replay/bot_run.sh <out> <name> <seconds> [game flags]` records one (pictures only
+drawn when taken, `--replayfast`), then builds its `replay.html`.
+
 ## Afterwards (tools/replay/view.py)
 
 ```
@@ -38,7 +67,7 @@ python3 tools/replay/view.py marks <session>
 python3 tools/replay/view.py at    <session> 12:34  --out sheet.jpg   # REC clock
 python3 tools/replay/view.py at    <session> 7:42pm --out sheet.jpg   # PC clock (am/pm or @19:42)
 python3 tools/replay/view.py need  <session> 12:34                    # frame files for that window
-python3 tools/replay/view.py html  <session>                          # replay.html to scrub through
+python3 tools/replay/view.py html  <session>                          # replay.html: the player with this session built in
 ```
 
 `at` prints the log from 20 s before to 10 s after the note (`--before`, `--after`) and makes a

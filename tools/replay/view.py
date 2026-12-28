@@ -140,7 +140,7 @@ def cmd_list(root):
         length = lines[-1]["t"] if lines else 0
         marks = [ln for ln in lines if ln["ev"] == "mark"]
         sites = [meta.get("site", "")] + [ln.get("site", "") for ln in lines if ln["ev"] == "scene"]
-        print("%s  started %s  length %s  marks %d  %s" % (name, meta.get("started", "?"), hms(length), len(marks), " > ".join(dict.fromkeys(x for x in sites if x))))
+        print("%s  started %s  length %s  marks %d  build %s  %s" % (name, meta.get("started", "?"), hms(length), len(marks), meta.get("build", "?"), " > ".join(dict.fromkeys(x for x in sites if x))))
 
 
 def cmd_marks(session):
@@ -155,6 +155,7 @@ def cmd_at(session, when, before, after, step, out):
     t = parse_time(when, lines)
     t0, t1 = t - before, t + after
     print("# %s at REC %s (PC clock %s), from %s to %s" % (os.path.basename(session.rstrip("/\\")), hms(t), wall_at(t, lines), hms(max(0, t0)), hms(t1)))
+    print("# build %s, scripts %s" % (meta.get("build", "?"), meta.get("scripts_md5", "?")))
     last_crew = ""
     for ln in lines:
         if ln["t"] < t0 or ln["t"] > t1:
@@ -206,36 +207,20 @@ def sheet(session, meta, lines, frames, t_note, out):
 
 
 def cmd_html(session):
-    meta, lines = load(session)
-    fps = float(meta.get("fps", 2.0))
+    """replay.html in the session folder: tools/replay/player.html with this session built in."""
+    meta, _ = load(session)
     frames = sorted(f for f in os.listdir(os.path.join(session, "frames")) if f.endswith(".jpg"))
-    nums = [int(f[2:8]) for f in frames]
-    events = [{"t": ln["t"], "clock": ln["clock"], "ev": ln["ev"], "text": ln.get("text") or ln.get("phase") or ln.get("why") or ""}
-              for ln in lines if ln["ev"] in ("toast", "signal", "phase", "mark", "scene") or (ln["ev"] == "print" and ("ERR" in ln.get("text", "") or "[check]" in ln.get("text", "")))]
-    page = HTML.replace("__DATA__", json.dumps({"fps": fps, "nums": nums, "events": events, "started": meta.get("started", "")}))
+    with open(os.path.join(session, "log.jsonl"), encoding="utf-8") as f:
+        log = f.read()
+    data = {"title": os.path.basename(os.path.abspath(session)), "fps": float(meta.get("fps", 2.0)),
+            "nums": [int(f[2:8]) for f in frames], "log": log}
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "player.html"), encoding="utf-8") as f:
+        page = f.read()
+    page = page.replace("const PRELOAD = null;", "const PRELOAD = %s;" % json.dumps(data).replace("</", "<\\/"), 1)
     out = os.path.join(session, "replay.html")
     with open(out, "w", encoding="utf-8") as f:
         f.write(page)
     print(out)
-
-
-HTML = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Replay</title><style>
-body{background:#111;color:#ddd;font:15px system-ui;margin:0;display:flex;height:100vh}
-#l{flex:1;display:flex;flex-direction:column;padding:10px}#l img{max-width:100%;max-height:80vh;object-fit:contain}
-#r{width:380px;overflow:auto;border-left:1px solid #333;padding:8px}.e{cursor:pointer;padding:2px 4px}.e:hover{background:#333}
-.mark{color:#f66;font-weight:bold}.toast{color:#fd6}.phase{color:#6cf}#c{font-size:20px;margin:6px 0}
-input{width:100%}</style></head><body><div id="l"><div id="c"></div><img id="i"><input id="s" type="range" min="0" step="1">
-<div>Left/right: one picture. Shift: 10 s. Space: play.</div></div><div id="r"></div><script>
-const D=__DATA__;const s=document.getElementById('s'),im=document.getElementById('i'),c=document.getElementById('c');
-s.max=D.nums.length-1;const hms=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-function show(k){k=Math.max(0,Math.min(D.nums.length-1,k));s.value=k;const n=D.nums[k];im.src='frames/f_'+String(n).padStart(6,'0')+'.jpg';c.textContent='REC '+hms(n/D.fps)}
-s.oninput=()=>show(+s.value);let play=null;
-document.onkeydown=e=>{const k=+s.value,j=e.shiftKey?10*D.fps:1;if(e.key=='ArrowRight')show(k+j);if(e.key=='ArrowLeft')show(k-j);
-if(e.key==' '){e.preventDefault();if(play){clearInterval(play);play=null}else play=setInterval(()=>show(+s.value+1),1000/D.fps)}};
-function seek(t){let best=0;D.nums.forEach((n,i)=>{if(n/D.fps<=t)best=i});show(best)}
-const r=document.getElementById('r');D.events.forEach(e=>{const d=document.createElement('div');d.className='e '+e.ev;
-d.textContent=hms(e.t)+'  '+e.clock+'  '+e.ev+': '+e.text;d.onclick=()=>seek(e.t);r.appendChild(d)});show(0);
-</script></body></html>"""
 
 
 def main():

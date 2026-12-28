@@ -13,7 +13,12 @@
 ## REC clock in the bottom left corner ("12:34"). tools/replay/view.py turns a note's time into
 ## a picture sheet and the log round it.
 ##
-## Keys: F9 drops a mark (a "mark" event and a toast), F10 pauses or resumes recording.
+## Keys: F9 drops a mark at that moment and pauses the game for a few typed words (Enter saves,
+## Esc saves the mark with no words), F10 pauses or resumes recording.
+## Trouble is flagged by itself as "check" events, so a long session can be skimmed: a person's
+## button waiting 20 s with no hands on it, a person idle 45 s, Macca covering a person, the
+## frame rate under 20 for 3 s, and (in test runs) run_stats.gd's [check] lines. Errors are in
+## the log too.
 ## Where: the folder beside the game's, "<game folder>-replays" (so the release backup, the
 ## tablet copy and Godot's importer never see it), else user://replays. `--replay=<dir>` picks
 ## another. Only the newest sessions are kept, under KEEP_MB in all.
@@ -31,6 +36,9 @@ var game
 var dir := ""                # this session's folder (absolute)
 var on := true
 var t := 0.0                 # session clock, s (counts only while recording)
+var game_clock := false      # test runs count game time, not the wall's: a bot run in the cloud
+                             # crawls at a frame or two a second, and its replay should play at the
+                             # game's own pace (with --fixed-fps that's also the video's time)
 var _shot_t := 0.0
 var _state_t := 0.0
 var _log: FileAccess
@@ -41,6 +49,7 @@ var _last_signal := ""
 var _busy := 0               # pictures being read back or saved
 var _rd_ok := true           # the GPU read-back path works here (Forward+); else get_image()
 var _catch: Catch
+var _build_short := ""        # the version beside the REC clock, so every picture carries it
 var _frames_saved := 0
 var _frames_skipped := 0
 var _tasks: Array[int] = []   # worker tasks saving pictures (waited on once they finish)
@@ -92,11 +101,13 @@ static func attach(g, autotest: bool):
 		current.game = g
 		current._last_phase = ""
 		current._event("scene", {"site": str(g.get("site"))})
+		g.get_tree().root.move_child.call_deferred(current, -1)   # (last on the root: its keys come first)
 		return current
 	if not wanted(autotest):
 		return null
 	var r = load("res://scripts/replay_rec.gd").new()
 	r.game = g
+	r.game_clock = autotest
 	current = r
 	g.get_tree().root.add_child.call_deferred(r)
 	return r
@@ -124,7 +135,8 @@ func _ready() -> void:
 	_label.offset_left = 10
 	_label.offset_top = -30
 	add_child(_label)
-	_event("start", {"dir": dir})
+	_event("start", {"dir": dir, "build": build_stamp()})
+	_build_short = build_stamp().get_slice(" ", 0) if not build_stamp().begins_with("git") else build_stamp().get_slice(" ", 2)
 	print("[replay] recording to %s" % dir)
 
 
@@ -139,12 +151,26 @@ func _exit_tree() -> void:
 		_log.close()
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	var k := event as InputEventKey
-	if k == null or not k.pressed or k.echo:
+	if k == null or not k.pressed:
+		return
+	if _typing:
+		get_viewport().set_input_as_handled()   # (nothing else hears the typing)
+		if k.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_F9]:
+			_end_note(true)
+		elif k.keycode == KEY_ESCAPE:
+			_end_note(false)
+		elif k.keycode == KEY_BACKSPACE:
+			_note = _note.left(-1)
+		elif k.unicode >= 32 and _note.length() < 120:
+			_note += char(k.unicode)
+		_note_label.text = "Mark at REC %s: %s_\nEnter saves it, Esc saves it with no words" % [clock(_note_t), _note]
+		return
+	if k.echo:
 		return
 	if k.keycode == KEY_F9:
-		mark("F9")
+		_begin_note()
 		get_viewport().set_input_as_handled()
 	elif k.keycode == KEY_F10:
 		on = not on
@@ -153,32 +179,86 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## A mark at this moment (F9, or anything else that wants one).
+## A mark at this moment with no words (for anything else that wants one).
 func mark(why := "") -> void:
 	_event("mark", {"why": why})
 	_toast("Replay mark %s" % clock(t))
 
 
+var _typing := false
+var _note := ""
+var _note_t := 0.0
+var _was_paused := false
+var _note_box: PanelContainer
+var _note_label: Label
+
+## F9: the mark is this moment; the game waits while a few words go with it.
+func _begin_note() -> void:
+	_typing = true
+	_note = ""
+	_note_t = t
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+	if _note_box == null:
+		_note_box = PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.05, 0.05, 0.08, 0.9)
+		sb.border_color = Color(0.9, 0.25, 0.25)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(10)
+		sb.set_content_margin_all(18)
+		_note_box.add_theme_stylebox_override("panel", sb)
+		_note_box.anchor_left = 0.2
+		_note_box.anchor_right = 0.8
+		_note_box.anchor_top = 0.4
+		_note_label = Label.new()
+		_note_label.add_theme_font_size_override("font_size", 30)
+		_note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_note_box.add_child(_note_label)
+		add_child(_note_box)
+	_note_label.text = "Mark at REC %s: _\nType a few words. Enter saves it, Esc saves it with no words" % clock(_note_t)
+	_note_box.visible = true
+
+
+func _end_note(keep_words: bool) -> void:
+	_typing = false
+	_note_box.visible = false
+	get_tree().paused = _was_paused
+	var words := _note.strip_edges() if keep_words else ""
+	_event("mark", {"t": snappedf(_note_t, 0.01), "why": words})
+	_toast("Replay mark %s%s" % [clock(_note_t), (": " + words) if words != "" else ""])
+
+
+## `--replayfast` (cloud bot replays only, with --fixed-fps): draw just the few frames before
+## each picture. A cloud run with no GPU spends most of its time drawing frames nobody sees, so
+## this makes a bot replay quicker. Game logic runs the same; the game has no GPU particles or
+## on-screen notifiers that would stop (drop this if it gets some).
+var fast := OS.get_cmdline_user_args().has("--replayfast")
 var _tick := 0   # ms, the last frame (the clock is real time, so it matches a note's watch)
 
-func _process(_delta: float) -> void:
+func _process(frame_delta: float) -> void:
 	if _log == null:
 		return
 	var now := Time.get_ticks_msec()
-	var delta := 0.0 if _tick == 0 else minf((now - _tick) / 1000.0, 5.0)
+	var delta := frame_delta if game_clock else (0.0 if _tick == 0 else minf((now - _tick) / 1000.0, 5.0))
 	_tick = now
 	for i in range(_tasks.size() - 1, -1, -1):
 		if WorkerThreadPool.is_task_completed(_tasks[i]):
 			WorkerThreadPool.wait_for_task_completion(_tasks[i])
 			_tasks.remove_at(i)
 	for line in _catch.take():
-		_event("print", {"text": line})
-	_label.text = ("REC %s" % clock(t)) if on else "REC paused"
+		if line.begins_with("[check]"):    # (run_stats.gd's problem checks, in test runs)
+			_event("check", {"text": line})
+		else:
+			_event("print", {"text": line})
+	_label.text = ("REC %s" % clock(t) if on else "REC paused") + "  " + _build_short
 	_label.modulate.a = 1.0 if on else 0.6
 	if not on:
 		return
 	t += delta
 	_watch()
+	if not _typing:
+		_trouble(delta)
 	_state_t += delta
 	if _state_t >= STATE_EVERY:
 		_state_t = 0.0
@@ -187,6 +267,8 @@ func _process(_delta: float) -> void:
 	if _shot_t >= 1.0 / FPS:
 		_shot_t = 0.0
 		_shot()
+	if fast and game_clock:
+		RenderingServer.render_loop_enabled = _shot_t >= 1.0 / FPS - 3.5 * maxf(delta, 0.001)
 
 
 static func clock(s: float) -> String:
@@ -207,6 +289,11 @@ func _open_session() -> String:
 		var game_dir := ProjectSettings.globalize_path("res://").rstrip("/\\")
 		root = game_dir + "-replays"
 	var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "").replace(" ", "-")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--replaytag="):    # (a recording run's name: "l3_line" etc.)
+			stamp += "-" + a.substr(12).validate_filename()
+	if DirAccess.dir_exists_absolute(root.path_join(stamp)):   # (two test runs started the same second)
+		stamp += "-%d" % (randi() % 1000)
 	for base in [root, ProjectSettings.globalize_path("user://replays")]:
 		var d: String = base.path_join(stamp)
 		if DirAccess.make_dir_recursive_absolute(d.path_join("frames")) == OK and FileAccess.open(d.path_join("session.json"), FileAccess.WRITE) != null:
@@ -221,13 +308,47 @@ func _open_session() -> String:
 				"boomtruck": bool(game.get("bowen")) if game != null else false,
 				"args": OS.get_cmdline_user_args(),
 				"window": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
+				"game_clock": game_clock,
 				"fps": FPS, "frame_name": "frames/f_%06d.jpg = session time x 2",
+				"build": build_stamp(),
+				"scripts_md5": scripts_md5(),
 				"engine": Engine.get_version_info().get("string", ""),
 				"renderer": RenderingServer.get_current_rendering_method(),
 			}, "  "))
 			f.close()
 			return d
 	return ""
+
+
+## Which version of the game this is: the release job's build.txt ("r20261229-1800 main 1a2b3c4
+## 2026-12-29") in the play folder, else the commit of a git clone, else "unknown".
+static func build_stamp() -> String:
+	var f := FileAccess.open("res://build.txt", FileAccess.READ)
+	if f != null:
+		return f.get_as_text().strip_edges()
+	var head := FileAccess.open("res://.git/HEAD", FileAccess.READ)
+	if head == null:
+		return "unknown"
+	var ref := head.get_as_text().strip_edges()
+	if ref.begins_with("ref: "):
+		var rf := FileAccess.open("res://.git/" + ref.substr(5), FileAccess.READ)
+		if rf != null:
+			return "git %s %s" % [ref.substr(5).get_file(), rf.get_as_text().strip_edges().left(7)]
+		return "git " + ref.substr(5)
+	return "git " + ref.left(7)
+
+
+## One md5 over every game script, so two replays can tell whether the code differed even when
+## the build stamp is the same (a local edit, a thread's branch).
+static func scripts_md5() -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_MD5)
+	var names := Array(DirAccess.get_files_at("res://scripts"))
+	names.sort()
+	for n in names:
+		if str(n).ends_with(".gd"):
+			ctx.update(FileAccess.get_file_as_bytes("res://scripts/" + n))
+	return ctx.finish().hex_encode().left(12)
 
 
 ## Drop the oldest sessions until the rest fit under KEEP_MB.
@@ -272,7 +393,7 @@ func _event(kind: String, data: Dictionary) -> void:
 	if _log == null:
 		return
 	var d := {"t": snappedf(t, 0.01), "clock": Time.get_time_string_from_system(), "ev": kind}
-	d.merge(data)
+	d.merge(data, true)
 	_log.store_line(JSON.stringify(d))
 
 
@@ -351,6 +472,44 @@ func _state() -> void:
 	_event("state", d)
 
 
+var _flagged := {}     # role -> the trouble already flagged for this stretch ("ignored", "idle")
+var _was_covered := {}
+var _slow_t := 0.0
+var _slow_next := 0.0
+
+## Trouble flagged as it happens, for people's seats (a test run's bots have run_stats.gd's checks).
+func _trouble(delta: float) -> void:
+	var fps := Engine.get_frames_per_second()
+	_slow_t = _slow_t + delta if fps > 0 and fps < 20 and not get_tree().paused and not game_clock else 0.0
+	if _slow_t > 3.0 and t > _slow_next:
+		_slow_next = t + 30.0
+		_check("fps", "-", "the frame rate under 20 for 3 s (%d fps)" % fps)
+	if game == null or not is_instance_valid(game) or game.get("crew") == null or not (game.crew.get("crew") is Dictionary):
+		return
+	for role in game.crew.crew:
+		var p = game.crew.crew[role]
+		if p == null or not is_instance_valid(p) or p.bot or p.autoplay:
+			_was_covered.erase(role)
+			continue
+		var who := "P%d %s" % [p.index, role]
+		if p.covering and not _was_covered.get(role, false):
+			_check("covered", who, "Macca took over %s's job" % who)
+		_was_covered[role] = p.covering
+		var f := str(_flagged.get(role, ""))
+		if p.idle_in < 1.0:
+			_flagged.erase(role)
+		elif not p.cues.is_empty() and p.idle_in > 20.0 and f == "":
+			_flagged[role] = "ignored"
+			_check("ignored", who, "'%s %s' waiting 20 s with no hands on it" % [str(p.cues[0][0]), str(p.cues[0][1])])
+		elif p.cues.is_empty() and p.idle_in > 45.0 and f == "":
+			_flagged[role] = "idle"
+			_check("idle", who, "nothing to do and no hands on the controls for 45 s, task '%s'" % str(p.task))
+
+
+func _check(kind: String, who: String, what: String) -> void:
+	_event("check", {"text": "[check] %s %s at %s: %s" % [kind, who, clock(t), what], "kind": kind})
+
+
 static func _v(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.1), snappedf(v.y, 0.1), snappedf(v.z, 0.1)]
 
@@ -367,6 +526,8 @@ func _toast(text: String) -> void:
 ## a frame or two later (texture_get_data_async); elsewhere get_image() (a short stall, fine
 ## at twice a second). Scaling and the jpg run on a worker thread.
 func _shot() -> void:
+	if DisplayServer.get_name() == "headless":   # (a headless run has no picture: the log only)
+		return
 	if _busy > 2:      # (the disk or the GPU is behind: skip this one rather than queue up)
 		_frames_skipped += 1
 		return

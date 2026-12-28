@@ -11,3 +11,6 @@ fonts/*.import
 __pycache__/
 __pycache__/
 tools/_errors_seen.txt
+
+# The release job's build stamp (tools/release/release.ps1), only in the play folder
+build.txt
