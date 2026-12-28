@@ -93,10 +93,10 @@ TOWERS = {
     # Bowen Hills (the boom truck tutorial, scripts/bowen.gd, bowen_film.gd): John's pour of 1 Dec 2026 was in the dig
     # where the west half of the Showgrounds stables stood, south-east of the oval (he marked it, 29 Dec 2026). The site
     # as it is now is in tools/city/parks/bowen_hills_site.json. The ground is at about 7.8 m AHD. The tutorial has no
-    # floor pick, so the film ends 100 m north-north-east of the dig and 43 m up, looking down over it to the city
+    # floor pick, so the film ends 75 m north-north-east of the dig and 67 m up, looking down into it with the city
     # behind, and the game fades from there onto its own dig.
     "bowen": {"t": (329.8, 1426.0, 7.8), "hdir": (0.29, 0.956), "s": (2800.0, 300.0), "el": (36.0, 24.0),
-              "end_at": (100.0, 50.0, 8.0), "over": (160.0, 90.0)},
+              "end_at": (75.0, 75.0, 7.8), "over": (160.0, 110.0)},
 }
 TOWER = "spire"
 
