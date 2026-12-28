@@ -90,6 +90,15 @@ TOWERS = {
                    # (the golf course east of the site runs on into the next tile: with the street layer on one half
                    # only, it showed as a bright green wedge with a straight edge)
                    "street_at": [(6150.0, 2250.0)]},     # (one tile more: four ran a 22-frame run out of memory)
+    # Bowen Hills (the boom truck tutorial, scripts/bowen.gd): a basement dig beside the Showgrounds, off Gregory Tce,
+    # in the open lot there (the 2022 aerial; John's pour was in a dig at the Showgrounds, 1 Dec 2026). The street is
+    # at about 6.8 m AHD and the dig floor (the game's y = 0) 4.5 m under it (bowen.gd DIG_H). The model has no dig, so
+    # the film ends 9.5 m over the street, 34 m back from the footing (game 1.6, 14, 34 looking at the floor pick's
+    # focus 1.6, 0.5, -4), and the game flies the last of it live, down into the dig (fly_sites.gd bowen: the game's
+    # x runs SSE along the lot, turned 253 degrees, origin at model 375.15, 1278.98). In from the west-south-west,
+    # over the grass and figs, with the city behind.
+    "bowen": {"t": (373.4, 1265.9, 7.0), "hdir": (-0.956, -0.29), "s": (2800.0, 260.0), "el": (36.0, 24.0),
+              "end": ((343.1, 1267.5, 16.3), (379.4, 1278.6, 2.8)), "over": (70.0, 55.0)},
 }
 TOWER = "spire"
 
