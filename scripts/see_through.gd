@@ -58,6 +58,8 @@ var _near_mats := {}          # a part's own material -> its copy that also take
 ## twice a second. [node, near] pairs still to visit; at most CUT_BUDGET_US of it a frame.
 var _cut_queue: Array = []
 var _cut_next: Array = []
+const G_CUT_P := ["g_cut_p0", "g_cut_p1", "g_cut_p2", "g_cut_p3", "g_cut_p4", "g_cut_p5"]
+var _shared_n := -1   # how many cut-away materials there were when they were last told to read the globals
 const CUT_BUDGET_US := 1000
 
 
@@ -203,15 +205,21 @@ func update_see_through(delta: float) -> void:
 	if sent == _cut_sent:
 		return
 	_cut_sent = sent
-	for m in game._cut_mats.values() + _near_mats.values():
-		if _bar_mats.has(m):
-			continue      # (the barriers keep their own circles)
-		(m as ShaderMaterial).set_shader_parameter("cut_n", n)
-		(m as ShaderMaterial).set_shader_parameter("cut_p", ps)
-		(m as ShaderMaterial).set_shader_parameter("cut_slot", slot[0])
-		(m as ShaderMaterial).set_shader_parameter("cut_slot_y", slot[1])
-		(m as ShaderMaterial).set_shader_parameter("cut_near", near[0])
-		(m as ShaderMaterial).set_shader_parameter("cut_near2", near[1])
+	# (one set of globals the shared parts all read: cutaway.gdshaderinc cut_shared. Writing all
+	# six values to each of the ~460 materials every frame someone moved cost ~0.9 ms a frame)
+	var rs := RenderingServer
+	rs.global_shader_parameter_set("g_cut_n", n)
+	for i in 6:
+		rs.global_shader_parameter_set(G_CUT_P[i], ps[i])
+	rs.global_shader_parameter_set("g_cut_slot", slot[0])
+	rs.global_shader_parameter_set("g_cut_slot_y", slot[1])
+	rs.global_shader_parameter_set("g_cut_near", near[0])
+	rs.global_shader_parameter_set("g_cut_near2", near[1])
+	if _shared_n != game._cut_made.size():
+		_shared_n = game._cut_made.size()
+		for m in game._cut_mats.values() + _near_mats.values():
+			if not _bar_mats.has(m):   # (the barriers keep their own circles)
+				(m as ShaderMaterial).set_shader_parameter("cut_shared", true)
 
 
 func _section_slot() -> Array:
@@ -274,6 +282,7 @@ func _barrier_cut() -> void:
 		return
 	_bar_sent = sent
 	for m in mats:
+		(m as ShaderMaterial).set_shader_parameter("cut_shared", false)
 		(m as ShaderMaterial).set_shader_parameter("cut_n", n)
 		(m as ShaderMaterial).set_shader_parameter("cut_p", bp)
 		_bar_mats[m] = true
