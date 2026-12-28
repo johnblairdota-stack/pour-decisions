@@ -90,12 +90,12 @@ TOWERS = {
                    # (the golf course east of the site runs on into the next tile: with the street layer on one half
                    # only, it showed as a bright green wedge with a straight edge)
                    "street_at": [(6150.0, 2250.0)]},     # (one tile more: four ran a 22-frame run out of memory)
-    # Bowen Hills (the boom truck tutorial, scripts/bowen.gd, bowen_film.gd): a basement dig beside the Showgrounds, off
-    # Gregory Tce, in the open lot there (the 2022 aerial; John's pour was in a dig at the Showgrounds, 1 Dec 2026). The
-    # street is at about 6.8 m AHD. The model has no dig and the tutorial has no floor pick, so the film ends 100 m
-    # north-north-east of the lot and 43 m over the street, looking down over it to the city behind, and the game fades
-    # from there onto its own dig.
-    "bowen": {"t": (373.4, 1265.9, 7.0), "hdir": (0.29, 0.956), "s": (2800.0, 300.0), "el": (36.0, 24.0),
+    # Bowen Hills (the boom truck tutorial, scripts/bowen.gd, bowen_film.gd): John's pour of 1 Dec 2026 was in the dig
+    # where the west half of the Showgrounds stables stood, south-east of the oval (he marked it, 29 Dec 2026). The site
+    # as it is now is in tools/city/parks/bowen_hills_site.json. The ground is at about 7.8 m AHD. The tutorial has no
+    # floor pick, so the film ends 100 m north-north-east of the dig and 43 m up, looking down over it to the city
+    # behind, and the game fades from there onto its own dig.
+    "bowen": {"t": (329.8, 1426.0, 7.8), "hdir": (0.29, 0.956), "s": (2800.0, 300.0), "el": (36.0, 24.0),
               "end_at": (100.0, 50.0, 8.0), "over": (160.0, 90.0)},
 }
 TOWER = "spire"
