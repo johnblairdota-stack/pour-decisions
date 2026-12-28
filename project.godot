@@ -94,6 +94,61 @@ look_brush_tex={
 "value": "res://assets/looks/brush.png"
 }
 
+g_cut_n={
+"type": "int",
+"value": 0
+}
+
+g_cut_p0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_p1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_p2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_p3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_p4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_p5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_slot={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_near={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_near2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+g_cut_slot_y={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
