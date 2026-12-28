@@ -230,6 +230,8 @@ The tutorial starts with the shaft already up. The crew pumps the round tank flo
 
 A small footing at the Showgrounds, 574 Gregory Tce, Bowen Hills, as John watched it poured on 1 December 2026: an excavated basement with shored walls and red and white barriers along the top, and in it a strip footing with a pile cap off one end, between black formply forms braced with timber. Starter bars stand up out of it with yellow safety caps, and a pink nail on the forms marks how high the concrete goes. It's one pour, at ground level, off an SCP truck-mounted boom pump.
 
+**The fly-in.** Playing its card runs a film through the model of Brisbane first: out of the cloud north of the city, in over Windsor and down to the open lot beside the Showgrounds, off Gregory Tce, looking over it to the city. Then it fades onto the dig. Press A to skip it.
+
 The truck is white with SCP's red down its side, behind an orange mesh exclusion fence with a DANGER sign. Before the boom goes up, each of its four outriggers goes out (the pump operator holds A at each one): the leg's box slides out, a black pad goes down on the pink square sprayed on the ground (on timber dunnage on the side the boom pours to), then the red and white leg comes down onto it. The boom stays folded on the truck till its legs are down.
 
 **The truck's own start-up.** No slurry and no bin here: the pump operator sprays the hopper with the oil and diesel mix (hold A at the PUMP PANEL) so nothing sticks, the boom operator holds A to put the boom up in an A (an upside-down V, which helps the mix through), the line hand holds A to pinch the end hose shut, the pump starts (the horn goes), and the line hand presses A to lift the hose the moment the concrete kicks through: on the dot pays a bonus. The agitator fills the hopper no higher than the grate across its top. **The horn** goes every time the pump starts or stops pumping, with HORN: PUMPING or HORN: STOPPED over the hopper, so the agitator driver knows to feed or hold.
@@ -485,6 +487,7 @@ When the top slab's screeded, before it goes off, everyone playing signs it (bot
 | `scripts/icons.gd` | The job icons, drawn in code |
 | `scripts/coach.gd` | The water tower tutorial's coach panel |
 | `scripts/bowen.gd` | The boom truck tutorial's site: the dig at Bowen Hills, the footing's forms, the exclusion fence |
+| `scripts/bowen_film.gd` | The boom truck card's fly-in film (assets/fly/bowen.ogv), played before the job's built |
 | `scripts/edges_first.gd` | The boom truck tutorial's pour rule: the edges up to the pink nail first, then the middle |
 | `scripts/boom_truck.gd` | The truck boom's truck: body, outriggers, pads and dunnage |
 | `scripts/cue_badge.gd` | The button cue drawn in a close-up camera's corner |
@@ -530,6 +533,7 @@ Each slab prints its points and report, and the run ends with `TOPPED OUT with N
 | `--midclamp` | The clamp that fails is the one halfway up |
 | `--tutorial` | Plays the water tower tutorial |
 | `--boomtruck` | Plays the boom truck tutorial (the Bowen Hills footing) |
+| `--nofilm` | The boom truck card goes straight to its job, without its fly-in film |
 | `--incidents=N` | Incidents 0 (none) to 3 (chaos); autotest defaults to 1 |
 | `--bots=bronze` / `silver` / `gold` | Pins the bots' level |
 | `--noslips` | Bots never slip (to time a clean bot run) |

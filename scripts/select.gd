@@ -24,6 +24,7 @@ const QR := preload("res://scripts/qr.gd")
 const Story := preload("res://scripts/story.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const ComingSoon := preload("res://scripts/coming_soon.gd")
+const BowenFilm := preload("res://scripts/bowen_film.gd")
 const Trades := preload("res://scripts/trades.gd")
 
 const KITS := [
@@ -201,8 +202,19 @@ func arrive_done() -> void:
 ## The boom truck card: Bowen Hills is off the river and has one pour, so there's no flight in and no
 ## floor pick. Its job is built straight away behind the card's picture, which then fades off it.
 ## (Flying in landed on Riverlight's floor pick, under the water tower's page: John, 21 Dec.)
+## With its fly-in film (bowen_film.gd), the film plays over the picture first and the job's built
+## behind the film's last frame.
 func _start_bowen(c: Dictionary) -> void:
 	arriving = false
+	if BowenFilm.ready() and not OS.get_cmdline_user_args().has("--nofilm"):
+		var f := BowenFilm.new()
+		f.game = game
+		f.landed.connect(func():
+			_tower_picked(c)
+			pick(3)
+			TowerHand.uncover(1.0))
+		get_tree().root.add_child(f)
+		return
 	_tower_picked(c)
 	pick(3)
 	TowerHand.fade_cover(1.2)
