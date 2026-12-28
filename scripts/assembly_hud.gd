@@ -490,7 +490,9 @@ func _draw_boom_static() -> void:
 	for i in arms.size() - 1:
 		kx -= (x1 - x0) * float(arms[i]) / maxf(total, 0.01)
 		var ky := lerpf(ARM_Y + 8.0, ARM_Y, (kx - x0) / (x1 - x0))
-		_c.draw_line(Vector2(kx, ky + 2.0), Vector2(kx, 53.0), INK, 2.5)
+		# (only stubs at the top and bottom edges: a full seam ran through the words, critics 28 Dec)
+		_c.draw_line(Vector2(kx, ky + 2.0), Vector2(kx, ky + 9.0), INK, 2.5)
+		_c.draw_line(Vector2(kx, 47.0), Vector2(kx, 53.0), INK, 2.5)
 		_disc(Vector2(kx, ky + 1.0), 7.0, Color("2a3140"), INK, 2.0)
 	for bx in [x0 + 4.0, x1 - 4.0]:
 		_disc(Vector2(bx, ARM_MID), 13.0, Color("2a3140"))
@@ -845,7 +847,8 @@ func _draw_fault() -> void:
 	var big := 30 if mine else 22
 	var small := 24 if mine else 18
 	var w := clampf(maxf(_tw(title, big), _tw(sub, small)) + 96.0, 250.0 if mine else 200.0, 430.0 if mine else 360.0)
-	var r := Rect2(_riser_x() - 44.0 - w, y - (36.0 if mine else 28.0), w, 72.0 if mine else 56.0)
+	# (a person's box has room under its second line: it ran over the box's bottom edge, critics 28 Dec)
+	var r := Rect2(_riser_x() - 44.0 - w, y - (36.0 if mine else 28.0), w, (84.0 if sub != "" else 72.0) if mine else 56.0)
 	# (the call-out's always in the one place, clear of the close-ups; a
 	# line runs from it to the spot on the kit)
 	var spot := Vector2(_riser_x(), _tower_y(float(f.get("at", 0.5)))) if on_riser else _gp(Vector2(_hopper_x() + 94.0, _g - 96.0))
@@ -876,4 +879,4 @@ func _draw_fault() -> void:
 	var fs := _fit(title, big, room, big - 6)
 	_text(Vector2(tx, y + (0.0 if sub != "" else 10.0) - (0.0 if mine else 6.0)), title, fs, Color.WHITE)
 	if sub != "":
-		_text(Vector2(tx, y + (26.0 if mine else 16.0)), sub, _fit(sub, small, room, small - 4), Color.WHITE)
+		_text(Vector2(tx, y + (30.0 if mine else 16.0)), sub, _fit(sub, small, room, small - 4), Color.WHITE)

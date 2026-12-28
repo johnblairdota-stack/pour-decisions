@@ -345,7 +345,7 @@ const RESTART_AUTO := 16.0   # s tripped before the leading hand restarts it
 const SPIKE_PAY := [[0.5, 40, "Lightning stop"], [1.0, 25, "Quick stop"], [1.8, 15, "Pump stopped"], [99.0, 5, "Pump stopped, just"]]
 
 const STEP_INFO := {
-	"depress": "pressure off",
+	"depress": "reverse to 0 bar",
 	"open": "open the clamp",
 	"clean": "clean groove",
 	"kit": "fit new clamp",

@@ -93,7 +93,16 @@ func _update_hud_shown() -> void:
 
 func update_hud() -> void:
 	_update_hud_shown()
-	m.hud.set_tickets(_tickets(), m.phase_t)
+	# (a job nobody here is playing is dimmed: "Slump test the truck" sat up all pour like the
+	# player's own to-do, critics 28 Dec)
+	var mine := {}
+	for h in m.humans():
+		mine[String(h.role)] = true
+	var list: Array = _tickets()
+	for tk in list:
+		var r := String(tk.get("role", ""))
+		tk["crew"] = r != "" and not mine.has(r)
+	m.hud.set_tickets(list, m.phase_t)
 	# (no docket card: the slump test and its reading are in the close-up)
 	m.hud.show_docket({})
 	if m.bowen:
@@ -151,19 +160,20 @@ func update_hud() -> void:
 			if m._filled_ratio() >= 1.0:
 				var parts := []
 				if m._left.x > 0.01:
-					parts.append("vibrate %d%%" % int(ceil(m._left.x * 100.0)))
+					parts.append("poke")
 				if m._left.y > 0.02:
-					parts.append("screed %d%%" % int(ceil(m._left.y * 100.0)))
+					parts.append("screed")
 				# (the bull float and the broom: the crew carries on with them after the last load)
 				var fl: float = float(m.pour.float_ready_n) / maxf(1.0, m.pour.mask_n)
 				var br: float = float(m.pour.broom_ready_n) / maxf(1.0, m.pour.mask_n)
 				if fl > 0.01:
-					parts.append("bull float %d%%" % int(ceil(fl * 100.0)))
+					parts.append("float")
 				if br > 0.01:
-					parts.append("broom %d%%" % int(ceil(br * 100.0)))
+					parts.append("broom")
 				var tk: Array = m.ops.ticket()
 				if not tk.is_empty():
 					parts.append("washout")
+				# (names only, no percentages: "Left: screed 13%, bull float..." was cut off on the top bar, critics 28 Dec)
 				# ("Left:" first: with "to go" at the end, cut off on a TV, the list read as done. Round 5, 8 Dec)
 				m.hud.set_task(("Finish · left: " + ", ".join(parts)) if not parts.is_empty() else "Finish", "" if tk.is_empty() else "%s · %s" % [tk[0], tk[1]], "" if tk.is_empty() else String(tk[2]))
 				m.hud.set_progress(1.0 - clampf(maxf(m._left.x * 4.0, m._left.y * 4.0), 0.0, 1.0))

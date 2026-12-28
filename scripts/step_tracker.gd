@@ -16,7 +16,7 @@ const Trades := preload("res://scripts/trades.gd")
 const UI := preload("res://scripts/ui.gd")
 
 ## Short names for the repair steps (line.gd job_steps ops), as the rungs read them.
-const REPAIR_STEP := {"depress": "PRESSURE OFF", "open": "OPEN THE CLAMP", "clean": "CLEAN THE GROOVE", "kit": "NEW CLAMP",
+const REPAIR_STEP := {"depress": "REVERSE TO 0 BAR", "open": "OPEN THE CLAMP", "clean": "CLEAN THE GROOVE", "kit": "NEW CLAMP",
 	"close": "DO IT UP", "pin": "SAFETY PIN", "lower": "LOWER OLD PIPE", "pipe": "NEW PIPE"}
 const REPAIR_HEAD := {"clamp": "SWAP CLAMP %d", "burst": "REMAKE JOINT %d", "block": "SWAP PIPE AT CLAMP %d"}
 ## Riverlight's climb: who's on each stage (trades.gd CLIMB_SEAT "lattice").

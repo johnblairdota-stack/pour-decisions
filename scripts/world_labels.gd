@@ -107,6 +107,9 @@ func update_pops(delta: float) -> void:
 		var k := clampf(cam.global_position.distance_to(l.global_position) / 15.0 * (Main.BAND_CUE_K if cam == m.band_cam else 1.0), 0.5, 3.0)
 		l.scale = Vector3.ONE * k * (0.3 + 0.9 * minf(1.0, t * 6.0) - 0.2 * minf(1.0, t * 3.0))
 		l.modulate.a = clampf(1.6 - t, 0.0, 1.0)
+		# (the outline fades with the words: it stayed solid, so a fading pop read as dark words
+		# on the ground, "Rejected", "Pump stopped". Critics 28 Dec)
+		l.outline_modulate.a = l.modulate.a
 		if t > 1.6:
 			l.visible = false
 
