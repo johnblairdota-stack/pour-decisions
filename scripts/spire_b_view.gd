@@ -45,6 +45,10 @@ var crew := Crew.new()
 var line := Line.new()
 var ops := Ops.new()
 var sfx := Sfx.new()
+## The real game's splashes and dust (impact.gd): pour B's crew throw them on their slab too.
+var impact:
+	get:
+		return main.impact if main != null else null
 var hud := Hud.new()
 
 class Smoko:
