@@ -688,9 +688,8 @@ def dig(K, T, G, t):
     """A basement dig in an earthworks pad: a floor of trimmed clay, a shotcrete face, barriers along the top."""
     ring, top = [tuple(p) for p in t["ring"]], _rim(G, t)
     low = top - t["depth"]
-    for P in _cells(ring, 1.0, 1.0, 0.0):
-        K(t.get("col", "a38d6c")).add([(x, y, low + 0.06) for x, y in P], [list(range(len(P)))])
-    face, rnd = K(t.get("wall", "9c968b")), random.Random(5)
+    K(t.get("col", "a38d6c")).add([(x, y, low + 0.06) for x, y in ring], [list(range(len(ring)))])   # one flat floor
+    face = K(t.get("wall", "9c968b"))
     for p, q in zip(ring, ring[1:] + ring[:1]):
         a, d = math.atan2(q[1] - p[1], q[0] - p[0]), math.dist(p, q)
         face.box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, low - 0.2, d, 0.3, t["depth"] + 0.25, a)
