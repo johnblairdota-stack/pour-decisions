@@ -108,6 +108,11 @@ recorder existed. `compare.html` takes one take or a whole set on each side. Wit
 the scene from the list. The two play side by side, in step from the moment, each labelled with
 its build, at 0.25x to 4x, with an offset for a version that gets there sooner.
 
+On the PC, `powershell -ExecutionPolicy Bypass -File tools\replay\compare.ps1` (the desktop's **Compare clips**) opens
+compare.html with every set in `Documents\PourDecisions-takes` already there: pick the OLD and NEW version and the
+scene from lists, no folders to open. It serves that folder on localhost only, and new clips show up while a set is
+still filming.
+
 When a step's words change in the game, `check_scenes.sh` reports the scene as NEVER STARTED (it
 runs every scene headless in about 15 minutes in the cloud). Fix that scene's line in
 `scenes.txt`, and add a scene for anything new.

@@ -18,9 +18,9 @@ button,select,input[type=number]{background:#262626;color:#eee;border:1px solid 
 #clk{font-size:22px;font-weight:bold;min-width:170px}#help{font-size:12px;color:#888;padding:0 8px 6px}
 </style></head><body>
 <div id="top">
- <div id="A"><div class="pick"><label>Open the OLD take or set (a folder)<input type="file" webkitdirectory multiple></label></div>
+ <div id="A"><div class="pick"><label>Open the OLD take or set (a folder)<input type="file" webkitdirectory multiple></label><span class="vbox" style="display:none">OLD version <select class="ver"></select></span></div>
   <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
- <div id="B"><div class="pick"><label>Open the NEW take or set (a folder)<input type="file" webkitdirectory multiple></label></div>
+ <div id="B"><div class="pick"><label>Open the NEW take or set (a folder)<input type="file" webkitdirectory multiple></label><span class="vbox" style="display:none">NEW version <select class="ver"></select></span></div>
   <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
 </div>
 <div id="bar"><span id="scenebox" style="display:none">Scene <select id="scene"></select></span><input id="s" type="range" min="0" max="1000" value="0"><span id="clk">0:00.0</span>
@@ -34,7 +34,7 @@ button,select,input[type=number]{background:#262626;color:#eee;border:1px solid 
 const $ = id => document.getElementById(id);
 const S = { A: null, B: null }; let T = 0, timer = null;
 const fmt = t => (t < 0 ? '-' : '') + Math.floor(Math.abs(t) / 60) + ':' + (Math.abs(t) % 60).toFixed(1).padStart(4, '0');
-const readText = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
+const readText = f => f.url ? fetch(f.url).then(r => r.text()) : new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
 function crewLine(st) { return (st.crew || []).map(c => c.role + ' [' + c.who + ']' + (c.cue ? " '" + c.cue + "'" : c.task ? ' ' + c.task : '') + (c.held ? ' holding ' + c.held : '')).join('\n'); }
 // A side holds one take, or a whole set (take_all: one session a scene): SETS[side] = {scene: files}
 const SETS = { A: {}, B: {} };
@@ -58,6 +58,7 @@ function fillScenes() {
   $('scenebox').style.display = names.length > 1 ? '' : 'none';
 }
 async function load(side, fs, key) {
+  if (fs && fs.dir) fs = await listTake(fs.dir);   // (served by compare.ps1: fetch the take's file list)
   if (!fs) { S[side] = null; const el = $(side); el.querySelector('.name').textContent = 'no take of this scene on this side'; el.querySelector('img').removeAttribute('src'); el.querySelector('.st').textContent = ''; el.querySelector('.ev').innerHTML = ''; return; }
   key = fs[0].webkitRelativePath.split('/').slice(0, -1).filter(x => x !== 'frames').join('/') || key;
   const R = { name: key.split('/').pop(), fps: 2, t0: 0, frames: [], states: [], events: [], build: '' };
@@ -71,7 +72,7 @@ async function load(side, fs, key) {
     else if (['toast', 'phase', 'mark', 'check'].includes(ln.ev)) R.events.push([ln.t, ln.ev === 'check' ? 'problem' : ln.ev, ln.text || ln.phase || ln.why || '']);
     else if (ln.ev === 'print' && (ln.text || '').startsWith('ERR')) R.events.push([ln.t, 'problem', ln.text]);
   }
-  R.frames = fs.filter(f => /^f_\d+\.jpg$/.test(f.name)).map(f => [parseInt(f.name.slice(2, 8), 10) / R.fps, URL.createObjectURL(f)]).sort((a, b) => a[0] - b[0]);
+  R.frames = fs.filter(f => /^f_\d+\.jpg$/.test(f.name)).map(f => [parseInt(f.name.slice(2, 8), 10) / R.fps, f.url || URL.createObjectURL(f)]).sort((a, b) => a[0] - b[0]);
   R.t0 = t0 !== null ? t0 : (R.frames.length ? R.frames[0][0] : 0);
   R.hasTake = t0 !== null;
   S[side] = R; paint(side); show(0);
@@ -120,8 +121,46 @@ $('s').oninput = () => { const [lo, hi] = span(); show(lo + (hi - lo) * $('s').v
 $('pl').onclick = () => setPlay(!timer); $('sp').onchange = () => { if (timer) setPlay(true); };
 $('off').oninput = () => { paint('A'); paint('B'); show(T); };
 $('sw').onclick = () => { const a = S.A; S.A = S.B; S.B = a; paint('A'); paint('B'); show(T); };
+// Served by compare.ps1 (http://localhost): every filmed set is in the OLD and NEW version lists,
+// so nothing needs opening. New clips show up in the scene list by themselves.
+const ENC = s => s.split('/').map(encodeURIComponent).join('/');
+async function listTake(dir) {
+  const j = await (await fetch('/list?d=' + encodeURIComponent(dir))).json();
+  return j.files.map(n => ({ name: n.split('/').pop(), url: '/f/' + ENC(dir + '/' + n), webkitRelativePath: dir + '/' + n }));
+}
+let SERVED = [];
+function useSet(side, name) {
+  const set = SERVED.find(s => s.name === name); SETS[side] = {};
+  if (set) for (const t of set.takes) SETS[side][sceneOf(t)] = { dir: set.name + '/' + t };   // (the newest take of a scene wins)
+}
+async function refreshSets(first) {
+  let j; try { j = await (await fetch('/sets')).json(); } catch (e) { return; }
+  SERVED = j.sets || [];
+  for (const side of ['A', 'B']) {
+    const sel = document.querySelector('#' + side + ' .ver'), was = sel.value;
+    sel.innerHTML = '';
+    for (const s of SERVED) if (typeof s.takes === 'string') s.takes = s.takes.split(/[ |]/).filter(x => x);
+    for (const s of SERVED) { const o = document.createElement('option'); o.value = s.name; o.textContent = s.name + '  (' + s.takes.length + ' clips)' + (s.note ? '  ' + String(s.note).replace(/^version \S+ ?/, '') : ''); sel.appendChild(o); }
+    const keep = localStorage.getItem('cmp_' + side);
+    sel.value = SERVED.some(s => s.name === was) ? was : SERVED.some(s => s.name === keep) ? keep : (SERVED.length ? SERVED[side === 'A' ? 0 : SERVED.length - 1].name : '');
+    useSet(side, sel.value);
+  }
+  fillScenes();
+  if (first) { const sc = $('scene').value; await load('A', SETS.A[sc]); await load('B', SETS.B[sc]); show(0); }
+}
+if (location.protocol.startsWith('http')) {
+  for (const side of ['A', 'B']) {
+    const el = document.querySelector('#' + side + ' .pick');
+    el.querySelector('label').style.display = 'none'; el.querySelector('.vbox').style.display = '';
+    el.querySelector('.ver').onchange = async e => {
+      setPlay(false); localStorage.setItem('cmp_' + side, e.target.value); useSet(side, e.target.value); fillScenes();
+      await load(side, SETS[side][$('scene').value]); show(T);
+    };
+  }
+  refreshSets(true); setInterval(() => refreshSets(false), 30000);
+}
 document.onkeydown = e => {
-  if (e.target.type === 'number') return;
+  if (e.target.type === 'number' || e.target.tagName === 'SELECT') return;
   if (e.key === ' ') { e.preventDefault(); setPlay(!timer); }
   if (e.key === 'ArrowRight') { show(T + (e.shiftKey ? 1 : stepLen())); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { show(T - (e.shiftKey ? 1 : stepLen())); e.preventDefault(); }
