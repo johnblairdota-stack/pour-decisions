@@ -397,6 +397,14 @@ func top_out() -> void:
 		Settings.branded("Main contractor: Watpac Construction\n\n") +
 		"Your crew: $%s · %s\n%s%s" % [m.hud._thousands(m.score.total), m.score.rank_name(), medal_line, people_line()] +
 		"Pour it again from the pause menu · Tab to zoom further out")
+	if m.spire:
+		# (Spire's own words: the Riverlight lines above are that job's)
+		m._topout_text = (
+			Settings.branded("Spire Residences, 550 Queen St, Brisbane\n") +
+			"34 pours, from the L6 transfer slab to the roof\n" +
+			Settings.branded("Placing booms on masts up through the lift core, climbing with the core's jump form\n\n") +
+			"Your crew: $%s · %s\n%s%s" % [m.hud._thousands(m.score.total), m.score.rank_name(), medal_line, people_line()] +
+			"Pour it again from the pause menu · Tab to zoom further out")
 	if m._ink_node != null:
 		# (the signed square's bare concrete, left clear of the membrane)
 		m._ink_node.add_child(F.box(Vector3(Main.INK_SIZE.x + 0.3, 0.012, Main.INK_SIZE.y + 0.3), F.color_mat(Color("a8a49b")), Vector3(0, -0.008, 0), false))
