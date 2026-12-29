@@ -102,6 +102,9 @@ func update_hud() -> void:
 	for tk in list:
 		var r := String(tk.get("role", ""))
 		tk["crew"] = r != "" and not mine.has(r)
+		# (and it says whose it is: "Kiri: Slump test the truck")
+		if tk["crew"] and m.crew.crew.has(r):
+			tk["text"] = "%s: %s" % [String(m.crew.crew[r].char_name).capitalize(), tk["text"]]
 	m.hud.set_tickets(list, m.phase_t)
 	# (no docket card: the slump test and its reading are in the close-up)
 	m.hud.show_docket({})
