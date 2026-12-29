@@ -1,21 +1,21 @@
 {
- "about": "The Bowen Hills site as it stands in Dec 2026 (the boom truck tutorial's pour, 1 Dec): earthworks and a basement dig where the west half of the Showgrounds stables stood. Read by street_park.py.",
+ "about": "The Bowen Hills site as it stands in Dec 2026 (the boom truck tutorial's pour, 1 Dec): earthworks and a basement dig where the west three stables pavilions stood. Read by street_park.py.",
  "things": [
   {
    "kind": "sand",
-   "seen": "John marked it on a map (29 Dec 2026: the pour of 1 Dec was here; the stable sheds are half gone, earthworks round it); shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole",
+   "seen": "John marked the pour of 1 Dec 2026 on a map (29 Dec 2026): it was here, where the west three of the five stables pavilions (frontage bh5_stables_pavilion_117, b, c) stood; they are gone now and earthworks surround the dig. Shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole",
    "ring": [
     [
      300.7,
      1396.5
     ],
     [
-     370.1,
-     1427.4
+     378.3,
+     1431.1
     ],
     [
-     357.1,
-     1456.7
+     365.3,
+     1460.3
     ],
     [
      287.7,
@@ -26,19 +26,19 @@
   },
   {
    "kind": "treeless",
-   "seen": "John marked it on a map (29 Dec 2026: the pour of 1 Dec was here; the stable sheds are half gone, earthworks round it); shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole",
+   "seen": "John marked the pour of 1 Dec 2026 on a map (29 Dec 2026): it was here, where the west three of the five stables pavilions (frontage bh5_stables_pavilion_117, b, c) stood; they are gone now and earthworks surround the dig. Shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole",
    "ring": [
     [
      300.7,
      1396.5
     ],
     [
-     370.1,
-     1427.4
+     378.3,
+     1431.1
     ],
     [
-     357.1,
-     1456.7
+     365.3,
+     1460.3
     ],
     [
      287.7,
@@ -48,19 +48,19 @@
   },
   {
    "kind": "dig",
-   "seen": "John marked it on a map (29 Dec 2026: the pour of 1 Dec was here; the stable sheds are half gone, earthworks round it); shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole",
+   "seen": "John marked the pour of 1 Dec 2026 on a map (29 Dec 2026): it was here, where the west three of the five stables pavilions (frontage bh5_stables_pavilion_117, b, c) stood; they are gone now and earthworks surround the dig. Shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole",
    "ring": [
     [
      304.2,
      1405.8
     ],
     [
-     361.8,
-     1431.4
+     370.0,
+     1435.0
     ],
     [
-     354.5,
-     1447.8
+     362.7,
+     1451.5
     ],
     [
      296.9,
@@ -86,8 +86,8 @@
      24.0
     ],
     [
-     328.7,
-     1422.1,
+     332.3,
+     1423.8,
      10,
      0.6,
      24.0
@@ -102,49 +102,20 @@
    ]
   },
   {
-   "kind": "shed",
-   "seen": "John marked it on a map (29 Dec 2026: the pour of 1 Dec was here; the stable sheds are half gone, earthworks round it); shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole; the east half of the stables (osm 624554738) still stands: plan from the 2022 aerial, height a guess",
-   "corners": [
-    [
-     359.2,
-     1454.3
-    ],
-    [
-     415.8,
-     1479.5
-    ],
-    [
-     426.0,
-     1456.7
-    ],
-    [
-     369.4,
-     1431.5
-    ]
-   ],
-   "h": 5.5,
-   "rise": 1.4,
-   "roof": "a7abad",
-   "wall": "8d9294",
-   "clear": [
-    624554738
-   ]
-  },
-  {
    "kind": "wall",
-   "seen": "John marked it on a map (29 Dec 2026: the pour of 1 Dec was here; the stable sheds are half gone, earthworks round it); shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole",
+   "seen": "John marked the pour of 1 Dec 2026 on a map (29 Dec 2026): it was here, where the west three of the five stables pavilions (frontage bh5_stables_pavilion_117, b, c) stood; they are gone now and earthworks surround the dig. Shape by eye from his 1 Dec site photos and the 24 Dec 2026 Mapillary dashcam frames (white hoarding on the street); the 2022 aerial still shows the sheds whole (the hoarding)",
    "path": [
     [
      300.2,
      1395.2
     ],
     [
-     371.0,
-     1426.7
+     379.2,
+     1430.4
     ],
     [
-     368.9,
-     1431.3
+     377.2,
+     1435.0
     ]
    ],
    "h": 2.4,
@@ -156,15 +127,15 @@
    "seen": "guess (site sheds by the hoarding, as on most sites)",
    "list": [
     [
-     350.4,
-     1452.0,
+     357.7,
+     1455.3,
      6,
      3,
      24.0
     ],
     [
-     344.0,
-     1449.2,
+     351.3,
+     1452.4,
      6,
      3,
      24.0
@@ -184,8 +155,8 @@
      "3d8b4f"
     ],
     [
-     328.9,
-     1441.4,
+     333.4,
+     1443.4,
      204.0,
      "tipper",
      "f2f2ee",
