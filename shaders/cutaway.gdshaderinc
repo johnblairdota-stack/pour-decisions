@@ -75,13 +75,28 @@ int cut_near_zone(vec3 wp) {
 	return 0;
 }
 
-// The colour a part shows: hatched where the section cut runs through it.
-vec3 cut_section(vec3 albedo, vec3 v, mat4 inv_view, vec2 frag) {
-	if (!near_on) {
-		return albedo;
+// The section slot's band (clip review, 30 Dec: its old 0.9 m dithered fade read as a white
+// mush): a crisp cut with a thin hatched edge, like the deck's section cut.
+const float SLOT_EDGE = 0.22;  // m, the hatched band along the slot's sides, top and bottom
+// How far into the slot `wp` is (m from its nearest side), or -1 outside it.
+float cut_slot_e(vec3 wp) {
+	vec4 sl = cut_slot_v();
+	if (sl.w < 0.5) {
+		return -1.0;
 	}
+	vec3 sy = cut_slot_y_v();
+	if (wp.z > sl.z && wp.z < sy.z && wp.y > sy.x && wp.y < sy.y) {
+		return min(min(wp.x - sl.x, sl.y - wp.x), min(wp.y - sy.x, sy.y - wp.y));
+	}
+	return -1.0;
+}
+
+// The colour a part shows: hatched where the section cut or the slot runs through it.
+vec3 cut_section(vec3 albedo, vec3 v, mat4 inv_view, vec2 frag) {
 	vec3 wp = (inv_view * vec4(v, 1.0)).xyz;
-	if (cut_near_zone(wp) != 2) {
+	float se = cut_slot_e(wp);
+	bool edge = se >= 0.0 && se < SLOT_EDGE;
+	if (!edge && (!near_on || cut_near_zone(wp) != 2)) {
 		return albedo;
 	}
 	return fract((frag.x + frag.y) / 9.0) < 0.45 ? vec3(0.17, 0.18, 0.21) : vec3(0.56, 0.55, 0.51);
@@ -101,15 +116,9 @@ bool cut_hidden(vec3 v, mat4 view, mat4 inv_view, vec2 frag) {
 	if (near_on && cut_near_zone((inv_view * vec4(v, 1.0)).xyz) == 1) {
 		return true;
 	}
-	vec4 sl = cut_slot_v();
-	if (sl.w > 0.5) {
-		vec3 sy = cut_slot_y_v();
-		vec3 wp = (inv_view * vec4(v, 1.0)).xyz;
-		if (wp.z > sl.z && wp.z < sy.z && wp.y > sy.x && wp.y < sy.y) {
-			// (soft at its two sides, so the floors either side fade in)
-			float e = min(min(wp.x - sl.x, sl.y - wp.x), min(wp.y - sy.x, sy.y - wp.y) * 2.0);
-			a = 1.0 - smoothstep(0.0, 0.9, e);
-		}
+	// (the slot: cut clean past its hatched edge, cut_section)
+	if (cut_slot_e((inv_view * vec4(v, 1.0)).xyz) >= SLOT_EDGE) {
+		return true;
 	}
 	int cn = cut_count();
 	for (int i = 0; i < 6; i++) {
