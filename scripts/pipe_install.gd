@@ -234,6 +234,8 @@ func watch(delta: float, rising: bool, moving: bool) -> void:
 			snag_t = -1.0
 			hold_t = 2.0
 			mc.game.sfx.hit("clank")
+			mc.game.impact.sparks(at, Vector3.UP, 14)
+			mc.game.impact.jolt(at, 0.3)
 			mc.game.pop("BANG: CAUGHT THE EDGE", at + Vector3(0, 0.6, 0), Color("ff8a1f"))
 			mc.game.hud.toast("The column banged the slab edge: nobody called all stop. Crane eases it clear", 2.2)
 	elif snag_in > 0.0 and rising:
@@ -413,6 +415,8 @@ func update(delta: float) -> void:
 			mc.lifted = target
 			mc.hoist = "held"
 			g.sfx.hit("thunk")
+			g.impact.jolt(_mark_at(), 0.15)
+			g.impact.steam(_mark_at(), Vector3.UP, 4, Color(0.6, 0.6, 0.6, 0.4))
 			g.pop("ON THE PIPE · LANDED SOFT", _mark_at(), Color("7cd992"))
 			var dog = g.crew.crew.get("line")
 			if not _hard and dog != null:

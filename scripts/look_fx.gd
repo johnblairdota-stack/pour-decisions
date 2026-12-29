@@ -77,6 +77,21 @@ static func blob(size: Vector2) -> Decal:
 	d.visible = lite
 	return d
 
+## A small tight contact shadow right under someone's boots, on every setting: the sun's shadow
+## lands off to one side, and from the couch a person can look like they're floating over the
+## deck without a dark spot where they stand (gamedev graphics.md, "floating").
+static func contact(size: Vector2) -> Decal:
+	if _blob_tex == null:
+		_blob_tex = _soft(64, 0.0, 1)
+	var d := _decal(_blob_tex, Vector3(size.x, 0.7, size.y), Color(0, 0, 0, 0.38))
+	d.position = Vector3(0, 0.05, 0)
+	# (fades out fast above the ground, so it darkens the deck and not their boots)
+	d.upper_fade = 1.0
+	d.lower_fade = 0.6
+	d.distance_fade_begin = 50.0
+	d.distance_fade_length = 20.0
+	return d
+
 ## The site's wear on the ground, under `root` (line.gd and ops.gd say where
 ## the bay, hopper, pump, pit and ladder are).
 static func grime(root: Node3D, LineScript, OpsScript) -> void:

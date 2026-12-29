@@ -126,6 +126,9 @@ func hose_work(p, delta: float) -> void:
 	# Both hands on the hose, in front at the middle: the back hand low, the
 	# front one reaching out along it (the hose is drawn through them)
 	var sway := 0.04 * sin(m.phase_t * 3.0)
+	# (each stroke of the pump shoves the hose back into their hands: the arms give with the push)
+	if m.pumping and m.line != null:
+		sway += 0.14 * absf(sin(float(m.line.get("_knock_phase")) * PI / 0.8))
 	p.pose_arms(Vector3(-1.25 + sway, 0, 0.36), Vector3(-0.75 - sway, 0, -0.36))
 	if m.ops.radio(p):
 		m.hose_call = false

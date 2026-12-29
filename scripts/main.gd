@@ -29,6 +29,7 @@ const PlayerScript := preload("res://scripts/player.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const PourScript := preload("res://scripts/pour.gd")
 const SfxScript := preload("res://scripts/sfx.gd")
+const ImpactScript := preload("res://scripts/impact.gd")
 const ClimbScript := preload("res://scripts/climb.gd")
 const MastClimb := preload("res://scripts/mast_climb.gd")
 const MastErect := preload("res://scripts/mast_erect.gd")
@@ -310,6 +311,7 @@ var rig: Node3D
 var ground_st: Node3D
 var pour
 var sfx
+var impact          # splashes, dust, sparks, marks and squash (impact.gd)
 var climb
 var line
 var poker
@@ -471,6 +473,9 @@ func _ready() -> void:
 	add_child(camera)
 	sfx = SfxScript.new()
 	add_child(sfx)
+	impact = ImpactScript.new()
+	impact.game = self
+	add_child(impact)
 	if not OS.get_cmdline_user_args().has("--noinset"):
 		close_ups.build_insets()
 	close_ups.build_band()
@@ -1636,7 +1641,9 @@ func _process(delta: float) -> void:
 		if phase != "sign" and phase != "changeover":
 			p.walk(delta, Callable(self, "_walkable").bind(p), cam_yaw)
 			if p.stepped:
-				sfx.step(_underfoot(p), 0.3 if p.bot else 1.0, p.global_position)
+				var under := _underfoot(p)
+				sfx.step(under, 0.3 if p.bot else 1.0, p.global_position)
+				impact.step(p.global_position, under, 1.0, p.model.rotation.y + p.rotation.y)
 		if tutorial and p.zone == "deck" and p.busy == "" and not walk_area.walkable(p.position, "deck"):
 			# Never left standing off the edge of the round deck
 			var flat := Vector2(p.position.x, p.position.z)
@@ -2184,6 +2191,7 @@ func _update_pour(delta: float) -> void:
 		if _lump_t > 0.25:
 			_lump_t = 0.0
 			sfx.hit("plop")
+			impact.splash(pour.global_position + Vector3(lump.x, pour.height_at(lump), lump.z), 0.7)
 	if q > 0.0:
 		pour.deposit(hose_local, q)
 		# A wet load bleeds where it lands: a weak, watery patch in the slab
@@ -3120,8 +3128,14 @@ func _update_stream() -> void:
 		_stream_mats[want_col.to_html()] = F.color_mat(want_col)
 	stream.material_override = _stream_mats[want_col.to_html()]
 	var drop := maxf(0.1, top.y - floor_y)
-	stream.scale = Vector3(1.0 + sin(phase_t * 25.0) * 0.1, drop, 1.0 + cos(phase_t * 21.0) * 0.1)
+	# (it surges with each stroke of the pump's pistons: thicker and harder on the push, easing
+	# between, so the stroke can be seen at the hose as well as heard at the pump)
+	var surge: float = absf(sin(float(line.get("_knock_phase")) * PI / 0.8)) if pumping and line != null else 0.5
+	var thick := lerpf(0.82, 1.22, surge)
+	stream.scale = Vector3((1.0 + sin(phase_t * 25.0) * 0.1) * thick, drop, (1.0 + cos(phase_t * 21.0) * 0.1) * thick)
 	stream.position = Vector3(top.x, floor_y + drop * 0.5, top.z)
+	# (where it lands: a crown of drops kicking up, splats and rings)
+	impact.pour_at(Vector3(top.x, floor_y, top.z), lerpf(0.35, 1.0, surge) if pumping else 0.4, want_col, get_process_delta_time())
 
 # ------------------------------------------------------------------ HUD and camera
 

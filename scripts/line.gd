@@ -1370,6 +1370,9 @@ func _start_spike(cause: String) -> void:
 	_spike_cause = cause
 	stats["spikes"] += 1
 	game.sfx.hit("hiss")
+	# (the line kicks: a jolt and a breath of oil mist off the pump's rams)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 10)
+	game.impact.jolt(PUMP_POS, 0.25)
 	# (said once: the gauge close-up with its A, the red A over the pump
 	# operator and their phone. No banner, no ticket.)
 	var op = game.crew.crew.get("pump") if game.crew else null
@@ -1455,6 +1458,8 @@ func kill_pump(p) -> void:
 			game.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"))
 			break
 	game.sfx.hit("thunk")
+	# (killed: the pressure lets go in a puff, and the pump settles on its legs)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 14)
 	if react < float(SPIKE_PAY[0][0]):
 		p.bark("%.1f s KILL" % react)
 	p.bounce()
@@ -1684,6 +1689,8 @@ func _burst() -> void:
 	grout_spray.emitting = true
 	game.shake = 1.0
 	game.sfx.hit("bang")
+	game.impact.splash(at, 1.0, game.impact.CONCRETE, maxf(0.0, at.y - 3.0))
+	game.impact.sparks(at, Vector3.UP, 14)
 	game.hud.toast("C%d BURST!" % (fail_i + 1), 2.0)
 	if job_kind == "block":
 		_clear_job()
@@ -1884,6 +1891,10 @@ func _set_truck(t: Dictionary, s: String) -> void:
 	# and the chute's swung down for a pour and stowed after
 	if (was == "back" and s != "back") or s == "leave":
 		game.sfx.hit("air_brake")
+		# (a burst of air under the back wheels, and it rocks on its springs)
+		var tn: Node3D = t["node"]
+		for sd in [-1.0, 1.0]:
+			game.impact.steam(tn.global_transform * Vector3(-3.4, 0.5, 1.2 * sd), Vector3(0, 0.3, 0) + tn.global_transform.basis.z * sd, 6)
 	if s in ["pour", "leave_wait"] and was != "ready":
 		game.sfx.hit("chute_rattle")
 	if s == "pour":
@@ -2190,6 +2201,7 @@ func truck_blocks(pt: Vector3) -> bool:
 
 func _update_trucks(delta: float) -> void:
 	_arrive_t -= delta
+	_truck_dust(delta)
 	if KERB:
 		# Just in time: the next load's called up from the plant's holding yard when the ready
 		# spot empties, and not before. Nothing waits in Ann St.
@@ -2479,6 +2491,28 @@ func _update_trucks(delta: float) -> void:
 		_line(chute_stream, mouth, HOPPER + Vector3(0.0, 1.2, 0), stream_r)
 	_signal_tags(feeding, delta)
 
+## Dust kicked up off the hardstand by a truck's back wheels while it's moving (each truck's
+## speed from where it was last frame).
+func _truck_dust(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	for t in trucks:
+		var node: Node3D = t["node"]
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		var at := node.global_position
+		var was: Vector3 = t.get("_dust_at", at)
+		t["_dust_at"] = at
+		var v := (at - was).length() / delta
+		if v < 0.8 or v > 30.0 or at.y > 1.0:
+			continue
+		t["_dust_t"] = float(t.get("_dust_t", 0.0)) - delta
+		if float(t["_dust_t"]) > 0.0:
+			continue
+		t["_dust_t"] = clampf(0.5 / v, 0.08, 0.4)
+		var sd := 1.0 if randf() < 0.5 else -1.0
+		game.impact.dust(node.global_transform * Vector3(-3.2, 0.0, 1.15 * sd), clampf(v * 0.12, 0.35, 0.8))
+
 ## The chute running on trust while the slump test's done (from the moment
 ## the sample's in the barrow until the call, up to TRUST_M3).
 var _trust_feed = null
@@ -2680,6 +2714,7 @@ func _chute_flow(t: Dictionary, delta: float) -> float:
 				game.pop("Hopper's spilling over!", PUMP_POS + Vector3(0, 3.0, 0), Color("ff4d4d"))
 				game.score.award(op, -8, "Hopper spilled over")
 				game.sfx.hit("plop")
+				game.impact.splash(HOPPER + Vector3(0.9, 0.05, 0), 0.8, game.impact.CONCRETE, 0.02)
 			if _spill_t > 2.0:
 				# The driver eases it back himself
 				chute = 2
@@ -4028,6 +4063,8 @@ func _heard(what: String) -> void:
 func _tap_found(at: Vector3) -> void:
 	_heard("found")
 	game.sfx.hit("thud")
+	# (the hammer's dead note on the plug: no ring, a puff of dried grout off the pipe)
+	game.impact.steam(at, Vector3.UP, 5, Color(0.7, 0.68, 0.64, 0.55))
 	tap_label.position = at
 	tap_label.text = "THUD: PLUG'S HERE"
 	tap_label.modulate = Color("ff4d4d")
@@ -4071,18 +4108,26 @@ func _hammer(p, hit: bool, target: Vector3) -> void:
 	_hammer_frame = Engine.get_process_frames()
 	var dt := get_process_delta_time()
 	# (a held A keeps hitting at a steady pace: a new blow once the last one's back up)
+	var was_t := _blow_t
 	if hit and _blow_t > 0.32:
 		_blow_t = 0.0
+		was_t = -1.0
 	else:
 		_blow_t += dt
 	var raise: float   # 0 = the head on the target, up to 1.7 rad cocked back over the shoulder
 	var arm: float
+	# (the swing speeds up all the way in, the head sits on the steel a beat after the hit so the
+	# blow reads as landing, then comes back up)
 	if _blow_t < 0.12:
-		raise = lerpf(1.7, 0.0, _blow_t / 0.12)
-		arm = lerpf(-2.9, -1.0, _blow_t / 0.12)
+		var e := _blow_t / 0.12
+		raise = lerpf(1.7, 0.0, e * e)
+		arm = lerpf(-2.9, -1.0, e * e)
+	elif _blow_t < 0.16:
+		raise = 0.0
+		arm = -1.0
 	elif _blow_t < 0.32:
-		raise = lerpf(0.0, 1.7, (_blow_t - 0.12) / 0.2)
-		arm = lerpf(-1.0, -2.6, (_blow_t - 0.12) / 0.2)
+		raise = lerpf(0.0, 1.7, (_blow_t - 0.16) / 0.16)
+		arm = lerpf(-1.0, -2.6, (_blow_t - 0.16) / 0.16)
 	else:
 		raise = 1.7
 		arm = -2.6
@@ -4121,6 +4166,10 @@ func _hammer(p, hit: bool, target: Vector3) -> void:
 	handle_n.scale = Vector3(1.0, reach - 0.07, 1.0)
 	handle_n.position = Vector3(0, -(reach - 0.07) * 0.5, 0)
 	(_hammer_node.get_node("Head") as Node3D).position = Vector3(0, -reach, 0)
+	# (the blow lands: sparks off the steel back towards the swing, a nudge of the screen)
+	if was_t < 0.12 and _blow_t >= 0.12:
+		game.impact.sparks(target, (grip - target).normalized() + Vector3.UP * 0.6, 8)
+		game.impact.jolt(target, 0.06)
 
 ## Where on clamp `c` the hammer lands: the wedge's head (driving it home) or its thin end
 ## (knocking it out), half A or B's back (seating them, breaking the grout), or the joint.
@@ -4880,9 +4929,23 @@ func add_truck_boom_body() -> void:
 	BoomTruck.build(pump_unit, legs, 1.0 if to_slab.dot(SIDE) >= 0.0 else -1.0)
 	set_outriggers([0.0, 0.0, 0.0, 0.0])
 
+var _leg_was: Array = []
 func set_outriggers(v: Array) -> void:
+	_leg_was.resize(legs.size())
 	for i in legs.size():
-		BoomTruck.pose_leg(legs[i], clampf(v[i], 0.0, 1.0))
+		var u := clampf(v[i], 0.0, 1.0)
+		BoomTruck.pose_leg(legs[i], u)
+		# (a pad dropped on its pink mark, then the foot coming down hard on it: a thump, dust off the
+		# ground, and the truck takes its weight)
+		var was = _leg_was[i]
+		if was != null and game != null and game.impact != null:
+			var foot := (legs[i].get_node("Foot") as Node3D).global_position
+			foot.y = 0.02
+			if float(was) < 0.55 and u >= 0.55:
+				game.impact.dust(foot, 0.5)
+			elif float(was) < 0.999 and u >= 0.999:
+				game.impact.thud(foot, 0.45)
+		_leg_was[i] = u
 
 
 ## What the HUD needs to show about the pump and trucks.

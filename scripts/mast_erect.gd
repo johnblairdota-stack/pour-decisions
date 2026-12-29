@@ -686,6 +686,8 @@ func _effects(s: Dictionary) -> void:
 		g.erect_column(stood, true)
 		g.line.rebuild_riser()
 		g.sfx.hit("thunk")
+		# (the column's foot sits down on its mark: dust off the slab, a jolt)
+		g.impact.thud(_m(), 0.7)
 		g.pop("ON THE MARK", _m() + Vector3(1.5, 1.6, 0), Color("7cd992"))
 	elif id == "legs":
 		g.spire_col_fix = 1
@@ -734,6 +736,7 @@ func _stand(i: int) -> void:
 	g.erect_column(stood, true)
 	g.line.rebuild_riser()
 	g.sfx.hit("thunk")
+	g.impact.jolt(_col_top(), 0.2)
 	g.pop("%.0f m UP" % stood, _col_top() + Vector3(1.5, 0.5, 0), Color("7cd992"))
 
 func _finish() -> void:
@@ -774,6 +777,7 @@ func _finish() -> void:
 func update(delta: float) -> void:
 	if not active:
 		return
+	game.impact.hanging("mast_erect", _load, Vector2(2.4, 2.4))
 	# (the building's opened up along the column while the work's on the floor below)
 	open_air = not bool(focus()[2])
 	step_t += delta
@@ -851,6 +855,7 @@ func handle_player(p, delta: float) -> bool:
 			prog = 0.0
 			count += 1
 			game.sfx.hit("thunk" if kind == "job" else "clank")
+			_hand_sparks(p)
 			if count >= n:
 				game.score.award(p, 5 * n if kind == "job" else 15, "Erection day")
 				if kind == "land":
@@ -877,6 +882,7 @@ func _side_go(p, j: Dictionary, delta: float) -> bool:
 			j["prog"] = 0.0
 			j["count"] = c + 1
 			game.sfx.hit("thunk")
+			_hand_sparks(p)
 			if c + 1 >= n:
 				j["done"] = true
 				game.score.award(p, 5 * n, "Erection day")
@@ -1115,3 +1121,10 @@ func focus() -> Array:
 		var inside: bool = float(s["y"]) < foot - 1.0      # (the floor below: the legs, the pads, the wedges)
 		return [Vector3(m.x, float(s["y"]) + 0.8, m.z), 9.0 if inside else 16.0, inside, inside]
 	return [(s["at"] as Vector3) + Vector3(0, 1.5, 0), 16.0, false]
+
+
+## A pin or a wedge driven home: sparks off the steel at the worker's hands.
+func _hand_sparks(p) -> void:
+	var h = p.get("hand_r") if p != null else null
+	if h is Node3D and (h as Node3D).is_inside_tree():
+		game.impact.sparks((h as Node3D).global_position, Vector3.UP, 5)

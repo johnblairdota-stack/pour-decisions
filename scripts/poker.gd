@@ -183,6 +183,9 @@ func _work(who, st: Dictionary, holding: bool, delta: float, compact_t: float) -
 				st["state"] = "in"
 				st["t"] = 0.0
 				st["done_t"] = 0.0
+				# (the head goes in: a ring shivers out across the surface and a few flecks jump)
+				var top: Vector3 = pour.global_position + Vector3(local.x, pour.height_at(local), local.z)
+				game.impact.splash(top, 0.0, game.impact.CONCRETE)
 				st["bled"] = false
 				st["raw0"] = maxi(1, pour.raw_count(local, R))
 				# Pay follows the raw concrete this plunge really compacts:

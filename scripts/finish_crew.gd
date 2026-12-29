@@ -284,6 +284,9 @@ func _float(p, delta: float) -> void:
 	var r := _work_float(p, hd[0], hd[1], hold and on_slab, delta)
 	if hold and on_slab and fmod(float(st["slide"]), 1.1) < delta * 3.0:
 		game.sfx.hit("scrape")
+		# (the float draws the cream up: a glossy smear that dulls off behind it)
+		if prop != null:
+			game.impact.mark(prop.global_position, Vector2(1.1, 0.5), Color(0.82, 0.83, 0.84, 0.35), 3.0, false, p.model.rotation.y)
 	st["gold"] = maxf(0.0, float(st["gold"]) - delta)
 	if r.x > 0:
 		st["gold"] = 0.35

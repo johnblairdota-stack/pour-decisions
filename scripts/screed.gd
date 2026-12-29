@@ -260,6 +260,11 @@ func handle_player(p, delta: float, near := "") -> bool:
 			_scrape_t = 0.28
 			if not game.sfx.has_loop("screed"):
 				game.sfx.hit("scrape")
+			# (the roll of surplus slops a little off one end of the board as it's sawed)
+			if carry > 0.04:
+				var end: Vector3 = p.global_position + fwd * REACH + right * (BOARD * 0.5 * (1.0 if randf() < 0.5 else -1.0))
+				end.y = pour.global_position.y + pour.SLAB
+				game.impact.splash(end, 0.0, game.impact.CONCRETE)
 			game.haptic(p, "18")
 		_gold_t = maxf(0.0, _gold_t - delta)
 		Motion.ask(p, Motion.PULL)
