@@ -33,7 +33,8 @@ foreach ($line in $runs) {
   $ud = Join-Path $env:TEMP ("pdrec_" + $name)
   New-Item -ItemType Directory -Force -Path $ud | Out-Null
   $gargs = @("--path", $repo, "--resolution", "1280x720", "--position", "40,40", "--fixed-fps", $fps, "--write-movie", (Join-Path $Out "$name.avi"),
-    "--quit-after", $max, "-s", "res://tools/record/rec_wrap.gd", "--", "--autotest", "--nophones", "--graphics=lite") + $rest
+    "--quit-after", $max, "-s", "res://tools/record/rec_wrap.gd", "--", "--autotest", "--nophones", "--graphics=lite",
+    ("--replay=" + (Join-Path $Out "replays")), "--replaytag=$name") + $rest   # (a replay beside each video: tools/replay)
   $env:APPDATA = $ud
   $proc = Start-Process -FilePath $Godot -ArgumentList $gargs -PassThru -WindowStyle Normal `
     -RedirectStandardOutput (Join-Path $Out "$name.log") -RedirectStandardError (Join-Path $Out "$name.err")

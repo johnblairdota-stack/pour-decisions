@@ -1,0 +1,97 @@
+# Playtest replays
+
+A dev tool so John can play, jot down times ("12:40 truck hand stuck at the bay"), and a Claude
+thread can later look at exactly what was on screen and what the game was doing then. It records
+pictures and a log. It is not a re-simulation: the game isn't deterministic (bots roll dice,
+physics), so playing the inputs back wouldn't show the same thing.
+
+## While playing (scripts/replay_rec.gd)
+
+- It turns on by itself whenever the game runs windowed on a PC. Test runs don't record unless
+  you add `--replay`. `--noreplay` turns it off.
+- **REC 12:34** in the bottom left corner is the session clock. Write that time in your notes, or
+  just the PC's clock time ("7:42 pm"). Both work.
+- **F9** drops a mark at that moment and pauses the game while you type a few words about it
+  (Enter saves; Esc keeps the mark with no words). **F10** pauses or resumes recording.
+- The version is stamped on every session (`build` in session.json and beside the REC clock):
+  the release job writes `build.txt` (release name, main's commit, date) into the play folder; a
+  git clone shows its branch and commit. `scripts_md5` tells two runs of the same build apart if
+  the code was changed locally.
+- Trouble is flagged by itself (`check` events): a person's button waiting 20 s with no hands on
+  it, a person idle 45 s, Macca covering a person, the frame rate under 20 for 3 s, and in bot runs
+  every run_stats.gd [check]. Errors are logged too.
+- One session runs from launch to quit, through restarts and tower changes.
+- Where it goes: `Documents\PourDecisions-replays\<date-time>\`, next to the play folder. The
+  release backup, the tablet copy and Godot's importer don't touch it. If that can't be written,
+  it uses `user://replays`. `--replay=<dir>` puts it somewhere else.
+- Size: 2 pictures a second at 960 wide, about 150-250 MB an hour. The oldest sessions are
+  deleted once all of them pass 2.5 GB.
+
+A session folder holds:
+
+| File | What's in it |
+| --- | --- |
+| `session.json` | start time (PC clock), tower, window size, renderer, launch flags |
+| `log.jsonl` | a `state` line every second (phase, level, fps, the toast and signal on screen, the camera, and for each job: who drives it (P1 phone, P2 pad, bot, covered), where they stand, their task, the button they're on and how far along it is, what they're holding, how long a person's been idle), plus `phase`, `toast`, `signal`, `scene`, `mark` and `print` events (every line the game prints, errors included) as they happen |
+| `frames/f_NNNNNN.jpg` | the screen; NNNNNN is the session time in half seconds |
+
+On Forward+ (John's PC) the screen is read back from the GPU without stalling the frame. Other
+renderers use `get_image()`. Saving the jpg runs on a worker thread.
+
+## Watching one: tools/replay/player.html
+
+Open `tools/replay/player.html` (in the play folder too) in a browser. No server or Python needed.
+- **Open a playtest or bot replay folder**: pick a session folder (or the whole replays folder:
+  it opens the newest session).
+- **Open a clip**: pick a recording's `.mp4` and its `.log` (tools/record). Its [check] lines
+  carry the video time, so the problems line up with the video. Newer recordings also get a
+  `replays/` folder beside the videos: pick that session's `log.jsonl` with the `.mp4` to get the
+  whole game log alongside the video.
+- Play at 1x to 16x, step a picture at a time, type a time (REC "12:34" or the PC's "7:42pm"),
+  jump to the next or previous mark or problem, click any line in the list. Marks are red and
+  problems orange on the bar under the picture. Under the picture: the phase, fps, and each job's
+  driver, task and button at that moment.
+
+## Bot replays
+
+Test runs record the same way with `--replay`, on game time (so a slow cloud run still plays
+back at the game's pace). `tools/record/record.ps1` gives each video a replay beside it, and in the
+cloud `tools/replay/bot_run.sh <out> <name> <seconds> [game flags]` records one (pictures only
+drawn when taken, `--replayfast`), then builds its `replay.html`.
+
+## Afterwards (tools/replay/view.py)
+
+```
+python3 tools/replay/view.py list  <replays folder>
+python3 tools/replay/view.py marks <session>
+python3 tools/replay/view.py at    <session> 12:34  --out sheet.jpg   # REC clock
+python3 tools/replay/view.py at    <session> 7:42pm --out sheet.jpg   # PC clock (am/pm or @19:42)
+python3 tools/replay/view.py need  <session> 12:34                    # frame files for that window
+python3 tools/replay/view.py html  <session>                          # replay.html: the player with this session built in
+```
+
+`at` prints the log from 20 s before to 10 s after the note (`--before`, `--after`) and makes a
+picture sheet, one frame a second, each stamped with both clocks and the note's frame in red.
+
+From a cloud thread, the session is on John's PC: copy `session.json` and `log.jsonl` first
+(device_stage_files), run `need` to get the frame list (about 30 files for the default window),
+copy those, then run `at`.
+
+## Comparing versions: tools/replay/take.sh + compare.html
+
+A full session never plays out the same way twice, so a comparison films a **take**: a short named
+scene from `scenes.txt` (for example `tut_slump`: the tutorial with P1 on the truck, from the
+start of the pour, 45 s). It runs all bots at `--fixed-fps 30` with the same dice, recorded at
+10 pictures a second, and marks `take_start` when the scene's phase begins.
+
+```
+GODOT=<godot> tools/replay/take.sh tut_slump r20261221-1022 /tmp/takes   # an old release (tag or commit)
+GODOT=<godot> tools/replay/take.sh tut_slump here           /tmp/takes   # this checkout
+python3 tools/replay/view.py compare <old take> <new take> --step 1 --length 20 --out cmp.jpg
+```
+
+An older version is checked out in a git worktree and filmed with today's recorder
+(`take_wrap.gd` adds it), so any commit or release tag works, even from before the recorder.
+`compare.html` shows the two takes side by side in step from the scene's start, each labelled
+with its build. It plays at 0.25x to 4x, and an offset lines them up when one version gets there
+sooner. Add a scene to `scenes.txt` whenever an iteration needs one.

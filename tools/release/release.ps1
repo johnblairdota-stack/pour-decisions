@@ -71,6 +71,8 @@ Say "updating the play folder"
 robocopy $tmp $Play /E /XD .git .github .godot /XF *.import /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Fail "copy failed (robocopy $LASTEXITCODE); restore from $bak" }
 robocopy $tmp $Play *.import /S /XD .git .godot /XC /XN /XO /NFL /NDL /NJH /NJS /NP | Out-Null   # (new .import files only)
+# The build stamp the game reads (replays record it: scripts/replay_rec.gd)
+Set-Content -Path (Join-Path $Play "build.txt") -Value ("$rel main $sha " + (git -C $tmp log -1 --format=%cs HEAD).Trim()) -Encoding ascii
 
 # 5. Stale import cache: drop cached entries whose source MD5 changed
 $cleared = 0
