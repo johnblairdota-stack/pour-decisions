@@ -39,6 +39,9 @@ park lights, old wharf timbers, steps, paving, shade sails, a jetty, a ferry ter
   dome     at, r, h (wall), rise, col (a round big top)
   saplings at [[x, y], ...], h (street trees a few years old, too young for the laser scan: thin trunk, stake, small crown)
   masts    at [[x, y], ...], h, face (car park light towers: a concrete foot, a pole, a bar of floodlights)
+  dig      ring, depth, col, wall, forms [[x, y, long, wide, turn], ...] (a basement dig: the ground inside the ring is let
+           down "depth" m below its rim, a shotcrete face round it, red and white barriers along the top, and black
+           formply footing boxes on its floor, poured grey)
 "clear": [osm, ...] on any note takes the traced boxes of those numbers out (the thing they stand for is built here).
 """
 import glob
@@ -670,6 +673,36 @@ def sand(K, T, G, t):
         K(t.get("col", "cdb48c")).add([(x, y, max(G.z(x, y), WATER - 0.3) + 0.04) for x, y in P], [list(range(len(P)))])
 
 
+RIMS = {}
+
+
+def _rim(G, t):
+    k = json.dumps(t["ring"])
+    if k not in RIMS:                                       # read once, in level(), before the ground is let down
+        zs = sorted(G.z(*lerp(p, q, i / 6)) for p, q in zip(t["ring"], t["ring"][1:] + t["ring"][:1]) for i in range(6))
+        RIMS[k] = zs[len(zs) // 2]
+    return RIMS[k]
+
+
+def dig(K, T, G, t):
+    """A basement dig in an earthworks pad: a floor of trimmed clay, a shotcrete face, barriers along the top."""
+    ring, top = [tuple(p) for p in t["ring"]], _rim(G, t)
+    low = top - t["depth"]
+    K(t.get("col", "a38d6c")).add([(x, y, low + 0.06) for x, y in ring], [list(range(len(ring)))])   # one flat floor
+    face = K(t.get("wall", "9c968b"))
+    for p, q in zip(ring, ring[1:] + ring[:1]):
+        a, d = math.atan2(q[1] - p[1], q[0] - p[0]), math.dist(p, q)
+        face.box((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, low - 0.2, d, 0.3, t["depth"] + 0.25, a)
+        for i in range(int(d / 2)):                         # water-filled barriers, red and white by turns
+            m = lerp(p, q, (i + 0.5) / int(d / 2))
+            o = (m[0] - math.sin(a) * 0.9, m[1] + math.cos(a) * 0.9)
+            K(("c8322b", "eeeeea")[i % 2]).box(*o, top, 1.9, 0.5, 0.95, a)
+    for x, y, ln, wd, turn in t.get("forms", []):           # footing boxes: black formply sides, poured grey inside
+        a = math.radians(turn)
+        K("26282a").box(x, y, low, ln + 0.36, wd + 0.36, 0.75, a)
+        K("b9b7b1").box(x, y, low + 0.05, ln, wd, 0.66, a)
+
+
 def sail(K, T, G, t):
     P = [(x, y, G.z(x, y) + h) for x, y, h in t["corners"]]
     mx, my, mz = (sum(p[i] for p in P) / len(P) for i in range(3))
@@ -1158,6 +1191,11 @@ def level(G):
         k, runs = t["kind"], []                             # (from, to, half width)
         if k in ("smooth", "terrace"):
             _relief(G, t)
+        if k == "dig":                                      # the ground mesh follows the dig down
+            rs, cs, m = _mask(G, t["ring"], 0)
+            low = _rim(G, t) - t["depth"]
+            G.Z[rs, cs] = np.where(m, low, G.Z[rs, cs])
+            G.fill[rs, cs] = np.where(m, low, G.fill[rs, cs])
         for ring in t.get("wet", []):                       # a wharf the scan took for ground: back to river under it
             rs, cs, m = _mask(G, ring, 1)
             G.Z[rs, cs] = np.where(m, -0.4, G.Z[rs, cs])

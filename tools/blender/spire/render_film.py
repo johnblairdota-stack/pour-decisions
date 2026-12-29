@@ -90,13 +90,14 @@ TOWERS = {
                    # (the golf course east of the site runs on into the next tile: with the street layer on one half
                    # only, it showed as a bright green wedge with a straight edge)
                    "street_at": [(6150.0, 2250.0)]},     # (one tile more: four ran a 22-frame run out of memory)
-    # Bowen Hills (the boom truck tutorial, scripts/bowen.gd, bowen_film.gd): a basement dig beside the Showgrounds, off
-    # Gregory Tce, in the open lot there (the 2022 aerial; John's pour was in a dig at the Showgrounds, 1 Dec 2026). The
-    # street is at about 6.8 m AHD. The model has no dig and the tutorial has no floor pick, so the film ends 100 m
-    # north-north-east of the lot and 43 m over the street, looking down over it to the city behind, and the game fades
-    # from there onto its own dig.
-    "bowen": {"t": (373.4, 1265.9, 7.0), "hdir": (0.29, 0.956), "s": (2800.0, 300.0), "el": (36.0, 24.0),
-              "end_at": (100.0, 50.0, 8.0), "over": (160.0, 90.0)},
+    # Bowen Hills (the boom truck tutorial, scripts/bowen.gd, bowen_film.gd): John's pour of 1 Dec 2026 was in the dig
+    # where the west half of the Showgrounds stables stood, south-east of the oval (he marked it, 29 Dec 2026). The site
+    # as it is now is in tools/city/parks/bowen_hills_site.json. The ground is at about 7.8 m AHD. The tutorial has no
+    # floor pick, so the film ends 90 m east-north-east of the dig, 54 m up over the stables' east half, looking down
+    # the line of the sheds into the dig with the oval beside it (from the north the bigger sheds there hide it), and
+    # the game fades from there onto its own dig.
+    "bowen": {"t": (329.8, 1426.0, 7.8), "hdir": (0.87, 0.49), "s": (2800.0, 300.0), "el": (36.0, 24.0),
+              "end_at": (90.0, 62.0, 7.8), "over": (160.0, 100.0)},
 }
 TOWER = "spire"
 
@@ -526,6 +527,11 @@ def main():
         sc.cycles.texture_limit_render = os.environ["TEX_LIMIT"]
     if os.environ.get("CYC_COMPACT") == "1":               # smaller Embree BVH: the CBD run-in frames (99 tiles + street layer) sat at the 15 GB limit
         sc.cycles.debug_use_compact_bvh = True
+    alpha = os.environ.get("ALPHA") == "1"                 # ALPHA=1: no sky, see-through past the loaded land, so a frame
+    if alpha:                                               # with the street layer (fewer tiles fit) can be laid over the
+        sc.render.film_transparent = True                   # same frame rendered with every tile (film_over.py). The
+        os.environ.setdefault("CLIP_END", os.environ.get("TILES_MAX_R", "8000"))   # camera sees no farther than the land loaded
+        sc.render.image_settings.color_mode = "RGBA"
     sc.render.use_border, sc.render.use_crop_to_border = True, True
     sc.render.use_persistent_data = os.environ.get("PERSIST", "1") == "1"
     strips = num("strips", 3)
@@ -545,10 +551,11 @@ def main():
             sc.render.border_min_y, sc.render.border_max_y = k / strips, (k + 1) / strips
             R.shoot({"id": "f%04d_s%d" % (i, k), "pos": cam_at(i / fps)[0], "look_at": cam_at(i / fps)[1], "lens": LENS, "size": (w, h)}, out, 1.0)
             parts.append(os.path.join(out, "f%04d_s%d.png" % (i, k)))
-        im = Image.new("RGB", (w, h))
+        mode = "RGBA" if alpha else "RGB"
+        im = Image.new(mode, (w, h))
         y = h
         for p in parts:
-            st = Image.open(p).convert("RGB")
+            st = Image.open(p).convert(mode)
             y -= st.height
             im.paste(st, (0, y))
             os.remove(p)
