@@ -176,9 +176,10 @@ func step(at: Vector3, surface: String, loud := 1.0, yaw := 0.0) -> void:
 		return
 	match surface:
 		"gravel":
-			for i in 3:
+			# (a faint scuff of dust, not a cloud: there are six of them walking all day)
+			for i in 2:
 				var a := _rng.randf() * TAU
-				_add(PUFF, at + Vector3(0, 0.05, 0), Vector3(cos(a) * 0.5, 0.25, sin(a) * 0.5), DUST,
+				_add(PUFF, at + Vector3(0, 0.05, 0), Vector3(cos(a) * 0.5, 0.25, sin(a) * 0.5), Color(DUST, 0.32),
 					_rng.randf_range(0.22, 0.34), 0.8, -INF, 1.0)
 		"wet":
 			for i in 4:
