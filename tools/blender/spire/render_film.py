@@ -527,6 +527,10 @@ def main():
         sc.cycles.texture_limit_render = os.environ["TEX_LIMIT"]
     if os.environ.get("CYC_COMPACT") == "1":               # smaller Embree BVH: the CBD run-in frames (99 tiles + street layer) sat at the 15 GB limit
         sc.cycles.debug_use_compact_bvh = True
+    alpha = os.environ.get("ALPHA") == "1"                 # ALPHA=1: no sky, see-through past the loaded land, so a frame
+    if alpha:                                               # with the street layer (fewer tiles fit) can be laid over the
+        sc.render.film_transparent = True                   # same frame rendered with every tile (film_over.py)
+        sc.render.image_settings.color_mode = "RGBA"
     sc.render.use_border, sc.render.use_crop_to_border = True, True
     sc.render.use_persistent_data = os.environ.get("PERSIST", "1") == "1"
     strips = num("strips", 3)
@@ -546,10 +550,11 @@ def main():
             sc.render.border_min_y, sc.render.border_max_y = k / strips, (k + 1) / strips
             R.shoot({"id": "f%04d_s%d" % (i, k), "pos": cam_at(i / fps)[0], "look_at": cam_at(i / fps)[1], "lens": LENS, "size": (w, h)}, out, 1.0)
             parts.append(os.path.join(out, "f%04d_s%d.png" % (i, k)))
-        im = Image.new("RGB", (w, h))
+        mode = "RGBA" if alpha else "RGB"
+        im = Image.new(mode, (w, h))
         y = h
         for p in parts:
-            st = Image.open(p).convert("RGB")
+            st = Image.open(p).convert(mode)
             y -= st.height
             im.paste(st, (0, y))
             os.remove(p)
