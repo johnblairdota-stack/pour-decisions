@@ -243,8 +243,12 @@ func work(p, t: Dictionary, delta: float) -> bool:
 				var draw: String = st["draw"]
 				if draw == "rod" and int(float(st["rods"])) != before:
 					game.sfx.hit("tink")
+					# (each stroke of the rod spits a fleck of cream off the top)
+					if int(float(st["rods"])) % 3 == 0:
+						game.impact.splash(_cone_top(), 0.0, game.impact.CONCRETE)
 				if int(st["layer"]) != was_layer:
 					game.sfx.hit("plop")
+					game.impact.splash(_cone_top(), 0.25, game.impact.CONCRETE)
 					game.haptic(p, "8")
 				p.crouch(0.34)     # (the cone's on the ground)
 				match draw:
@@ -306,6 +310,11 @@ func work(p, t: Dictionary, delta: float) -> bool:
 						game.score.award(p, 3, "Slump tests")
 						game.pop("steady lift", root.global_position + Vector3(0, 1.4, 0), Color("ffd23f"))
 					game.sfx.hit("clank")
+					# (the cone's off: the concrete sags down under its own weight, a little squash and
+					# a ring of cream round the foot)
+					var foot := root.to_global(Vector3(TEST_X, 0.03, 0))
+					game.impact.punch(_fill, 0.35)
+					game.impact.splash(foot, 0.15, game.impact.CONCRETE, foot.y)
 			elif st["lift"] > 0.05:
 				st["pause"] = paused + delta
 				st["wobbled"] = true
@@ -384,6 +393,11 @@ func work(p, t: Dictionary, delta: float) -> bool:
 	return done
 
 ## Where the tester stands at the plate.
+## The top of the concrete in the cone (world), where the rod goes in.
+func _cone_top() -> Vector3:
+	return root.to_global(Vector3(TEST_X, 0.03 + CONE_H, 0))
+
+
 func _stand() -> Vector3:
 	return root.global_position + Vector3(-0.44, 0, -0.16) * S
 
@@ -450,6 +464,7 @@ func fetch_tick(t: Dictionary, chute: Vector3, delta: float) -> void:
 			tray_full = float(st["u"]) > SCOOP_T * 0.5
 			if st["u"] >= SCOOP_T:
 				game.sfx.hit("plop")
+				game.impact.splash(chute + Vector3(0, -0.6, 0), 0.2, game.impact.CONCRETE)
 				st["leg"] = "back"
 				st["u"] = 0.0
 		"back":

@@ -112,6 +112,7 @@ func setup(i: int, color: Color) -> void:
 	# (a blob shadow at their feet, on Lite: look_fx.gd)
 	var blob := LookFx.blob(Vector2(1.0, 1.0))
 	add_child(blob)
+	add_child(LookFx.contact(Vector2(0.55, 0.55)))
 	hand_r = Node3D.new()
 	hand_r.position = Vector3(0, -F.HAND, 0)
 	model.get_node("ArmR").add_child(hand_r)

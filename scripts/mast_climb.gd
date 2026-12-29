@@ -503,6 +503,7 @@ func update(delta: float) -> void:
 	if not active:
 		return
 	step_t += delta
+	game.impact.hanging("mast_climb", _load, Vector2(2.4, 2.4))
 	# (a test run only: a phone's person is `ai` too, and their hands are their own)
 	if game.autotest and OS.get_cmdline_user_args().has("--nophones") and cab != null and is_instance_valid(cab) and cab.ai:
 		cab_ai(cab)
@@ -522,6 +523,9 @@ func update(delta: float) -> void:
 			if _radio_ok and _way.is_empty():
 				if step in ["boom_off", "adaptor_off"]:
 					# (set down: off the hook)
+					if _load != null and is_instance_valid(_load):
+						game.impact.thud(_load.global_position, 0.6)
+						game.impact.punch(_load, 0.15)
 					_load = null
 					_way = [hook_pos + Vector3(0, 3.0, 0)]
 					game.sfx.hit("thunk")
@@ -800,6 +804,9 @@ func handle_player(p, delta: float) -> bool:
 			prog = 0.0
 			count += 1
 			game.sfx.hit("thunk" if step.ends_with("pins") or step.ends_with("_in") else "clank")
+			# (each pin or bolt driven: the hammer's sparks at the hands)
+			if p.get("hand_r") != null and (p.hand_r as Node3D).is_inside_tree():
+				game.impact.sparks((p.hand_r as Node3D).global_position, Vector3.UP, 5)
 			if count >= n:
 				_jobs_done[step] = p
 				game.score.award(p, 5 * n, "Climb day")

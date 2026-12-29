@@ -584,11 +584,14 @@ func podger(key: String) -> void:
 		j["podger_t"] = 0.0
 		j["jam"] = true
 		climb.game.sfx.hit("tink")
+		climb.game.impact.sparks(work_point(key), Vector3.UP, 4)
 		return
 	var c := corner_of(int(j["b"]))
 	if j["sub"] == "align":
 		seated = true
 		climb.hole_off = 0.0
+		# (the section drops the last few mm onto its legs: a jolt through the tower)
+		climb.game.impact.jolt(work_point(key), 0.25)
 		climb.game.hud.toast("Sat down on all four legs. PASS 1: every bolt in and nipped up.", 2.4)
 	ready_c[c] = true
 	j["jam"] = false
@@ -634,6 +637,8 @@ func torque_release(key: String) -> void:
 		# (no pop-up: the click, the kick, the dial in the green and the chart say it)
 		climb.game.sfx.hit("clang")
 		climb.game.shake = maxf(climb.game.shake, 0.06)
+		# (the wrench breaks over: a fleck of mill scale off the nut)
+		climb.game.impact.steam(at, Vector3.UP, 3, Color(0.55, 0.5, 0.45, 0.5))
 		var b: int = j["b"]
 		if j["who"] != null:
 			if not asked[b]:

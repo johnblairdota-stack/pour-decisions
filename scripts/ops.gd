@@ -832,6 +832,9 @@ func _ball_fly(from: Vector3, to: Vector3, who) -> void:
 		ball.scale = Vector3.ONE * 2.0   # (it reads from the couch)
 		game.add_child(ball)
 	ball.visible = true
+	# (it shoots out with a burst of grey water off the end of the hose)
+	game.impact.splash(from, 0.7, Color(0.62, 0.66, 0.7), maxf(0.0, from.y - 2.0))
+	game.impact.punch(ball, 0.5)
 	_ball_from = from
 	_ball_to = to
 	_ball_t = 0.0
@@ -846,6 +849,10 @@ func _ball_update(delta: float) -> void:
 	ball.rotation.x += delta * 14.0
 	if u >= 1.0:
 		_ball_t = -1.0
+		if _ball_who == null:
+			# (off onto the slab with a wet slap)
+			game.impact.splash(_ball_to, 0.35, Color(0.62, 0.66, 0.7))
+			game.impact.punch(ball, 0.4)
 		if _ball_who != null:
 			ball.visible = false   # (in their hands, and into the bucket)
 

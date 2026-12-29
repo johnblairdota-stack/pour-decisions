@@ -911,6 +911,9 @@ func _land() -> void:
 	for s in slings:
 		s.visible = false
 	game.sfx.hit("thunk")
+	# (four tonnes of steel set down: it settles on its feet, a ring of dust rolls out, the screen jolts)
+	game.impact.thud(load.global_position, 0.8)
+	game.impact.punch(load, 0.2)
 	game.sfx.say(RADIO["STOP"])
 	game.pop("Landed!", load.position + Vector3(0, LS + 0.9, 0), Color("7cd992"))
 	var dogger = _dogman if _dogman != null else dog_bot
@@ -994,6 +997,9 @@ func _finish_section() -> void:
 
 func update(delta: float) -> void:
 	_t += delta
+	# (the section's shadow on the deck under it while it's off the ground: how high, and where it'll land)
+	if load != null and load_state != "laydown":
+		game.impact.hanging("climb_section", load, Vector2(LW * 1.6, LW * 1.6))
 	drop_zone.update(delta)
 	results.update(delta)
 	smoko.update(delta)
@@ -1494,6 +1500,7 @@ func _knock(msg: String) -> void:
 		print("[autotest]   knock at %.1fs (%s), impact %.2f" % [stage_t, msg, impact])
 	game.sfx.hit("clang")
 	game.shake = maxf(game.shake, 0.35)
+	game.impact.sparks(load.global_position + Vector3(0, LS * 0.5, 0), Vector3.UP, 12)
 	game.hud.toast(msg, 1.4)
 
 ## Keeps the section out of the boom head, the tower and the slab, and decides
@@ -1617,6 +1624,8 @@ func _update_wreck(delta: float) -> void:
 			load.rotation.x = clampf(load.rotation.x, -0.6, 0.6) + (0.9 if load.rotation.x >= 0.0 else -0.9)
 			game.sfx.hit("bang")
 			game.shake = 0.8
+			game.impact.thud(load.global_position, 1.0)
+			game.impact.sparks(load.global_position + Vector3(0, 0.3, 0), Vector3.UP, 20)
 			var dust := CPUParticles3D.new()
 			dust.amount = 60
 			dust.lifetime = 1.2
