@@ -43,7 +43,7 @@ func _initialize() -> void:
 		root.add_child(g)
 	var cam := Camera3D.new()
 	cam.fov = 50.0
-	cam.position = Vector3(0, 9.0, 10.0)
+	cam.position = Vector3(0, 15.0, 17.0)
 	cam.look_at_from_position(cam.position, Vector3(0, 0.0, 0.5))
 	root.add_child(cam)
 	cam.current = true

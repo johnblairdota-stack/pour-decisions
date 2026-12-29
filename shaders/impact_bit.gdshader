@@ -66,7 +66,7 @@ void fragment() {
 		// (an uneven blob: fat in the middle, a ragged edge, darker where it's wet)
 		float edge = 0.84 + 0.07 * sin(atan(uv.y, uv.x) * 5.0 + cd.b * 9.0);
 		a = 1.0 - smoothstep(edge - 0.12, edge, r);
-		c *= mix(0.78, 1.0, cd.r);
+		c *= mix(1.0, 0.8, cd.r);
 		ROUGHNESS = mix(0.3, 0.85, cd.r);
 		a *= 1.0 - smoothstep(0.7, 1.0, cd.r);
 	}

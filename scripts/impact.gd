@@ -90,9 +90,9 @@ func splash(at: Vector3, power := 0.6, color := CONCRETE, floor_y := INF) -> voi
 		var a := _rng.randf() * TAU
 		var out := _rng.randf_range(0.6, 2.2) * lerpf(0.6, 1.2, power)
 		var up := _rng.randf_range(1.2, 3.4) * lerpf(0.6, 1.1, power)
-		_add(DROP, at + Vector3(0, 0.03, 0), Vector3(cos(a) * out, up, sin(a) * out), color,
+		_add(DROP, at + Vector3(0, 0.03, 0), Vector3(cos(a) * out, up, sin(a) * out), color.lightened(0.22),
 			_rng.randf_range(0.07, 0.14) * lerpf(0.8, 1.3, power), 1.2, fy)
-	_ring(at, lerpf(0.5, 1.4, power), color.lightened(0.1), 0.45, 0.22)
+	_ring(at, lerpf(0.7, 1.8, power), Color(0.92, 0.92, 0.9, 0.85), 0.45, 0.26)
 	if power > 0.5:
 		mark(at, Vector2.ONE * lerpf(0.6, 1.4, power), Color(color.darkened(0.35), 0.45), 8.0)
 
@@ -103,18 +103,21 @@ func pour_at(at: Vector3, rate: float, color: Color, dt: float, floor_y := INF) 
 	if not on or rate <= 0.0:
 		return
 	var fy := at.y if floor_y == INF else floor_y
-	_owed += dt * lerpf(14.0, 46.0, clampf(rate, 0, 1))
+	_owed += dt * lerpf(26.0, 70.0, clampf(rate, 0, 1))
+	# (the drops are the wet cream off the top: lighter than the concrete they land on, so the
+	# crown reads against the slab from the couch)
+	var cream := color.lightened(0.28)
 	while _owed >= 1.0:
 		_owed -= 1.0
 		var a := _rng.randf() * TAU
-		var out := _rng.randf_range(0.4, 1.4)
-		_add(DROP, at + Vector3(cos(a) * 0.1, 0.02, sin(a) * 0.1),
-			Vector3(cos(a) * out, _rng.randf_range(0.9, 2.4) * lerpf(0.7, 1.1, rate), sin(a) * out),
-			color, _rng.randf_range(0.06, 0.11), 1.0, fy)
+		var out := _rng.randf_range(0.6, 1.8)
+		_add(DROP, at + Vector3(cos(a) * 0.12, 0.02, sin(a) * 0.12),
+			Vector3(cos(a) * out, _rng.randf_range(1.4, 3.2) * lerpf(0.7, 1.1, rate), sin(a) * out),
+			cream, _rng.randf_range(0.09, 0.17), 1.0, fy)
 	_ring_t -= dt
 	if _ring_t <= 0.0:
-		_ring_t = _rng.randf_range(0.18, 0.32)
-		_ring(at + Vector3(0, 0.01, 0), _rng.randf_range(0.45, 0.8), color.lightened(0.15), 0.5, 0.18)
+		_ring_t = _rng.randf_range(0.12, 0.22)
+		_ring(at + Vector3(0, 0.01, 0), _rng.randf_range(0.8, 1.3), Color(0.92, 0.92, 0.9, 0.85), 0.5, 0.26)
 
 
 ## A puff of dust off the ground at `at`, `size` m across, rolling out in a low ring.
