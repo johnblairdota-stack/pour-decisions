@@ -34,7 +34,7 @@ const TAG := {"poke": "1 POKE", "screed": "2 SCREED", "float": "3 BULL FLOAT", "
 ## The tool's name on a button.
 const TOOL_NAME := {"poker": "poker", "screed": "screed board", "float": "bull float", "broom": "broom"}
 ## The marks' colours on the slab (concrete.gdshader draws the same).
-const COL := {"poke": Color("b48cff"), "screed": Color("c4ffe0"), "float": Color("4dadff"), "broom": Color("f58c29")}
+const COL := {"poke": Color("b48cff"), "screed": Color("3ddb85"), "float": Color("4dadff"), "broom": Color("f58c29")}
 ## A patch has to be this many cells (a third of a metre each) to get its word.
 const TAG_MIN := 6
 ## Two words are never closer than this (m), so they don't stack.
