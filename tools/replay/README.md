@@ -77,21 +77,37 @@ From a cloud thread, the session is on John's PC: copy `session.json` and `log.j
 (device_stage_files), run `need` to get the frame list (about 30 files for the default window),
 copy those, then run `at`.
 
-## Comparing versions: tools/replay/take.sh + compare.html
+## Comparing versions: scenes, takes and sets
 
-A full session never plays out the same way twice, so a comparison films a **take**: a short named
-scene from `scenes.txt` (for example `tut_slump`: the tutorial with P1 on the truck, from the
-start of the pour, 45 s). It runs all bots at `--fixed-fps 30` with the same dice, recorded at
-10 pictures a second, and marks `take_start` when the scene's phase begins.
+A full session never plays out the same way twice, so a comparison films **takes**: short named
+scenes from `scenes.txt`, one for each moment a playthrough goes through (62 so far: the water
+tower and boom truck tutorials, Riverlight's first slab, climb day and top floor, Spire's install
+day, pours and both kinds of climb day). Each runs all bots at `--fixed-fps 30` with the same
+dice, P1 on the job the moment is about, recorded at 10 pictures a second. It marks `take_start`
+the first frame its moment arrives. The moment can be a phase (`pour`, `pour+30`), a job's button
+(`cue=line/fill_and_rod`), the task at the top (`task=bay_2`), a toast (`toast=blockage`) or a
+printed line, joined with `&`. The same scene in the same version plays out frame for frame the
+same, so a difference between two versions is a real change.
 
 ```
-GODOT=<godot> tools/replay/take.sh tut_slump r20261221-1022 /tmp/takes   # an old release (tag or commit)
-GODOT=<godot> tools/replay/take.sh tut_slump here           /tmp/takes   # this checkout
+GODOT=<godot> tools/replay/take_all.sh r20261221-1022 /tmp/sets     # every scene, one version
+GODOT=<godot> tools/replay/take_all.sh here /tmp/sets                # this checkout
+GODOT=<godot> tools/replay/take.sh tut_slump here /tmp/takes         # one scene
+GODOT=<godot> tools/replay/check_scenes.sh                           # does every scene still reach its moment?
 python3 tools/replay/view.py compare <old take> <new take> --step 1 --length 20 --out cmp.jpg
 ```
 
-An older version is checked out in a git worktree and filmed with today's recorder
-(`take_wrap.gd` adds it), so any commit or release tag works, even from before the recorder.
-`compare.html` shows the two takes side by side in step from the scene's start, each labelled
-with its build. It plays at 0.25x to 4x, and an offset lines them up when one version gets there
-sooner. Add a scene to `scenes.txt` whenever an iteration needs one.
+On John's PC: `powershell -ExecutionPolicy Bypass -File tools\replay\take_all.ps1 -Ref play`
+films the build he plays, and `-Ref r20261221-1022` (or any tag or commit) films an older one. Sets go
+in `Documents\PourDecisions-takes\<ref>\`, and `set.txt` lists which scenes started. The PC is far
+quicker than the cloud, where a scene takes 15-40 minutes.
+
+An older version is checked out (a git worktree in the cloud, a clone on the PC) and filmed with
+today's recorder through `take_wrap.gd`, so any commit or release tag works, even one from before the
+recorder existed. `compare.html` takes one take or a whole set on each side. With sets, pick
+the scene from the list. The two play side by side, in step from the moment, each labelled with
+its build, at 0.25x to 4x, with an offset for a version that gets there sooner.
+
+When a step's words change in the game, `check_scenes.sh` reports the scene as NEVER STARTED (it
+runs every scene headless in about 15 minutes in the cloud). Fix that scene's line in
+`scenes.txt`, and add a scene for anything new.

@@ -2,7 +2,8 @@
 <html><head><meta charset="utf-8"><title>Pour Decisions compare</title>
 <!-- Two takes of the same scene (tools/replay/take.sh) side by side, in step from the moment the
      scene starts ("take_start"). Works with any two replay folders: without a take_start they
-     line up from their first picture. Open it in a browser and pick a folder for each side. -->
+     line up from their first picture. Open it in a browser and pick a folder for each side: one
+     take, or a whole set from take_all (then pick the scene from the list). -->
 <style>
 body{background:#111;color:#ddd;font:15px system-ui,sans-serif;margin:0;display:flex;flex-direction:column;height:100vh}
 #top{display:flex;gap:10px;padding:8px}#top>div{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -17,12 +18,12 @@ button,select,input[type=number]{background:#262626;color:#eee;border:1px solid 
 #clk{font-size:22px;font-weight:bold;min-width:170px}#help{font-size:12px;color:#888;padding:0 8px 6px}
 </style></head><body>
 <div id="top">
- <div id="A"><div class="pick"><label>Open the OLD take (a replay folder)<input type="file" webkitdirectory multiple></label></div>
+ <div id="A"><div class="pick"><label>Open the OLD take or set (a folder)<input type="file" webkitdirectory multiple></label></div>
   <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
- <div id="B"><div class="pick"><label>Open the NEW take (a replay folder)<input type="file" webkitdirectory multiple></label></div>
+ <div id="B"><div class="pick"><label>Open the NEW take or set (a folder)<input type="file" webkitdirectory multiple></label></div>
   <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
 </div>
-<div id="bar"><input id="s" type="range" min="0" max="1000" value="0"><span id="clk">0:00.0</span>
+<div id="bar"><span id="scenebox" style="display:none">Scene <select id="scene"></select></span><input id="s" type="range" min="0" max="1000" value="0"><span id="clk">0:00.0</span>
  <button id="pl">Play</button><select id="sp"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>x
  <button id="sw">Swap sides</button>
  New take offset <input id="off" type="number" step="0.1" value="0" style="width:5em"> s
@@ -35,12 +36,31 @@ const S = { A: null, B: null }; let T = 0, timer = null;
 const fmt = t => (t < 0 ? '-' : '') + Math.floor(Math.abs(t) / 60) + ':' + (Math.abs(t) % 60).toFixed(1).padStart(4, '0');
 const readText = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
 function crewLine(st) { return (st.crew || []).map(c => c.role + ' [' + c.who + ']' + (c.cue ? " '" + c.cue + "'" : c.task ? ' ' + c.task : '') + (c.held ? ' holding ' + c.held : '')).join('\n'); }
-async function load(side, files) {
+// A side holds one take, or a whole set (take_all: one session a scene): SETS[side] = {scene: files}
+const SETS = { A: {}, B: {} };
+const sceneOf = key => { const n = key.split('/').pop(); return n.split('-').slice(4).join('-').split('@')[0] || n; };
+async function pick(side, files) {
   const by = {};
   for (const f of files) { const p = f.webkitRelativePath.split('/'); const fi = p.indexOf('frames'); const base = (fi >= 0 ? p.slice(0, fi) : p.slice(0, -1)).join('/'); (by[base] = by[base] || []).push(f); }
-  const key = Object.keys(by).filter(k => by[k].some(f => f.name === 'log.jsonl')).sort().pop();
-  if (!key) { document.querySelector('#' + side + ' .name').textContent = 'no log.jsonl in that folder'; return; }
-  const fs = by[key], R = { name: key.split('/').pop(), fps: 2, t0: 0, frames: [], states: [], events: [], build: '' };
+  const keys = Object.keys(by).filter(k => by[k].some(f => f.name === 'log.jsonl')).sort();
+  if (!keys.length) { document.querySelector('#' + side + ' .name').textContent = 'no log.jsonl in that folder'; return; }
+  SETS[side] = {};
+  for (const k of keys) SETS[side][sceneOf(k)] = by[k];   // (the newest take of a scene wins)
+  fillScenes();
+  const sc = $('scene').value;
+  await load(side, SETS[side][sc] || by[keys[keys.length - 1]], keys[keys.length - 1]);
+}
+function fillScenes() {
+  const sel = $('scene'), was = sel.value, names = [...new Set([...Object.keys(SETS.A), ...Object.keys(SETS.B)])].sort();
+  sel.innerHTML = '';
+  for (const n of names) { const o = document.createElement('option'); o.value = n; o.textContent = n + (SETS.A[n] && SETS.B[n] ? '' : SETS.A[n] ? '  (old only)' : '  (new only)'); sel.appendChild(o); }
+  if (names.includes(was)) sel.value = was;
+  $('scenebox').style.display = names.length > 1 ? '' : 'none';
+}
+async function load(side, fs, key) {
+  if (!fs) { S[side] = null; const el = $(side); el.querySelector('.name').textContent = 'no take of this scene on this side'; el.querySelector('img').removeAttribute('src'); el.querySelector('.st').textContent = ''; el.querySelector('.ev').innerHTML = ''; return; }
+  key = fs[0].webkitRelativePath.split('/').slice(0, -1).filter(x => x !== 'frames').join('/') || key;
+  const R = { name: key.split('/').pop(), fps: 2, t0: 0, frames: [], states: [], events: [], build: '' };
   const meta = fs.find(f => f.name === 'session.json');
   if (meta) { const m = JSON.parse(await readText(meta)); R.fps = m.fps || 2; R.build = (m.build || '') + (m.scripts_md5 ? '  scripts ' + m.scripts_md5 : ''); }
   let t0 = null;
@@ -93,8 +113,9 @@ function setPlay(on) {
   if (on) { const dt = stepLen(), sp = +$('sp').value; timer = setInterval(() => { if (T >= span()[1]) { setPlay(false); return; } show(T + dt); }, 1000 * dt / sp); }
   $('pl').textContent = timer ? 'Pause' : 'Play';
 }
-document.querySelector('#A input').onchange = e => load('A', [...e.target.files]);
-document.querySelector('#B input').onchange = e => load('B', [...e.target.files]);
+document.querySelector('#A input').onchange = e => pick('A', [...e.target.files]);
+document.querySelector('#B input').onchange = e => pick('B', [...e.target.files]);
+$('scene').onchange = async () => { setPlay(false); const sc = $('scene').value; await load('A', SETS.A[sc]); await load('B', SETS.B[sc]); show(0); };
 $('s').oninput = () => { const [lo, hi] = span(); show(lo + (hi - lo) * $('s').value / 1000); };
 $('pl').onclick = () => setPlay(!timer); $('sp').onchange = () => { if (timer) setPlay(true); };
 $('off').oninput = () => { paint('A'); paint('B'); show(T); };

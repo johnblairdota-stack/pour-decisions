@@ -18,7 +18,7 @@ button:hover{background:#383838}#clk{font-size:22px;font-weight:bold;min-width:2
 #st{white-space:pre;font:13px monospace;color:#aaa;height:8.5em;overflow:auto}
 #r{width:420px;display:flex;flex-direction:column;border-left:1px solid #333}#filt{padding:6px;border-bottom:1px solid #333;font-size:13px}
 #list{overflow:auto;flex:1;padding:4px}.e{cursor:pointer;padding:2px 4px;font-size:13px}.e:hover{background:#333}.e.now{background:#2a3a4a}
-.mark{color:#f77;font-weight:bold}.problem{color:#f90}.toast{color:#fd6}.phase,.scene{color:#6cf}.note{color:#9c9}.signal{color:#bbb}
+.mark,.take_start{color:#f77;font-weight:bold}.task{color:#c9f}.problem{color:#f90}.toast{color:#fd6}.phase,.scene{color:#6cf}.note{color:#9c9}.signal{color:#bbb}
 #help{font-size:12px;color:#888}#msg{color:#fd6}
 </style></head><body>
 <div id="l">
@@ -77,7 +77,7 @@ function readJsonl(text, R) {
       else continue;
     }
     if (ev === 'check') kind = 'problem';
-    if (['toast', 'signal', 'phase', 'mark', 'scene', 'problem', 'note', 'recording'].includes(kind)) R.events.push([t, clock, kind, text]);
+    if (['toast', 'signal', 'phase', 'mark', 'scene', 'problem', 'note', 'recording', 'task', 'take_start'].includes(kind)) R.events.push([t, clock, kind, text]);
   }
 }
 // a recording's own log (tools/record): its [check] lines carry the video time ("at 3:21")
@@ -190,8 +190,8 @@ document.onkeydown = e => {
 };
 
 // ---------------------------------------------------------------- the list and the ticks
-const KINDS = ['mark', 'problem', 'phase', 'toast', 'note', 'scene', 'signal'];
-const ON = { mark: 1, problem: 1, phase: 1, toast: 1, note: 1, scene: 1, signal: 0 };
+const KINDS = ['mark', 'problem', 'take_start', 'phase', 'task', 'toast', 'note', 'scene', 'signal'];
+const ON = { mark: 1, problem: 1, take_start: 1, phase: 1, task: 0, toast: 1, note: 1, scene: 1, signal: 0 };
 let rows = [], lastNow = null;
 function buildList() {
   const L = $('list'); L.innerHTML = ''; rows = []; lastNow = null;
