@@ -8,7 +8,9 @@
         picture sheet (one frame a second, stamped with both clocks) to --out
   view.py need  <session> <time> [opts]       just the frame files that `at` would use, one a
         line (to copy only those from the PC)
-  view.py html  <session>                     replay.html in the session: a page to scrub through
+  view.py html  <session>                     replay.html in the session: the player with it built in
+  view.py compare <old take> <new take> [--step S --length S --offset S --out F]
+        two takes of a scene side by side from each one's start (tools/replay/take.sh)
 
 <time> is the REC clock in the game's corner ("12:34", "1:02:03"), or the PC's own clock with
 am/pm or an @ ("7:42pm", "@19:42", "@19:42:10"). Options: --before S (default 20),
@@ -223,17 +225,69 @@ def cmd_html(session):
     print(out)
 
 
+def take_start(lines):
+    for ln in lines:
+        if ln["ev"] == "take_start":
+            return float(ln["t"])
+    return 0.0
+
+
+def cmd_compare(a, b, step, length, offset, out):
+    """Two takes side by side, a row a step, from each take's start (tools/replay/take.sh)."""
+    from PIL import Image, ImageDraw, ImageFont
+    sides = []
+    for s in (a, b):
+        meta, lines = load(s)
+        sides.append((s, meta, lines, take_start(lines)))
+        print("# %s: build %s, scripts %s, take starts at REC %s" % (os.path.basename(s.rstrip("/\\")), meta.get("build", "?"), meta.get("scripts_md5", "?"), hms(take_start(lines))))
+    w, rows, t = 560, [], 0.0
+    while t <= length + 1e-6:
+        row = []
+        for i, (s, meta, lines, t0) in enumerate(sides):
+            local = t0 + t + (offset if i == 1 else 0.0)
+            f = os.path.join(s, frame_name(local, float(meta.get("fps", 2.0))))
+            row.append(f if os.path.exists(f) else None)
+        rows.append((t, row))
+        t += step
+    first = next((f for _, r in rows for f in r if f), None)
+    if first is None:
+        print("# no frames for those times")
+        return
+    im0 = Image.open(first)
+    h = int(im0.height * w / im0.width)
+    img = Image.new("RGB", (2 * w + 70, len(rows) * h), (20, 20, 20))
+    d = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.truetype("DejaVuSans-Bold.ttf", 15)
+    except OSError:
+        font = ImageFont.load_default()
+    for k, (t, row) in enumerate(rows):
+        d.text((6, k * h + h // 2 - 8), "+%.1fs" % t, fill=(255, 255, 255), font=font)
+        for i, f in enumerate(row):
+            if f:
+                img.paste(Image.open(f).convert("RGB").resize((w, h)), (70 + i * w, k * h))
+    for i, (s, meta, _, _) in enumerate(sides):
+        d.rectangle([70 + i * w, 0, 70 + (i + 1) * w - 1, 20], fill=(40, 40, 40))
+        d.text((76 + i * w, 2), ("OLD " if i == 0 else "NEW ") + str(meta.get("build", "?")), fill=(140, 200, 255), font=font)
+    img.save(out, quality=82)
+    print("# compare sheet: %s (%d rows)" % (out, len(rows)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["list", "marks", "at", "need", "html"])
+    ap.add_argument("cmd", choices=["list", "marks", "at", "need", "html", "compare"])
     ap.add_argument("path")
     ap.add_argument("time", nargs="?")
     ap.add_argument("--before", type=float, default=20.0)
     ap.add_argument("--after", type=float, default=10.0)
     ap.add_argument("--step", type=float, default=1.0)
     ap.add_argument("--out", default="")
+    ap.add_argument("--length", type=float, default=20.0, help="compare: seconds of the take to show")
+    ap.add_argument("--offset", type=float, default=0.0, help="compare: the new take's offset, s")
     a = ap.parse_args()
-    if a.cmd == "list":
+    if a.cmd == "compare":
+        cmd_compare(a.path, a.time, a.step, a.length, a.offset, a.out or "compare.jpg")
+    elif a.cmd == "list":
         cmd_list(a.path)
     elif a.cmd == "marks":
         cmd_marks(a.path)

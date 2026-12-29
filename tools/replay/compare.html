@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Pour Decisions compare</title>
+<!-- Two takes of the same scene (tools/replay/take.sh) side by side, in step from the moment the
+     scene starts ("take_start"). Works with any two replay folders: without a take_start they
+     line up from their first picture. Open it in a browser and pick a folder for each side. -->
+<style>
+body{background:#111;color:#ddd;font:15px system-ui,sans-serif;margin:0;display:flex;flex-direction:column;height:100vh}
+#top{display:flex;gap:10px;padding:8px}#top>div{flex:1;display:flex;flex-direction:column;min-width:0}
+.pick label{background:#264a6b;padding:6px 10px;border-radius:5px;cursor:pointer;display:inline-block}.pick input{display:none}
+.name{font-weight:bold;margin:6px 0 2px}.build{color:#9cf;font-size:13px}
+.pic{background:#000;display:flex;align-items:center;justify-content:center;height:46vh}.pic img{max-width:100%;max-height:100%}
+.st{white-space:pre;font:12px/1.35 monospace;color:#aaa;height:9.5em;overflow:auto}
+.ev{font-size:12px;height:12vh;overflow:auto;border-top:1px solid #333}.ev div{cursor:pointer;padding:1px 3px}.ev div:hover{background:#333}
+.mark{color:#f77}.problem{color:#f90}.toast{color:#fd6}.phase{color:#6cf}.now{background:#2a3a4a}
+#bar{display:flex;gap:6px;align-items:center;padding:4px 8px;flex-wrap:wrap}#s{flex:1 1 100%}
+button,select,input[type=number]{background:#262626;color:#eee;border:1px solid #444;border-radius:4px;padding:5px 9px;font-size:15px}
+#clk{font-size:22px;font-weight:bold;min-width:170px}#help{font-size:12px;color:#888;padding:0 8px 6px}
+</style></head><body>
+<div id="top">
+ <div id="A"><div class="pick"><label>Open the OLD take (a replay folder)<input type="file" webkitdirectory multiple></label></div>
+  <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
+ <div id="B"><div class="pick"><label>Open the NEW take (a replay folder)<input type="file" webkitdirectory multiple></label></div>
+  <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
+</div>
+<div id="bar"><input id="s" type="range" min="0" max="1000" value="0"><span id="clk">0:00.0</span>
+ <button id="pl">Play</button><select id="sp"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>x
+ <button id="sw">Swap sides</button>
+ New take offset <input id="off" type="number" step="0.1" value="0" style="width:5em"> s
+</div>
+<div id="help">Time is from the scene's start in both. Space play/pause, left/right a picture (Shift: 1 s). If one version gets to the moment sooner, set the offset so the two line up (a positive offset shows the new take later in its run). Click a line under either picture to go there.</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const S = { A: null, B: null }; let T = 0, timer = null;
+const fmt = t => (t < 0 ? '-' : '') + Math.floor(Math.abs(t) / 60) + ':' + (Math.abs(t) % 60).toFixed(1).padStart(4, '0');
+const readText = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
+function crewLine(st) { return (st.crew || []).map(c => c.role + ' [' + c.who + ']' + (c.cue ? " '" + c.cue + "'" : c.task ? ' ' + c.task : '') + (c.held ? ' holding ' + c.held : '')).join('\n'); }
+async function load(side, files) {
+  const by = {};
+  for (const f of files) { const p = f.webkitRelativePath.split('/'); const fi = p.indexOf('frames'); const base = (fi >= 0 ? p.slice(0, fi) : p.slice(0, -1)).join('/'); (by[base] = by[base] || []).push(f); }
+  const key = Object.keys(by).filter(k => by[k].some(f => f.name === 'log.jsonl')).sort().pop();
+  if (!key) { document.querySelector('#' + side + ' .name').textContent = 'no log.jsonl in that folder'; return; }
+  const fs = by[key], R = { name: key.split('/').pop(), fps: 2, t0: 0, frames: [], states: [], events: [], build: '' };
+  const meta = fs.find(f => f.name === 'session.json');
+  if (meta) { const m = JSON.parse(await readText(meta)); R.fps = m.fps || 2; R.build = (m.build || '') + (m.scripts_md5 ? '  scripts ' + m.scripts_md5 : ''); }
+  let t0 = null;
+  for (const raw of (await readText(fs.find(f => f.name === 'log.jsonl'))).split('\n')) {
+    if (!raw.trim()) continue; let ln; try { ln = JSON.parse(raw); } catch (e) { continue; }
+    if (ln.ev === 'take_start' && t0 === null) t0 = ln.t;
+    if (ln.ev === 'state') R.states.push([ln.t, ln.phase + ' ' + ln.phase_t + 's, level ' + ln.level + (ln.toast ? '\ntoast: ' + ln.toast : '') + '\n' + crewLine(ln)]);
+    else if (['toast', 'phase', 'mark', 'check'].includes(ln.ev)) R.events.push([ln.t, ln.ev === 'check' ? 'problem' : ln.ev, ln.text || ln.phase || ln.why || '']);
+    else if (ln.ev === 'print' && (ln.text || '').startsWith('ERR')) R.events.push([ln.t, 'problem', ln.text]);
+  }
+  R.frames = fs.filter(f => /^f_\d+\.jpg$/.test(f.name)).map(f => [parseInt(f.name.slice(2, 8), 10) / R.fps, URL.createObjectURL(f)]).sort((a, b) => a[0] - b[0]);
+  R.t0 = t0 !== null ? t0 : (R.frames.length ? R.frames[0][0] : 0);
+  R.hasTake = t0 !== null;
+  S[side] = R; paint(side); show(0);
+}
+function paint(side) {
+  const R = S[side], el = $(side); if (!R) return;
+  el.querySelector('.name').textContent = R.name + (R.hasTake ? '' : '  (no take start: lined up from the first picture)');
+  el.querySelector('.build').textContent = R.build ? 'build ' + R.build : 'build unknown (recorded before the build stamp)';
+  const ev = el.querySelector('.ev'); ev.innerHTML = '';
+  for (const e of R.events) {
+    const d = document.createElement('div'); d.className = e[1]; d.dataset.t = e[0] - R.t0 - off(side);
+    d.textContent = fmt(e[0] - R.t0 - off(side)) + '  ' + e[1] + ': ' + e[2]; d.onclick = () => show(+d.dataset.t); ev.appendChild(d);
+  }
+}
+const off = side => side === 'B' ? (+$('off').value || 0) : 0;
+function span() {
+  let lo = 0, hi = 0;
+  for (const k of ['A', 'B']) { const R = S[k]; if (!R || !R.frames.length) continue; lo = Math.min(lo, R.frames[0][0] - R.t0 - off(k)); hi = Math.max(hi, R.frames[R.frames.length - 1][0] - R.t0 - off(k)); }
+  return [lo, hi];
+}
+function at(R, t) { const F = R.frames; let lo = 0, hi = F.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (F[m][0] <= t + 1e-6) lo = m; else hi = m - 1; } return lo; }
+function show(t) {
+  const [lo, hi] = span(); T = Math.max(lo, Math.min(hi, t));
+  $('s').value = hi > lo ? Math.round(1000 * (T - lo) / (hi - lo)) : 0; $('clk').textContent = fmt(T);
+  for (const k of ['A', 'B']) {
+    const R = S[k], el = $(k); if (!R || !R.frames.length) continue;
+    const local = T + R.t0 + off(k); const img = el.querySelector('img');
+    if (local < R.frames[0][0] - 0.05 || local > R.frames[R.frames.length - 1][0] + 0.2) { img.style.opacity = 0.25; } else img.style.opacity = 1;
+    img.src = R.frames[at(R, local)][1];
+    let st = null; for (const x of R.states) { if (x[0] <= local + 0.01) st = x; else break; }
+    el.querySelector('.st').textContent = st ? st[1] : '';
+    let now = null; for (const d of el.querySelectorAll('.ev div')) { d.classList.remove('now'); if (+d.dataset.t <= T) now = d; }
+    if (now) { now.classList.add('now'); now.scrollIntoView({ block: 'nearest' }); }
+  }
+}
+function stepLen() { let f = 0; for (const k of ['A', 'B']) if (S[k]) f = Math.max(f, S[k].fps); return f ? 1 / f : 0.1; }
+function setPlay(on) {
+  if (timer) { clearInterval(timer); timer = null; }
+  if (on) { const dt = stepLen(), sp = +$('sp').value; timer = setInterval(() => { if (T >= span()[1]) { setPlay(false); return; } show(T + dt); }, 1000 * dt / sp); }
+  $('pl').textContent = timer ? 'Pause' : 'Play';
+}
+document.querySelector('#A input').onchange = e => load('A', [...e.target.files]);
+document.querySelector('#B input').onchange = e => load('B', [...e.target.files]);
+$('s').oninput = () => { const [lo, hi] = span(); show(lo + (hi - lo) * $('s').value / 1000); };
+$('pl').onclick = () => setPlay(!timer); $('sp').onchange = () => { if (timer) setPlay(true); };
+$('off').oninput = () => { paint('A'); paint('B'); show(T); };
+$('sw').onclick = () => { const a = S.A; S.A = S.B; S.B = a; paint('A'); paint('B'); show(T); };
+document.onkeydown = e => {
+  if (e.target.type === 'number') return;
+  if (e.key === ' ') { e.preventDefault(); setPlay(!timer); }
+  if (e.key === 'ArrowRight') { show(T + (e.shiftKey ? 1 : stepLen())); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { show(T - (e.shiftKey ? 1 : stepLen())); e.preventDefault(); }
+};
+</script></body></html>

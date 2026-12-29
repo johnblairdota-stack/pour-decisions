@@ -26,7 +26,7 @@
 ## and `--noreplay` turns it off.
 extends CanvasLayer
 
-const FPS := 2.0             # pictures a second
+var FPS := 2.0               # pictures a second (`--replayfps=N`: a compare take uses 10)
 const WIDTH := 960           # picture width (height follows the window's shape)
 const QUALITY := 0.6         # jpg quality
 const STATE_EVERY := 1.0     # s between state lines
@@ -92,6 +92,8 @@ static func wanted(autotest: bool) -> bool:
 	return not autotest and OS.has_feature("pc") and DisplayServer.get_name() != "headless"
 
 
+static var script_path := "res://scripts/replay_rec.gd"   # (tools/replay/take_wrap.gd points this at
+                                                         # its copy when it films an older version)
 static var current = null    # the one recorder: it lives on the tree's root, so a scene reload
                              # (a restart, a new tower) carries on in the same session
 
@@ -105,7 +107,7 @@ static func attach(g, autotest: bool):
 		return current
 	if not wanted(autotest):
 		return null
-	var r = load("res://scripts/replay_rec.gd").new()
+	var r = load(script_path).new()
 	r.game = g
 	r.game_clock = autotest
 	current = r
@@ -113,8 +115,22 @@ static func attach(g, autotest: bool):
 	return r
 
 
+var _take_spec := ""      # `--take=<phase>:<seconds>`: a compare take (tools/replay/take.sh)
+var _take_phase := ""
+var _take_len := 0.0
+var _take_t0 := -1.0
+
 func _ready() -> void:
 	layer = 119
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--replayfps="):
+			FPS = clampf(float(a.substr(12)), 0.5, 30.0)
+		elif a.begins_with("--take="):
+			_take_spec = a.substr(7)
+			_take_phase = _take_spec.get_slice(":", 0)
+			_take_len = float(_take_spec.get_slice(":", 1))
+	if _take_spec != "":
+		seed(_take_spec.hash())   # (the same dice each take, where the game uses the global ones)
 	process_mode = Node.PROCESS_MODE_ALWAYS   # (keeps the clock and pictures going in the pause menu)
 	dir = _open_session()
 	if dir == "":
@@ -257,6 +273,7 @@ func _process(frame_delta: float) -> void:
 		return
 	t += delta
 	_watch()
+	_take()
 	if not _typing:
 		_trouble(delta)
 	_state_t += delta
@@ -264,7 +281,7 @@ func _process(frame_delta: float) -> void:
 		_state_t = 0.0
 		_state()
 	_shot_t += delta
-	if _shot_t >= 1.0 / FPS:
+	if _shot_t >= 1.0 / FPS - 0.001:
 		_shot_t = 0.0
 		_shot()
 	if fast and game_clock:
@@ -309,7 +326,8 @@ func _open_session() -> String:
 				"args": OS.get_cmdline_user_args(),
 				"window": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
 				"game_clock": game_clock,
-				"fps": FPS, "frame_name": "frames/f_%06d.jpg = session time x 2",
+				"fps": FPS, "frame_name": "frames/f_%06d.jpg = session time x fps",
+				"take": _take_spec,
 				"build": build_stamp(),
 				"scripts_md5": scripts_md5(),
 				"engine": Engine.get_version_info().get("string", ""),
@@ -449,9 +467,9 @@ func _state() -> void:
 			if p == null or not is_instance_valid(p):
 				continue
 			var who := "bot"
-			if p.covering:
+			if bool(p.get("covering")):
 				who = "covered"
-			elif p.autoplay:
+			elif bool(p.get("autoplay")):
 				who = "P%d autoplay" % p.index
 			elif not p.bot:
 				who = "P%d %s" % [p.index, "phone" if p.remote_id >= 0 else "pad/keys"]
@@ -465,11 +483,29 @@ func _state() -> void:
 			if not p.cues.is_empty():
 				var cu: Array = p.cues[0]
 				e["cue"] = "%s %s%s" % [str(cu[0]), str(cu[1]), (" %d%%" % int(100.0 * float(cu[2]))) if float(cu[2]) >= 0.0 else ""]
-			if p.idle_in > 5.0 and not p.bot:
-				e["idle_s"] = int(p.idle_in)
+			if float(p.get("idle_in") if p.get("idle_in") != null else 0.0) > 5.0 and not p.bot:
+				e["idle_s"] = int(float(p.get("idle_in") if p.get("idle_in") != null else 0.0))
 			people.append(e)
 		d["crew"] = people
 	_event("state", d)
+
+
+## A compare take: "take_start" when the game first reaches the take's phase, and quit the given
+## seconds later, so two versions line up from the same moment.
+func _take() -> void:
+	if _take_spec == "" or game == null or not is_instance_valid(game):
+		return
+	if _take_t0 < 0.0 and str(game.get("phase")) == _take_phase:
+		_take_t0 = t
+		_event("take_start", {"take": _take_spec})
+	if _take_t0 >= 0.0 and t - _take_t0 > _take_len:
+		_event("take_end", {"take": _take_spec})
+		_take_spec = ""
+		_log.flush()
+		for id in _tasks:
+			WorkerThreadPool.wait_for_task_completion(id)
+		_tasks.clear()
+		get_tree().quit()
 
 
 var _flagged := {}     # role -> the trouble already flagged for this stretch ("ignored", "idle")
@@ -488,20 +524,20 @@ func _trouble(delta: float) -> void:
 		return
 	for role in game.crew.crew:
 		var p = game.crew.crew[role]
-		if p == null or not is_instance_valid(p) or p.bot or p.autoplay:
+		if p == null or not is_instance_valid(p) or p.bot or bool(p.get("autoplay")):
 			_was_covered.erase(role)
 			continue
 		var who := "P%d %s" % [p.index, role]
-		if p.covering and not _was_covered.get(role, false):
+		if bool(p.get("covering")) and not _was_covered.get(role, false):
 			_check("covered", who, "Macca took over %s's job" % who)
-		_was_covered[role] = p.covering
+		_was_covered[role] = bool(p.get("covering"))
 		var f := str(_flagged.get(role, ""))
-		if p.idle_in < 1.0:
+		if float(p.get("idle_in") if p.get("idle_in") != null else 0.0) < 1.0:
 			_flagged.erase(role)
-		elif not p.cues.is_empty() and p.idle_in > 20.0 and f == "":
+		elif not p.cues.is_empty() and float(p.get("idle_in") if p.get("idle_in") != null else 0.0) > 20.0 and f == "":
 			_flagged[role] = "ignored"
 			_check("ignored", who, "'%s %s' waiting 20 s with no hands on it" % [str(p.cues[0][0]), str(p.cues[0][1])])
-		elif p.cues.is_empty() and p.idle_in > 45.0 and f == "":
+		elif p.cues.is_empty() and float(p.get("idle_in") if p.get("idle_in") != null else 0.0) > 45.0 and f == "":
 			_flagged[role] = "idle"
 			_check("idle", who, "nothing to do and no hands on the controls for 45 s, task '%s'" % str(p.task))
 

@@ -76,3 +76,22 @@ picture sheet, one frame a second, each stamped with both clocks and the note's 
 From a cloud thread, the session is on John's PC: copy `session.json` and `log.jsonl` first
 (device_stage_files), run `need` to get the frame list (about 30 files for the default window),
 copy those, then run `at`.
+
+## Comparing versions: tools/replay/take.sh + compare.html
+
+A full session never plays out the same way twice, so a comparison films a **take**: a short named
+scene from `scenes.txt` (for example `tut_slump`: the tutorial with P1 on the truck, from the
+start of the pour, 45 s). It runs all bots at `--fixed-fps 30` with the same dice, recorded at
+10 pictures a second, and marks `take_start` when the scene's phase begins.
+
+```
+GODOT=<godot> tools/replay/take.sh tut_slump r20261221-1022 /tmp/takes   # an old release (tag or commit)
+GODOT=<godot> tools/replay/take.sh tut_slump here           /tmp/takes   # this checkout
+python3 tools/replay/view.py compare <old take> <new take> --step 1 --length 20 --out cmp.jpg
+```
+
+An older version is checked out in a git worktree and filmed with today's recorder
+(`take_wrap.gd` adds it), so any commit or release tag works, even from before the recorder.
+`compare.html` shows the two takes side by side in step from the scene's start, each labelled
+with its build. It plays at 0.25x to 4x, and an offset lines them up when one version gets there
+sooner. Add a scene to `scenes.txt` whenever an iteration needs one.

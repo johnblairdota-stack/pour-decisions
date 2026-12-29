@@ -1,0 +1,12 @@
+# Compare scenes for tools/replay/take.sh: one a line, "name  game flags...".
+# --take=<phase>:<seconds> starts the take when the game first reaches that phase and stops it
+# that many seconds later. Each take runs all bots (--play=<job> puts P1's seat on that job, working)
+# at --fixed-fps 30 with the same dice, so two versions start the scene from the same place.
+# Add a scene whenever an iteration needs one: keep it short (30-60 s) and about one thing.
+tut_slump      --tutorial --play=line --take=pour:45
+tut_prime      --tutorial --play=pump --take=pour:30
+bowen_boom     --boomtruck --play=boom --take=pour:40
+rl1_poker      --startlevel=1 --play=poker --take=pour:40
+rl1_screed     --startlevel=1 --play=screed --take=pour:60
+rl11_line      --startlevel=11 --play=line --take=pour:45
+spire_top_hose --site=spire --startlevel=34 --play=hose --take=pour:40
