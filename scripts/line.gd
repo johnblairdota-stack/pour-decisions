@@ -1205,6 +1205,10 @@ func _truck_mesh() -> Node3D:
 	age.name = "Age"
 	age.position = Vector3(0, 6.3, 0)
 	age.visible = false
+	# (it gives way to a name tag or a pop it would land on: world_labels.gd)
+	age.set_meta("dc_pri", 55)
+	age.set_meta("dc_mode", "hide")
+	age.add_to_group("tv_words")
 	t.add_child(age)
 	# (a blob shadow under it, on Lite: look_fx.gd)
 	var blob := LookFx.blob(Vector2(9.0, 2.9))

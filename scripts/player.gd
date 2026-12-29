@@ -697,6 +697,9 @@ func begin_cues() -> void:
 ## for a main call beside the body.
 const SMALL_K := 0.55
 const BIG_K := 1.0
+## A person's own small cues are bigger than a bot's: the verb by P1 was the smallest text on
+## screen, about 5 px on a 1080p TV (clip review, 30 Dec). A bot's stay small, so they don't crowd.
+const MY_SMALL_K := 0.8
 var had_cues := false
 var hide_world_cues := false   # a station asks for its buttons on the phone only, not floating here (re-set each frame)
 
@@ -718,13 +721,14 @@ func show_cues(cam_right: Vector3, t: float, cam_pos := Vector3.ZERO, cam_k := 1
 	var on_keys: bool = not ai and not bot and KEYS.has(prefix) and bool(get_parent().on_keys.get(prefix, prefix == "p1_"))
 	# A main call (big) stacks down beside the body, centred on it; small
 	# ones sit just beside the head, so the name tag above stays readable
+	var sk := SMALL_K if bot else MY_SMALL_K
 	var n_cues := mini(cues.size(), _cue_nodes.size())
 	var any_big := false
 	var span := 0.0
 	for k in n_cues:
 		any_big = any_big or is_big(cues[k])
-		span += (BIG_K if is_big(cues[k]) else SMALL_K) * 1.05 * k_size
-	var y_at := (1.0 + span * 0.5) if any_big else (1.5 + 0.725 * SMALL_K * k_size)
+		span += (BIG_K if is_big(cues[k]) else sk) * 1.05 * k_size
+	var y_at := (1.0 + span * 0.5) if any_big else (1.5 + 0.725 * sk * k_size)
 	for k in _cue_nodes.size():
 		var c: Dictionary = _cue_nodes[k]
 		var n: Node3D = c["node"]
@@ -736,7 +740,7 @@ func show_cues(cam_right: Vector3, t: float, cam_pos := Vector3.ZERO, cam_k := 1
 		var cu: Array = cues[k]
 		var btn: String = cu[0]
 		var alarm: bool = cu.size() > 5 and cu[5]
-		var gk := k_size * (BIG_K if is_big(cu) else SMALL_K)
+		var gk := k_size * (BIG_K if is_big(cu) else sk)
 		y_at -= 0.525 * gk
 		n.position = Vector3(0, y_at, 0) + cam_right * (0.45 + 0.55 * gk)
 		y_at -= 0.525 * gk

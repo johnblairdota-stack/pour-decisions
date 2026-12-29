@@ -9,6 +9,9 @@ const Settings := preload("res://scripts/settings.gd")
 const F := preload("res://scripts/factory.gd")
 
 var m: Main
+## Floating words in other scripts that join the declutter (join()).
+const GROUP := "tv_words"
+
 var _pops: Array[Label3D] = []
 
 
@@ -152,10 +155,27 @@ func declutter_labels() -> void:
 		if pl.visible:
 			pl.offset.y = 0.0
 			items.append([pl, 85, "nudge"])
+	# Other floating words join by a group (join() below), so their owners need no hook here.
+	# One that loses is taken off the views by its layers, not `visible`, so its owner can keep
+	# setting `visible` as it likes.
+	for n in m.get_tree().get_nodes_in_group(GROUP):
+		var gl := n as Label3D
+		if gl == null or not gl.is_inside_tree():
+			continue
+		if not gl.has_meta("dc_layers"):
+			gl.set_meta("dc_layers", gl.layers)
+		gl.layers = int(gl.get_meta("dc_layers"))
+		if not gl.is_visible_in_tree() or gl.text == "":
+			continue
+		var mode := String(gl.get_meta("dc_mode", "hide"))
+		if mode == "nudge":
+			gl.offset.y = 0.0
+		items.append([gl, int(gl.get_meta("dc_pri", 45)), mode])
 	items.sort_custom(func(a, b): return a[1] > b[1])
 	var placed: Array = []
 	for it in items:
 		var l: Label3D = it[0]
+		var shown := true
 		# (behind whichever camera shows it: _label_rect checks the right one)
 		var r := _label_rect(l)
 		if r.size.x <= 0.0:
@@ -165,7 +185,11 @@ func declutter_labels() -> void:
 			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
 		if _hits(r, placed):
 			if it[2] == "hide":
-				l.visible = false
+				shown = false
+				if l.is_in_group(GROUP):
+					l.layers = 0
+				else:
+					l.visible = false
 			elif it[2] == "nudge":
 				# Step a name tag up a line or two (or down, if up would put it
 				# behind the HUD along the top), whichever's clear first
@@ -182,8 +206,17 @@ func declutter_labels() -> void:
 						break
 					if done:
 						break
-		if l.visible:
+		if shown:
 			placed.append(r)
+
+
+## Put a floating word in with the rest, so it never lands on another: the higher `pri` wins
+## (the hand signs 100, a person's name 80, a pop 85, a station name 50, a docket 40);
+## "hide" drops it while it's covered, "nudge" steps it up or down a line.
+static func join(l: Label3D, pri: int, mode := "hide") -> void:
+	l.set_meta("dc_pri", pri)
+	l.set_meta("dc_mode", mode)
+	l.add_to_group(GROUP)
 
 
 func _hits(r: Rect2, placed: Array) -> bool:
