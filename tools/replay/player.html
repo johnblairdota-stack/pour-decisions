@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Pour Decisions replay</title>
+<!-- One page for every replay: a playtest session folder (scripts/replay_rec.gd), a bot replay
+     (tools/replay/bot_run.sh), or a recorded clip (tools/record: the .mp4 with its .log, and the
+     replays/ folder newer recordings get beside it). Open it in a browser and pick the files; it
+     needs no server and no Python. tools/replay/view.py html makes a copy with a session built in. -->
+<style>
+body{background:#111;color:#ddd;font:15px system-ui,sans-serif;margin:0;display:flex;height:100vh}
+#l{flex:1;display:flex;flex-direction:column;padding:8px;min-width:0}
+#pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000}
+#pic img,#pic video{max-width:100%;max-height:100%}
+#open{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:6px 0}
+#open label{background:#264a6b;padding:7px 12px;border-radius:5px;cursor:pointer}#open input{display:none}
+#bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+button,select,#go{background:#262626;color:#eee;border:1px solid #444;border-radius:4px;padding:5px 9px;font-size:15px}
+button:hover{background:#383838}#clk{font-size:22px;font-weight:bold;min-width:230px}
+#s{width:100%}#ticks{position:relative;height:12px}#ticks i{position:absolute;top:0;width:3px;height:12px;cursor:pointer}
+#st{white-space:pre;font:13px monospace;color:#aaa;height:8.5em;overflow:auto}
+#r{width:420px;display:flex;flex-direction:column;border-left:1px solid #333}#filt{padding:6px;border-bottom:1px solid #333;font-size:13px}
+#list{overflow:auto;flex:1;padding:4px}.e{cursor:pointer;padding:2px 4px;font-size:13px}.e:hover{background:#333}.e.now{background:#2a3a4a}
+.mark{color:#f77;font-weight:bold}.problem{color:#f90}.toast{color:#fd6}.phase,.scene{color:#6cf}.note{color:#9c9}.signal{color:#bbb}
+#help{font-size:12px;color:#888}#msg{color:#fd6}
+</style></head><body>
+<div id="l">
+ <div id="open">
+  <label>Open a playtest or bot replay folder<input id="fdir" type="file" webkitdirectory multiple></label>
+  <label>Open a clip (pick the .mp4 and its .log)<input id="fclip" type="file" multiple accept=".mp4,.webm,.avi,.log,.txt,.jsonl,.json"></label>
+  <span id="msg"></span>
+ </div>
+ <div id="pic"><img id="i" style="display:none"><video id="v" style="display:none" muted></video></div>
+ <div id="ticks"></div><input id="s" type="range" min="0" max="1000" step="1" value="0">
+ <div id="bar"><span id="clk">no replay open</span>
+  <button id="pl">Play</button><select id="sp"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select>x
+  <button id="pm">&larr; mark</button><button id="nm">mark &rarr;</button>
+  <button id="pp">&larr; problem</button><button id="np">problem &rarr;</button>
+  <input id="go" size="11" placeholder="12:34 or 7:42pm"><button id="gb">Go</button></div>
+ <div id="st"></div>
+ <div id="help">Space play/pause. Left/right a step (Shift: 10 s). Keys 1-5 set the speed. M / Shift+M next/previous mark. P / Shift+P next/previous problem. Click a line on the right to jump there. A time is the REC clock ("12:34") or the PC's clock ("7:42pm", "@19:42").</div>
+</div>
+<div id="r"><div id="filt"></div><div id="list"></div></div>
+<script>
+"use strict";
+const PRELOAD = null; // (view.py html puts a session here)
+const $ = id => document.getElementById(id);
+const im = $('i'), vid = $('v'), sl = $('s');
+const hms = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = String(t % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
+const sod = c => { const q = c.split(':').map(Number); return q[0] * 3600 + q[1] * 60 + (q[2] || 0); };
+
+// R: the open replay. frames: [[t, url]] or video: url. events: [[t, clock, kind, text]]. states: [[t, clock, summary, crew]]
+let R = null, T = 0, timer = null;
+
+// ---------------------------------------------------------------- reading the logs
+function crewLine(st) {
+  return (st.crew || []).map(c => {
+    let b = c.role + ' [' + c.who + ']';
+    if (c.cue) b += " '" + c.cue + "'"; else if (c.task) b += ' ' + c.task;
+    if (c.held) b += ' holding ' + c.held;
+    if (c.idle_s) b += ' idle ' + c.idle_s + 's';
+    return b;
+  }).join('\n');
+}
+function readJsonl(text, R) {
+  for (const raw of text.split('\n')) {
+    if (!raw.trim()) continue;
+    let ln; try { ln = JSON.parse(raw); } catch (e) { continue; }
+    const t = +ln.t, clock = ln.clock || '', ev = ln.ev;
+    if (ev === 'state') {
+      R.states.push([t, clock, ln.phase + ' ' + ln.phase_t + 's, level ' + ln.level + ', ' + ln.fps + ' fps' + (ln.paused ? ', PAUSED' : '') + (ln.toast ? '\ntoast: ' + ln.toast : ''), crewLine(ln)]);
+      continue;
+    }
+    if (ev === 'start' && ln.build) R.build = ln.build;
+    let kind = ev, text = ln.text || ln.phase || ln.why || ln.site || '';
+    if (ev === 'mark') text = text || '(no words)';
+    if (ev === 'print') {
+      if (text.startsWith('ERR')) kind = 'problem';
+      else if (text.includes('[stats]') || /\[autotest\] level \d+:/.test(text)) kind = 'note';
+      else continue;
+    }
+    if (ev === 'check') kind = 'problem';
+    if (['toast', 'signal', 'phase', 'mark', 'scene', 'problem', 'note', 'recording'].includes(kind)) R.events.push([t, clock, kind, text]);
+  }
+}
+// a recording's own log (tools/record): its [check] lines carry the video time ("at 3:21")
+function readRunLog(text, R) {
+  for (const line of text.split('\n')) {
+    const m = line.match(/^\[check\] .*? at (\d+):(\d\d)(?::(\d\d))? /);
+    if (m) { const t = m[3] ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2]); R.events.push([t, '', 'problem', line.trim()]); }
+    else if (line.startsWith('[stats]')) R.events.push([R.events.length ? R.events[R.events.length - 1][0] : 0, '', 'note', line.trim()]);
+  }
+}
+function blank(title) { return { title, fps: 2, frames: null, video: null, events: [], states: [] }; }
+function finish(R) {
+  R.events.sort((a, b) => a[0] - b[0]); R.states.sort((a, b) => a[0] - b[0]);
+  if (R.frames) R.frames.sort((a, b) => a[0] - b[0]);
+  return R;
+}
+const readText = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsText(f); });
+
+$('fdir').onchange = async e => {
+  const files = [...e.target.files]; if (!files.length) return;
+  // a folder can hold several sessions (the replays folder itself): use the newest
+  const bySession = {};
+  for (const f of files) {
+    const p = f.webkitRelativePath.split('/');
+    const fi = p.indexOf('frames'); const base = (fi >= 0 ? p.slice(0, fi) : p.slice(0, -1)).join('/');
+    (bySession[base] = bySession[base] || []).push(f);
+  }
+  const keys = Object.keys(bySession).filter(k => bySession[k].some(f => f.name === 'log.jsonl')).sort();
+  if (!keys.length) { $('msg').textContent = 'No log.jsonl in that folder: pick a session folder (or the replays folder).'; return; }
+  const key = keys[keys.length - 1], fs = bySession[key];
+  const R = blank(key.split('/').pop());
+  const meta = fs.find(f => f.name === 'session.json'); if (meta) { const m = JSON.parse(await readText(meta)); R.fps = m.fps || 2; }
+  readJsonl(await readText(fs.find(f => f.name === 'log.jsonl')), R);
+  R.frames = fs.filter(f => /^f_\d+\.jpg$/.test(f.name)).map(f => [parseInt(f.name.slice(2, 8), 10) / R.fps, URL.createObjectURL(f)]);
+  const v = fs.find(f => /\.(mp4|webm)$/i.test(f.name)); if (v) { R.video = URL.createObjectURL(v); }
+  $('msg').textContent = keys.length > 1 ? 'Opened the newest of ' + keys.length + ' sessions (' + R.title + '). Pick one session folder to open another.' : '';
+  open(finish(R));
+};
+$('fclip').onchange = async e => {
+  const files = [...e.target.files]; const v = files.find(f => /\.(mp4|webm)$/i.test(f.name));
+  if (!v) { $('msg').textContent = 'Pick the clip\'s .mp4 (and its .log, if it has one).' + (files.some(f => /\.avi$/i.test(f.name)) ? ' Browsers can\'t play .avi: use the .mp4.' : ''); return; }
+  const R = blank(v.name); R.video = URL.createObjectURL(v);
+  for (const f of files) {
+    if (/\.jsonl$/i.test(f.name)) readJsonl(await readText(f), R);
+    else if (/\.(log|txt)$/i.test(f.name)) readRunLog(await readText(f), R);
+  }
+  $('msg').textContent = files.some(f => /\.(log|txt|jsonl)$/i.test(f.name)) ? '' : 'No log picked: the clip plays without its notes.';
+  open(finish(R));
+};
+
+// ---------------------------------------------------------------- playing
+function duration() { if (R.video) return vid.duration || 0; return R.frames.length ? R.frames[R.frames.length - 1][0] : 0; }
+function frameAt(t) { const F = R.frames; let lo = 0, hi = F.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (F[m][0] <= t + 1e-6) lo = m; else hi = m - 1; } return lo; }
+function stateAt(t) { let b = null; for (const x of R.states) { if (x[0] <= t + 0.01) b = x; else break; } return b; }
+const pre = new Image();
+function show(t, fromVideo) {
+  if (!R) return;
+  T = Math.max(0, Math.min(duration() || 0, t));
+  if (R.video) { if (!fromVideo && Math.abs(vid.currentTime - T) > 0.05) vid.currentTime = T; }
+  else if (R.frames.length) { const k = frameAt(T); T = R.frames[k][0]; im.src = R.frames[k][1]; if (k + 1 < R.frames.length) pre.src = R.frames[k + 1][1]; }
+  const d = duration(); sl.value = d ? Math.round(1000 * T / d) : 0;
+  const st = stateAt(T);
+  $('clk').textContent = 'REC ' + hms(T) + (st && st[1] ? '   PC ' + st[1] : '') + (R.build ? '   build ' + R.build : '');
+  $('st').textContent = st ? st[2] + '\n' + st[3] : (R.states.length ? '' : (R.events.length ? '' : 'No game log for this one: pictures only.'));
+  hiNow(T);
+}
+function step() { return R && !R.video ? 1 / R.fps : 0.5; }
+function setPlay(on) {
+  if (timer) { clearInterval(timer); timer = null; }
+  if (R && R.video) { if (on) { vid.playbackRate = +$('sp').value; vid.play(); } else vid.pause(); $('pl').textContent = on ? 'Pause' : 'Play'; return; }
+  if (on && R) timer = setInterval(() => { if (T >= duration() - 1e-6) { setPlay(false); return; } show(T + step()); }, 1000 / (R.fps * +$('sp').value));
+  $('pl').textContent = timer ? 'Pause' : 'Play';
+}
+const playing = () => R && (R.video ? !vid.paused : !!timer);
+vid.ontimeupdate = () => show(vid.currentTime, true);
+vid.onloadedmetadata = () => { buildTicks(); show(T); };
+vid.onended = () => setPlay(false);
+sl.oninput = () => show(duration() * sl.value / 1000);
+$('pl').onclick = () => setPlay(!playing());
+$('sp').onchange = () => { if (playing()) setPlay(true); };
+function jump(kind, dir) {
+  if (!R) return; const L = R.events.filter(e => e[2] === kind);
+  const e = dir > 0 ? L.find(x => x[0] > T + 3.5) : [...L].reverse().find(x => x[0] < T + 2.5);
+  if (e) show(Math.max(0, e[0] - 3));
+}
+$('nm').onclick = () => jump('mark', 1); $('pm').onclick = () => jump('mark', -1);
+$('np').onclick = () => jump('problem', 1); $('pp').onclick = () => jump('problem', -1);
+function parseGo(v) {
+  v = v.trim().toLowerCase().replace(/\s/g, ''); if (!v) return null;
+  const wall = v[0] === '@' || /(am|pm)$/.test(v), pm = /pm$/.test(v), am = /am$/.test(v);
+  v = v.replace(/^@/, '').replace(/(am|pm)$/, ''); const p = v.split(':').map(Number); if (p.some(isNaN)) return null;
+  if (!wall) return p.reduce((a, x) => a * 60 + x, 0);
+  let h = p[0]; if (pm && h < 12) h += 12; if (am && h === 12) h = 0;
+  const want = h * 3600 + (p[1] || 0) * 60 + (p[2] || 0), S = R.states.filter(x => x[1]);
+  if (!S.length) return null;
+  const s0 = sod(S[0][1]), rw = ((want - s0) % 86400 + 86400) % 86400;
+  for (const x of S) { const r = ((sod(x[1]) - s0) % 86400 + 86400) % 86400; if (r >= rw) return x[0]; }
+  return S[S.length - 1][0];
+}
+$('gb').onclick = () => { const t = parseGo($('go').value); if (t != null) show(t); else $('msg').textContent = 'That time isn\'t in this replay.'; };
+$('go').onkeydown = e => { if (e.key === 'Enter') { $('gb').click(); } e.stopPropagation(); };
+document.onkeydown = e => {
+  if (!R) return; const j = e.shiftKey ? 10 : step();
+  if (e.key === 'ArrowRight') { show(T + j); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { show(T - j); e.preventDefault(); }
+  if (e.key === ' ') { e.preventDefault(); setPlay(!playing()); }
+  if ('12345'.includes(e.key) && e.key.length === 1) { $('sp').selectedIndex = +e.key - 1; if (playing()) setPlay(true); }
+  if (e.key.toLowerCase() === 'm') jump('mark', e.shiftKey ? -1 : 1);
+  if (e.key.toLowerCase() === 'p') jump('problem', e.shiftKey ? -1 : 1);
+};
+
+// ---------------------------------------------------------------- the list and the ticks
+const KINDS = ['mark', 'problem', 'phase', 'toast', 'note', 'scene', 'signal'];
+const ON = { mark: 1, problem: 1, phase: 1, toast: 1, note: 1, scene: 1, signal: 0 };
+let rows = [], lastNow = null;
+function buildList() {
+  const L = $('list'); L.innerHTML = ''; rows = []; lastNow = null;
+  for (const e of R.events) {
+    if (!ON[e[2]]) continue;
+    const d = document.createElement('div'); d.className = 'e ' + e[2];
+    d.textContent = hms(e[0]) + (e[1] ? '  ' + e[1] : '') + '  ' + e[2] + ': ' + e[3];
+    d.onclick = () => show(Math.max(0, e[0] - 2)); L.appendChild(d); rows.push([e[0], d]);
+  }
+}
+function hiNow(t) {
+  let b = null; for (const r of rows) { if (r[0] <= t) b = r[1]; else break; }
+  if (b !== lastNow) { if (lastNow) lastNow.classList.remove('now'); if (b) { b.classList.add('now'); if (playing()) b.scrollIntoView({ block: 'nearest' }); } lastNow = b; }
+}
+function buildTicks() {
+  const tk = $('ticks'); tk.innerHTML = ''; const d = duration(); if (!d) return;
+  for (const e of R.events) {
+    if (e[2] !== 'mark' && e[2] !== 'problem') continue;
+    const i = document.createElement('i'); i.style.left = (100 * e[0] / d) + '%'; i.style.background = e[2] === 'mark' ? '#f44' : '#f90';
+    i.title = hms(e[0]) + ' ' + e[3]; i.onclick = () => show(Math.max(0, e[0] - 3)); tk.appendChild(i);
+  }
+}
+function buildFilter() {
+  const f = $('filt'); f.innerHTML = '';
+  for (const k of KINDS) {
+    const n = R.events.filter(e => e[2] === k).length; if (!n) continue;
+    const l = document.createElement('label'); l.className = k;
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!ON[k]; c.onchange = () => { ON[k] = c.checked ? 1 : 0; buildList(); hiNow(T); };
+    l.appendChild(c); l.appendChild(document.createTextNode(' ' + k + 's (' + n + ')  ')); f.appendChild(l);
+  }
+}
+function open(r) {
+  setPlay(false); R = r; T = 0; document.title = 'Replay ' + R.title;
+  // a session folder with a video beside it (a newer tools/record run) plays the video: smoother
+  if (R.video) { im.style.display = 'none'; vid.style.display = ''; vid.src = R.video; }
+  else { vid.style.display = 'none'; im.style.display = ''; }
+  buildFilter(); buildList(); buildTicks();
+  const h = decodeURIComponent(location.hash.slice(1)); const t = h ? parseGo(h) : null;
+  show(t || 0);
+}
+if (PRELOAD) {
+  const r = blank(PRELOAD.title); r.fps = PRELOAD.fps; readJsonl(PRELOAD.log, r);
+  r.frames = PRELOAD.nums.map(n => [n / r.fps, 'frames/f_' + String(n).padStart(6, '0') + '.jpg']);
+  $('open').style.display = 'none'; open(finish(r));
+}
+</script></body></html>
