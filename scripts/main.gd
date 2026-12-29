@@ -1863,7 +1863,9 @@ func _process(delta: float) -> void:
 			# (the vista shots wait for 1.5s, so hang on for them)
 			var vistas: bool = "vista" in _shot_only or "vista2" in _shot_only or dev_shots.next_ext() != ""
 			var fly_shots: bool = "fly1" in _shot_only or "fly2" in _shot_only or "fly3" in _shot_only
-			if autotest and not (_fly_on and fly_shots) and not dev_shots.handover_shots() and phase_t > (2.5 + 0.3 * EXT_SHOTS.size() if vistas else 1.0):
+			# (a compare take of the top-out films it to the end: the recorder quits then)
+			var take_on: bool = replay != null and replay.has_method("taking") and replay.taking() and phase_t < 90.0
+			if autotest and not take_on and not (_fly_on and fly_shots) and not dev_shots.handover_shots() and phase_t > (2.5 + 0.3 * EXT_SHOTS.size() if vistas else 1.0):
 				print("[autotest] TOPPED OUT with %d points (%s) in %d frames (kit %s)" % [score.total, score.rank_name(), _frames, kit])
 				get_tree().quit(0)
 
@@ -2348,7 +2350,7 @@ func _update_places() -> void:
 	var quick := 1.0
 	if _fly_on:
 		var water := 1.0 - smoothstep(7.0, 12.0, _fly_t)
-		boat = 1.0 - smoothstep(4.0, 10.0, _fly_t)
+		boat = 0.0 if spire else 1.0 - smoothstep(4.0, 10.0, _fly_t)
 		amb["river"] = water
 		amb["morning"] = 0.35 * water
 		amb["dawn"] = 0.0

@@ -329,7 +329,9 @@ func _open_session() -> String:
 	for base in [root, ProjectSettings.globalize_path("user://replays")]:
 		var d: String = base.path_join(stamp)
 		if DirAccess.make_dir_recursive_absolute(d.path_join("frames")) == OK and FileAccess.open(d.path_join("session.json"), FileAccess.WRITE) != null:
-			_prune(base, stamp)
+			# (a compare take's folder holds a whole set of scenes: keep every one, whatever its size)
+			if _take_spec == "":
+				_prune(base, stamp)
 			var f := FileAccess.open(d.path_join("session.json"), FileAccess.WRITE)
 			f.store_string(JSON.stringify({
 				"started": Time.get_datetime_string_from_system(false, true),
@@ -578,6 +580,11 @@ func _cue_holds(role: String, words: String) -> bool:
 			if str(cu[1]).to_lower().contains(words):
 				return true
 	return false
+
+
+## True while a compare take still has to start or finish (the autotest waits for it at the top-out).
+func taking() -> bool:
+	return _take_spec != ""
 
 
 func _take() -> void:

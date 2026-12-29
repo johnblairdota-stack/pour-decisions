@@ -14,6 +14,7 @@ const TowerHand := preload("res://scripts/tower_hand.gd")
 const Flight := preload("res://scripts/flight.gd")
 const FlyFilm := preload("res://scripts/fly_film.gd")
 const FlySites := preload("res://scripts/fly_sites.gd")
+const SpireTopout := preload("res://scripts/spire_topout.gd")
 ## Topped out: a CityCat comes down the river past Riverlight, the camera
 ## rides behind it, then lifts off the water, up the tower to the signed
 ## corner of the roof. Any A skips it.
@@ -89,6 +90,10 @@ func _init(main: Main) -> void:
 func start_fly() -> void:
 	game._fly_on = true
 	game._fly_t = 0.0
+	if game.spire:
+		# (Spire: up the face over Ann St, no boat: spire_topout.gd)
+		game.hud.toast("Topped out! Press A to skip", 3.0)
+		return
 	_fly_boat = preload("res://scripts/citycat.gd").boat()
 	# (heading downstream, east: -x)
 	_fly_boat.rotation.y = PI
@@ -127,6 +132,10 @@ func update_fly(delta: float) -> void:
 
 
 func fly_camera() -> void:
+	if game.spire:
+		game.camera.position = SpireTopout.point(game, game._fly_t)
+		game.camera.look_at(SpireTopout.look(game, game._fly_t), Vector3.UP)
+		return
 	game.camera.position = _fly_point(game._fly_t)
 	var tower := -Main.REAL_ORIGIN + Vector3(0, game.level_y(game.floors()) * 0.7, 0)
 	var look := tower.lerp(game.slab_sign.ink_centre(), smoothstep(12.0, 17.0, game._fly_t))
