@@ -56,8 +56,10 @@ New-Item -ItemType Directory -Force -Path $set | Out-Null
 $live = @()
 function Report($r) {
   $d = Get-ChildItem $set -Directory | Where-Object { $_.Name -like "*-$($r.Scene)@*" } | Sort-Object Name | Select-Object -Last 1
-  $ok = $null -ne $d -and (Select-String -Path (Join-Path $d.FullName "log.jsonl") -Pattern '"take_start"' -Quiet)
-  $line = if ($ok) { "$($r.Scene) ok $($d.Name)" } else { "$($r.Scene) NEVER STARTED (see $($r.Scene).log)" }
+  $log = if ($null -ne $d) { Join-Path $d.FullName "log.jsonl" } else { "" }
+  $line = if ($log -ne "" -and (Select-String -Path $log -Pattern '"take_end"' -Quiet)) { "$($r.Scene) ok $($d.Name)" }
+    elseif ($log -ne "" -and (Select-String -Path $log -Pattern '"take_start"' -Quiet)) { "$($r.Scene) CUT SHORT by the time limit $($d.Name)" }
+    else { "$($r.Scene) NEVER STARTED (see $($r.Scene).log)" }
   Add-Content (Join-Path $set "set.txt") $line; Write-Host $line
 }
 foreach ($s in $order) {

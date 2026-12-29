@@ -17,7 +17,9 @@ run() {
   local s="$1"
   if "$here/tools/replay/take.sh" "$s" "$ref" "$out" "${LIMIT:-3600}" >/dev/null 2>&1; then :; fi
   local d; d=$(ls -d "$out"/*-"$s@"*/ 2>/dev/null | tail -1)
-  if [ -n "$d" ] && grep -q '"take_start"' "$d/log.jsonl"; then echo "$s ok $(basename "$d")"; else echo "$s NEVER STARTED (see $out/$s@*.log)"; fi
+  if [ -n "$d" ] && grep -q '"take_end"' "$d/log.jsonl"; then echo "$s ok $(basename "$d")"
+  elif [ -n "$d" ] && grep -q '"take_start"' "$d/log.jsonl"; then echo "$s CUT SHORT by the time limit $(basename "$d")"
+  else echo "$s NEVER STARTED (see $out/$s@*.log)"; fi
 }
 # (the old version's worktree and import first, once, so the parallel takes don't race for it)
 [ "$ref" != "here" ] && "$here/tools/replay/take.sh" --prepare "$ref" >/dev/null 2>&1
