@@ -98,7 +98,7 @@ def shoot(c, out, scale):
         cam.data.type = "PERSP"
         cam.data.lens = c["lens"]
         cam.data.sensor_width = 36.0
-    cam.data.clip_start, cam.data.clip_end = 1.0, 8000
+    cam.data.clip_start, cam.data.clip_end = 1.0, float(os.environ.get("CLIP_END", "8000"))   # (render_film ALPHA=1: see-through past the loaded land)
     pos, look = Vector(c["pos"]), Vector(c["look_at"])
     cam.location = pos
     cam.rotation_euler = (look - pos).to_track_quat("-Z", "Y").to_euler()

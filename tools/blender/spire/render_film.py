@@ -529,7 +529,8 @@ def main():
         sc.cycles.debug_use_compact_bvh = True
     alpha = os.environ.get("ALPHA") == "1"                 # ALPHA=1: no sky, see-through past the loaded land, so a frame
     if alpha:                                               # with the street layer (fewer tiles fit) can be laid over the
-        sc.render.film_transparent = True                   # same frame rendered with every tile (film_over.py)
+        sc.render.film_transparent = True                   # same frame rendered with every tile (film_over.py). The
+        os.environ.setdefault("CLIP_END", os.environ.get("TILES_MAX_R", "8000"))   # camera sees no farther than the land loaded
         sc.render.image_settings.color_mode = "RGBA"
     sc.render.use_border, sc.render.use_crop_to_border = True, True
     sc.render.use_persistent_data = os.environ.get("PERSIST", "1") == "1"
