@@ -4,8 +4,8 @@
 ##
 ##   1 POKE        the poker, in the raw concrete till the bubbles stop
 ##   2 SCREED      the board, struck off level behind the pokers
-##   3 BULL FLOAT  once the screeded concrete's lost its shine and gone matt
-##   4 BROOM       once the floated concrete's firmed up: a fine non-slip texture
+##   3 BULL FLOAT  straight after the screed, before the bleed water comes up (John, 28 Dec)
+##   4 BROOM       once the floated concrete's lost its shine and firmed up: a fine non-slip texture
 ##
 ## The concrete shows what each patch wants next, so nobody has to be told:
 ## purple dots to poke, green bands to screed, blue hatching to float, orange
@@ -16,7 +16,7 @@
 ## the screeder bot picks it back up.
 ##
 ## Pay follows the work (the PAY RULE): only concrete that really needed the
-## step pays, and floating too early (still shiny) costs.
+## step pays. Leave the float too long and it won't close up.
 ##
 ## The float and the broom each take one held input and the line under the
 ## blade or the bristles (_work_float, _work_broom), so a motion input can
@@ -257,7 +257,7 @@ func _head(p, reach: float, w: float) -> Array:
 	return [local - right * w * 0.5, local + right * w * 0.5, head, fwd]
 
 ## The bull float: hold A and the blade's pushed out and drawn back over the
-## matt concrete under it.
+## freshly screeded concrete under it.
 func _float(p, delta: float) -> void:
 	var st := _state(p)
 	# (hold A, or work the right stick up and down / swipe the phone's pad: motion.gd)
@@ -293,8 +293,7 @@ func _float(p, delta: float) -> void:
 	p.gold(not p.bot and (float(st["gold"]) > 0.0 or (not hold and ready_here)))
 
 ## One frame of the bull float over the blade's line a..b (pour-local), if
-## `working`. Pays for the matt concrete it closes up; floating while it's
-## still shiny drags the bleed water up and costs. Vector3i(good, early, late).
+## `working`. Pays for the screeded concrete it closes up. Vector3i(good, early (always 0 now), late).
 func _work_float(p, a: Vector3, b: Vector3, working: bool, delta: float) -> Vector3i:
 	if not working:
 		return Vector3i.ZERO

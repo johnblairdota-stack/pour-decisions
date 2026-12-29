@@ -11,13 +11,13 @@
 ## The steps that differ from the Putzmeister's, and the words for them. Everything else in the day is
 ## mast_climb.gd's.
 
-const ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "adaptor_pins", "adaptor_off", "hook_down", "shackle",
+const ORDER := ["park", "harness", "boom_hook", "boom_pins", "boom_off", "adaptor_hook", "adaptor_pins", "adaptor_off", "hook_down", "shackle",
 	"wedges_out", "low_wedges_out", "feet_in", "lift", "send_pipe", "fit_pipe", "frames", "feet_out", "wedges_in", "low_wedges_in",
 	"unshackle", "adaptor_on", "adaptor_in", "boom_on", "harness2", "boom_in", "check"]
 
 ## The HUD's line for each step (merged over mast_climb.STEP_SAY).
 const SAY := {
-	"adaptor_pins": "4 boom top part pins out", "adaptor_off": "crane lifts the boom top part off", "adaptor_on": "crane brings the boom top part back",
+	"adaptor_hook": "crane takes the boom top part's weight", "adaptor_pins": "4 boom top part pins out", "adaptor_off": "crane lifts the boom top part off", "adaptor_on": "crane brings the boom top part back",
 	"adaptor_in": "4 boom top part pins in", "shackle": "shackle lifting eyes 1 and 2",
 	"wedges_out": "8 wedges out of the top floor frame", "low_wedges_out": "8 wedges out of the bottom floor frame",
 	"feet_in": "2 supporting pins out", "frames": "floor frames up round the new openings",
