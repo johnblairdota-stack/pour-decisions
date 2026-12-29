@@ -3,8 +3,10 @@
 ## and rolls out in a ring, sparks off steel on steel, steam off a hiss, a dark wet mark that
 ## soaks in, a little squash in whatever took the hit, and a jolt of the screen for the heavy ones.
 ##
-## One node (game.impact, made in main.gd) draws all of it in a single MultiMesh (bits) plus a
-## small pool of decals (marks), so a busy pour costs one draw and one loop.
+## One node (game.impact, made in main.gd) draws all of it, stains and boot prints included, in a
+## single MultiMesh, so a busy pour costs one draw and one loop. Only a load's hanging shadow is a
+## decal (it has to land on whatever's under it); decals show on Forward+ (the PC), not in the
+## cloud's Compatibility renders.
 ##
 ##   splash(at, power, color)        concrete or slurry lands: drops fly up and out, a ring, splats
 ##   pour_at(at, rate, color, dt)    a stream landing, every frame it's on (a steady crown of drops)
@@ -24,32 +26,28 @@ extends Node3D
 const PerfClock := preload("res://scripts/perf.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
 
-const MAX_BITS := 420
-const MAX_MARKS := 40
+const MAX_BITS := 600
 const G := 9.8
 
 const CONCRETE := Color(0.47, 0.48, 0.49)
 const SLURRY := Color(0.66, 0.6, 0.5)
-const DUST := Color(0.72, 0.64, 0.52, 0.55)
+const DUST := Color(0.62, 0.53, 0.41, 0.6)
 const STEAM := Color(0.95, 0.96, 0.98, 0.45)
 const SPARK := Color(1.0, 0.62, 0.2)
 
-enum { DROP, SPARK_K, PUFF, RING, SPLAT }
+enum { DROP, SPARK_K, PUFF, RING, SPLAT, STAIN, PRINT }
 
 var game: Node     # main.gd (for the camera and the shake)
 var on := true     # (Lite keeps them, they're cheap; a dev switch only)
 
 var _mm: MultiMeshInstance3D
 var _bits: Array[Dictionary] = []
-var _marks: Array[Dictionary] = []     # {d: Decal, t, life, a}
-var _mark_i := 0
 var _punches: Array[Dictionary] = []   # {node, base, v, x}
 var _hangs := {}                       # key -> {d: Decal, frame}
 var _rng := RandomNumberGenerator.new()
 var _owed := 0.0
 var _ring_t := 0.0
 static var _mark_tex: Texture2D
-static var _print_tex: Texture2D
 
 
 func _ready() -> void:
@@ -77,7 +75,6 @@ func _ready() -> void:
 	add_child(_mm)
 	if _mark_tex == null:
 		_mark_tex = LookFx._soft(64, 0.6, 31)
-		_print_tex = _boot_tex()
 
 
 # ------------------------------------------------------------------ the moves
@@ -94,7 +91,7 @@ func splash(at: Vector3, power := 0.6, color := CONCRETE, floor_y := INF) -> voi
 		var out := _rng.randf_range(0.6, 2.2) * lerpf(0.6, 1.2, power)
 		var up := _rng.randf_range(1.2, 3.4) * lerpf(0.6, 1.1, power)
 		_add(DROP, at + Vector3(0, 0.03, 0), Vector3(cos(a) * out, up, sin(a) * out), color,
-			_rng.randf_range(0.035, 0.075) * lerpf(0.8, 1.3, power), 1.2, fy)
+			_rng.randf_range(0.07, 0.14) * lerpf(0.8, 1.3, power), 1.2, fy)
 	_ring(at, lerpf(0.5, 1.4, power), color.lightened(0.1), 0.45, 0.22)
 	if power > 0.5:
 		mark(at, Vector2.ONE * lerpf(0.6, 1.4, power), Color(color.darkened(0.35), 0.45), 8.0)
@@ -113,7 +110,7 @@ func pour_at(at: Vector3, rate: float, color: Color, dt: float, floor_y := INF) 
 		var out := _rng.randf_range(0.4, 1.4)
 		_add(DROP, at + Vector3(cos(a) * 0.1, 0.02, sin(a) * 0.1),
 			Vector3(cos(a) * out, _rng.randf_range(0.9, 2.4) * lerpf(0.7, 1.1, rate), sin(a) * out),
-			color, _rng.randf_range(0.03, 0.06), 1.0, fy)
+			color, _rng.randf_range(0.06, 0.11), 1.0, fy)
 	_ring_t -= dt
 	if _ring_t <= 0.0:
 		_ring_t = _rng.randf_range(0.18, 0.32)
@@ -130,7 +127,7 @@ func dust(at: Vector3, size := 1.0, color := DUST) -> void:
 		var out := _rng.randf_range(0.5, 1.4) * size
 		_add(PUFF, at + Vector3(cos(a), 0, sin(a)) * size * 0.25 + Vector3(0, 0.08, 0),
 			Vector3(cos(a) * out, _rng.randf_range(0.15, 0.6) * size, sin(a) * out), color,
-			_rng.randf_range(0.25, 0.45) * maxf(0.6, size), _rng.randf_range(0.8, 1.4), -INF, 1.6)
+			_rng.randf_range(0.4, 0.7) * maxf(0.6, size), _rng.randf_range(0.9, 1.6), -INF, 1.6)
 	_ring(at + Vector3(0, 0.02, 0), size * 1.3, Color(color, color.a * 0.8), 0.6, 0.3)
 
 
@@ -153,10 +150,10 @@ func sparks(at: Vector3, dir := Vector3.UP, n := 10) -> void:
 	var d := dir.normalized() if dir.length() > 0.01 else Vector3.UP
 	for i in n:
 		var v := (d + Vector3(_rng.randfn(0, 0.6), _rng.randfn(0, 0.5) + 0.3, _rng.randfn(0, 0.6))).normalized()
-		_add(SPARK_K, at, v * _rng.randf_range(2.5, 6.0), SPARK, _rng.randf_range(0.025, 0.045),
+		_add(SPARK_K, at, v * _rng.randf_range(2.5, 6.0), SPARK, _rng.randf_range(0.04, 0.07),
 			_rng.randf_range(0.25, 0.5), at.y - 3.0, 0.4)
 	# (a flash on the spot)
-	_add(SPARK_K, at, Vector3.ZERO, Color(1, 0.85, 0.55), 0.22, 0.08, -INF, 0.0)
+	_add(SPARK_K, at, Vector3.ZERO, Color(1, 0.85, 0.55), 0.45, 0.09, -INF, 0.0)
 
 
 ## A hiss of air or oil mist out of `at` along `dir`.
@@ -166,7 +163,7 @@ func steam(at: Vector3, dir := Vector3.UP, n := 8, color := STEAM) -> void:
 	var d := dir.normalized() if dir.length() > 0.01 else Vector3.UP
 	for i in n:
 		var v := (d + Vector3(_rng.randfn(0, 0.3), _rng.randfn(0, 0.3), _rng.randfn(0, 0.3))) * _rng.randf_range(1.0, 2.6)
-		_add(PUFF, at, v, color, _rng.randf_range(0.12, 0.22), _rng.randf_range(0.6, 1.0), -INF, 2.2)
+		_add(PUFF, at, v, color, _rng.randf_range(0.2, 0.35), _rng.randf_range(0.7, 1.1), -INF, 2.2)
 
 
 ## A boot coming down on `surface` (the footstep sound's name: gravel, wet, mesh, ply, grate).
@@ -179,48 +176,25 @@ func step(at: Vector3, surface: String, loud := 1.0, yaw := 0.0) -> void:
 			for i in 3:
 				var a := _rng.randf() * TAU
 				_add(PUFF, at + Vector3(0, 0.05, 0), Vector3(cos(a) * 0.5, 0.25, sin(a) * 0.5), DUST,
-					_rng.randf_range(0.14, 0.22), 0.7, -INF, 1.0)
+					_rng.randf_range(0.22, 0.34), 0.8, -INF, 1.0)
 		"wet":
 			for i in 4:
 				var a := _rng.randf() * TAU
 				_add(DROP, at + Vector3(0, 0.03, 0), Vector3(cos(a) * 0.6, _rng.randf_range(0.8, 1.5), sin(a) * 0.6),
-					CONCRETE, 0.03, 0.8, at.y)
+					CONCRETE, 0.06, 0.8, at.y)
 			_print(at, yaw)
 		"ply":
 			if _rng.randf() < 0.35:
 				_add(PUFF, at + Vector3(0, 0.04, 0), Vector3(0, 0.2, 0), Color(0.8, 0.72, 0.6, 0.3), 0.15, 0.5, -INF, 0.5)
 
 
-## A stain on the ground at `at`, `size` m (x, z), that soaks in and is gone after `life` s.
-func mark(at: Vector3, size: Vector2, color: Color, life := 10.0, tex: Texture2D = null, yaw := 0.0) -> void:
+## A stain on the ground at `at` (flat ground or the slab's top), `size` m (x, z), that soaks in
+## and is gone after `life` s. `print` makes it a boot print, turned to `yaw`.
+func mark(at: Vector3, size: Vector2, color: Color, life := 10.0, print := false, yaw := 0.0) -> void:
 	if not on:
 		return
-	var m: Dictionary
-	if _marks.size() < MAX_MARKS:
-		var d := Decal.new()
-		d.albedo_mix = 1.0
-		d.upper_fade = 0.3
-		d.lower_fade = 0.3
-		d.cull_mask = 1
-		d.distance_fade_enabled = true
-		d.distance_fade_begin = 60.0
-		d.distance_fade_length = 20.0
-		add_child(d)
-		m = {"d": d}
-		_marks.append(m)
-	else:
-		m = _marks[_mark_i]
-		_mark_i = (_mark_i + 1) % MAX_MARKS
-	var dec: Decal = m["d"]
-	dec.texture_albedo = tex if tex != null else _mark_tex
-	dec.size = Vector3(size.x, 0.6, size.y)
-	dec.global_position = at + Vector3(0, 0.15, 0)
-	dec.rotation = Vector3(0, yaw if tex != null else _rng.randf() * TAU, 0)
-	dec.modulate = color
-	dec.visible = true
-	m["t"] = 0.0
-	m["life"] = life
-	m["a"] = color.a
+	_add(PRINT if print else STAIN, at + Vector3(0, 0.014, 0), Vector3(size.x, 0, size.y), color, 1.0, life, -INF,
+		yaw if print else _rng.randf() * TAU)
 
 
 ## A squash and settle in `node` (a clamp knocked, a load set down, a truck on its brakes):
@@ -305,8 +279,6 @@ func _process(delta: float) -> void:
 	if not _bits.is_empty() or _mm.multimesh.visible_instance_count > 0:
 		_step_bits(delta)
 		_draw()
-	if not _marks.is_empty():
-		_step_marks(delta)
 	if not _punches.is_empty():
 		_step_punches(delta)
 	if not _hangs.is_empty():
@@ -379,7 +351,10 @@ func _draw() -> void:
 		var s: float = b["s"]
 		var p: Vector3 = b["p"]
 		var basis: Basis
-		if k == RING or k == SPLAT:
+		if k == STAIN or k == PRINT:
+			var sz: Vector3 = b["v"]
+			basis = Basis(Vector3(sz.x, 0, 0), Vector3(0, 0, sz.z), Vector3(0, -1, 0)).rotated(Vector3.UP, b["drag"])
+		elif k == RING or k == SPLAT:
 			var w := s * (0.35 + 0.65 * (1.0 - pow(1.0 - t, 3.0))) if k == RING else s
 			basis = Basis(Vector3(w, 0, 0), Vector3(0, 0, w), Vector3(0, -1, 0)).rotated(Vector3.UP, b["x"] * TAU)
 		else:
@@ -410,22 +385,6 @@ func _draw() -> void:
 		mm.set_instance_custom_data(i, Color(t, float(k), b["drag"] if k == RING else b["x"], 0))
 
 
-func _step_marks(dt: float) -> void:
-	for m in _marks:
-		var d: Decal = m["d"]
-		if not d.visible:
-			continue
-		m["t"] += dt
-		var f: float = m["t"] / m["life"]
-		if f >= 1.0:
-			d.visible = false
-			continue
-		# (dark and wet at first, soaking in and fading over its life)
-		var c := d.modulate
-		c.a = m["a"] * (1.0 - f * f)
-		d.modulate = c
-
-
 func _step_punches(dt: float) -> void:
 	var keep: Array[Dictionary] = []
 	for p in _punches:
@@ -451,21 +410,4 @@ func _step_punches(dt: float) -> void:
 
 
 func _print(at: Vector3, yaw: float) -> void:
-	mark(at, Vector2(0.16, 0.3), Color(0.22, 0.22, 0.23, 0.5), 6.0, _print_tex, yaw)
-
-
-## A boot print: a sole with a heel, tread across it.
-static func _boot_tex() -> ImageTexture:
-	var w := 32
-	var h := 64
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	for y in h:
-		for x in w:
-			var u := (x + 0.5) / w * 2.0 - 1.0
-			var v := (y + 0.5) / h
-			# (wider at the ball, a waist, a round heel)
-			var half := 0.78 if v < 0.55 else (0.5 if v < 0.7 else 0.66)
-			var inside := absf(u) < half and v > 0.04 and v < 0.97 and not (v > 0.58 and v < 0.68)
-			var tread := 0.7 + 0.3 * (1.0 if fposmod(v * 14.0, 1.0) < 0.55 else 0.0)
-			img.set_pixel(x, y, Color(1, 1, 1, tread if inside else 0.0))
-	return ImageTexture.create_from_image(img)
+	mark(at, Vector2(0.2, 0.36), Color(0.25, 0.25, 0.26, 0.55), 6.0, true, yaw)

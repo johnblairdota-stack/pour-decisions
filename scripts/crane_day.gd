@@ -340,6 +340,9 @@ func _process(delta: float) -> void:
 	visible = vis
 	if not vis:
 		return
+	# (the load's shadow on the deck under it while it's in the air: where it'll come down)
+	if _i >= 0 and _state in ["lift", "land"]:
+		game.impact.hanging("crane_day", lifts[_i]["node"], Vector2(2.0, 2.0))
 	var frac: float = game._filled_ratio() if game.phase == "pour" else 0.0
 	for l in lifts:
 		if l["state"] == "wait" and frac >= float(l["at"]) and game.phase == "pour":
@@ -446,6 +449,9 @@ func _land(l: Dictionary) -> void:
 	l["state"] = "landed"
 	_radio(1, "All stop. She's down.")
 	game.sfx.hit("thunk")
+	# (set down on the deck: it settles, a ring of dust off the ply, the screen nudges)
+	game.impact.thud(node.global_position, 0.45)
+	game.impact.punch(node, 0.18)
 	var tr: String = KINDS[l["kind"]]["trade"]
 	_work[tr] = {"lift": _i, "trip": 0, "t": 0.0}
 	if game.autotest:

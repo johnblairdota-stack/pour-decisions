@@ -4063,6 +4063,8 @@ func _heard(what: String) -> void:
 func _tap_found(at: Vector3) -> void:
 	_heard("found")
 	game.sfx.hit("thud")
+	# (the hammer's dead note on the plug: no ring, a puff of dried grout off the pipe)
+	game.impact.steam(at, Vector3.UP, 5, Color(0.7, 0.68, 0.64, 0.55))
 	tap_label.position = at
 	tap_label.text = "THUD: PLUG'S HERE"
 	tap_label.modulate = Color("ff4d4d")

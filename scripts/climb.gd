@@ -1951,6 +1951,8 @@ func _pump() -> void:
 	if ram_state == "ready":
 		ram_state = "push"
 		game.sfx.hit("clank")
+		# (the valve opens: a hiss of oil mist off the jacking cylinder, low on the frame)
+		game.impact.steam(game.head.global_position + Vector3(0, -LS, 0), Vector3.UP, 6, Color(0.85, 0.86, 0.9, 0.35))
 		if _rigger != null:
 			game.score.award(_rigger, 2, "Rigging")
 			game.haptic(_rigger, "40")
