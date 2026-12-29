@@ -525,7 +525,7 @@ func update(delta: float) -> void:
 					# (set down: off the hook)
 					if _load != null and is_instance_valid(_load):
 						game.impact.thud(_load.global_position, 0.6)
-						game.impact.punch(_load, 0.15)
+						game.impact.punch(_load, 0.08)
 					_load = null
 					_way = [hook_pos + Vector3(0, 3.0, 0)]
 					game.sfx.hit("thunk")
