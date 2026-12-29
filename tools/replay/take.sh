@@ -9,11 +9,13 @@
 # In the cloud it draws only the frames it keeps (--replayfast); pictures come out washed out
 # (software GL), fine for movement and timing, not for colour.
 set -euo pipefail
+prepare_only=0
+if [ "${1:-}" = "--prepare" ]; then prepare_only=1; set -- "-" "$2" "/tmp"; fi
 scene="$1"; ref="$2"; out="$(realpath -m "$3")"; limit="${4:-1800}"
 G="${GODOT:-godot}"
 here="$(cd "$(dirname "$0")/../.." && pwd)"
-flags=$(grep -E "^$scene[[:space:]]" "$here/tools/replay/scenes.txt" | head -1 | sed -E "s/^$scene[[:space:]]+//")
-[ -n "$flags" ] || { echo "no scene '$scene' in tools/replay/scenes.txt"; exit 1; }
+flags=$(grep -E "^$scene[[:space:]]" "$here/tools/replay/scenes.txt" | head -1 | sed -E "s/^$scene[[:space:]]+//; s/[[:space:]]+#.*$//")
+[ -n "$flags" ] || [ $prepare_only = 1 ] || { echo "no scene '$scene' in tools/replay/scenes.txt"; exit 1; }
 mkdir -p "$out"
 if [ "$ref" = "here" ]; then
   dir="$here"; tag="here-$(git -C "$here" rev-parse --short HEAD)"
@@ -30,8 +32,9 @@ else
   mkdir -p "$dir/tools/replay"
   cp "$here/scripts/replay_rec.gd" "$dir/tools/replay/_rec.gd"
   cp "$here/tools/replay/take_wrap.gd" "$dir/tools/replay/take_wrap.gd"
-  timeout 900 "$G" --headless --path "$dir" --import >/dev/null 2>&1 || true
+  [ -f "$dir/.take_imported" ] || { timeout 900 "$G" --headless --path "$dir" --import >/dev/null 2>&1 || true; touch "$dir/.take_imported"; }
 fi
+[ $prepare_only = 1 ] && exit 0
 tag=$(echo "$tag" | tr '/' '_')
 ud=$(mktemp -d)
 # shellcheck disable=SC2086

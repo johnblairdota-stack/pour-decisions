@@ -1,12 +1,88 @@
-# Compare scenes for tools/replay/take.sh: one a line, "name  game flags...".
-# --take=<phase>:<seconds> starts the take when the game first reaches that phase and stops it
-# that many seconds later. Each take runs all bots (--play=<job> puts P1's seat on that job, working)
-# at --fixed-fps 30 with the same dice, so two versions start the scene from the same place.
-# Add a scene whenever an iteration needs one: keep it short (30-60 s) and about one thing.
-tut_slump      --tutorial --play=line --take=pour:45
-tut_prime      --tutorial --play=pump --take=pour:30
-bowen_boom     --boomtruck --play=boom --take=pour:40
-rl1_poker      --startlevel=1 --play=poker --take=pour:40
-rl1_screed     --startlevel=1 --play=screed --take=pour:60
-rl11_line      --startlevel=11 --play=line --take=pour:45
-spire_top_hose --site=spire --startlevel=34 --play=hose --take=pour:40
+# Compare scenes: every moment a playthrough goes through, one a line, "name  game flags...".
+# tools/replay/take_all.sh (cloud) or take_all.ps1 (John's PC) films them all for one version;
+# take.sh films one. Two sets open side by side in tools/replay/compare.html.
+#
+# Each take runs all bots at --fixed-fps 30 with the same dice. --play=<job> puts P1 on that job,
+# playing it (so the HUD and close-ups are that job's). --take=<when>:<seconds> starts the take the
+# first frame <when> holds and stops it <seconds> later. <when> (scripts/replay_rec.gd):
+#   pour  pour+30  level=4  cue=line/fill_and_rod  cue=slump  task=bay_2  toast=blockage
+#   print=words    joined with & when several must hold ("_" is a space; no ":" in the words)
+# Keep a scene short and about one thing. When a step's words change in the game, fix its line
+# here (a take that never starts says so in set.txt). Add a scene for anything new.
+#
+# Not covered here (no test-run path yet): the opening (intro, crew pick, tower cards, fly-ins),
+# smoko and the pause menu, knock off (free roam), and phones (tools/phone/audit.py covers those).
+
+# ---- Water tower tutorial (Riverlight's tutorial site, levels 3-4)
+tut_build          --tutorial --play=screed --take=columns:12                         # columns and deck go up
+tut_startup        --tutorial --play=pump --take=pour:25                              # start the pump, slurry in
+tut_slump          --tutorial --play=line --take=cue=line/fill_and_rod:45             # the slump test, AS 1012.3.1
+tut_first_hose     --tutorial --play=hose --take=cue=hose/pump_on:30                  # hose hand's first concrete
+tut_poker          --tutorial --play=poker --take=cue=poker/plunge:30                 # poking, bubbles, lift slowly
+tut_screed         --tutorial --play=screed --take=cue=screed/screed:30
+tut_spike          --tutorial --play=pump --take=cue=pump/kill_the_pump:25            # pressure spike, kill, restart
+tut_washout        --tutorial --play=pump --take=cue=pump/clean_out:20                # water in, sponge ball, blow back
+tut_dragon         --tutorial --play=hose --take=cue=hose/dragon:25                   # level 4 start-up, radio call
+tut_clamp_swap     --tutorial --play=hose --take=cue=hose/swap_clamp:30               # weeping clamp remade
+tut_topout         --tutorial --play=boom --take=topout:20
+
+# ---- Boom truck tutorial (Bowen Hills footing)
+bowen_setup        --boomtruck --play=pump --take=setup:20                            # outriggers, boom up
+bowen_hopper       --boomtruck --play=pump --take=cue=pump/spray_the_hopper:20
+bowen_slump        --boomtruck --play=line --take=cue=line/fill_and_rod:30
+bowen_edges        --boomtruck --play=hose --take=toast=edges_first:40                # edges to the pink nails
+bowen_boom         --boomtruck --play=boom --take=pour+20:40
+bowen_truck_in     --boomtruck --play=line --take=cue=line/beckon:25
+bowen_clamp_swap   --boomtruck --play=pump --take=cue=pump/swap_clamp:30
+bowen_float        --boomtruck --play=poker --take=cue=poker/float:25
+bowen_washout      --boomtruck --play=hose --take=cue=hose/sponge:25                  # sponge, reverse, the pin
+bowen_packup       --boomtruck --play=pump --take=cue=boom/fold_the_boom:25           # fold up, legs in, waste bag
+
+# ---- Riverlight, a first slab (level 1)
+rl_startup         --startlevel=1 --play=pump --take=pour:25
+rl_slump           --startlevel=1 --play=line --take=cue=line/fill_and_rod:30
+rl_truck_in        --startlevel=1 --play=line --take=cue=line/beckon:25               # backing a truck into the bay
+rl_chute_stop      --startlevel=1 --play=line --take=cue=line/stop_it:20              # LET GO: STOP IT
+rl_hose            --startlevel=1 --play=hose --take=cue=hose/pump_on:30
+rl_boom            --startlevel=1 --play=boom --take=pour+30:40
+rl_poker           --startlevel=1 --play=poker --take=cue=poker/plunge:30
+rl_screed          --startlevel=1 --play=screed --take=cue=screed/screed:30
+rl_float           --startlevel=1 --play=poker --take=cue=poker/float:25
+rl_spike           --startlevel=1 --play=pump --take=cue=pump/kill_the_pump:25
+rl_washout         --startlevel=1 --play=pump --take=cue=pump/clean_out:20
+rl_slab_end        --startlevel=1 --play=screed --take=screed:15                      # last screed, cure, next level
+rl_weep_swap       --startlevel=2 --play=hose --take=cue=hose/knock_the_wedge:30      # a weeping clamp swapped
+rl_block           --startlevel=1 --blocktest --trucktest=1 --play=hose --take=toast=blockage:40   # blockage, new pipe
+rl_wet_load        --startlevel=1 --trucktest=1 --play=line --take=toast=rejected:25  # too wet: sent back
+
+# ---- Riverlight climb day (before level 4) and the top
+rl_climb_start     --startlevel=4 --play=line --take=climb:30                         # changeover, lifting gear
+rl_climb_jack      --startlevel=4 --play=pump --take=cue=pump/pump_ram:30             # jacking the frame
+rl_climb_section   --startlevel=4 --play=boom --take=cue=boom/take_signals:30         # a section flown in
+rl_climb_bolt      --startlevel=4 --play=pump --take=cue=pump/roll_in:30              # roll in, podger, bolt, nut
+rl_climb_torque    --startlevel=4 --play=poker --take=toast=pass_2:25                 # torque the diagonals, marks
+rl_top_pour        --startlevel=11 --play=line --take=pour+20:40
+rl_topout          --startlevel=11 --play=boom --take=topout:20
+
+# ---- Spire install day (level 1: column, crow's nest, adaptor, boom)
+sp_install_joint   --site=spire --startlevel=1 --play=screed --take=cue=screed/joint_pin:25
+sp_install_stand   --site=spire --startlevel=1 --play=line --take=cue=line/shackle:25    # sling by the lugs, stand it up
+sp_install_lower   --site=spire --startlevel=1 --play=poker --take=toast=radio_it_down_to_the_mark:20
+sp_install_legs    --site=spire --startlevel=1 --play=poker --take=cue=poker/leg_out:20   # legs, pads, wedges
+sp_install_nest    --site=spire --startlevel=1 --play=pump --take=toast=crow's_nest's_last_side:25
+sp_install_adaptor --site=spire --startlevel=1 --play=pump --take=toast=sling_the_adaptor:30
+sp_install_boom    --site=spire --startlevel=1 --play=pump --take=toast=chain_the_folded_boom:40
+sp_install_test    --site=spire --startlevel=1 --play=boom --take=cue=boom/unfold_it:25       # unfold, swing, e-stop
+sp_first_pour      --site=spire --startlevel=1 --play=line --take=pour:30
+
+# ---- Spire pours and climb days
+sp_pour            --site=spire --startlevel=2 --play=hose --take=pour+10:40
+sp_boom            --site=spire --startlevel=2 --play=boom --take=pour+20:40
+sp_schwing_pour    --site=spire --startlevel=2 --boomkit=schwing --play=boom --take=pour+20:40
+sp_climb_crane     --site=spire --startlevel=4 --play=pump --take=mastclimb:30           # fold, onto the boom, pins out
+sp_climb_lift      --site=spire --startlevel=4 --play=line --take=cue=line/radio_up:30   # lifts through the slabs
+sp_climb_pipe      --site=spire --startlevel=4 --play=hose --take=cue=hose/stand_the_pipe:25
+sp_climb_jack      --site=spire --startlevel=4 --climb=jack --play=pump --take=cue=pump/hoist_the_cylinder:30
+sp_climb_jack_stroke --site=spire --startlevel=4 --climb=jack --play=line --take=toast=a_stroke_up:30
+sp_top_pour        --site=spire --startlevel=34 --play=hose --take=pour+10:40
+sp_topout          --site=spire --startlevel=34 --play=boom --take=topout:20

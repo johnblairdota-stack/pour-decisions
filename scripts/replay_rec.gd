@@ -115,8 +115,19 @@ static func attach(g, autotest: bool):
 	return r
 
 
-var _take_spec := ""      # `--take=<phase>:<seconds>`: a compare take (tools/replay/take.sh)
-var _take_phase := ""
+## `--take=<when>:<seconds>`: a compare take (tools/replay/take.sh, scenes.txt). <when> is one
+## or more conditions joined by "&", all true at once, words matched anywhere, any case:
+##   pour            the phase (also phase=pour);  pour+30  30 s into it
+##   level=3         the level (1 = the first)
+##   cue=line/slump  that job has a button whose words hold "slump" (cue=slump: anyone's;
+##                   "_" for a space: cue=line/fill_and_rod)
+##   task=prime      the task box at the top holds it;  toast=washout  a toast on screen holds it
+##   print=blockage  the game has printed a line holding it (stays true once seen)
+## The take starts the first frame they all hold and stops <seconds> later.
+var _take_spec := ""
+var _take_when: Array = []   # [kind, arg, arg2]
+var _take_seen := {}         # print words -> seen
+var _task := ""              # the task box's words, as the "task" events log them
 var _take_len := 0.0
 var _take_t0 := -1.0
 
@@ -127,8 +138,9 @@ func _ready() -> void:
 			FPS = clampf(float(a.substr(12)), 0.5, 30.0)
 		elif a.begins_with("--take="):
 			_take_spec = a.substr(7)
-			_take_phase = _take_spec.get_slice(":", 0)
-			_take_len = float(_take_spec.get_slice(":", 1))
+			var cut := _take_spec.rfind(":")
+			_take_len = float(_take_spec.substr(cut + 1)) if cut > 0 else 30.0
+			_take_when = _parse_when(_take_spec.substr(0, cut) if cut > 0 else _take_spec)
 	if _take_spec != "":
 		seed(_take_spec.hash())   # (the same dice each take, where the game uses the global ones)
 	process_mode = Node.PROCESS_MODE_ALWAYS   # (keeps the clock and pictures going in the pause menu)
@@ -263,6 +275,9 @@ func _process(frame_delta: float) -> void:
 			WorkerThreadPool.wait_for_task_completion(_tasks[i])
 			_tasks.remove_at(i)
 	for line in _catch.take():
+		for c in _take_when:
+			if c[0] == "print" and line.to_lower().contains(c[1]):
+				_take_seen[c[1]] = true
 		if line.begins_with("[check]"):    # (run_stats.gd's problem checks, in test runs)
 			_event("check", {"text": line})
 		else:
@@ -433,6 +448,16 @@ func _watch() -> void:
 		if toast != "":
 			_event("toast", {"text": toast})
 		_last_toast = toast
+	var task := ""
+	# (the task box itself is hidden since the step tracker came in, but its words are kept up)
+	if hud.get("task_label") != null and str(hud.task_label.text) != "":
+		task = ("%s · %s" % [str(hud.task_chip.text), str(hud.task_label.text)]) if str(hud.task_chip.text) != "" else str(hud.task_label.text)
+		if hud.get("sub_label") != null and str(hud.sub_label.text) != "":
+			task += " | " + str(hud.sub_label.text)
+	if task != _task:
+		if task != "":
+			_event("task", {"text": task})
+		_task = task
 	var sig := ""
 	if hud.get("signal_label") != null and hud.signal_label.is_visible_in_tree():
 		sig = str(hud.signal_label.text)
@@ -492,10 +517,73 @@ func _state() -> void:
 
 ## A compare take: "take_start" when the game first reaches the take's phase, and quit the given
 ## seconds later, so two versions line up from the same moment.
+static func _parse_when(w: String) -> Array:
+	var out := []
+	# (a "_" is a space: the flag can't hold one. cue=line/fill_and_rod)
+	for part in w.to_lower().replace("_", " ").split("&", false):
+		var kv := part.split("=", true, 1)
+		var kind: String = kv[0] if kv.size() == 2 else "phase"
+		var arg: String = kv[1] if kv.size() == 2 else kv[0]
+		var arg2 := ""
+		if kind == "phase" and arg.contains("+"):
+			arg2 = arg.get_slice("+", 1)
+			arg = arg.get_slice("+", 0)
+		elif kind == "cue" and arg.contains("/"):
+			arg2 = arg.get_slice("/", 1)
+			arg = arg.get_slice("/", 0)
+		out.append([kind, arg, arg2])
+	return out
+
+
+func _when_holds() -> bool:
+	for c in _take_when:
+		var kind: String = c[0]
+		var arg: String = c[1]
+		match kind:
+			"phase":
+				if str(game.get("phase")) != arg or (c[2] != "" and float(game.get("phase_t")) < float(c[2])):
+					return false
+			"level":
+				if int(game.get("k")) + 1 != int(arg):
+					return false
+			"task":
+				if not _task.to_lower().contains(arg):
+					return false
+			"toast":
+				if not _last_toast.to_lower().contains(arg):
+					return false
+			"print":
+				if not _take_seen.get(arg, false):
+					return false
+			"cue":
+				if not _cue_holds(arg, c[2]):
+					return false
+	return true
+
+
+func _cue_holds(role: String, words: String) -> bool:
+	if words == "":     # (cue=slump: anyone's button)
+		words = role
+		role = ""
+	var crew = game.get("crew")
+	if crew == null or not (crew.get("crew") is Dictionary):
+		return false
+	for r in crew.crew:
+		if role != "" and str(r) != role:
+			continue
+		var p = crew.crew[r]
+		if p == null or not is_instance_valid(p):
+			continue
+		for cu in p.cues:
+			if str(cu[1]).to_lower().contains(words):
+				return true
+	return false
+
+
 func _take() -> void:
 	if _take_spec == "" or game == null or not is_instance_valid(game):
 		return
-	if _take_t0 < 0.0 and str(game.get("phase")) == _take_phase:
+	if _take_t0 < 0.0 and _when_holds():
 		_take_t0 = t
 		_event("take_start", {"take": _take_spec})
 	if _take_t0 >= 0.0 and t - _take_t0 > _take_len:
