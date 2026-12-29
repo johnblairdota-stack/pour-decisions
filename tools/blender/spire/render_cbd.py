@@ -104,7 +104,7 @@ def shoot(c, out, scale):
     cam.rotation_euler = (look - pos).to_track_quat("-Z", "Y").to_euler()
     w, h = c.get("size", (1600, 900))
     P.hide(["logistics"], True)
-    P.render(os.path.join(out, c["id"] + ".png"), int(w * scale), int(h * scale))
+    P.render(os.path.join(out, c["id"] + ".png"), int(w * scale), int(h * scale), transparent=os.environ.get("ALPHA") == "1")
 
 
 def main():
