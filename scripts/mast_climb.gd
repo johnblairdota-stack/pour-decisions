@@ -923,6 +923,10 @@ func bot(p, role: String, delta: float) -> bool:
 		# on the platform while the crane's at work)
 		if p.zone == "ladder" and role in ["pump", "poker"] and step in CRANE_STEPS:
 			return true
+		if jack and p.zone == "ladder" and role in ["pump", "poker", "line"] and step in JackClimb.CYCLE:
+			# (the jacking crew stay on the ladder at the frame between their strokes: they used to climb back
+			# to the deck after every pin and down again, and a person waited on that. Clip review, 30 Dec)
+			return true
 		if role == "hose" and step == "fit_pipe" and pi.stage == "lower" and not pi.hands_clear and p.get_meta("on_slab", false):
 			p.ai_action = b._tap()
 			return true
@@ -963,7 +967,9 @@ func bot(p, role: String, delta: float) -> bool:
 		"ladder":
 			if p.zone == "ladder":
 				var y: float = j["y"]
-				if b._ladder_to(p, y, false):
+				# (a beat to hear the last call and reach for the pin: stood right at the frame, the strokes went
+				# by quicker than anyone could)
+				if b._ladder_to(p, y, false) and not (jack and step in JackClimb.CYCLE and step_t < 0.9):
 					p.ai_action = true
 			else:
 				# (onto the ladder from wherever they are: the deck's top, or its foot on the street)
