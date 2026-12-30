@@ -732,7 +732,9 @@ func set_tickets(list: Array, t: float) -> void:
 		var fill: ColorRect = slot["fill"]
 		UI.set_bar(fill, frac)
 		fill.color = tk["bar"] if tk.has("bar") else (UI.RED if frac < 0.25 else (UI.YELLOW if frac < 0.5 else UI.GREEN))
-		var urgent: bool = tk.get("urgent", false)
+		# (a bot's job never flashes on a person's screen: "Slump test the truck" is always urgent, so
+		# it flashed at full strength over the dimming, and read as P1's own to-do. Clip review, 30 Dec)
+		var urgent: bool = tk.get("urgent", false) and not tk.get("crew", false)
 		var sb := UI.style(panel)
 		var bc: Color = col if urgent else UI.EDGE
 		if sb.border_color != bc:
@@ -740,7 +742,7 @@ func set_tickets(list: Array, t: float) -> void:
 		var bw := 2 if urgent else 1
 		if sb.border_width_left != bw or sb.border_width_top != bw or sb.border_width_right != bw or sb.border_width_bottom != bw:
 			sb.set_border_width_all(bw)
-		panel.modulate = Color(1, 1, 1, 0.55 if tk.get("crew", false) else 1.0) if not urgent else Color(1, 0.9 + 0.1 * sin(t * 10.0), 0.9 + 0.1 * sin(t * 10.0), 1)
+		panel.modulate = Color(1, 1, 1, 0.45 if tk.get("crew", false) else 1.0) if not urgent else Color(1, 0.9 + 0.1 * sin(t * 10.0), 0.9 + 0.1 * sin(t * 10.0), 1)
 
 # ------------------------------------------------------------------ call-outs
 
