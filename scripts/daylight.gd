@@ -178,8 +178,8 @@ func _update_story_light(delta: float) -> void:
 	var dir: Vector2 = (l[6] as Vector2).normalized()
 	var to_sun := Vector3(dir.x, 0.0, dir.y) * cos(elev) + Vector3.UP * sin(elev)
 	m.sun.quaternion = Basis.looking_at(-to_sun, Vector3.UP).get_rotation_quaternion()
-	# (the street lights come on as the sun goes down on top-out day)
-	Street.set_lit(1.0 - smoothstep(4.0, 12.0, l[5]))
+	# (the street lights come on as the sun goes down on top-out day: still 65% lit with its sun at 12 deg)
+	Street.set_lit(1.0 - smoothstep(9.0, 17.0, l[5]))
 	Wildlife.dawn = 0.0
 	if m.pour != null and m.pour.smat != null:
 		m.pour.smat.set_shader_parameter("low_light", 0.0)
