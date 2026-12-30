@@ -120,7 +120,7 @@ sp_crane_lift      --site=spire --startlevel=2 --play=line --take=print=landed_f
 rl_west_wing       --startlevel=2 --play=screed --take=print=landed_at:25            # the other crew's deck lift lands beside ours
 rl_takeover        --startlevel=1 --human=poker --takeover=screed --take=toast=taking_the:20   # P1 takes a bot's job (Y)
 rl_shovel          --startlevel=1 --shoveltest --human=hose --nocover --take=toast=on_the_shovel:25   # pumpie shovels the extra into low spots
-rl_smoko           --startlevel=4 --play=line --take=print=smoko_bought:30            # smoko run on a climb day
+rl_smoko           --startlevel=4 --play=screed --take=cue=screed/buy_smoko:40        # smoko run on a climb day (P1 is the runner)
 
 # ---- Spire, middle of the tower
 sp_mid_pour        --site=spire --startlevel=17 --play=hose --take=pour+20:40         # halfway up: heaviest frame time
