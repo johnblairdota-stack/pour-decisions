@@ -48,6 +48,12 @@ uniform float round_r = 0.0;
 uniform float use_mask = 0.0;
 uniform sampler2D mask_tex : filter_nearest, repeat_disable;
 
+// The SCREED mark (finish_crew.gd COL["screed"]). It was a cool green-white laid over most of the
+// slab at up to 74%: on a TV it read as white, and the critics called the fresh concrete "snow"
+// (clip review, 30 Dec). Now a real green, in bands with the grey concrete showing between them.
+const vec3 SCREED_COL = vec3(0.24, 0.86, 0.52);
+const float CONCRETE_K = 0.52;   // the concrete's own colour, all states (see col below)
+
 varying float vh;
 varying vec2 lp;
 varying float near_poker;
@@ -154,6 +160,9 @@ void fragment() {
 	float honey = (1.0 - vib) * depth * going * step(0.6, hash(floor(nuv * vec2(620.0, 465.0))));
 	vec3 finished = vec3(0.71, 0.71, 0.69) * (0.95 + 0.06 * blot + 0.03 * grit);
 	vec3 col = mix(c, finished, cured);
+	// (a grey of 0.55-0.7 under the full midday sun came out near white on screen; real concrete
+	// is about a third darker than that, and the work marks read better on it too)
+	col *= CONCRETE_K;
 	col = mix(col, vec3(0.3, 0.29, 0.27), honey * 0.6);
 	// Over-vibrated: bleed water sitting on top, a bluish wet sheen
 	col = mix(col, vec3(0.45, 0.55, 0.66), bleedw * 0.55 * (1.0 - cured * 0.6));
@@ -177,19 +186,19 @@ void fragment() {
 	// (strong enough to read from the couch, past the boom tower's cut-away)
 	// (in bands across the slab, the board's own stroke)
 	float sband = step(0.5, fract(lp.y * 0.9 - TIME * 0.25));
-	float sp = (0.42 + 0.12 * sin(TIME * 4.0 + nuv.y * 20.0) + 0.2 * sband) * todo_s;
-	col = mix(col, vec3(0.72, 1.0, 0.86), sp);   // cool green-white: gold is kept for the assist
+	float sp = (0.1 + 0.05 * sin(TIME * 4.0 + nuv.y * 20.0) + 0.5 * sband) * todo_s;
+	col = mix(col, SCREED_COL, sp);   // green (not gold: gold is kept for the assist)
 	// Waiting for the bull float: sky-blue diagonal hatching
 	float todo_f = fn.b * float_need_view * (1.0 - cured);
 	float hatch = step(0.62, fract((lp.x + lp.y) * 1.3));
 	vec3 fcol = vec3(0.3, 0.68, 1.0);
-	float fp = (0.22 + 0.45 * hatch) * todo_f;
+	float fp = (0.06 + 0.42 * hatch) * todo_f;   // (hatching over the grey, not a blue wash over it all)
 	col = mix(col, fcol, fp);
 	// Waiting for the broom: straw-coloured lines along the slab
 	float todo_b = step(0.3, fn.a) * (1.0 - step(0.75, fn.a)) * broom_view * (1.0 - cured);
 	float bline = step(0.7, fract(lp.y * 2.6));
 	vec3 bcol = vec3(0.96, 0.55, 0.16);
-	float bp = (0.2 + 0.5 * bline) * todo_b;
+	float bp = (0.06 + 0.5 * bline) * todo_b;
 	col = mix(col, bcol, bp);
 	// The wet edge reads on the concrete itself: glossy while it's fresh,
 	// dull and crazed as it ages toward going off. New to the boom, a thin
@@ -207,7 +216,7 @@ void fragment() {
 	float wash = fn.b * float_view * (1.0 - cured) * (0.28 + 0.08 * sin(TIME * 3.0 + nuv.x * 16.0));
 	col = mix(col, vec3(1.0, 0.82, 0.25), wash);
 	col = mix(col, vec3(1.0, 0.82, 0.25), glint * 0.9);
-	EMISSION = vcol * vp * mix(0.85, 1.5, low_light) + vec3(0.72, 1.0, 0.86) * sp * mix(0.7, 1.2, low_light) + fcol * fp * mix(0.6, 1.1, low_light) + bcol * bp * mix(0.6, 1.1, low_light) + ecol * ep * 0.6 + vec3(1.0, 0.82, 0.25) * (glint * 0.8 + wash * 0.5);
+	EMISSION = vcol * vp * mix(0.85, 1.5, low_light) + SCREED_COL * sp * mix(0.35, 0.9, low_light) + fcol * fp * mix(0.6, 1.1, low_light) + bcol * bp * mix(0.6, 1.1, low_light) + ecol * ep * 0.6 + vec3(1.0, 0.82, 0.25) * (glint * 0.8 + wash * 0.5);
 	ALBEDO = col;
 	float rough = mix(0.06, 0.22, depth) + 0.06 * grit + 0.5 * going;
 	rough = mix(rough, 0.55, raw * 0.8);
@@ -218,7 +227,11 @@ void fragment() {
 	rough = mix(rough, 0.26, floated * 0.8);
 	rough = mix(rough, 0.01, edge * (1.0 - ageing) * 0.7);
 	rough = mix(rough, 0.65, edge * ageing);
+	// (near-mirror roughness and full specular showed the bright sky over nearly all the fresh
+	// concrete, near white on a TV. Fresh concrete has a satin sheen, not a mirror: it stays darker
+	// than the sky, and the wettest patches only a little glossier.)
+	rough = max(rough, mix(0.36, 0.22, max(shine, edge * (1.0 - ageing))));
 	ROUGHNESS = mix(rough, 0.85, cured);
-	SPECULAR = mix(mix(0.5, 1.0, vib * depth), 0.3, cured);
+	SPECULAR = mix(mix(0.3, 0.45, vib * depth), 0.3, cured);
 	METALLIC = 0.0;
 }
