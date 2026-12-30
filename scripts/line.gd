@@ -37,6 +37,7 @@ const F := preload("res://scripts/factory.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
 const Settings := preload("res://scripts/settings.gd")
+const ClampMate := preload("res://scripts/clamp_mate.gd")
 
 const PIPE := 3.0                        # standard 3 m pipe lengths: a clamp at every joint
 static var RISER := Vector3(12.0, 0, 1.45)
@@ -3320,6 +3321,9 @@ func update(delta: float, in_pour: bool) -> void:
 	if not burst:
 		grout_spray.emitting = false
 	_update_hook(delta)
+	if clamp_mate == null:
+		clamp_mate = ClampMate.new(game)
+	clamp_mate.update(delta)
 	_update_winch_hand(delta)
 	_update_npc(delta, in_pour)
 
@@ -3692,8 +3696,11 @@ func part_pay_ok(kind: String, giver) -> bool:
 	_part_paid_key = key
 	return true
 
+var clamp_mate             # a crew mate bringing the clamp kit to a swap (clamp_mate.gd)
 func part_coming(kind: String, asker) -> bool:
 	if hook["kind"] == kind or _winch_kind == kind:
+		return true
+	if clamp_mate != null and clamp_mate.coming(kind, asker):
 		return true
 	for q in game.players:
 		if q != asker and q.held_kind == kind:
