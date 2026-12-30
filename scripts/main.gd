@@ -1597,14 +1597,14 @@ func _process(delta: float) -> void:
 					pk.set_driver(crew.human_identity(1, false, "priya"))
 					_shot_human = true
 				dev_shots.maybe_shot()
-			elif not PhoneTest.hold_lobby(self):
+			elif not PhoneTest.hold_lobby(self) and not selector.plays_opening():
 				if _shot_human:
 					crew.crew["poker"].set_driver(crew.bot_identity("gus"))
 					_shot_human = false
 				selector.go_site()
 				if _start_level > 1:
 					selector.show_floor(_start_level - 1)
-		elif phase == "select" and _auto_kit != "" and phase_t > 0.3:
+		elif phase == "select" and _auto_kit != "" and phase_t > 0.3 and not selector.arriving:
 			if shot_dir != "" and (not _shots_taken.has("select") or ("selectlate" in _shot_only and not _shots_taken.has("selectlate"))):
 				dev_shots.maybe_shot()
 			else:

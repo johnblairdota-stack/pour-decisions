@@ -57,13 +57,22 @@ func _ink_cell(p) -> Rect2i:
 	return Rect2i(x0 + (i % 3) * sz, y0 + (i / 3) * sz, sz, sz)
 
 
+## Dev: a test run with no people still signs (the boom bot draws a star) when it takes screenshots
+## or films a set scene (tools/replay/scenes.txt), so the moment can be seen.
+func _stand_in() -> bool:
+	if not game.autotest:
+		return false
+	var rec = game.get("replay")
+	return game.shot_dir != "" or (rec != null and rec.has_method("taking") and rec.taking())
+
+
 func start_sign() -> void:
 	# Only the people playing sign it. No one playing, no signing.
 	game._ink_signers = []
 	for p in game.humans():
 		if not p.bot:
 			game._ink_signers.append(p)
-	if game._ink_signers.is_empty() and game.autotest and game.shot_dir != "":
+	if game._ink_signers.is_empty() and _stand_in():
 		game._ink_signers = [game.crew.crew["boom"]]   # (dev: a stand-in, so a screenshot shows a drawing)
 	if game._ink_signers.is_empty():
 		game._finish_screed()
@@ -209,7 +218,7 @@ func update_sign(delta: float) -> void:
 		if held > (INK_ADMIRE if not game.crew.humans().is_empty() else 1.0) or (game._human_a and held > 1.5):
 			_end_sign()
 		return
-	if game.autotest and game.shot_dir != "":
+	if (game.autotest and game.shot_dir != "") or (_stand_in() and game._ink_signers.has(game.crew.crew["boom"])):
 		# (dev: the boom bot "draws" a star, so a screenshot shows a drawing
 		# beside the handprints)
 		var pb = game.crew.crew["boom"]
