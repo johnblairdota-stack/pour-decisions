@@ -245,7 +245,7 @@ const SPIT_WEAR := 0.6
 const SET_TIME := 40.0                   # s concrete can stand still in the line before it blocks
 const CLIMB_SPEED := 4.5                 # m/s on the ladder
 const MAX_AGE := 90.0                    # minutes from batching: the usual guideline
-const AGE_WARN := 78.0                   # minutes: the age tag turns amber, it'll go over soon
+const AGE_WARN := 65.0                   # minutes: the age tag turns amber, it'll go over soon
 # The slump test (AS 1012.3.1) against the order (AS 1379): a 100 mm pump mix,
 # ±20 mm for an order in the 80 to 110 mm band. The plant holds back some
 # water, written on the docket, that may be added on site (then mix and test
@@ -2963,7 +2963,8 @@ func _age_tag(t: Dictionary, st: String) -> void:
 		tag.text = "%d MIN · TOO OLD" % int(a)
 		tag.modulate = Color("ff4d4d")
 	else:
-		tag.text = "%d MIN" % int(a)
+		# (in words as well as amber: colour alone doesn't read across a room)
+		tag.text = ("%d MIN · GOING OFF" % int(a)) if a > AGE_WARN else ("%d MIN" % int(a))
 		tag.modulate = Color("ffc72c") if a > AGE_WARN else Color.WHITE
 
 ## An untested load's gone past 90 minutes on the hopper (waiting, or part way

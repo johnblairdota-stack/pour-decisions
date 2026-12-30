@@ -476,6 +476,9 @@ func _ready() -> void:
 	impact = ImpactScript.new()
 	impact.game = self
 	add_child(impact)
+	var stakes: Control = preload("res://scripts/stakes_card.gd").new()   # a spike's result, big and held
+	hud.get("_root").add_child(stakes)
+	stakes.setup(self)
 	if not OS.get_cmdline_user_args().has("--noinset"):
 		close_ups.build_insets()
 	close_ups.build_band()
