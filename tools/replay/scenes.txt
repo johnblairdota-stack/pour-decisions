@@ -53,7 +53,7 @@ rl_float           --startlevel=1 --play=poker --take=cue=poker/float:25
 rl_spike           --startlevel=1 --play=pump --take=cue=pump/kill_the_pump:25
 rl_washout         --startlevel=1 --play=pump --take=cue=pump/clean_out:20
 rl_slab_end        --startlevel=1 --play=screed --take=screed:15                      # last screed, cure, next level
-rl_weep_swap       --startlevel=2 --play=hose --take=cue=hose/knock_the_wedge:30      # a weeping clamp swapped
+rl_weep_swap       --startlevel=2 --play=hose --take=cue=hose/swap_clamp:35           # a weeping clamp swapped (from the call, so the kit coming up is in it)
 rl_block           --startlevel=1 --blocktest --trucktest=1 --play=hose --take=toast=blockage:40   # blockage, new pipe
 rl_wet_load        --startlevel=1 --trucktest=1 --play=line --take=toast=rejected:25  # too wet: sent back
 
