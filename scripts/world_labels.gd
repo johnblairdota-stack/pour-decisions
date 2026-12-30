@@ -39,7 +39,21 @@ func scale_world_labels() -> void:
 	if m.line and m.line.gauge_label:
 		var gc: Camera3D = m.band_cam if m._split > 0.5 and m.band_cam else m.camera
 		m.line.gauge_label.scale = Vector3.ONE * clampf(gc.global_position.distance_to(m.line.gauge_label.global_position) / 20.0, 1.0, 2.8) * wt
+	# A truck's age and docket shrink when the camera comes in close, so they keep about the size
+	# they had from the old, further-back view (clip review round 4: from 14 m a "48 MIN" was the
+	# biggest thing on the screen, bigger than the job card)
+	if m.line:
+		for t in m.line.trucks:
+			var tn := t["node"] as Node3D
+			if tn == null or not tn.is_inside_tree():
+				continue
+			for nm in ["Age", "Docket"]:
+				var tl := tn.get_node_or_null(nm) as Label3D
+				if tl != null:
+					tl.scale = Vector3.ONE * clampf(m.view_cam(tl.global_position).global_position.distance_to(tl.global_position) / CLOSE_D, 0.45, 1.0) * wt
 
+
+const CLOSE_D := 27.0   # m: how far off the camera sat when the trucks' age labels were sized
 
 func _label_k(at: Vector3) -> float:
 	var cam: Camera3D = m.camera
@@ -176,6 +190,8 @@ func declutter_labels() -> void:
 	# (the HUD's cards and panels count as taken: a station name, a docket or a truck's age that would
 	# print through one gives way. People's prompts and tags and the pops step round them instead)
 	var hud_rects: Array = m.hud.keep_out_rects() if m.hud != null and m.hud.has_method("keep_out_rects") else []
+	# (and a label that would be cut by the screen's edge, "48 MIN" shown as "IN", waits till it's all in)
+	var screen := m.get_viewport().get_visible_rect().grow(-4.0)
 	for it in items:
 		var l: Label3D = it[0]
 		var shown := true
@@ -186,7 +202,7 @@ func declutter_labels() -> void:
 		if it[2] == "fixed":
 			# (a hand sign is its caption plus the hand and icon above it)
 			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
-		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and _hits(r, hud_rects)
+		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r, hud_rects) or not screen.encloses(r))
 		if under_hud or _hits(r, placed):
 			if it[2] == "hide":
 				shown = false
