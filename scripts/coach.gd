@@ -109,12 +109,29 @@ func _story_now() -> Array:
 		"inspect":
 			return ["WATER TOWER · " + floor_name, "Pre-pour check, then the trucks."]
 		"pour":
-			return ["WATER TOWER · POUR THE " + floor_name, "Keep the wet edge alive."]
+			return ["WATER TOWER · POUR THE " + floor_name, _pour_story()]
 		"screed", "cure":
 			return ["WATER TOWER · " + floor_name, "Poured. Now it cures."]
 		"climb":
 			return ["WATER TOWER · CLIMB THE BOOM", "One new section, up by crane."]
 	return ["WATER TOWER", ""]
+
+## The pour's one line follows what's going on right now, not the goal from
+## the start of it (round 4 onboarding critic, 30 Dec: "Keep the wet edge
+## alive" sat up through the start-up, the slump test and the washout).
+func _pour_story() -> String:
+	var g = game
+	var line = g.line
+	if g.ops.busy():
+		return "Washout: clean the line out before it sets." if g.ops.primed else "Start-up: get concrete through the line."
+	if line.spike_on or line.tripped:
+		return "Pressure spike: the pump's stopped. Kill, check, restart."
+	if line.burst or line.blocked or line.job_kind != "":
+		return "The line's down: fix it before the wet edge goes off."
+	var chk = line.needs_check() if g._filled_ratio() < 1.0 else null
+	if chk != null and not chk.get("too_old", false):
+		return "A truck's in: test it before it's pumped."
+	return "Keep the wet edge alive."
 
 ## What this person's job needs from them next ("" if nothing): one line,
 ## one verb, the place in capitals.
@@ -230,7 +247,9 @@ func _tip(p) -> String:
 				return "Listen at the hopper: press A when the sound changes (THUNK)."
 	if p.role == "line" and g.line.wash.wanted():
 		return "Washout: hose the HOPPER down, hold A."
-	if ops.busy() and p.role in ["boom", "hose"]:
+	# (the pump op too, when the step's someone else's: "Watch the gauge" while the
+	# line hand stood clear of the blow-back read wrong, round 4 critic)
+	if ops.busy() and (p.role in ["boom", "hose"] or (p.role == "pump" and not line.spike_on)):
 		return "Wait: the line's being primed." if not ops.primed else "Wait: washout under way."
 	match p.role:
 		"hose":
@@ -246,6 +265,10 @@ func _tip(p) -> String:
 				return "Hold A to pump. Steer with the stick."
 			return "Keep it on the wet edge."
 		"poker", "screed":
+			# (nothing to work till the first concrete's down: "walk back over the
+			# green" with a bare deck taught nothing, round 4 critic)
+			if g.pour.poured < 0.5 and String(p.tool) in ["", "screed", "poker"]:
+				return "Wait for the concrete: the poker goes in first, the screed follows." if p.role == "poker" else "Wait for the concrete: you screed behind the poker."
 			# (any concreter does any step: the tip follows the tool in hand)
 			match String(p.tool):
 				"float":
