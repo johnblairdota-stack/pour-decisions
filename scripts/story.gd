@@ -48,7 +48,9 @@ const LIGHTS := {
 	"storm": [Color("434c58"), Color("858e97"), Color("c5cbd1"), 0.28, 0.62, 50.0, Vector2(0.4, 0.9), 0.00055, 1.0, 0.95, 0.8],
 	"grey": [Color("8794a2"), Color("c3cad0"), Color("eef0f2"), 0.7, 0.82, 45.0, Vector2(-0.5, 0.85), 0.00026, 0.85, 0.97, 0.86],
 	"golden": [Color("3a66ad"), Color("f0cf9c"), Color("ffcf94"), 1.0, 0.5, 16.0, Vector2(0.95, -0.1), 0.00020, 0.3, 1.05, 1.14],
-	"sunset": [Color("2c4b8a"), Color("f2a670"), Color("ff9f62"), 0.85, 0.42, 7.0, Vector2(0.95, -0.3), 0.00022, 0.35, 1.06, 1.16],
+	# (Top-out day: the sun 12 deg up, not 7, with more fill light. At 7 deg the yard sat in the tower's
+	# shadow and read muddy brown: clip review round 2, 30 Dec)
+	"sunset": [Color("35609e"), Color("f3bb88"), Color("ffb77a"), 1.05, 0.58, 12.0, Vector2(0.95, -0.3), 0.00018, 0.3, 1.05, 1.12],
 }
 
 static func day(level: int) -> Array:
