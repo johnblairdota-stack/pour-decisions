@@ -128,6 +128,6 @@ sp_mid_climb       --site=spire --startlevel=7 --play=line --take=mastclimb:30  
 sp_schwing_climb   --site=spire --startlevel=4 --boomkit=schwing --play=pump --take=mastclimb:30
 
 # ---- Knock off (free roam)
-ko_traffic         --explore=traffic --take=print=[explore]_t:30                      # walking the streets
+ko_traffic         --explore=walk --take=print=[explore]_t:30                         # walking the streets (a player walk, the traffic going by)
 ko_river           --explore=river --take=print=[explore]_t:30                        # riverwalk and the CityCat
 ko_ute             --explore=4x4 --take=print=[explore]_t:30                          # driving a ute
