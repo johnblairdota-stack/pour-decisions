@@ -173,6 +173,9 @@ func declutter_labels() -> void:
 		items.append([gl, int(gl.get_meta("dc_pri", 45)), mode])
 	items.sort_custom(func(a, b): return a[1] > b[1])
 	var placed: Array = []
+	# (the HUD's cards and panels count as taken: a station name, a docket or a truck's age that would
+	# print through one gives way. People's prompts and tags and the pops step round them instead)
+	var hud_rects: Array = m.hud.keep_out_rects() if m.hud != null and m.hud.has_method("keep_out_rects") else []
 	for it in items:
 		var l: Label3D = it[0]
 		var shown := true
@@ -183,7 +186,8 @@ func declutter_labels() -> void:
 		if it[2] == "fixed":
 			# (a hand sign is its caption plus the hand and icon above it)
 			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
-		if _hits(r, placed):
+		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and _hits(r, hud_rects)
+		if under_hud or _hits(r, placed):
 			if it[2] == "hide":
 				shown = false
 				if l.is_in_group(GROUP):

@@ -853,6 +853,27 @@ func toast(text: String, seconds := 2.2) -> void:
 	if fresh:
 		_pop(toast_panel)
 
+## Where the HUD's cards and panels are on the screen (px): the floating words in the world keep off
+## them, so a truck's "44 MIN" never prints through a job card (clip review round 3, QA critic)
+func keep_out_rects() -> Array:
+	var out: Array = []
+	if not visible:
+		return out
+	var panels: Array = [toast_panel, task_box, intro_panel, signal_panel, bolt_panel, _score_box, pump_panel, wind_panel]
+	if ticket_box != null and ticket_box.visible:
+		panels.append_array(ticket_box.get_children())
+	for c in panels:
+		var ct := c as Control
+		if ct == null or not ct.is_visible_in_tree() or ct.modulate.a < 0.3:
+			continue
+		var xf := ct.get_global_transform_with_canvas()
+		out.append(Rect2(xf.origin, ct.size * xf.get_scale()))
+	if assembly != null and assembly.is_visible_in_tree():
+		var ax := assembly.get_global_transform_with_canvas()
+		for r in assembly.keep_out:
+			out.append(Rect2(ax.origin + (r as Rect2).position, (r as Rect2).size))
+	return out
+
 func set_signal(text: String, color := Color.WHITE) -> void:
 	# (a long line wraps in the middle, clear of the crew badges in the corner)
 	var long := text.length() > 46
