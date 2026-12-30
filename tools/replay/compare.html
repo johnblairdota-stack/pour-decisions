@@ -15,15 +15,15 @@ body{background:#111;color:#ddd;font:15px system-ui,sans-serif;margin:0;display:
 .mark{color:#f77}.problem{color:#f90}.toast{color:#fd6}.phase{color:#6cf}.now{background:#2a3a4a}
 #bar{display:flex;gap:6px;align-items:center;padding:4px 8px;flex-wrap:wrap}#s{flex:1 1 100%}
 button,select,input[type=number]{background:#262626;color:#eee;border:1px solid #444;border-radius:4px;padding:5px 9px;font-size:15px}
-#clk{font-size:22px;font-weight:bold;min-width:170px}#help{font-size:12px;color:#888;padding:0 8px 6px}
+#warn{color:#ffb347;font-weight:bold;flex:1 1 100%}#warn:empty{display:none}#clk{font-size:22px;font-weight:bold;min-width:170px}#help{font-size:12px;color:#888;padding:0 8px 6px}
 </style></head><body>
 <div id="top">
- <div id="A"><div class="pick"><label>Open the OLD take or set (a folder)<input type="file" webkitdirectory multiple></label><span class="vbox" style="display:none">OLD version <select class="ver"></select></span></div>
+ <div id="A"><div class="pick"><label>Open the OLD take or set (a folder)<input type="file" webkitdirectory multiple></label><span class="vbox" style="display:none">OLD clip <select class="ver"></select></span></div>
   <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
- <div id="B"><div class="pick"><label>Open the NEW take or set (a folder)<input type="file" webkitdirectory multiple></label><span class="vbox" style="display:none">NEW version <select class="ver"></select></span></div>
+ <div id="B"><div class="pick"><label>Open the NEW take or set (a folder)<input type="file" webkitdirectory multiple></label><span class="vbox" style="display:none">NEW clip <select class="ver"></select></span></div>
   <div class="name">-</div><div class="build"></div><div class="pic"><img></div><div class="st"></div><div class="ev"></div></div>
 </div>
-<div id="bar"><span id="scenebox" style="display:none">Scene <select id="scene"></select></span><input id="s" type="range" min="0" max="1000" value="0"><span id="clk">0:00.0</span>
+<div id="bar"><div id="warn"></div><span id="scenebox" style="display:none">Scene <select id="scene"></select></span><input id="s" type="range" min="0" max="1000" value="0"><span id="clk">0:00.0</span>
  <button id="pl">Play</button><select id="sp"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>x
  <button id="sw">Swap sides</button>
  New take offset <input id="off" type="number" step="0.1" value="0" style="width:5em"> s
@@ -53,7 +53,7 @@ async function pick(side, files) {
 function fillScenes() {
   const sel = $('scene'), was = sel.value, names = [...new Set([...Object.keys(SETS.A), ...Object.keys(SETS.B)])].sort();
   sel.innerHTML = '';
-  for (const n of names) { const o = document.createElement('option'); o.value = n; o.textContent = n + (SETS.A[n] && SETS.B[n] ? '' : SETS.A[n] ? '  (old only)' : '  (new only)'); sel.appendChild(o); }
+  for (const n of names) { const o = document.createElement('option'); o.value = n; o.textContent = n + (SETS.A[n] && SETS.B[n] ? '' : SETS.A[n] ? '  (old only)' : SERVED_MODE ? '  (one clip only)' : '  (new only)'); sel.appendChild(o); }
   if (names.includes(was)) sel.value = was;
   $('scenebox').style.display = names.length > 1 ? '' : 'none';
 }
@@ -64,10 +64,11 @@ async function load(side, fs, key) {
   const R = { name: key.split('/').pop(), fps: 2, t0: 0, frames: [], states: [], events: [], build: '' };
   const meta = fs.find(f => f.name === 'session.json');
   if (meta) { const m = JSON.parse(await readText(meta)); R.fps = m.fps || 2; R.build = (m.build || '') + (m.scripts_md5 ? '  scripts ' + m.scripts_md5 : ''); }
-  let t0 = null;
+  let t0 = null, st0 = null;
   for (const raw of (await readText(fs.find(f => f.name === 'log.jsonl'))).split('\n')) {
     if (!raw.trim()) continue; let ln; try { ln = JSON.parse(raw); } catch (e) { continue; }
     if (ln.ev === 'take_start' && t0 === null) t0 = ln.t;
+    if (ln.ev === 'state' && t0 !== null && st0 === null && ln.t >= t0 - 0.01) st0 = { phase: ln.phase, pt: +ln.phase_t, level: ln.level };
     if (ln.ev === 'state') R.states.push([ln.t, ln.phase + ' ' + ln.phase_t + 's, level ' + ln.level + (ln.toast ? '\ntoast: ' + ln.toast : '') + '\n' + crewLine(ln)]);
     else if (['toast', 'phase', 'mark', 'check'].includes(ln.ev)) R.events.push([ln.t, ln.ev === 'check' ? 'problem' : ln.ev, ln.text || ln.phase || ln.why || '']);
     else if (ln.ev === 'print' && (ln.text || '').startsWith('ERR')) R.events.push([ln.t, 'problem', ln.text]);
@@ -75,17 +76,26 @@ async function load(side, fs, key) {
   R.frames = fs.filter(f => /^f_\d+\.jpg$/.test(f.name)).map(f => [parseInt(f.name.slice(2, 8), 10) / R.fps, f.url || URL.createObjectURL(f)]).sort((a, b) => a[0] - b[0]);
   R.t0 = t0 !== null ? t0 : (R.frames.length ? R.frames[0][0] : 0);
   R.hasTake = t0 !== null;
+  R.start = st0;
   S[side] = R; paint(side); show(0);
 }
 function paint(side) {
   const R = S[side], el = $(side); if (!R) return;
   el.querySelector('.name').textContent = R.name + (R.hasTake ? '' : '  (no take start: lined up from the first picture)');
-  el.querySelector('.build').textContent = R.build ? 'build ' + R.build : 'build unknown (recorded before the build stamp)';
+  el.querySelector('.build').textContent = (R.build ? 'build ' + R.build : 'build unknown (recorded before the build stamp)') + (R.start ? '  ·  starts at ' + R.start.phase + ' ' + fmt(R.start.pt) : '');
+  checkStart();
   const ev = el.querySelector('.ev'); ev.innerHTML = '';
   for (const e of R.events) {
     const d = document.createElement('div'); d.className = e[1]; d.dataset.t = e[0] - R.t0 - off(side);
     d.textContent = fmt(e[0] - R.t0 - off(side)) + '  ' + e[1] + ': ' + e[2]; d.onclick = () => show(+d.dataset.t); ev.appendChild(d);
   }
+}
+// Both clips start where the scene says (take_start), but on a few scenes the bots get there at a
+// different time in each run: then the two pictures are not the same moment, and the page says so.
+function checkStart() {
+  const a = S.A && S.A.start, b = S.B && S.B.start;
+  $('warn').textContent = a && b && (a.phase !== b.phase || a.level !== b.level || Math.abs(a.pt - b.pt) > 1.0)
+    ? 'Not the same moment: the old clip starts at ' + a.phase + ' ' + fmt(a.pt) + ', the new one at ' + b.phase + ' ' + fmt(b.pt) + '. The bots got to this step at a different time in each run, so compare the look, not what the crew is doing.' : '';
 }
 const off = side => side === 'B' ? (+$('off').value || 0) : 0;
 function span() {
@@ -128,35 +138,52 @@ async function listTake(dir) {
   const j = await (await fetch('/list?d=' + encodeURIComponent(dir))).json();
   return j.files.map(n => ({ name: n.split('/').pop(), url: '/f/' + ENC(dir + '/' + n), webkitRelativePath: dir + '/' + n }));
 }
-let SERVED = [];
-function useSet(side, name) {
-  const set = SERVED.find(s => s.name === name); SETS[side] = {};
-  if (set) for (const t of set.takes) SETS[side][sceneOf(t)] = { dir: set.name + '/' + t };   // (the newest take of a scene wins)
+let SERVED = [], TAKES = {};   // TAKES: scene -> every clip of it, newest first
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// (a take folder is named for when it was filmed: 2026-12-30-075457-rl_float@concrete)
+const stampOf = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)-(\d{6})/); return m ? m[1] + m[2] + m[3] + m[4] : ''; };
+const labelOf = (t, set) => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)/); return (m ? (+m[3]) + ' ' + MON[+m[2] - 1] + ' ' + m[4] + ':' + m[5] : t) + '  ·  ' + set; };
+function indexTakes() {
+  TAKES = {};
+  for (const s of SERVED) for (const t of s.takes) { const sc = sceneOf(t); (TAKES[sc] = TAKES[sc] || []).push({ dir: s.name + '/' + t, stamp: stampOf(t), label: labelOf(t, s.name) }); }
+  for (const sc in TAKES) TAKES[sc].sort((a, b) => b.stamp.localeCompare(a.stamp) || b.dir.localeCompare(a.dir));
+  // (NEW: the newest clip of the scene. OLD: the one filmed before it.)
+  SETS.A = {}; SETS.B = {};
+  for (const sc in TAKES) { SETS.B[sc] = TAKES[sc][0]; if (TAKES[sc][1]) SETS.A[sc] = TAKES[sc][1]; }
+}
+const PICK = { A: '', B: '' };   // a clip the person picked for this scene ('' = the default)
+function fillTakes(side) {
+  const sel = document.querySelector('#' + side + ' .ver'), list = TAKES[$('scene').value] || [];
+  sel.innerHTML = '';
+  list.forEach((tk, i) => { const o = document.createElement('option'); o.value = tk.dir; o.textContent = tk.label + (i === 0 ? '  (newest)' : ''); sel.appendChild(o); });
+  const def = side === 'B' ? list[0] : (list[1] || list[0]);
+  sel.value = list.some(t => t.dir === PICK[side]) ? PICK[side] : (def ? def.dir : '');
+  return sel.value;
+}
+async function loadScene() {
+  setPlay(false);
+  for (const side of ['A', 'B']) { const d = fillTakes(side); await load(side, d ? { dir: d } : null); }
+  show(0);
 }
 async function refreshSets(first) {
   let j; try { j = await (await fetch('/sets')).json(); } catch (e) { return; }
   SERVED = j.sets || [];
-  for (const side of ['A', 'B']) {
-    const sel = document.querySelector('#' + side + ' .ver'), was = sel.value;
-    sel.innerHTML = '';
-    for (const s of SERVED) if (typeof s.takes === 'string') s.takes = s.takes.split(/[ |]/).filter(x => x);
-    for (const s of SERVED) { const o = document.createElement('option'); o.value = s.name; o.textContent = s.name + '  (' + s.takes.length + ' clips)' + (s.note ? '  ' + String(s.note).replace(/^version \S+ ?/, '') : ''); sel.appendChild(o); }
-    const keep = localStorage.getItem('cmp_' + side);
-    sel.value = SERVED.some(s => s.name === was) ? was : SERVED.some(s => s.name === keep) ? keep : (SERVED.length ? SERVED[side === 'A' ? 0 : SERVED.length - 1].name : '');
-    useSet(side, sel.value);
-  }
-  fillScenes();
-  if (first) { const sc = $('scene').value; await load('A', SETS.A[sc]); await load('B', SETS.B[sc]); show(0); }
+  for (const s of SERVED) if (typeof s.takes === 'string') s.takes = s.takes.split(/[ |]/).filter(x => x);
+  indexTakes(); fillScenes();
+  if (first) { const keep = localStorage.getItem('cmp_scene'); if (keep && TAKES[keep]) $('scene').value = keep; await loadScene(); }
+  else for (const side of ['A', 'B']) fillTakes(side);   // (new clips join the lists by themselves)
 }
-if (location.protocol.startsWith('http')) {
+// Served by compare.ps1 (http://localhost): pick a scene, and the newest clip of it is on the NEW
+// side, the one filmed before it on the OLD side. Each side's list has every clip of that scene by
+// the date and time it was filmed, to go further back.
+const SERVED_MODE = location.protocol.startsWith('http');
+if (SERVED_MODE) {
   for (const side of ['A', 'B']) {
     const el = document.querySelector('#' + side + ' .pick');
     el.querySelector('label').style.display = 'none'; el.querySelector('.vbox').style.display = '';
-    el.querySelector('.ver').onchange = async e => {
-      setPlay(false); localStorage.setItem('cmp_' + side, e.target.value); useSet(side, e.target.value); fillScenes();
-      await load(side, SETS[side][$('scene').value]); show(T);
-    };
+    el.querySelector('.ver').onchange = async e => { setPlay(false); PICK[side] = e.target.value; await load(side, { dir: e.target.value }); show(T); };
   }
+  $('scene').onchange = async () => { PICK.A = PICK.B = ''; localStorage.setItem('cmp_scene', $('scene').value); await loadScene(); };
   refreshSets(true); setInterval(() => refreshSets(false), 30000);
 }
 document.onkeydown = e => {
