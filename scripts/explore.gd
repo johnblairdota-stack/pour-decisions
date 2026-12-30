@@ -721,7 +721,7 @@ func _process(delta: float) -> void:
 		_update_board()
 	if not active:
 		_badge.visible = game != null and game.phase == "topout" and game.hud.visible and can_enter() \
-			and not get_tree().paused
+			and not get_tree().paused and not game._fly_on
 		if _badge.visible:
 			var k := 1.0 + 0.04 * sin(Time.get_ticks_msec() / 1000.0 * TAU / UI.BREATHE_T)
 			_badge.scale = Vector2(k, k)
