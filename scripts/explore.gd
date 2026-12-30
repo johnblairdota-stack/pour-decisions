@@ -3727,6 +3727,8 @@ func _run_demo(dt: float) -> void:
 		_demo_step = 100
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=traffic"):
 		_demo_step = 90
+	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=walk"):
+		_demo_step = 80   # (a player's walk through the streets, the camera on them: the ko_traffic set scene)
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=obstacles"):
 		_demo_obstacle("moguls", "Hilux", "4H")
 		_demo_step = 67
@@ -3741,7 +3743,10 @@ func _run_demo(dt: float) -> void:
 		get_tree().quit(_quit_code)
 		return
 	_drawn = not _shot_q.is_empty() or Engine.get_process_frames() % (10 if _demo_step < 100 else 300) == 0
-	RenderingServer.render_loop_enabled = _drawn
+	# (filmed by the replay recorder: it says which frames are drawn. Drawing every tenth here, its takes
+	# came out frozen: round 5's ko_ scenes)
+	if game.get("replay") == null:
+		RenderingServer.render_loop_enabled = _drawn
 	var t := _demo_t - _demo_mark
 	_fake["move"] = Vector2.ZERO
 	_fake["gas"] = 0.0
@@ -3752,6 +3757,9 @@ func _run_demo(dt: float) -> void:
 		return
 	if _demo_step >= 90:
 		_demo_traffic(t)
+		return
+	if _demo_step >= 80:
+		_demo_walk(t)
 		return
 	if _demo_step >= 70:
 		_demo_recovery(t)
@@ -3980,6 +3988,36 @@ func _run_demo(dt: float) -> void:
 
 ## Dev: riding behind a car each way along two-way streets, to see they keep
 ## left (and print which side of the line every car's on).
+## Dev `--explore=walk`: a minute's walk, as a player would, along the streets with the traffic going
+## by, wandering a little left and right, jogging after a while.
+func _demo_walk(t: float) -> void:
+	if not _demo_dv.has("walk"):
+		# (from the footpath beside a two-way street with cars on it, facing along it: the knock-off spot is
+		# hemmed in by the site's hoarding)
+		_demo_dv = {"walk": true}
+		for dv in traffic._drivers:
+			if dv["route"]["oneway"] or dv["kind"] == "Bus":
+				continue
+			var p: Vector2 = dv["p"]
+			var f: Vector2 = dv["fwd"]
+			var side := Vector2(f.y, -f.x)
+			for off in [6.0, -6.0, 8.0, -8.0]:
+				var at: Vector2 = p + side * off
+				if not _blocked(at) and absf(floor_y(at)) < 1.5:
+					me.position = Vector3(at.x, floor_y(at), at.y)
+					_cam_yaw = atan2(-f.x, -f.y)
+					_yaw = _cam_yaw + PI
+					_demo_dv["walk_fwd"] = f
+					break
+			if _demo_dv.has("walk_fwd"):
+				break
+		print("[explore] walk from %s" % str(me.position))
+	_fake["move"] = Vector2(0.45 * sin(t * 0.23) + 0.2 * sin(t * 0.71), -1.0).normalized()
+	_fake["run"] = t > 12.0 and t < 30.0
+	if t > 60.0:
+		print("[explore] demo done")
+		_quit_code = 0
+
 func _demo_traffic(t: float) -> void:
 	var k := _demo_step - 90
 	if k == 4 or k == 5:
