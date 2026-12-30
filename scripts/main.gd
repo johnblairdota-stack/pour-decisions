@@ -235,7 +235,11 @@ static func _pick_site() -> String:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--site=spire"):
 		return "spire"
-	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial") or args.has("--boomtruck"):
+	# (a test run filming the opening, `--pickplay=spire`: the Spire card sets the site and reloads, as in play)
+	var picks := false
+	for a in args:
+		picks = picks or a.begins_with("--pickplay=")
+	if args.has("--site=riverlight") or (args.has("--autotest") and not picks) or args.has("--tutorial") or args.has("--boomtruck"):
 		return "riverlight"
 	return "spire" if Settings.value("site") == "spire" else "riverlight"
 
