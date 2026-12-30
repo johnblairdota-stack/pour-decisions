@@ -1027,6 +1027,7 @@ func animate(delta: float) -> void:
 			# Arms swing as you walk; worn out, they just hang and dangle
 			var dangle := sin(_phase * 1.1) * 0.08 * weary
 			pose_arms(Vector3(-s * 0.5 * (1.0 - 0.6 * weary) + 0.25 * weary + dangle, 0, -0.12 + 0.05 * weary), Vector3(s * 0.5 * (1.0 - 0.6 * weary) + 0.25 * weary - dangle, 0, 0.12 - 0.05 * weary))
+	_idle_life(delta, head)
 	# Over the ground pipe: knees right up, arms out for balance, and at the
 	# stile a climb up onto its tread and down the far side
 	var lift := 0.0
@@ -1095,6 +1096,32 @@ func _lean_legs() -> void:
 	var r := model.get_node("LegR") as Node3D
 	l.rotation.x += -_lean_now - 0.38 * _stance_now * still
 	r.rotation.x += -_lean_now + 0.3 * _stance_now * still
+
+## Standing about with nothing in their hands, nobody's a statue: they shift their weight from foot
+## to foot, look about the site (now and then up at the boom or the crane), and settle back. Each
+## person on their own clock. (The animator critic: "the crew hold the same spots and poses".)
+var _still_t := 0.0
+var _look := 0.0
+func _idle_life(delta: float, head: Node3D) -> void:
+	var idle := busy == "" and tool == "" and held == null and not _moving and zone in ["deck", "ground"] and _grab_t < 0.0
+	_still_t = _still_t + delta if idle else 0.0
+	var on := smoothstep(1.2, 2.4, _still_t)
+	var seed := float(get_instance_id() % 997) * 0.37
+	var want := 0.0
+	if on > 0.0:
+		# (a look one way, a while, then the other, and a glance up)
+		want = 0.7 * sin(_phase * 0.31 + seed) * (0.6 + 0.4 * sin(_phase * 0.11 + seed * 2.0))
+		var shift := sin(_phase * 0.47 + seed)
+		(model.get_node("LegL") as Node3D).rotation.x += 0.1 * shift * on
+		(model.get_node("LegR") as Node3D).rotation.x -= 0.06 * shift * on
+		model.rotation.z = 0.035 * shift * on
+		if sin(_phase * 0.19 + seed * 3.0) > 0.85:
+			head.rotation.x = minf(head.rotation.x, -0.35 * on)
+	elif absf(model.rotation.z) > 0.0001 and absf(model.rotation.z) < 0.04:
+		model.rotation.z = move_toward(model.rotation.z, 0.0, delta * 0.2)
+	_look = lerpf(_look, want * on, minf(1.0, delta * 2.0))
+	if absf(_look) > 0.002 or on > 0.0:
+		head.rotation.y = _look
 
 func bounce() -> void:
 	_bounce = 1.0

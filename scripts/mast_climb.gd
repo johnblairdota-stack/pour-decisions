@@ -29,6 +29,7 @@ extends Node3D
 signal finished
 
 const CabRules := preload("res://scripts/cab_rules.gd")
+const CrewMoves := preload("res://scripts/crew_moves.gd")
 const ZBoom := preload("res://scripts/zboom.gd")
 const CabGauge := preload("res://scripts/cab_gauge.gd")
 const CabHands := preload("res://scripts/cab_hands.gd")
@@ -799,7 +800,10 @@ func handle_player(p, delta: float) -> bool:
 		prog += got
 		if step == "fit_pipe" and pi.stage == "swing":
 			pi.set_swing(prog)
-		p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
+		if mk == Motion.STRIKE:
+			CrewMoves.hammer(p, step_t)     # (wind-up, hit, bounce: crew_moves.gd)
+		else:
+			p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		if prog >= 1.0:
 			prog = 0.0
 			count += 1
