@@ -179,7 +179,10 @@ func bot(p, b, has_job := false) -> bool:
 	if load == null or p.busy != "" or p.zone != zone or has_job:
 		return false
 	for k in 2:
-		if hands[k] != null or float(_free_t[k]) < BOT_WAIT or spots[k] == Vector3.INF:
+		# (a person's seat on the bot's brain, a test's --play seat or one being covered, goes straight away:
+		# it's a person's own choice to make, and the crew's bots wait for them)
+		var wait := 0.5 if not p.bot else BOT_WAIT
+		if hands[k] != null or float(_free_t[k]) < wait or spots[k] == Vector3.INF:
 			continue
 		# (one bot a line: whoever's nearest goes)
 		if _nearest_idle_bot(k) != p:
@@ -256,9 +259,10 @@ func _nearest_idle_bot(n: int):
 	var best = null
 	var bd := INF
 	for q in game.players:
-		if not q.bot or q.busy != "" or q.zone != zone:
+		if not q.bot_hands() or q.busy != "" or q.zone != zone:
 			continue
-		var d: float = q.global_position.distance_to(spots[n])
+		# (a person's seat first, then the nearest bot)
+		var d: float = q.global_position.distance_to(spots[n]) + (0.0 if not q.bot else 1000.0)
 		if d < bd:
 			bd = d
 			best = q

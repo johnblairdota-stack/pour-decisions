@@ -16,12 +16,15 @@ extends RefCounted
 ## Made by line.gd (`clamp_mate`), update() every frame; line.part_coming() asks coming().
 
 const WAIT := 25.0          # s the mate has before the winch labourer sends one up
+const F := preload("res://scripts/factory.gd")
 
 var game
 var mate = null             # who's bringing the kit (null: nobody's been called)
 var _key := ""
 var _t := 0.0
-var _sent := false          # (dev: the kit's gone up the rope, said once a swap)
+var _sent := false          # the kit's gone up the rope (said once a swap)
+var from := ""              # who sent the kit that's on the rope now
+var _tag: Label3D           # over the kit on its way up: "CLAMP KIT ↑ from TASH"
 
 
 func _init(g) -> void:
@@ -30,6 +33,7 @@ func _init(g) -> void:
 
 func update(delta: float) -> void:
 	var line = game.line
+	_draw_tag(line)
 	# (called as soon as the swap's due, before the one going up reaches the kit at the ladder head)
 	var want: bool = game.phase == "pour" and game.kit == "tower" and game.bots != null and not game.climb.active \
 		and (line.job_kind in ["clamp", "burst"] or (line.job_kind == "" and line.fail_i >= 0 and line.swap_due())) \
@@ -52,9 +56,12 @@ func update(delta: float) -> void:
 			if game.autotest:
 				print("[autotest]   clamp mate: %s (%s) brings the kit" % [mate.char_name, mate.role])
 	_t += delta
-	if game.autotest and mate != null and line.hook["kind"] == "clamp" and not _sent:
+	if mate != null and line.hook["kind"] == "clamp" and not _sent:
 		_sent = true
-		print("[autotest]   clamp mate: kit on the haul rope after %.1fs" % _t)
+		from = String(mate.char_name)
+		game.pop("Kit's on the rope", line.hook_node.global_position + Vector3(0, 1.6, 0), Color("d9c27a"))
+		if game.autotest:
+			print("[autotest]   clamp mate: kit on the haul rope after %.1fs" % _t)
 	if mate != null and is_instance_valid(mate) and String(mate.role) == game.bots.repair_goer():
 		mate = _pick()   # (the climber's changed to the mate: the other one brings it)
 	if mate != null and (not is_instance_valid(mate) or _t > WAIT):
@@ -62,6 +69,32 @@ func update(delta: float) -> void:
 			print("[autotest]   clamp mate: %s ran out of time, the winch hand sends it" % mate.char_name)
 		mate = null
 
+
+## The kit on its way up the rope, named, so whoever's on the joint (and the TV) sees who sent it.
+func _draw_tag(line) -> void:
+	var up: bool = from != "" and line.hook["kind"] == "clamp" and line.hook["state"] != "down"
+	if _tag == null:
+		if not up:
+			return
+		_tag = F.label3d("", 30, Color("d9c27a"))
+		_tag.no_depth_test = true
+		line.add_child(_tag)
+	_tag.visible = up
+	if up:
+		_tag.text = "CLAMP KIT ↑\nfrom %s" % from.to_upper()
+		_tag.global_position = line.hook_node.global_position + Vector3(0, 0.9, 0)
+	elif line.hook["kind"] != "clamp":
+		from = ""
+
+## Where the TV's close-up on the hand-over looks, with its label: the kit on the rope, or the mate
+## fetching it ([] when there's nothing to show).
+func view() -> Array:
+	var line = game.line
+	if from != "" and line.hook["kind"] == "clamp" and line.hook["state"] == "rising":
+		return [line.hook_node.global_position, "CLAMP KIT UP THE ROPE · from %s" % from.to_upper()]
+	if mate != null and is_instance_valid(mate) and mate.bot and not _sent:
+		return [mate.global_position + Vector3(0, 1.2, 0), "%s · CLAMP KIT OFF THE RACKING" % String(mate.char_name).to_upper()]
+	return []
 
 ## Whether a clamp kit's on its way by the mate (to anyone but the mate themselves).
 func coming(kind: String, asker) -> bool:
