@@ -1766,6 +1766,10 @@ func _draw_who(j: Dictionary) -> void:
 		if l == null or not is_instance_valid(l):
 			l = F.label3d("", 54, Color("ffc72c"))
 			l.no_depth_test = true
+			# (stepped clear of the other words over the crew: world_labels.gd)
+			l.set_meta("dc_pri", 75)
+			l.set_meta("dc_mode", "nudge")
+			l.add_to_group("tv_words")
 			add_child(l)
 			_who[p] = l
 		var tt := turn_text(p, j)

@@ -70,6 +70,11 @@ func build(owner_game) -> void:
 		l.pixel_size = 0.012
 		l.outline_size = 18
 		l.visible = false
+		# (no longer over the boom's name or a pop: world_labels.gd. They kept clear of each
+		# other, not of the rest.)
+		l.set_meta("dc_pri", 58)
+		l.set_meta("dc_mode", "hide")
+		l.add_to_group("tv_words")
 		pour.add_child(l)
 		_tags[step] = l
 
