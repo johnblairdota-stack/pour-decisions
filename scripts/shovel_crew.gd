@@ -169,6 +169,8 @@ func _work(p, delta: float) -> void:
 		prop.global_position = Vector3(blade.x, pour.global_position.y + surf + 0.05 + lift, blade.z) - fwd * (0.25 * u)
 		prop.global_rotation = Vector3(-0.5 - u * 0.9, atan2(fwd.x, fwd.z), 0)
 	p.pose_arms(Vector3(-0.9 - u * 0.6, 0, -0.25), Vector3(-0.7 - u * 0.6, 0, 0.25))
+	p.lean(0.32 * (1.0 - u) + 0.05, 0.8)     # (bent into the heap, up on the throw)
+	p.crouch(0.1 * (1.0 - u))
 	if hold and float(st["t"]) >= SCOOP_T:
 		st["t"] = 0.0
 		var r: Vector2 = scoop(bl, fwd)

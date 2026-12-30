@@ -611,6 +611,7 @@ func leave_pressed() -> bool:
 func end_frame() -> void:
 	if busy != _tag_busy:
 		refresh_tag()
+	_settle_lean()
 	if ai or covering:
 		_ai_prev = {"action": ai_action, "alt": ai_alt, "slow": ai_slow, "leave": ai_leave}
 
@@ -994,8 +995,9 @@ func walk(delta: float, walkable: Callable, cam_yaw: float) -> void:
 	else:
 		_moving = false
 		_walk = lerpf(_walk, roundf(_walk / PI) * PI, minf(1.0, delta * 8.0))
-	# Running for something urgent: lean into it
-	model.rotation.x = lerpf(model.rotation.x, (0.22 if hurry and _moving else 0.0) + 0.2 * weary, minf(1.0, delta * 8.0))
+	# Running for something urgent: lean into it (and any lean the job asked for: lean())
+	_run_x = lerpf(_run_x, (0.22 if hurry and _moving else 0.0) + 0.2 * weary, minf(1.0, delta * 8.0))
+	model.rotation.x = _run_x + _lean_now
 	animate(delta)
 
 func animate(delta: float) -> void:
@@ -1045,6 +1047,7 @@ func animate(delta: float) -> void:
 	var b := sin(_bounce * PI) * 0.05
 	var slump := 0.025 * weary
 	model.scale = Vector3(1.0 + b + slump * 0.5, 1.0 - b - slump, 1.0 + b + slump * 0.5)
+	_lean_legs()
 
 ## Down on their haunches by `d` m, over the top of whatever the legs are doing (the knees follow:
 ## crew_rig.gd). Call it every frame it's wanted, after animate(); they stand up again by themselves.
@@ -1053,6 +1056,45 @@ func crouch(d: float) -> void:
 	model.get_node("LegL").rotation.x = clampf((model.get_node("LegL") as Node3D).rotation.x * 0.6 - d * 2.8, -1.5, 0.6)
 	model.get_node("LegR").rotation.x = clampf((model.get_node("LegR") as Node3D).rotation.x * 0.6 - d * 1.9, -1.5, 0.6)
 	_lifted = true
+
+## Body language for the job: lean the body `a` radians forward (back if negative) from the feet, over
+## a tool or against a load, and stand braced with one foot forward (`stance` 0..1). Call it every frame
+## it's wanted, after animate(), like crouch(); it eases in and out by itself (end_frame()).
+func lean(a: float, stance := 0.0) -> void:
+	_lean_want += a
+	_stance_want = maxf(_stance_want, stance)
+
+var _run_x := 0.0        # the running lean walk() eases to
+var _lean_want := 0.0    # what the job asked for this frame
+var _lean_now := 0.0     # eased
+var _stance_want := 0.0
+var _stance_now := 0.0
+const LEAN_EASE := 7.0   # 1/s
+
+func _settle_lean() -> void:
+	var dt := get_process_delta_time()
+	var k := minf(1.0, dt * LEAN_EASE)
+	var was := _lean_now
+	_lean_now = lerpf(_lean_now, clampf(_lean_want, -0.5, 0.6), k)
+	_stance_now = lerpf(_stance_now, _stance_want, k)
+	_lean_want = 0.0
+	_stance_want = 0.0
+	if absf(_lean_now) < 0.002 and absf(was) < 0.002:
+		_lean_now = 0.0
+		return
+	if _grab_t < 0.0:
+		model.rotation.x = _run_x + _lean_now
+
+## (in animate(): the legs stand back up under a leaning body, so the boots stay down, and a braced
+## stance puts one foot forward while they aren't walking)
+func _lean_legs() -> void:
+	if _grab_t >= 0.0 or (absf(_lean_now) < 0.002 and _stance_now < 0.01):
+		return
+	var still := 0.0 if _moving else 1.0
+	var l := model.get_node("LegL") as Node3D
+	var r := model.get_node("LegR") as Node3D
+	l.rotation.x += -_lean_now - 0.38 * _stance_now * still
+	r.rotation.x += -_lean_now + 0.3 * _stance_now * still
 
 func bounce() -> void:
 	_bounce = 1.0

@@ -130,6 +130,13 @@ func hose_work(p, delta: float) -> void:
 	if m.pumping and m.line != null:
 		sway += 0.14 * absf(sin(float(m.line.get("_knock_phase")) * PI / 0.8))
 	p.pose_arms(Vector3(-1.25 + sway, 0, 0.36), Vector3(-0.75 - sway, 0, -0.36))
+	# Braced against it, one foot forward, knees soft: back on the heels while it pumps, rocked back a
+	# little more on each stroke (the animator critic: "holds a pumping hose standing straight")
+	if m.pumping:
+		p.lean(-0.13 - 0.7 * (sway - 0.04 * sin(m.phase_t * 3.0)), 1.0)
+		p.crouch(0.07)
+	else:
+		p.lean(-0.04, 0.6)
 	if m.ops.radio(p):
 		m.hose_call = false
 		return
@@ -164,6 +171,13 @@ func hose_work(p, delta: float) -> void:
 		_hose_state_t += delta
 
 
+const END_HOSE_LEN := 4.0   # m of rubber end hose off the boom tip
+var _tip_was := Vector3.ZERO
+var _belly := Vector3.ZERO
+
+func _dt() -> float:
+	return m.get_process_delta_time()
+
 ## The end hose drawn as a sagging run from the boom tip to the hose hand's hands.
 func draw_hose() -> void:
 	if m.hose_holder == null:
@@ -183,7 +197,16 @@ func draw_hose() -> void:
 	# front hand and out to the nozzle)
 	var grip := _hose_grip(m.hose_holder)
 	var b: Vector3 = grip[0]
-	var mid := (a + b) * 0.5 + Vector3(0, -0.8, 0)
+	# (a rubber end hose a few metres long: close in, it hangs in a deep belly from the tip; stretched
+	# out it comes up straighter. Never the stiff pole the animator critic saw.)
+	var span := a.distance_to(b)
+	var lay := maxf(END_HOSE_LEN, span * 1.06)
+	var mid := (a + b) * 0.5 + Vector3(0, -clampf(sqrt(maxf(lay * lay - span * span, 0.0)) * 0.6, 0.5, 2.2), 0)
+	# (and it lags the boom tip as the tip moves: the belly swings behind)
+	var tv := (a - _tip_was) / maxf(_dt(), 0.001)
+	_tip_was = a
+	_belly = _belly.lerp(Vector3(-tv.x, 0, -tv.z).limit_length(4.0) * 0.18, minf(1.0, _dt() * 3.0))
+	mid += _belly + Vector3(sin(m.phase_t * 1.3), 0, cos(m.phase_t * 1.1)) * 0.06
 	# (whipping: the belly of the hose thrashes about)
 	mid += Vector3(sin(m.phase_t * 9.0), 0.4 * cos(m.phase_t * 7.0), cos(m.phase_t * 8.0)) * 1.3 * m._whip
 	var prev := a

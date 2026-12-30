@@ -56,6 +56,7 @@ const Wildlife := preload("res://scripts/wildlife.gd")
 const Yard := preload("res://scripts/yard.gd")
 const GroundRoute := preload("res://scripts/ground_route.gd")
 const WestWing := preload("res://scripts/west_wing.gd")
+const CrewSpace := preload("res://scripts/crew_space.gd")
 const RiverlightDeck := preload("res://scripts/riverlight_deck.gd")
 const RiverlightWrap := preload("res://scripts/riverlight_wrap.gd")
 const StairTower := preload("res://scripts/stair_tower.gd")
@@ -1665,6 +1666,7 @@ func _process(delta: float) -> void:
 			if not p.bot:
 				trade_swap.offer(p, delta)
 		p.end_frame()
+	CrewSpace.spread(self, delta)     # (nobody stands inside anybody: crew_space.gd)
 	if _tower_ladder != null:
 		_tower_ladder.visible = see_through.wrap_site() and kit == "tower" and not LineScript.STAIRS
 		if _tower_ladder.visible:
