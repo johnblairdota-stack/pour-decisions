@@ -2696,7 +2696,10 @@ func _handle_player(p, delta: float) -> void:
 		elif not ops.primed or ops.busy():
 			p.say("start-up…" if not ops.primed else "washout…")
 		elif pipe_calls():
-			pass   # (the hose hand calls the concrete: you keep the boom over them)
+			# (the hose hand calls the concrete: you keep the boom over them. Their name on the
+			# chip, so the boom op has a job on screen: clip review round 2, 30 Dec, had none)
+			var hn: String = String(crew.crew[hose_holder.role].char_name).capitalize() if crew.crew.has(hose_holder.role) else "the line hand"
+			p.cue("↔", "steer: keep over " + hn)
 		elif trouble and line.pumping:
 			p.cue("action", "STOP pumping!", -1.0, true, Vector2(-1, -1), true)
 		elif trouble:
