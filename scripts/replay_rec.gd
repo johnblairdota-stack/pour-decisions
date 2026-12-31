@@ -262,6 +262,7 @@ func _end_note(keep_words: bool) -> void:
 ## this makes a bot replay quicker. Game logic runs the same; the game has no GPU particles or
 ## on-screen notifiers that would stop (drop this if it gets some).
 var fast := OS.get_cmdline_user_args().has("--replayfast")
+const PRE_EVERY := 2.0
 var _tick := 0   # ms, the last frame (the clock is real time, so it matches a note's watch)
 
 func _process(frame_delta: float) -> void:
@@ -295,12 +296,15 @@ func _process(frame_delta: float) -> void:
 	if _state_t >= STATE_EVERY:
 		_state_t = 0.0
 		_state()
+	# (a compare take, waiting for its moment: a picture only every PRE_EVERY s, so the cloud draws a
+	# tenth of the frames on the way. Only the take itself is compared)
+	var every := PRE_EVERY if fast and _take_spec != "" and _take_t0 < 0.0 else 1.0 / FPS
 	_shot_t += delta
-	if _shot_t >= 1.0 / FPS - 0.001:
+	if _shot_t >= every - 0.001:
 		_shot_t = 0.0
 		_shot()
 	if fast and game_clock:
-		RenderingServer.render_loop_enabled = _shot_t >= 1.0 / FPS - 3.5 * maxf(delta, 0.001)
+		RenderingServer.render_loop_enabled = _shot_t >= every - 3.5 * maxf(delta, 0.001)
 
 
 static func clock(s: float) -> String:
@@ -593,6 +597,7 @@ func _take() -> void:
 	if _take_t0 < 0.0 and _when_holds():
 		_take_t0 = t
 		_event("take_start", {"take": _take_spec})
+		_shot_t = 0.0   # (the first picture of the take waits for a few drawn frames: --replayfast)
 	if _take_t0 >= 0.0 and t - _take_t0 > _take_len:
 		_event("take_end", {"take": _take_spec})
 		_take_spec = ""
