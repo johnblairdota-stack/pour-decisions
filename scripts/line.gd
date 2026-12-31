@@ -1459,11 +1459,17 @@ func kill_pump(p) -> void:
 		if react < float(row[0]):
 			var at: Vector3 = PUMP_POS + Vector3(0, 3.2, 0)
 			game.score.award(p, int(row[1]), "Spikes killed", at)
-			game.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"))
+			# (big and held: the kill used to answer with a small pop lost in the sky. Clip review round 3)
+			game.world_labels.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"), 1.8)
 			break
 	game.sfx.hit("thunk")
 	# (killed: the pressure lets go in a puff, and the pump settles on its legs)
-	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 14)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 28)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.0, 0), Vector3(1, 0.4, 0), 12)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.0, 0), Vector3(-1, 0.4, 0), 12)
+	# (a jolt through the screen and a ring on the ground at the pump: the kill lands like a hit)
+	game.impact.thud(PUMP_POS, 0.8)
+	game.impact.jolt(PUMP_POS, 0.5)
 	if react < float(SPIKE_PAY[0][0]):
 		p.bark("%.1f s KILL" % react)
 	p.bounce()
