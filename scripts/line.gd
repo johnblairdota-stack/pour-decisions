@@ -2239,7 +2239,15 @@ func _update_trucks(delta: float) -> void:
 		# queue, before it pulls up, never halfway through a slump test)
 		if st in ["arrive", "queue"] and game.ops.primed:
 			t["age"] += AGE_RATE * delta
-		_age_tag(t, st)
+		# (no age over the trucks while the line's being primed, when their clocks aren't running,
+		# nor in the tutorial till one's getting old: round 4 onboarding critics, the ages buried
+		# the start-up lesson)
+		if not game.ops.primed or game.tutorial and float(t["age"]) <= AGE_WARN:
+			var tag = (t["node"] as Node3D).get_node_or_null("Age")
+			if tag != null:
+				tag.visible = false
+		else:
+			_age_tag(t, st)
 		if st in ["bay", "check"] and not t["checked"] and float(t["age"]) > MAX_AGE and not t.get("too_old", false):
 			_went_old(t)
 			st = t["state"]
