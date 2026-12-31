@@ -8,13 +8,16 @@ const Main := preload("res://scripts/main.gd")
 const UI := preload("res://scripts/ui.gd")
 const Bowen := preload("res://scripts/bowen.gd")
 const SpireFloorCycle := preload("res://scripts/spire_floor_cycle.gd")
+const EdgeClock := preload("res://scripts/edge_clock.gd")
 const MAX_TICKETS := 3
 
 var m: Main
+var edge_clock   # (what a pump outage is costing: the wet edge counting down, edge_clock.gd)
 
 
 func _init(main: Main) -> void:
 	m = main
+	edge_clock = EdgeClock.new(main)
 
 
 ## The job tickets: what needs doing right now, most urgent first.
@@ -38,7 +41,10 @@ func _tickets() -> Array:
 		out.append({"icon": "?", "text": "Blocked: tap the riser", "frac": 0.2, "color": Color("ff5a5f"), "urgent": true})
 	# The boom's progress: the bay being poured filling up. (How fresh the
 	# wet edge is, is on the concrete itself now: glossy, then dull and crazed.)
-	if m._filled_ratio() < 1.0:
+	var edge: Dictionary = edge_clock.ticket()
+	if not edge.is_empty():
+		out.append(edge)
+	elif m._filled_ratio() < 1.0:
 		var left: float = clampf(m.pour.edge_left / m.pour.open_time, 0.0, 1.0) if m.pour.poured > 2.0 else 1.0
 		var b: int = m.pour.cur_bay
 		var cov: float = clampf(m.pour.bay_cov[b], 0.0, 1.0)
@@ -98,6 +104,7 @@ func update_hud() -> void:
 	var mine := {}
 	for h in m.humans():
 		mine[String(h.role)] = true
+	edge_clock.tick()
 	var list: Array = _tickets()
 	for tk in list:
 		var r := String(tk.get("role", ""))
