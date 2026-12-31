@@ -257,7 +257,7 @@ func start() -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "erect"))
-	g.hud.job_intro("ERECTION DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
+	g.hud.job_intro("ERECTION DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0, true)
 
 # ------------------------------------------------------------------ Spire: into the penetration
 
@@ -374,7 +374,7 @@ func _pen_rest(length: float, lens: Array) -> void:
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "pen"))
-	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
+	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0, true)
 
 ## Spire's set-up day with the Schwing kit (schwing_erect.gd builds its steps).
 var schwing := false
@@ -599,7 +599,11 @@ func _next() -> void:
 			if game.autotest:
 				print("[autotest]   mast erect: side by side, %s opens with %s" % [steps[i]["id"], step])
 			break
-	game.hud.toast("Erect · %s%s%s" % [s["say"], who, also], 2.4)
+	# (the step card already says the step and whose it is: a toast with the same words was noise,
+	# round 6 sp_install_boom. Only a side-by-side step, which the card doesn't show, still pops up)
+	if also != "":
+		game.hud.toast("Same time: " + also.trim_prefix("\nSame time: "), 2.4)
+	game.hud.say_quiet("Erect · %s%s%s" % [s["say"], who, also])
 	if game.autotest:
 		print("[autotest]   mast erect: %s (stood %.1f m) at %.0fs" % [step, stood, game.phase_t])
 	game.line.extra_stops = [s["y"]] if s.get("zone", "") == "ladder" else []
