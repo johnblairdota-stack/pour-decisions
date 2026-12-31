@@ -727,7 +727,9 @@ func _draw_truck(x: float, age: float, leaving: bool) -> void:
 	for wx in [x + 50.0, x + 166.0, x + 206.0]:
 		_disc(Vector2(wx, g - 18.0), 18.0, Color("2a3140") * m, ink)
 		_c.draw_circle(Vector2(wx, g - 18.0), 6.0, STEEL * m, true, -1.0, true)
-	# The load's age, on the drum
+	# The load's age, on the drum (none while it's -1: assembly_state.gd)
+	if age < 0.0:
+		return
 	var txt := "%d MIN" % int(age)
 	var bg := INK
 	var fg := Color.WHITE
