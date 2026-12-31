@@ -65,6 +65,8 @@ var _hoard: Hoarding
 func open(c: Dictionary, g) -> void:
 	card = c
 	game = g
+	if OS.get_cmdline_user_args().has("--autotest"):
+		print("[autotest] coming soon page: %s" % String(c.get("id", "")))   # (the open_soon set scene starts on it)
 	layer = 91                # (over the card's roof view, which tower_hand.gd leaves up on 90)
 	var f := film(c)
 	if f != "":
