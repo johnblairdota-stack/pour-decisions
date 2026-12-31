@@ -540,8 +540,9 @@ func _update_camera_views(delta: float) -> void:
 	# (on the equipment tour, by how far off the thing it's looking at is)
 	game.camera.v_offset = -0.34 * split_e * float(game._tour.get("look_d", game.camera.position.distance_to(game.cam_focus))) * tan(deg_to_rad(game.camera.fov * 0.5))
 	_menu_shift = move_toward(_menu_shift, 1.0 if game.phase == "select" else 0.0, delta * 1.6)
-	game.camera.h_offset = _erect_shift(delta)
+	game.camera.h_offset = 0.0
 	game.menu_tower.menu_frame_crew(delta)
+	game.camera.h_offset += _erect_shift(delta)   # (after the menu's own slide, which sets it outright)
 	game.menu_tower.update_menu_floors(delta)
 	game.slab_end.update_photo()
 	game.close_ups.update_band(delta, down, mid, split_e)
