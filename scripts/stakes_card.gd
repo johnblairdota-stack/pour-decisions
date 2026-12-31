@@ -53,6 +53,7 @@ func _process(delta: float) -> void:
 		_panel.modulate.a = clampf(_t / FADE, 0.0, 1.0)
 		if _t <= 0.0:
 			_panel.visible = false
+		_clear_of_gauge()
 	if ln.spike_on:
 		_react = ln.spike_t
 		if not _was_on:
@@ -95,6 +96,7 @@ func _show_miss(ln) -> void:
 	print("[autotest]   stakes card: spike missed (%s)" % what)
 
 func _show(head: String, line: String, col: Color) -> void:
+	UI.place(_panel, Vector2(0.5, 0.0), Vector2(0, 170))
 	_head.text = head
 	UI.font_color(_head, col)
 	_line.text = line
@@ -110,3 +112,18 @@ func _show(head: String, line: String, col: Color) -> void:
 	if OS.get_cmdline_user_args().has("--autotest"):
 		await get_tree().process_frame
 		print("[autotest]   stakes card at x %d..%d of %d" % [int(_panel.global_position.x), int(_panel.global_position.x + _panel.size.x), int(size.x)])
+
+## Below the pump gauge pop-up while that's still up, not under it (cloud take of rl_spike and
+## tut_spike, 31 Dec: the gauge sat on the card's middle for its first second)
+func _clear_of_gauge() -> void:
+	var y := 170.0
+	var gp = game.close_ups.gauge_pop if game.get("close_ups") != null else null
+	if gp != null and is_instance_valid(gp) and gp.is_visible_in_tree():
+		var g: Rect2 = gp.get_global_rect()
+		var r := _panel.get_global_rect()
+		if g.intersects(Rect2(r.position.x, 170.0 + global_position.y, r.size.x, r.size.y)):
+			y = g.end.y - global_position.y + 12.0
+	y = maxf(y, _panel.offset_top)   # (only down, once per card: it doesn't jump back up when the gauge goes)
+	if absf(_panel.offset_top - y) > 0.5:
+		UI.place(_panel, Vector2(0.5, 0.0), Vector2(0, y))
+
