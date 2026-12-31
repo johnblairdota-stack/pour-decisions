@@ -3729,6 +3729,8 @@ func _run_demo(dt: float) -> void:
 		_demo_step = 90
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=walk"):
 		_demo_step = 80   # (a player's walk through the streets, the camera on them: the ko_traffic set scene)
+	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=riverwalk"):
+		_demo_step = 85   # (along the riverwalk to the CityCat, on and away: the ko_river set scene)
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=obstacles"):
 		_demo_obstacle("moguls", "Hilux", "4H")
 		_demo_step = 67
@@ -3757,6 +3759,9 @@ func _run_demo(dt: float) -> void:
 		return
 	if _demo_step >= 90:
 		_demo_traffic(t)
+		return
+	if _demo_step >= 85:
+		_demo_river_walk(t)
 		return
 	if _demo_step >= 80:
 		_demo_walk(t)
@@ -4014,6 +4019,70 @@ func _demo_walk(t: float) -> void:
 		print("[explore] walk from %s" % str(me.position))
 	_fake["move"] = Vector2(0.45 * sin(t * 0.23) + 0.2 * sin(t * 0.71), -1.0).normalized()
 	_fake["run"] = t > 12.0 and t < 30.0
+	if t > 60.0:
+		print("[explore] demo done")
+		_quit_code = 0
+
+## Dev `--explore=riverwalk`: a player's walk along the riverwalk to the terminal, up the
+## ramp, the CityCat coming in behind them, on board and away up the river. The camera
+## stays on the walker the whole time (round 6 film of ko_river: the old demo jumped to a
+## fixed camera on the pontoon, and the boat was a speck).
+func _demo_river_walk(t: float) -> void:
+	var dir: Vector2 = _fer["dir"]            # (from the water up onto the land)
+	var along := Vector2(-dir.y, dir.x)
+	var foot: Vector2 = (_fer["edge"] as Vector2) + dir * (3.0 + RAMP + 1.5)
+	if not _demo_dv.has("river"):
+		_demo_dv = {"river": true, "leg": 0}
+		var start := foot + along * 24.0
+		me.position = Vector3(start.x, floor_y(start), start.y)
+		mode = "walk"
+		_cam_dist = 7.0
+		_cam_pitch = 0.32
+		print("[explore] riverwalk from %s" % str(me.position))
+	var here := Vector2(me.position.x, me.position.z)
+	var leg: int = _demo_dv["leg"]
+	var bt := Vector2(_boat.position.x, _boat.position.z)
+	# (the boat's timed to come in about as the walker gets to the pontoon)
+	if not _boat_ready() and _boat.has_meta("tween") and mode != "ride":
+		var eta: float = _boat.get_meta("eta", 99.0)
+		(_boat.get_meta("tween") as Tween).set_speed_scale(8.0 if eta > 40.0 else ((4.0 if eta > 12.0 else 1.5) if leg >= 2 else 1.0))
+	var w := Vector2.ZERO
+	match leg:
+		0:
+			w = (foot - here).normalized()
+			if here.distance_to(foot) < 1.2:
+				_demo_dv["leg"] = 1
+		1:
+			w = -dir
+			if _on_pontoon():
+				_demo_dv["leg"] = 2
+		2:
+			# to the boarding edge, then wait, the boat coming in past them
+			var at: Vector2 = _fer["at"]
+			if here.distance_to(at) > 1.5:
+				w = (at - here).normalized()
+			if _boat_ready() and here.distance_to(at) < 2.5:
+				_board()
+				_demo_dv["leg"] = 3
+				_demo_dv["ride_t"] = t
+				print("[explore] on the CityCat at %.1f s" % t)
+	if w != Vector2.ZERO:
+		_fake["move"] = Vector2(0, -1)
+		_cam_yaw = lerp_angle(_cam_yaw, atan2(-w.x, -w.y), 0.08)
+	else:
+		_fake["move"] = Vector2.ZERO
+		if leg >= 2:
+			# (looking past the walker at the boat)
+			var v := here - bt
+			_cam_yaw = lerp_angle(_cam_yaw, atan2(v.x, v.y), 0.05)
+			_cam_dist = lerpf(_cam_dist, 9.0, 0.05)
+			_cam_pitch = lerpf(_cam_pitch, 0.22, 0.05)
+	_fake["run"] = leg == 0 and t > 4.0 and t < 9.0
+	if leg == 3:
+		var on_t: float = t - float(_demo_dv["ride_t"])
+		var berth: Vector2 = _boat.get_meta("berth")
+		_fake["run"] = on_t > 2.0 and bt.distance_to(berth) < 40.0   # (hurrying it off the berth, as a player would, then the trip at its own pace)
+		_cam_dist = lerpf(_cam_dist, 11.0, 0.03)
 	if t > 60.0:
 		print("[explore] demo done")
 		_quit_code = 0
