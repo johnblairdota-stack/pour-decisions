@@ -580,6 +580,12 @@ func _update_camera_views(delta: float) -> void:
 					seen = true
 			if not seen:
 				views.push_front({"p": null, "focus": spot, "close": true, "label": "%s · %d m up" % [what, int(spot.y)]})
+	# (the clamp kit's hand-over: the mate at the racking, then the kit going up the rope. clamp_mate.gd)
+	var cm = game.line.get("clamp_mate") if game.phase == "pour" and game.line != null else null
+	if cm != null:
+		var cv: Array = cm.view()
+		if not cv.is_empty():
+			views.push_front({"p": null, "focus": cv[0], "close": true, "label": cv[1]})
 	if game.autotest and game.crew.humans().is_empty():
 		away.clear()
 	for p in away:

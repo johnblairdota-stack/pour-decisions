@@ -37,6 +37,10 @@ func _tickets() -> Array:
 		out.append({"icon": "C", "text": "%s · %s" % [what, m.line.STEP_INFO.get(m.line._step_name(), "")], "frac": 1.0 - float(m.line.fix_step) / maxf(1.0, m.line.job_steps.size()), "color": UI.ROLE["pump"], "role": "pump", "urgent": m.line._step_name() in ["kit", "pipe"]})
 	elif m.line.fail_i >= 0:
 		out.append({"icon": "C", "text": "C%d %s · %d m up" % [m.line.fail_i + 1, "spitting: swap it now" if m.line.wear >= m.line.SPIT_WEAR else ("weeping: swap it now" if m.line.swap_due() else "weeping: swap at the changeover"), int(m.line.clamps[m.line.fail_i]["pos"].y)], "frac": 1.0 - m.line.wear, "color": UI.ROLE["pump"], "role": "pump", "urgent": m.line.swap_due()})
+	# (the mate bringing the clamp kit: clamp_mate.gd)
+	var cm = m.line.get("clamp_mate")
+	if cm != null and cm.mate != null:
+		out.append({"icon": "C", "text": cm.card(cm.mate), "frac": 0.5 if cm.mate.held_kind == "clamp" else 0.1, "color": UI.ROLE.get(String(cm.mate.role), UI.WHITE), "role": String(cm.mate.role), "urgent": true})
 	if m.line.blocked and not m.line.block_found:
 		out.append({"icon": "?", "text": "Blocked: tap the riser", "frac": 0.2, "color": Color("ff5a5f"), "urgent": true})
 	# The boom's progress: the bay being poured filling up. (How fresh the
