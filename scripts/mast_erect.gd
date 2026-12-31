@@ -26,6 +26,7 @@ const ZBoom := preload("res://scripts/zboom.gd")
 const RS850 := preload("res://scripts/rs850.gd")
 const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SchwingErect := preload("res://scripts/schwing_erect.gd")
+const TagMates := preload("res://scripts/tag_mates.gd")
 
 const HELP_T := 25.0        # s before a bot takes over a job a person's left
 const REACH := 1.5          # m from a job on the roof
@@ -59,6 +60,7 @@ var _slings: Array[MeshInstance3D] = []
 var _saved_borrow: Callable
 var _tag: Label3D
 var _who: Dictionary = {}
+var tags                    # the tag lines on a hanging load, for whoever's free (tag_mates.gd)
 
 # The kit laid out on the roof
 var _base: Node3D
@@ -742,6 +744,8 @@ func _stand(i: int) -> void:
 func _finish() -> void:
 	var g = game
 	active = false
+	if tags != null:
+		tags.update(0.0, null, Vector3.ZERO, Callable(self, "_on_deck"))
 	step = ""
 	g.line.extra_stops = []
 	g.climb.borrow = _saved_borrow
@@ -782,6 +786,10 @@ func update(delta: float) -> void:
 	open_air = not bool(focus()[2])
 	step_t += delta
 	var s: Dictionary = steps[si]
+	if tags == null:
+		tags = TagMates.new(game, self, zn)
+	tags.zone = zn
+	tags.update(delta, _load if load_up() else null, _way.back() if not _way.is_empty() else hook_pos, Callable(self, "_on_deck"), String(s["kind"]) == "land")
 	match String(s["kind"]):
 		"fly":
 			if _way.is_empty():
@@ -814,6 +822,9 @@ func _step_i(id: String) -> int:
 func handle_player(p, delta: float) -> bool:
 	if not active:
 		return false
+	# (nothing of theirs on: a tag line on the load that's hanging, if they go to one)
+	if tags != null and tags.handle(p, delta, _has_job(p)):
+		return true
 	# (their own trade's job first, where two share a spot: the pins and the pipe clamps at one rung)
 	var j := {}
 	var mine := job_for(p.role)
@@ -891,6 +902,11 @@ func _side_go(p, j: Dictionary, delta: float) -> bool:
 					print("[autotest]   mast erect: %s done side by side by %s, while %s goes on" % [j["id"], p.char_name, step])
 	return true
 
+## Whether the day's step, or a side step, is `p`'s own right now.
+func _has_job(p) -> bool:
+	var j := job()
+	return (not j.is_empty() and String(j.get("role", "")) == String(p.role)) or not job_for(String(p.role)).is_empty()
+
 func _at(p, j: Dictionary) -> bool:
 	if String(j["zone"]) == "ladder":
 		return p.zone == "ladder" and absf(p.position.y - float(j["y"])) < 1.2
@@ -905,6 +921,12 @@ func bot(p, role: String, delta: float) -> bool:
 	if game.autotest and step_t > 60.0 and fmod(step_t, 30.0) < delta:
 		print("[autotest]     erect step %s hung %.0fs: job %s | %s %s zone %s at %s busy '%s'" % [step, step_t, str(job().get("verb", "")), role, p.char_name, p.zone, str(p.position), p.busy])
 	var b = game.bots
+	# (a tag line while the load's in the air, if nothing's theirs; off it again for the landing, so
+	# the dogger's call is never waiting on a bot holding a rope)
+	if tags != null and (p.busy == "" or p.busy in TagMates.KEYS):
+		var flying: bool = si >= 0 and si < steps.size() and String(steps[si]["kind"]) == "fly"
+		if tags.bot(p, b, _has_job(p) or not flying):
+			return true
 	if p.busy != "":
 		# (off the boom's remote, or whatever they were on)
 		p.ai_leave = b._tap()
@@ -963,7 +985,8 @@ func _crane(delta: float) -> bool:
 	if not _way.is_empty():
 		var to: Vector3 = _way[0]
 		var dxz := Vector2(to.x - hook_pos.x, to.z - hook_pos.z)
-		var step_xz := dxz.limit_length(4.5 * delta)
+		# (slower with the load turning free: nobody on its tag lines)
+		var step_xz := dxz.limit_length(4.5 * delta * (tags.speed_k() if tags != null else 1.0))
 		var dy := clampf(to.y - hook_pos.y, -3.5 * delta, 3.5 * delta)
 		if to.y > hook_pos.y + 0.05 and dxz.length() > 0.2:
 			step_xz = Vector2.ZERO

@@ -154,7 +154,8 @@ func update(delta: float) -> void:
 		_in_t[p] = maxf(0.0, was) + delta
 		if was < 0.0 and not _warned.has(p):
 			_warned[p] = true
-			game.hud.toast("P%d %s: out from under the load!" % [p.index, p.char_name], 2.0)
+			# (the cost said up front, not only once it's charged: round 4 critic, 30 Dec)
+			game.hud.toast("P%d %s: out from under the load! -$%d in %d s" % [p.index, p.char_name, PENALTY, int(GRACE)], 2.0)
 			game.sfx.hit("horn")
 		elif not _told.has(p) and float(_in_t[p]) >= GRACE:
 			_told[p] = true

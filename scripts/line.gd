@@ -37,6 +37,7 @@ const F := preload("res://scripts/factory.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
 const Settings := preload("res://scripts/settings.gd")
+const ClampMate := preload("res://scripts/clamp_mate.gd")
 
 const PIPE := 3.0                        # standard 3 m pipe lengths: a clamp at every joint
 static var RISER := Vector3(12.0, 0, 1.45)
@@ -1459,11 +1460,17 @@ func kill_pump(p) -> void:
 		if react < float(row[0]):
 			var at: Vector3 = PUMP_POS + Vector3(0, 3.2, 0)
 			game.score.award(p, int(row[1]), "Spikes killed", at)
-			game.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"))
+			# (big and held: the kill used to answer with a small pop lost in the sky. Clip review round 3)
+			game.world_labels.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"), 1.8)
 			break
 	game.sfx.hit("thunk")
 	# (killed: the pressure lets go in a puff, and the pump settles on its legs)
-	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 14)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 28)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.0, 0), Vector3(1, 0.4, 0), 12)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.0, 0), Vector3(-1, 0.4, 0), 12)
+	# (a jolt through the screen and a ring on the ground at the pump: the kill lands like a hit)
+	game.impact.thud(PUMP_POS, 0.8)
+	game.impact.jolt(PUMP_POS, 0.5)
 	if react < float(SPIKE_PAY[0][0]):
 		p.bark("%.1f s KILL" % react)
 	p.bounce()
@@ -3320,6 +3327,9 @@ func update(delta: float, in_pour: bool) -> void:
 	if not burst:
 		grout_spray.emitting = false
 	_update_hook(delta)
+	if clamp_mate == null:
+		clamp_mate = ClampMate.new(game)
+	clamp_mate.update(delta)
 	_update_winch_hand(delta)
 	_update_npc(delta, in_pour)
 
@@ -3692,8 +3702,11 @@ func part_pay_ok(kind: String, giver) -> bool:
 	_part_paid_key = key
 	return true
 
+var clamp_mate             # a crew mate bringing the clamp kit to a swap (clamp_mate.gd)
 func part_coming(kind: String, asker) -> bool:
 	if hook["kind"] == kind or _winch_kind == kind:
+		return true
+	if clamp_mate != null and clamp_mate.coming(kind, asker):
 		return true
 	for q in game.players:
 		if q != asker and q.held_kind == kind:

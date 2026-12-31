@@ -10,8 +10,12 @@
 # Keep a scene short and about one thing. When a step's words change in the game, fix its line
 # here (a take that never starts says so in set.txt). Add a scene for anything new.
 #
-# Not covered here (no test-run path yet): the opening (intro, crew pick, tower cards, fly-ins),
-# smoko and the pause menu, knock off (free roam), and phones (tools/phone/audit.py covers those).
+# Not covered here (no test-run path yet): the opening (intro, crew pick, tower cards, fly-ins: the
+# autotest skips them even with --towerpick), signing the slab (people only), a job swap
+# (--takeover= never swaps for a --play seat), the shovel (--shoveltest never gets P1 there), the
+# pause menu, and phones (tools/phone/audit.py covers those).
+#
+# Critics for a scoring round: tools/replay/CRITICS.md (which experts for which scene).
 
 # ---- Water tower tutorial (Riverlight's tutorial site, levels 3-4)
 tut_build          --tutorial --play=screed --take=columns:12                         # columns and deck go up
@@ -86,3 +90,33 @@ sp_climb_jack      --site=spire --startlevel=4 --climb=jack --play=pump --take=c
 sp_climb_jack_stroke --site=spire --startlevel=4 --climb=jack --play=line --take=toast=a_stroke_up:30
 sp_top_pour        --site=spire --startlevel=34 --play=hose --take=pour+10:40
 sp_topout          --site=spire --startlevel=34 --play=boom --take=topout:20
+
+
+# ---- Before and after a pour
+rl_toolbox         --startlevel=1 --play=line --take=inspect:15                       # toolbox talk, the day's card
+rl_tour            --startlevel=1 --tour --play=pump --take=print=tour_:30            # equipment tour, first day on site
+
+# ---- Riverlight story days: a moment in each kind of day, for the difficulty curve
+rl_traffic         --startlevel=3 --play=line --take=pour+20:40                       # level 3 arvo: late trucks in traffic
+rl_mid_pour        --startlevel=6 --play=hose --take=pour+30:40                       # level 6 hot day: short open time, mid tower
+rl_mid_pump        --startlevel=6 --play=pump --take=pour+30:40                       # the pump op's middle of a pour (idle check)
+rl_rain            --startlevel=7 --play=screed --take=toast=heavy_rain:30            # level 7 shower: slower, double pay
+rl_dawn            --startlevel=8 --play=hose --take=pour:30                          # level 8 dawn pour, sun's up
+rl_gusty           --startlevel=10 --play=boom --take=pour+20:40                      # level 10 golden and gusty
+rl_hard            --startlevel=6 --incidents=3 --play=pump --take=pour+20:45         # Hard incidents mid tower
+
+# ---- Crew moments
+rl_cover           --startlevel=1 --human=hose --take=toast=covering:25               # Macca covers an idle P1
+rl_two_players     --startlevel=1 --play=hose --pourhuman=poker --take=pour+10:30     # split screen, two people
+rl_crane_lift      --startlevel=2 --play=line --take=print=crane_&pour:30             # a crane lift landing during the pour
+rl_smoko           --startlevel=4 --play=line --take=print=smoko_bought:30            # smoko run on a climb day
+
+# ---- Spire, middle of the tower
+sp_mid_pour        --site=spire --startlevel=17 --play=hose --take=pour+20:40         # halfway up: heaviest frame time
+sp_mid_climb       --site=spire --startlevel=7 --play=line --take=mastclimb:30        # a later mast climb (repeats get quicker)
+sp_schwing_climb   --site=spire --startlevel=4 --boomkit=schwing --play=pump --take=mastclimb:30
+
+# ---- Knock off (free roam)
+ko_traffic         --explore=traffic --take=print=[explore]_t:30                      # walking the streets
+ko_river           --explore=river --take=print=[explore]_t:30                        # riverwalk and the CityCat
+ko_ute             --explore=4x4 --take=print=[explore]_t:30                          # driving a ute

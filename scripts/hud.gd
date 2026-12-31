@@ -763,6 +763,7 @@ func set_alert(text: String) -> void:
 	if text != "":
 		toast_label.text = text
 		UI.font_color(toast_label, UI.RED)
+		_fit_toast()
 	elif _toast_t <= 0.0:
 		toast_panel.visible = false
 
@@ -847,6 +848,7 @@ func toast(text: String, seconds := 2.2) -> void:
 	var fresh := not toast_panel.visible or assembly._job_key(toast_label.text) != assembly._job_key(text)
 	toast_label.text = text
 	toast_label.add_theme_color_override("font_color", UI.YELLOW)
+	_fit_toast()
 	_toast_t = seconds
 	toast_panel.visible = true
 	toast_panel.modulate.a = 1.0
@@ -873,6 +875,16 @@ func keep_out_rects() -> Array:
 		for r in assembly.keep_out:
 			out.append(Rect2(ax.origin + (r as Rect2).position, (r as Rect2).size))
 	return out
+
+# A long message wraps onto two lines instead of running under the crew's job icons at the top left
+# (it lost its first letters there: clip review round 3, 31 Dec)
+func _fit_toast() -> void:
+	var w := toast_label.get_theme_font("font").get_string_size(toast_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+		toast_label.get_theme_font_size("font_size")).x
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_label.custom_minimum_size.x = minf(ceilf(w) + 2.0, maxf(240.0, _root.size.x * 0.38))
+	# (placed again, so it shrinks or grows about the centre of the screen)
+	UI.place(toast_panel, Vector2(0.5, 0), Vector2(0, toast_panel.position.y))
 
 func set_signal(text: String, color := Color.WHITE) -> void:
 	# (a long line wraps in the middle, clear of the crew badges in the corner)

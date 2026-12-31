@@ -136,6 +136,9 @@ func tick(delta: float) -> void:
 			# (sweep, 6 Dec)
 			_dog_like_a_person(p)
 			continue
+		# (called to bring the clamp kit to a swap: off the racking and up the haul rope. clamp_mate.gd)
+		if game.line != null and game.line.get("clamp_mate") != null and game.line.clamp_mate.bot(p, self):
+			continue
 		match role:
 			"boom": _boom(p, delta)
 			"line": _line(p, delta)

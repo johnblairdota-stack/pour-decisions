@@ -57,6 +57,26 @@ Improve what is there. Keep the design, the real site steps and the layout unles
 
 A core-loop PR still names the scoreboard row it moves.
 
+## Set scenes: the before and after for game changes
+
+For anything a player sees or does, "Prove it" (step 5) uses the **set scenes**: short, repeatable
+takes of every moment a playthrough goes through (`tools/replay/scenes.txt`, README there).
+
+1. **Find the scene.** Pick the scenes that show the change. If no scene shows it, add one to
+   `scenes.txt` first (one line, one moment, a `--take=<when>:<seconds>` trigger) and check it starts:
+   `GODOT=<godot> tools/replay/check_scenes.sh <scene>`.
+2. **Film before and after** at the same scene: `tools/replay/take.sh <scene> origin/main <out>` and
+   `take.sh <scene> here <out>`, then `python3 tools/replay/view.py compare <before> <after> --out cmp.jpg`.
+   On John's PC, `take_all.ps1` films a whole set and `compare.ps1` opens them side by side.
+3. **Score it with the expert critics** in `tools/replay/CRITICS.md`: the couch player and the site
+   veteran every time, plus the specialists the scene's tag asks for (game feel, animator, difficulty,
+   co-op, 10-foot UI, onboarding, camera, lighting, QA, performance). Show the two builds as A and B in
+   a random order. The judge (`tools/record/JUDGE.md`) checks each point in the code and the log.
+4. **Put it in the PR:** the scenes filmed, the compare sheet, and each critic's score before and
+   after for their own rubric. A fix that lifts one role and drops another says so.
+5. **Pick the next fix** from the round's ranking: the lowest role score on the most-played scenes
+   first, then the scoreboard row it moves.
+
 ## Which reference to read
 
 | Complaint | Read |

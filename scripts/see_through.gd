@@ -14,6 +14,8 @@ const SpireSite := preload("res://scripts/spire_site.gd")
 const DeckSection := preload("res://scripts/deck_section.gd")
 const TOON_CUT := preload("res://shaders/toon_cut.gdshader")
 const OUTLINE_CUT := preload("res://shaders/outline_cut.gdshader")
+const NET_CUT := preload("res://shaders/net_cut.gdshader")
+const NET_ALPHA := 0.35   # the podium's shade cloth: lighter than its own 0.5, so the crew behind it read
 const HOIST_SEC := 1.5   # m, one hoist mast section (tools/blender/towers.py)
 ## The hoist and the boom tower (with its riser, ladder and the boom's first
 ## arm) stand on the street side of the deck, right where the camera looks in. Where one's
@@ -370,6 +372,16 @@ func _cut_of(src: Material, near := false) -> Material:
 	var made: Dictionary = _near_mats if near else game._cut_mats
 	if made.has(src):
 		return made[src]
+	if src is StandardMaterial3D and src.has_meta("net_cut"):
+		# (the podium scaffold's shade cloth: see-through, so it takes its own cut shader. Round 5: it
+		# covered the whole view of the bottom dogger at the column's foot on a climb day)
+		var nm := ShaderMaterial.new()
+		nm.shader = NET_CUT
+		nm.set_shader_parameter("albedo", Color((src as StandardMaterial3D).albedo_color, NET_ALPHA))
+		nm.set_shader_parameter("near_on", near)
+		made[src] = nm
+		game._cut_made[nm] = true
+		return nm
 	if not (src is ShaderMaterial and (src as ShaderMaterial).shader == F.TOON):
 		return null
 	var m := ShaderMaterial.new()

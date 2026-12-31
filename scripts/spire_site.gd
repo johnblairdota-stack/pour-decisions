@@ -519,6 +519,7 @@ static func build_podium_face(parent: Node3D, brick := 0, scaffold := false, gap
 	net.albedo_color = Color(0.16, 0.42, 0.36, 0.5)
 	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	net.cull_mode = BaseMaterial3D.CULL_DISABLED
+	net.set_meta("net_cut", true)   # (see_through.gd gives it the cut: shaders/net_cut.gdshader)
 	var sets := [[bands, F.color_mat(Color("e6e8e3"))], [backs, F.color_mat(Color("343a42"))],
 		[skins, F.color_mat(Color("a8553a"))], [tubes, F.color_mat(Color("9aa3ad"))],
 		[planks, F.color_mat(Color("c9a45c"))], [mesh, net]]

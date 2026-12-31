@@ -19,6 +19,9 @@ const SpireTopout := preload("res://scripts/spire_topout.gd")
 ## rides behind it, then lifts off the water, up the tower to the signed
 ## corner of the roof. Any A skips it.
 const FLY_T := 24.0                        # (lands on the signatures at 18 s, then holds there)
+## The Riverlight flight starts this far in: its first seconds were empty water with the tower a speck
+## on the far bank (clip review round 4, five critics). It now opens with the CityCat near Riverlight.
+const FLY_SKIP := 7.0
 ## [s, camera (surroundings frame: from Riverlight's middle, x west, z north)]
 ## (the first two ride behind the boat and out on the river side, so it's
 ## in the shot, between the camera and the tower)
@@ -94,6 +97,7 @@ func start_fly() -> void:
 		# (Spire: up the face over Ann St, no boat: spire_topout.gd)
 		game.hud.toast("Topped out! Press A to skip", 3.0)
 		return
+	game._fly_t = FLY_SKIP
 	_fly_boat = preload("res://scripts/citycat.gd").boat()
 	# (heading downstream, east: -x)
 	_fly_boat.rotation.y = PI
@@ -120,6 +124,7 @@ func _fly_point(t: float) -> Vector3:
 
 func update_fly(delta: float) -> void:
 	game._fly_t += delta
+	_fly_hud(false)
 	if _fly_boat != null:
 		_fly_boat.position = -Main.REAL_ORIGIN + FLY_BOAT + Vector3(-12.0 * game._fly_t, 0.0, 0.0)
 	if game._fly_t >= 17.5 and game._fly_t - delta < 17.5 and not game._ink_signers.is_empty() and game._ink_node != null:
@@ -142,8 +147,33 @@ func fly_camera() -> void:
 	game.camera.look_at(look, Vector3.UP)
 
 
+## The HUD's frame and cards are off for the flight, so the tower gets the whole screen (round 4: the
+## frame, mast ruler, photo card and Knock Off badge sat over the hero shot). The top message stays,
+## for "Topped out!" and who signed the slab. (Each frame, as some cards are shown by their owners.)
+func _fly_hud(on: bool) -> void:
+	var hud: Node = game.hud
+	var nodes: Array = []
+	for c in hud.get_children():
+		# (the drawn kit sits on its own layer, which the HUD shows each frame: hide what is on it)
+		if c == hud._root or c is CanvasLayer:
+			nodes.append_array(c.get_children())
+		else:
+			nodes.append(c)
+	for c in nodes:
+		if c == hud.toast_panel or not c is CanvasItem:
+			continue
+		if on:
+			if c.has_meta("fly_hid"):
+				c.remove_meta("fly_hid")
+				c.visible = true
+		elif c.visible:
+			c.set_meta("fly_hid", true)
+			c.visible = false
+
+
 func end_fly() -> void:
 	game._fly_on = false
+	_fly_hud(true)
 	if _fly_boat != null:
 		_fly_boat.queue_free()
 		_fly_boat = null

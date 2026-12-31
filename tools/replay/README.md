@@ -80,9 +80,11 @@ copy those, then run `at`.
 ## Comparing versions: scenes, takes and sets
 
 A full session never plays out the same way twice, so a comparison films **takes**: short named
-scenes from `scenes.txt`, one for each moment a playthrough goes through (62 so far: the water
-tower and boom truck tutorials, Riverlight's first slab, climb day and top floor, Spire's install
-day, pours and both kinds of climb day). Each runs all bots at `--fixed-fps 30` with the same
+scenes from `scenes.txt`, one for each moment a playthrough goes through (81 so far: the water
+tower and boom truck tutorials, Riverlight's first slab, each kind of story day (traffic, hot, rain,
+dawn, gusty, Hard incidents), climb day, smoko and top floor, crew moments (Macca covering, split
+screen, a crane lift landing), Spire's install day, pours, mid tower and every kind of climb
+day, and knock off). Each runs all bots at `--fixed-fps 30` with the same
 dice, P1 on the job the moment is about, recorded at 10 pictures a second. It marks `take_start`
 the first frame its moment arrives. The moment can be a phase (`pour`, `pour+30`), a job's button
 (`cue=line/fill_and_rod`), the task at the top (`task=bay_2`), a toast (`toast=blockage`) or a
@@ -116,3 +118,17 @@ still filming.
 When a step's words change in the game, `check_scenes.sh` reports the scene as NEVER STARTED (it
 runs every scene headless in about 15 minutes in the cloud). Fix that scene's line in
 `scenes.txt`, and add a scene for anything new.
+
+A take of the top-out (`tut_topout`, `rl_topout`, `sp_topout`) or of the Bowen Hills pack-up runs
+past the top-out screen. Builds from before 30 Dec quit one second after it, so those scenes come
+out CUT SHORT when an older build is filmed. That's the old build, not the scene.
+
+## Scoring a set: the expert critics
+
+`CRITICS.md` holds twelve critic roles, each with a different excellence and its own 0-10 score:
+game feel, animation, difficulty, co-op, 10-foot UI, onboarding, camera, lighting, QA, performance,
+the site veteran and the first-time couch player. A round picks the experts each scene's tag asks
+for, shows the two builds as A and B in a random order, and keeps one score line per role per
+round, so the ranking shows which kind of quality moved. The judge brief is
+`tools/record/JUDGE.md`. The gamedev skill (`.claude/skills/gamedev/SKILL.md`, "Set scenes") uses
+these takes and critics as the before and after for every change a player sees.

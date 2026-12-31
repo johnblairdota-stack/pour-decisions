@@ -63,7 +63,8 @@ func _label_k(at: Vector3) -> float:
 
 
 ## A word that pops up where something just got done, rises and fades.
-func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
+## `big` above 1 makes a pop larger and stay up longer: for the moments that matter (a spike killed)
+func pop(text: String, at: Vector3, col := Color("7cd992"), big := 1.0) -> void:
 	var l: Label3D = null
 	for c in _pops:
 		if not c.visible:
@@ -111,6 +112,7 @@ func pop(text: String, at: Vector3, col := Color("7cd992")) -> void:
 	l.visible = true
 	l.scale = Vector3.ONE * 0.3
 	l.set_meta("t", 0.0)
+	l.set_meta("big", big)
 
 
 func update_pops(delta: float) -> void:
@@ -119,15 +121,17 @@ func update_pops(delta: float) -> void:
 			continue
 		var t: float = l.get_meta("t") + delta
 		l.set_meta("t", t)
+		var big: float = l.get_meta("big", 1.0)
+		var life := 1.6 + (big - 1.0)
 		l.position.y += delta * 0.9
 		var cam := m.view_cam(l.global_position)
 		var k := clampf(cam.global_position.distance_to(l.global_position) / 15.0 * (Main.BAND_CUE_K if cam == m.band_cam else 1.0), 0.5, 3.0)
-		l.scale = Vector3.ONE * k * (0.3 + 0.9 * minf(1.0, t * 6.0) - 0.2 * minf(1.0, t * 3.0))
-		l.modulate.a = clampf(1.6 - t, 0.0, 1.0)
+		l.scale = Vector3.ONE * k * big * (0.3 + 0.9 * minf(1.0, t * 6.0) - 0.2 * minf(1.0, t * 3.0))
+		l.modulate.a = clampf(life - t, 0.0, 1.0)
 		# (the outline fades with the words: it stayed solid, so a fading pop read as dark words
 		# on the ground, "Rejected", "Pump stopped". Critics 28 Dec)
 		l.outline_modulate.a = l.modulate.a
-		if t > 1.6:
+		if t > life:
 			l.visible = false
 
 
