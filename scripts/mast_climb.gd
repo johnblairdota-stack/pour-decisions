@@ -1901,5 +1901,7 @@ func focus() -> Array:
 	var j := job()
 	if not j.is_empty() and String(j["zone"]) == "ladder":
 		var inside: bool = float(j["y"]) < game.work_y - 1.0
-		return [Vector3(m.x, float(j["y"]) + 1.0, m.y), 22.0 if inside else 14.0, inside]
+		# (inside, 13 m: at 22 the crew on the ladder were specks in a wide wash of pale floors, and the
+		# jack's 480 mm stroke never read. Clip review round 4, sp_climb_jack_stroke, the lowest scene)
+		return [Vector3(m.x, float(j["y"]) + 1.0, m.y), 13.0 if inside else 14.0, inside]
 	return [Vector3(m.x, game.work_y + 2.0, m.y), 20.0, false]
