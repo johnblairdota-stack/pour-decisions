@@ -1108,6 +1108,7 @@ static var _pp_id := ""
 static var _pp_played := false
 static var _pp_floor := -1
 static var _pp_back := false
+static var _pp_wait := 0.5
 var _pp_t := 0.0
 
 func _pickplay(delta: float) -> void:
@@ -1119,9 +1120,11 @@ func _pickplay(delta: float) -> void:
 			_pp_back = _pp_back or a == "--soonback"
 			if a.begins_with("--pickfloor="):
 				_pp_floor = int(a.substr(12))       # (as if the tower were built to that floor, from 0)
+			if a.begins_with("--pickwait="):
+				_pp_wait = float(a.substr(11))      # (s on the crew page and the title first: the open_title set scene)
 	if _pp_id == "-":
 		return
-	if page == "crew" and _t > 0.5 and not _pp_played:
+	if page == "crew" and _t > _pp_wait and not _pp_played:
 		open_t = OPEN_T + 1.0
 		open_e = 1.0
 		crew_done()
