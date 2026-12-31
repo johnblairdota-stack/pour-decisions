@@ -26,7 +26,9 @@ var _missed := 0
 func setup(g) -> void:
 	game = g
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# (anchors AND offsets: anchors alone keep the old zero size, so the centred card
+	# sat on x = 0 with half of it off the left edge. PC film of rl_spike, 31 Dec)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel = UI.panel(Color(0.04, 0.07, 0.12, 0.9), 16, UI.EDGE, 3, Vector4(26, 12, 26, 14))
 	add_child(_panel)
 	UI.place(_panel, Vector2(0.5, 0.0), Vector2(0, 170))
@@ -105,3 +107,6 @@ func _show(head: String, line: String, col: Color) -> void:
 	_panel.scale = Vector2(0.8, 0.8)
 	create_tween().tween_property(_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_t = HOLD
+	if OS.get_cmdline_user_args().has("--autotest"):
+		await get_tree().process_frame
+		print("[autotest]   stakes card at x %d..%d of %d" % [int(_panel.global_position.x), int(_panel.global_position.x + _panel.size.x), int(size.x)])
