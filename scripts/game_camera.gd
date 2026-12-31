@@ -22,7 +22,8 @@ const MAST_VIEW_GAP := 24.0
 const SPLIT_Y := 9.0          # deck height (m) above which the street gets its own band
 const SPLIT_DIST := 12.0      # m between the deck crew and the street crew before the screen splits
 const DIST_MAX := 30.0        # m: the main camera never pulls back further than this (people's view)
-const TIGHT_MIN := 15.0      # m: the closest the mid-pour deck view comes in
+const PEOPLE_K := 0.55       # how far back the people view sits, as a share of the wheel distance
+const TIGHT_MIN := 12.0      # m: the closest the mid-pour deck view comes in (15 until clip review round 3)
 
 var game: Main
 var _mast_view_was := false
@@ -352,7 +353,9 @@ func _update_camera_views(delta: float) -> void:
 		focus = focus.lerp(avg + Vector3(0, 2.5, 0), lerpf(0.72, 1.0, game._tight) if main_follow[0].zone == "deck" else 1.0)
 	# Closer in on the people playing: one person gets a tighter shot, a few
 	# get pulled back just enough to keep them all in
-	var dist := maxf(game.cam_dist * 0.82, spread * 1.6 + 10.0) if pts.size() > 1 else game.cam_dist * 0.82
+	# (0.55 of the wheel distance, not 0.82: further back, P1 was a few pixels tall on a TV and most of the
+	# screen was empty ground. Clip review round 3, 31 Dec. What has to stay in the shot still pulls it back)
+	var dist := maxf(game.cam_dist * PEOPLE_K, spread * 1.6 + 10.0) if pts.size() > 1 else game.cam_dist * PEOPLE_K
 	# (tight: only as far back as the crew and the hose need, chibis big)
 	var close_d := clampf(spread * 1.5 + 9.0, TIGHT_MIN * game.cam_dist / 32.0, game.cam_dist * 0.82)
 	dist = lerpf(dist, minf(dist, close_d), ease(game._tight, -1.8))
