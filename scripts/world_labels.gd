@@ -188,6 +188,8 @@ func declutter_labels() -> void:
 		var mode := String(gl.get_meta("dc_mode", "hide"))
 		if mode == "nudge":
 			gl.offset.y = 0.0
+		elif mode == "left":
+			gl.offset = Vector2.ZERO
 		items.append([gl, int(gl.get_meta("dc_pri", 45)), mode])
 	items.sort_custom(func(a, b): return a[1] > b[1])
 	var placed: Array = []
@@ -207,6 +209,15 @@ func declutter_labels() -> void:
 			# (a hand sign is its caption plus the hand and icon above it)
 			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
 		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r, hud_rects) or not screen.encloses(r))
+		# ("left": a turn word over a person, WAITING ON TASH. It slides left, clear of the day's step
+		# tracker, instead of running under it: hud.words_edge)
+		if it[2] == "left" and m.hud != null:
+			var edge: float = m.hud.words_edge(r.position.y, r.end.y)
+			if r.end.x > edge:
+				var over := r.end.x - edge
+				var lh := l.font_size * 1.25 * float(l.text.count("\n") + 1)   # (the label's height, in its own px)
+				l.offset.x = -over * lh / maxf(1.0, r.size.y)
+				r.position.x -= over
 		if under_hud or _hits(r, placed):
 			if it[2] == "hide":
 				shown = false
@@ -214,7 +225,7 @@ func declutter_labels() -> void:
 					l.layers = 0
 				else:
 					l.visible = false
-			elif it[2] == "nudge":
+			elif it[2] == "nudge" or it[2] == "left":
 				# Step a name tag up a line or two (or down, if up would put it
 				# behind the HUD along the top), whichever's clear first
 				var r0 := r

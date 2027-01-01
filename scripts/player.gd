@@ -885,8 +885,19 @@ func _cue_left(k: int, at: Vector3, cam_right: Vector3, reach: float, off: float
 	if cam.is_position_behind(end):
 		return false
 	var w: float = get_viewport().get_visible_rect().size.x
-	var x := cam.unproject_position(end).x / w
+	var es := cam.unproject_position(end)
+	var x := es.x / w
 	var far := global_position + at - cam_right * (off * 2.0 + reach)
+	# (a day's step tracker up the mast: its left edge is the line, and the pill flips to keep off it
+	# even over a mate, as the tracker can't move. PC round 8, sp_install_legs and sp_install_joint)
+	var world := get_parent()
+	var edge: float = world.hud.words_edge(es.y - 24.0, es.y + 24.0) if world != null and world.get("hud") != null and world.hud.has_method("words_edge") else INF
+	if edge != INF:
+		if _cue_left_on[k]:
+			_cue_left_on[k] = es.x > edge - 0.06 * w
+		else:
+			_cue_left_on[k] = es.x > edge and cam.unproject_position(far).x / w > 0.02
+		return _cue_left_on[k]
 	if _cue_left_on[k]:
 		_cue_left_on[k] = x > SIDE_BACK and _left_clear(cam, at, far)
 	elif x > SIDE_R:
