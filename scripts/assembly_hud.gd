@@ -43,7 +43,7 @@ const ARM_Y := 6.0        # the top of the boom's arms (at the tower end)
 const ARM_MID := 30.0     # the boom's pins, and the middle of the words on it
 const BOOM_END := 96.0    # the boom's inner end, in from the right edge: it meets the turret's side, leaving its roof clear for the wind gauge
 const TRUCK_L := 262.0    # a truck and its gap
-const AGE_WARN := 78.0
+const AGE_WARN := 65.0   # (same as line.gd: amber with words, early enough to act on)
 const AGE_MAX := 90.0
 
 ## What to show. hud.gd fills the readings it's always had; main.gd adds the
@@ -735,6 +735,7 @@ func _draw_truck(x: float, age: float, leaving: bool) -> void:
 		txt += " · TOO OLD"
 		bg = UI.ALARM
 	elif age >= AGE_WARN:
+		txt += " · GOING OFF"
 		bg = AMBER
 		fg = INK
 	var afs := _gfs(26)
