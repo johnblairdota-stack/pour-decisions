@@ -85,6 +85,7 @@ func _ready() -> void:
 	# and sp_install_joint)
 	_tag.set_meta("dc_pri", 55)
 	_tag.set_meta("dc_mode", "hide")
+	_tag.set_meta("dc_own_pos", true)
 	_tag.add_to_group("tv_words")
 	add_child(_tag)
 
