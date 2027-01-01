@@ -776,8 +776,8 @@ const INTRO_T := 7.0
 
 ## A person's first go at a job: "P2 · CONCRETER · GATE HAND" and what it's for, along
 ## the bottom for a few seconds. Several queue up, one at a time.
-func job_intro(head: String, body: String, col: Color, secs := INTRO_T) -> void:
-	_intros.append([head, body, col, secs])
+func job_intro(head: String, body: String, col: Color, secs := INTRO_T, left := false, big := false) -> void:
+	_intros.append([head, body, col, secs, left, big])
 
 ## A day's stages in a strip under the task bar (a climb day): the ones done ticked off and dim, the
 ## one that's on now big and yellow with its number, the rest waiting.
@@ -836,10 +836,28 @@ func _tick_intro(delta: float) -> void:
 	UI.font_color(intro_head, it[2])
 	intro_label.text = it[1]
 	UI.style(intro_panel).border_color = it[2]
+	# (`left`: along the bottom left, clear of the middle where the crew are framed. Round 6: Spire's
+	# erection day WHO'S WHERE card sat on P1 at the joint)
+	# (`big`: a day's payoff, not a note. Round 6 sp_install_boom: "Install day done +$1700" was a
+	# small thin strip)
+	var big: bool = it.size() > 5 and bool(it[5])
+	intro_head.add_theme_font_size_override("font_size", 40 if big else 26)
+	intro_label.add_theme_font_size_override("font_size", 30 if big else 22)
+	intro_label.custom_minimum_size = Vector2(900 if big else 640, 0)
+	if it.size() > 4 and bool(it[4]):
+		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132))
+	else:
+		UI.place(intro_panel, Vector2(0.5, 1), Vector2(0, -132))
 	intro_panel.visible = true
 	intro_panel.modulate.a = 1.0
 	_intro_t = float(it[3])
 	_pop(intro_panel)
+
+## A call that the TV already shows somewhere else (the step card): not put up again as a toast,
+## only kept for the replay log and set scene triggers (toast= matches it too).
+var quiet_said := ""
+func say_quiet(text: String) -> void:
+	quiet_said = text
 
 func toast(text: String, seconds := 2.2) -> void:
 	if _alert != "":

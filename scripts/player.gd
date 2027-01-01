@@ -853,11 +853,67 @@ func show_cues(cam_right: Vector3, t: float, cam_pos := Vector3.ZERO, cam_k := 1
 			var bw := tw + h * 1.35
 			verb.position = cam_right * (left + h * 0.95)
 			pill.position = cam_right * (left + bw * 0.5) + Vector3(0, 0, -0.01)
+			# (to the left of the body when the words would run into the step list down the right of the
+			# screen. Round 6 sp_install_legs: "push a leg out" and "tap the pin on gold" ran under it)
+			if not bot and _cue_left(k, n.position, cam_right, (left + bw) * gk, 0.45 + 0.55 * gk):
+				n.position -= cam_right * (0.45 + 0.55 * gk) * 2.0
+				verb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				# (the pill's job dot is at its far end now: the words keep clear of it. Cloud QA 31 Dec,
+				# "SPRAY THE HOPPER" read "PRAY")
+				verb.position = -cam_right * (left + h * 0.4)
+				pill.position = -cam_right * (left + bw * 0.5) + Vector3(0, 0, -0.01)
 			(pill.mesh as QuadMesh).size = Vector2(bw, h) * gk
 			var pm: ShaderMaterial = c["pmat"]
 			pm.set_shader_parameter("box", Vector2(bw, h))
 			pm.set_shader_parameter("dot_color", UI.ALARM if alarm else UI.ROLE.get(role, tag_color))
 			pm.set_shader_parameter("edge", Color(UI.GOLD, 0.9) if in_zone else (Color(UI.ALARM, 0.9) if alarm else Color(0, 0, 0, 0)))
+
+## Which side a cue's words go: `at` is the button (local), `reach` how far the pill runs past it
+## (world m). Left once their end would pass SIDE_R of the screen, back right once it is clear of
+## SIDE_BACK, so a cue doesn't flick from side to side.
+const SIDE_R := 0.78
+const SIDE_BACK := 0.72
+var _cue_left_on := [false, false, false]
+
+func _cue_left(k: int, at: Vector3, cam_right: Vector3, reach: float, off: float) -> bool:
+	if k >= _cue_left_on.size():
+		return false
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var end := global_position + at + cam_right * reach
+	if cam.is_position_behind(end):
+		return false
+	var w: float = get_viewport().get_visible_rect().size.x
+	var x := cam.unproject_position(end).x / w
+	var far := global_position + at - cam_right * (off * 2.0 + reach)
+	if _cue_left_on[k]:
+		_cue_left_on[k] = x > SIDE_BACK and _left_clear(cam, at, far)
+	elif x > SIDE_R:
+		# (only if it fits on the left: not off the left edge instead, and not over a mate)
+		_cue_left_on[k] = cam.unproject_position(far).x / w > 0.06 and _left_clear(cam, at, far)
+	return _cue_left_on[k]
+
+## True when no other crew member stands where the flipped pill would go. PC round 7, rl_boom: the
+## boom op's "steer: keep over Nev" flipped onto Nev, the very person it names, and hid its dot.
+func _left_clear(cam: Camera3D, at: Vector3, far: Vector3) -> bool:
+	var world := get_parent()
+	if world == null or world.get("players") == null:
+		return true
+	var a := cam.unproject_position(global_position + at)
+	var b := cam.unproject_position(far)
+	for q in world.players:
+		if q == self or not is_instance_valid(q) or not (q as Node3D).is_visible_in_tree():
+			continue
+		var qp: Vector3 = (q as Node3D).global_position
+		for hy in [0.4, 1.2]:
+			var pos := qp + Vector3(0, hy, 0)
+			if cam.is_position_behind(pos):
+				continue
+			var s := cam.unproject_position(pos)
+			if s.x > b.x - 30.0 and s.x < a.x and absf(s.y - a.y) < 70.0:
+				return false
+	return true
 
 # ------------------------------------------------------------------ carrying
 

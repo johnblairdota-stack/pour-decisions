@@ -74,7 +74,7 @@ func _end() -> void:
 		lines.append("   ".join(bits))
 	if game.autotest:
 		print("[autotest]   climb results: %s | %s" % [head, " / ".join(lines)])
-	game.hud.job_intro(head, "\n".join(lines), UI.GOLD, CARD_T)
+	game.hud.job_intro(head, "\n".join(lines), UI.GOLD, CARD_T, false, true)
 
 func _day_name() -> String:
 	match _kind:

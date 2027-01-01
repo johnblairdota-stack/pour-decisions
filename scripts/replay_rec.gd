@@ -45,6 +45,7 @@ var _log: FileAccess
 var _label: Label
 var _last_phase := ""
 var _last_toast := ""
+var _quiet_said := ""   # (a call kept off the screen because the step card shows it: hud.say_quiet)
 var _last_signal := ""
 var _busy := 0               # pictures being read back or saved
 var _rd_ok := true           # the GPU read-back path works here (Forward+); else get_image()
@@ -450,6 +451,11 @@ func _watch() -> void:
 		if toast != "":
 			_event("toast", {"text": toast})
 		_last_toast = toast
+	var quiet := str(hud.get("quiet_said")) if hud.get("quiet_said") != null else ""
+	if quiet != _quiet_said:
+		if quiet != "":
+			_event("toast", {"text": quiet, "quiet": true})
+		_quiet_said = quiet
 	var task := ""
 	# (the task box itself is hidden since the step tracker came in, but its words are kept up)
 	if hud.get("task_label") != null and str(hud.task_label.text) != "":
@@ -552,7 +558,7 @@ func _when_holds() -> bool:
 				if not _task.to_lower().contains(arg):
 					return false
 			"toast":
-				if not _last_toast.to_lower().contains(arg):
+				if not _last_toast.to_lower().contains(arg) and not _quiet_said.to_lower().contains(arg):
 					return false
 			"print":
 				if not _take_seen.get(arg, false):
