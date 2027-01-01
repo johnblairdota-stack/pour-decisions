@@ -9,6 +9,9 @@ const UI := preload("res://scripts/ui.gd")
 const Icons := preload("res://scripts/icons.gd")
 const Settings := preload("res://scripts/settings.gd")
 const LineScript := preload("res://scripts/line.gd")
+const TOPOUT_PULL := 7.0   # s for the top-out shot to draw back from the roof to the whole tower
+const TOPOUT_ORBIT := 0.07  # rad/s the top-out shot drifts round the tower
+const SLUMP_BIG := 1.65   # the slump close-up against a normal one (1.2 before 1 Jan)
 const OpenFilm := preload("res://scripts/open_film.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
 const JackClimb := preload("res://scripts/jack_climb.gd")
@@ -481,6 +484,13 @@ func _update_camera_views(delta: float) -> void:
 		# (the whole of Riverlight, both wings)
 		focus = (Vector3.ZERO if game.tutorial else -Main.REAL_ORIGIN) + Vector3(0, top * 0.45, -8.0)
 		dist = maxf(110.0, top * 2.4)
+		if game.phase == "topout" and game.sky_zoom <= 1 and game.handover == null:
+			# Topped out: start in close, the roof and the flag high in the shot over the card, draw back to the whole tower over
+			# the first few seconds, and keep drifting round it (cloud critics 1 Jan: the old shot
+			# sat still and far off for the whole card). A player's stick still turns it.
+			var k := ease(clampf(game.phase_t / TOPOUT_PULL, 0.0, 1.0), -2.0)
+			dist = lerpf(maxf(38.0, top * 1.2), dist, k)
+			game.cam_yaw += delta * TOPOUT_ORBIT
 		if game.handover != null and game.sky_zoom == 1:
 			# The handover: round to the street side, over the forecourt
 			# where the hardstand was, the tower behind it
@@ -632,7 +642,9 @@ func _update_camera_views(delta: float) -> void:
 			continue
 		var v: Dictionary = views[i]
 		var slump_view: bool = v["close"] and game._slump_of(v["p"]) != null
-		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else float(v.get("big", 1.0)))
+		# (the slump test reads cone, tape and slump off the picture, so it gets the big box:
+		# cloud critics 1 Jan found the 1.2x one too small to read the tape from the couch)
+		var sz := Vector2(ph * 1.6, ph) * (SLUMP_BIG if slump_view else float(v.get("big", 1.0)))
 		var r := Rect2()
 		if v["close"]:
 			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else game.close_ups.height_group(v["p"]) == "street"
