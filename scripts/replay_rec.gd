@@ -310,7 +310,14 @@ func _process(frame_delta: float) -> void:
 		var film := _film_playing()
 		if film != _film_capped:
 			_film_capped = film
-			Engine.max_fps = _fixed_fps() if film else _max_fps0
+			_film_real0 = Time.get_ticks_usec()
+			_film_game0 = t
+		# (Engine.max_fps does nothing under --fixed-fps (PC check, 1 Jan): wait here instead, till real
+		# time has caught up with the game's)
+		if film:
+			var ahead := int((t - _film_game0) * 1000000.0) - (Time.get_ticks_usec() - _film_real0)
+			if ahead > 0:
+				OS.delay_usec(mini(ahead, 100000))
 		if fast:
 			RenderingServer.render_loop_enabled = film or _shot_t >= 1.0 / FPS - 3.5 * maxf(delta, 0.001)
 
@@ -670,7 +677,8 @@ func _toast(text: String) -> void:
 ## at twice a second). Scaling and the jpg run on a worker thread.
 var _film_mode := ""
 var _film_capped := false
-var _max_fps0 := Engine.max_fps
+var _film_real0 := 0
+var _film_game0 := 0.0
 ## The run's --fixed-fps (30 in a take), or 0.
 static func _fixed_fps() -> int:
 	var args := OS.get_cmdline_args()
