@@ -225,6 +225,21 @@ func build(parent: Node3D, schwing: bool, half: float) -> void:
 		root.add_child(c)
 		_cyl.append([b, r, a])
 
+## The close-up on the cylinders while they stroke: the rod going out or in and the mast riding on it
+## are the whole climb, and from the main camera four strokes read as one still picture (clip review
+## round 6, sp_climb_jack_stroke). {} when nothing is moving. game_camera.gd shows it as a pop-up.
+static func view(mc) -> Dictionary:
+	if mc.jacks == null or mc.jacks.root == null or not is_instance_valid(mc.jacks.root):
+		return {}
+	if not (mc.step in ["extend", "retract"]):
+		return {}
+	var at: Vector3 = mc.jacks.root.global_position
+	var ext: float = mc._ext
+	var focus := at + Vector3(0, 1.2 + ext * 0.5, 0.3)
+	var what := "EXTEND" if mc.step == "extend" else "RETRACT"
+	return {"focus": focus, "eye": focus + Vector3(0.9, 0.35, 2.3),
+			"label": "JACK %s · STROKE %d · %d mm" % [what, int(mc.strokes) + 1, int(round(ext * 1000.0))]}
+
 ## Where they stand (the bottom frame's top, world y) and how far out the rods are.
 func pose(at: Vector3, ext: float) -> void:
 	if root == null:
