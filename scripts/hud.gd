@@ -848,9 +848,9 @@ func _tick_intro(delta: float) -> void:
 	var side: bool = it.size() > 4 and bool(it[4])
 	# (a side card, WHO'S WHERE, is a reference list beside the play, so it's smaller: at full size it
 	# filled the top third of a split screen just after landing. PC round 8, open_flyin_spire)
-	intro_head.add_theme_font_size_override("font_size", 40 if big else (22 if side else 26))
-	intro_label.add_theme_font_size_override("font_size", 30 if big else (18 if side else 22))
-	intro_label.custom_minimum_size = Vector2(900 if big else (500 if side else 640), 0)
+	intro_head.add_theme_font_size_override("font_size", 40 if big else (24 if side else 26))
+	intro_label.add_theme_font_size_override("font_size", 30 if big else 22)
+	intro_label.custom_minimum_size = Vector2(900 if big else (520 if side else 640), 0)
 	_intro_left = it.size() > 4 and bool(it[4])
 	if _intro_left:
 		# (above the street band when the screen's split, not cut by its divider: PC round 8, open_flyin_spire)
@@ -896,7 +896,12 @@ func keep_out_rects() -> Array:
 		if ct == null or not ct.is_visible_in_tree() or ct.modulate.a < 0.3:
 			continue
 		var xf := ct.get_global_transform_with_canvas()
-		out.append(Rect2(xf.origin, ct.size * xf.get_scale()))
+		var rr := Rect2(xf.origin, ct.size * xf.get_scale())
+		# (a card popping in grows from 0.8 about its middle: count it at full size from its first frame)
+		if ct.scale.x < 1.0 and ct.scale.x > 0.01:
+			var full := ct.size * xf.get_scale() / ct.scale.x
+			rr = Rect2(rr.get_center() - full * 0.5, full)
+		out.append(rr)
 	if assembly != null and assembly.is_visible_in_tree():
 		var ax := assembly.get_global_transform_with_canvas()
 		for r in assembly.keep_out:

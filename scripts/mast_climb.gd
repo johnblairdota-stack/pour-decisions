@@ -229,9 +229,7 @@ func start() -> void:
 		g.hud.toast("Climb day: the crane lifts the boom's column %.0f m up through the slabs" % rise, 3.0)
 	# The roll call: who has which job today, by player tag
 	var lines: Array = []
-	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
-		if g.crew.crew.get(role) != null:
-			lines.append(ClimbPhone.roll_line(g, role, "spire"))
+	lines.append_array(ClimbPhone.roster(g, "spire"))
 	g.hud.job_intro("CLIMB DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 func _place_column() -> void:

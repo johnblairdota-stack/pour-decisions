@@ -260,9 +260,7 @@ func start() -> void:
 	_next()
 	g.hud.toast("Erection day: the X base, %.0f m of column and the boom go up on the crane" % length, 3.5)
 	var lines: Array = []
-	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
-		if g.crew.crew.get(role) != null:
-			lines.append(ClimbPhone.roll_line(g, role, "erect"))
+	lines.append_array(ClimbPhone.roster(g, "erect"))
 	g.hud.job_intro("ERECTION DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0, true)
 
 # ------------------------------------------------------------------ Spire: into the penetration
@@ -374,13 +372,11 @@ func _pen_rest(length: float, lens: Array) -> void:
 	_next()
 	# (the day's one-line plan heads the WHO'S WHERE card, not a toast across the top, where it
 	# printed over the first prompt, "SLING THE NEXT LENGTH". PC round 8, open_flyin_spire)
-	var plan := ("Set-up day: the Schwing's %.0f m octagonal mast, bolted on the roof, goes down through its floor frames, then the boom" if schwing
-		else "Install day: %.0f m of column goes down into the penetration, then the boom") % length
+	var plan := ("Set-up day: %.0f m of Schwing mast down through its floor frames, then the boom" if schwing
+		else "Install day: %.0f m of column down the penetration, then the boom") % length
 	g.hud.say_quiet(plan)
 	var lines: Array = [plan + "\n"]
-	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
-		if g.crew.crew.get(role) != null:
-			lines.append(ClimbPhone.roll_line(g, role, "pen"))
+	lines.append_array(ClimbPhone.roster(g, "pen"))
 	g.hud.job_intro("INSTALL DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0, true)
 
 ## Spire's set-up day with the Schwing kit (schwing_erect.gd builds its steps).

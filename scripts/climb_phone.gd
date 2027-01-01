@@ -72,6 +72,28 @@ static func roll_line(g, role: String, kind: String) -> String:
 		return "%s · %s (bot)" % [seat, String(p.char_name).to_upper()]
 	return "%s · P%d %s" % [seat, p.index, String(p.char_name).to_upper()]
 
+## The TV's roll call, short enough for 22 px text: the people first, one line each ("YOU: TOP
+## RIGGER" when there's one person, "P2 TASH: TOP RIGGER" when there are more), then the bots'
+## names on one line. (PC round 8, open_flyin_spire: six full lines at 18 px didn't read from the couch)
+static func roster(g, kind: String) -> Array:
+	var out: Array = []
+	var bots: Array = []
+	var humans: Array = []
+	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
+		var p = g.crew.crew.get(role)
+		if p == null:
+			continue
+		if p.bot:
+			bots.append(String(p.char_name).capitalize())
+		else:
+			humans.append([p, role])
+	for h in humans:
+		var seat := String(((Trades.CLIMB_SEAT.get(kind, {}) as Dictionary).get(h[1], ["", h[1]]) as Array)[1]).to_upper()
+		out.append(("YOU: %s" % seat) if humans.size() == 1 else ("P%d %s: %s" % [h[0].index, String(h[0].char_name).to_upper(), seat]))
+	if not bots.is_empty():
+		out.append("Bots: " + ", ".join(bots))
+	return out
+
 ## Every step `role` has today, in order: [words, done, on now].
 static func plan(g, role: String) -> Array:
 	var d = day(g)

@@ -206,7 +206,8 @@ func declutter_labels() -> void:
 		if it[2] == "fixed":
 			# (a hand sign is its caption plus the hand and icon above it)
 			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
-		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r, hud_rects) or not screen.encloses(r))
+		# (with a margin: the width is an estimate, and a word's end showed past a card's edge. PC round 8)
+		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r.grow_individual(r.size.x * 0.1, 6.0, r.size.x * 0.1, 6.0), hud_rects) or not screen.encloses(r))
 		if under_hud or _hits(r, placed):
 			if it[2] == "hide":
 				shown = false
