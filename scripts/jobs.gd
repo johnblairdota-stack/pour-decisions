@@ -70,7 +70,7 @@ func jobs() -> Array:
 			# (the hook's down and waiting either way: carrying the gear over is the job holding it up too.
 			# At 0 a covered slinger with the gear in hand was handed back and stood there, and the
 			# Riverlight L10 climb froze at "Crane's flying it in", 30 Nov critics)
-			add.call("sling", st_pos.call("sling") + up + Vector3(0, 1.0, 0), 1 if m.climb.hook_ready() else 0, "line", "SLING IT" if m.climb.gear_out else "GEAR TO THE LAYDOWN")
+			add.call("sling", st_pos.call("sling") + up + Vector3(0, 1.0, 0), 1 if m.climb.hook_ready() else 0, "line", ("CHECK IT" if m.climb.needs_check() else "SLING IT") if m.climb.gear_out else "GEAR TO THE LAYDOWN")
 		if m.climb.needs_pins() and not m.climb.pins_coming():
 			add.call("pins", st_pos.call("pins") + up, 2 if m.climb.pin_sub == "wait" and m.climb.stage == "pin" else (1 if m.climb.stage in ["roll", "pin"] else 0), "line", "BOLT BAG")
 		elif m.climb.needs_pins() and m.crew.crew["line"].held_kind == "pins":

@@ -89,8 +89,26 @@ const SLING_CLIPS := 6.0
 const LAND_PAY := 50        # the dogman, a section landed (less 10 a knock, never under 20; RATE 2)
 const TAG_PAY := 35.0       # each tag line, for a full TAG_FULL_T of it taut in the hands (RATE 2)
 const STEADY_PAY := 20      # each tag line, both on and the load dead steady
-const SLING_PAY := 45       # the slinger, four legs on at the laydown
-const TAGS_ON_PAY := 30     # the slinger, the two tag lines clipped on before it leaves the ground
+const SLING_PAY := 30       # the slinger, four legs on at the laydown
+const TAGS_ON_PAY := 20     # the slinger, the two tag lines clipped on before it leaves the ground
+const CHECK_PAY := 10       # the slinger, the section walked round and checked before it's slung
+const LIFTOFF_PAY := 20     # the slinger, holding a tag line off the street through the lift-off
+## The slinging dogger's real jobs between lifts (coordinator's follow-up to John's "more work",
+## 2 Jan 2027; as the crane op's waits are filled with real jobs, 7 Dec):
+## 1. CHECK: before it's slung, a walk round the section on the laydown, corner by corner: the
+##    lifting lugs sound, nothing loose left on it to fall (a dogger's pre-lift check). Fills the
+##    wait while the hook comes back. The first section of the day is the full walk round, the
+##    rest quicker (repeats get quicker, John 6 Dec).
+## 2. LIFT-OFF: as the crane takes it up off the street, the slinger holds the end of tag line 1
+##    and keeps it from spinning into the scaffold, then lets it go once it's up past the deck
+##    edge, where the tag line hands pick the lines up.
+const CHECK_T := [3.2, 2.0]       # s of walk-round: the day's first section, then each after
+const LIFTOFF_FULL_T := 3.0       # s of holding the line through the lift-off for the full pay
+var check_prog := 0.0             # 0..1 of the walk-round on this section
+var _checked_once := false        # (a section's been checked today: the walk-rounds after are quicker)
+var liftoff_hand = null           # who's on the line off the street this frame
+var _liftoff_t := 0.0             # s someone held it through this lift-off
+var _liftoff_who = null
 const SLING_LEGS := 4.0 / 6.0
 const LIFT_K := 2.8         # the crane hoists this much faster lifting off the laydown
 ## The gin wheel at the deck edge the pin sets come up on: just past the
@@ -831,6 +849,9 @@ func _make_load() -> void:
 	# days) to sling it before it lifts
 	load_state = "laydown"
 	sling_prog = 0.0
+	check_prog = 0.0
+	_liftoff_t = 0.0
+	_liftoff_who = null
 	load.position = LAYDOWN
 	trolley_v = Vector2.ZERO
 	hoist_v = 0.0
@@ -870,8 +891,23 @@ func _fly_step(delta: float) -> Vector2:
 		else:
 			_command(Vector2.ZERO, 1.0)
 		var acc0 := _operate(delta)
+		if liftoff_hand != null:
+			# (a hand on the line off the street: the turn and the sway die away instead of building)
+			_liftoff_t += delta
+			_liftoff_who = liftoff_hand
+			spin_v = lerpf(spin_v, -spin * 0.8, minf(1.0, delta * 3.0))
+			swing_v = swing_v.lerp(Vector2.ZERO, minf(1.0, delta * 2.0))
+		liftoff_hand = null
 		if _load_bottom() > maxf(game.work_y + 1.5, gap_bottom() + 1.6):
 			load_state = ""
+			if _liftoff_who != null and is_instance_valid(_liftoff_who):
+				var w := clampf(_liftoff_t / LIFTOFF_FULL_T, 0.0, 1.0)
+				if game.autotest:
+					print("[autotest]   lift-off: %s on the tag line %.1fs" % [_liftoff_who.role, _liftoff_t])
+				if w > 0.2:
+					game.score.award(_liftoff_who, roundi(LIFTOFF_PAY * w), "Steadied the lift-off")
+				_liftoff_who.bark("Line's yours!")
+			_liftoff_who = null
 		return acc0
 	var target := _hand_off
 	var to := target - trolley_xz
@@ -1883,6 +1919,31 @@ func needs_sling() -> bool:
 func hook_ready() -> bool:
 	return needs_sling() and trolley_xz.distance_to(Vector2(LAYDOWN.x, LAYDOWN.z)) < 0.2 and absf(cable_len - (CRANE_H - SLING - LS - LAYDOWN.y)) < 0.3
 
+## The section's walked round and checked before it's slung.
+func needs_check() -> bool:
+	return needs_sling() and check_prog < 1.0 and gear_out
+
+## A tag line to hold off the street while the crane takes the section up.
+func liftoff_wanted() -> bool:
+	return active and load != null and load_state == "lift"
+
+## The walk-round: hold A at the laydown, each corner's lug and the top for loose gear.
+func check(p, delta: float) -> void:
+	var was := check_prog
+	check_prog = minf(1.0, check_prog + delta / float(CHECK_T[1 if _checked_once else 0]))
+	var c := int(floor(check_prog * 4.0 - 0.001))
+	var corners := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
+	var look: Vector3 = LAYDOWN + (corners[clampi(c, 0, 3)] as Vector3) * LW * 0.5 + Vector3(0, LS, 0)
+	p.face(look)
+	p.set_arms(-1.6, -0.6)
+	if int(floor(was * 4.0)) != int(floor(check_prog * 4.0)):
+		game.sfx.hit("tink")
+	if check_prog >= 1.0:
+		_checked_once = true
+		game.score.award(p, CHECK_PAY, "Section checked")
+		p.bark("Lugs good, nothing loose")
+		p.bounce()
+
 ## Slinging: four legs onto the top lugs, then "take it up".
 func sling(p, delta: float) -> void:
 	var was := sling_prog
@@ -2499,6 +2560,14 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 					else:
 						p.say("lifting gear first: it's on the racking")
 					return true
+				if check_prog < 1.0:
+					# First the walk-round: each lug sound, nothing loose on top (hold A), while the
+					# hook comes back
+					p.cue("action", "check the section: lugs, loose gear", check_prog, true)
+					p.gold(not p.bot)
+					if p.action_held():
+						check(p, delta)
+					return true
 				if hook_ready():
 					# Each of the 4 legs: slide its hook onto a lug, flick the latch shut
 					# (Motion CLIP), or hold A at the old pace
@@ -2518,6 +2587,15 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 							game.sfx.hit("tink")
 				else:
 					p.say("hook's coming down…")
+				return true
+			if liftoff_wanted() and p.zone == "ground":
+				# Tag line 1's end, off the street, through the lift-off
+				p.cue("action", "hold the tag line: keep it off the scaffold", -1.0, true)
+				p.gold(not p.bot)
+				if p.action_held():
+					liftoff_hand = p
+					p.face(load.position)
+					p.set_arms(-1.2, -1.0)
 				return true
 		"pinsets":
 			if bundle_state == "ground" and p.held == null and p.tool == "":

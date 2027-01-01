@@ -203,7 +203,7 @@ const ROLE_HOW := {
 		"climb": [["stick", "push to a call: TROLLEY OUT / IN, SLEW LEFT / RIGHT · let go: STOP"], ["A", "hold: LOWER (when the ghost's four legs sit on their spots)"], ["X", "hold: HOIST"], ["Y", "hold: EASY · twice: ALL STOP"], ["A", "+ X together: DOG EVERYTHING (wind over the limit)"]],
 	},
 	"line": {
-		"climb": [["A", "hold at the LAYDOWN: four sling legs on, then the two tag lines"], ["A", "a BOLT BAG off the racking, up the HAUL ROPE"]],
+		"climb": [["A", "hold at the LAYDOWN: walk round it, lugs sound and nothing loose"], ["A", "hold: four sling legs on, then the two tag lines"], ["A", "hold tag line 1 off the street as it lifts, then let the deck have it"], ["A", "a BOLT BAG off the racking, up the HAUL ROPE"]],
 	},
 	"pump": {
 		"climb": [["A", "jack the frame · roll the section in"], ["stick", "sit it down true, A: podger"], ["A", "bolt in · hold: nut on"], ["A", "hold the torque wrench, let go in the green"], ["A", "hold: paint mark"]],

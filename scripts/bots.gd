@@ -703,6 +703,11 @@ func _line(p, delta: float) -> void:
 		if p.zone != "ground":
 			go(p, "ground", _gnd("sling"))
 			return
+		if g.climb.liftoff_wanted() and p.held == null:
+			# (tag line 1 off the street while the crane takes it up: then it's the deck's)
+			if walk(p, _gnd("sling"), 0.5):
+				p.ai_action = true
+			return
 		var pins_first: bool = g.climb.needs_pins() and g.climb.stage in ["roll", "pin"] and (p.held_kind == "pins" or not g.climb.pins_coming())
 		if g.climb.needs_sling() and not pins_first and not g.climb.gear_out:
 			# The lifting gear off the racking first, once a climb day
@@ -714,8 +719,9 @@ func _line(p, delta: float) -> void:
 				p.ai_action = _tap()
 			return
 		if g.climb.needs_sling() and not pins_first:
+			# (the walk-round first, while the hook comes back, then the slings)
 			if walk(p, _gnd("sling"), 0.5):
-				p.ai_action = g.climb.hook_ready()
+				p.ai_action = g.climb.needs_check() or g.climb.hook_ready()
 			return
 		if g.climb.needs_pins():
 			if p.held_kind == "pins":
