@@ -9,9 +9,16 @@ var done := false
 func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
+	# (the game reloads its scene to change site: the Spire card, a restart. With no current scene
+	# that reload failed, and open_flyin_spire sat on the river where the card was played. Round 5)
+	current_scene = main
 
 
 func _process(_dt: float) -> bool:
+	if not is_instance_valid(main) and current_scene != null:
+		# (reloaded: the new game gets the recorder too, if it doesn't start its own)
+		main = current_scene
+		done = false
 	if done or main == null or not main.is_inside_tree():
 		return false
 	done = true

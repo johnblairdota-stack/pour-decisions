@@ -80,10 +80,11 @@ copy those, then run `at`.
 ## Comparing versions: scenes, takes and sets
 
 A full session never plays out the same way twice, so a comparison films **takes**: short named
-scenes from `scenes.txt`, one for each moment a playthrough goes through (81 so far: the water
+scenes from `scenes.txt`, one for each moment a playthrough goes through (91 so far: the opening (crew page, the hand of towers, each fly-in), the water
 tower and boom truck tutorials, Riverlight's first slab, each kind of story day (traffic, hot, rain,
 dawn, gusty, Hard incidents), climb day, smoko and top floor, crew moments (Macca covering, split
-screen, a crane lift landing), Spire's install day, pours, mid tower and every kind of climb
+screen, taking a bot's job, the shovel, a Spire crane lift and a west wing lift landing, signing the top
+slab), Spire's install day, pours, mid tower and every kind of climb
 day, and knock off). Each runs all bots at `--fixed-fps 30` with the same
 dice, P1 on the job the moment is about, recorded at 10 pictures a second. It marks `take_start`
 the first frame its moment arrives. The moment can be a phase (`pour`, `pour+30`), a job's button
