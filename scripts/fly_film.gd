@@ -233,7 +233,7 @@ static func _log_clock(layer: CanvasLayer, v: VideoStreamPlayer, t: float, lead:
 			for i in img.get_width():
 				f = f * 2 + (1 if img.get_pixel(i, 0).g > 0.5 else 0)
 	var tex := v.get_video_texture()
-	print("[autotest]   film clock: t %.2f pos %.3f playing %s paused %s stamped %d lead %.3f tex %s fps %d" % [t, v.stream_position,
+	print("[autotest]   film clock: real %.2f t %.2f pos %.3f playing %s paused %s stamped %d lead %.3f tex %s fps %d" % [Time.get_ticks_msec() / 1000.0, t, v.stream_position,
 		v.is_playing(), v.paused, f, lead, "%dx%d" % [tex.get_width(), tex.get_height()] if tex != null else "none", Engine.get_frames_per_second()])
 
 ## The film's stopped on its frame (`draw`, with a stop).

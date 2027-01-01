@@ -302,8 +302,17 @@ func _process(frame_delta: float) -> void:
 	if _shot_t >= 1.0 / FPS - 0.001:
 		_shot_t = 0.0
 		_shot()
-	if fast and game_clock:
-		RenderingServer.render_loop_enabled = _shot_t >= 1.0 / FPS - 3.5 * maxf(delta, 0.001)
+	if game_clock:
+		# (while a film plays, a fixed-clock run is held to real time: with only the film to draw it ran
+		# up to 4x faster than real time (128 fps at --fixed-fps 30), the video's decoding couldn't keep
+		# up, and the fly-in froze on a half-decoded fog frame for 6 s. PC open_cards takes, 1 Jan. A
+		# normal playtest runs on real time already and never needed this)
+		var film := _film_playing()
+		if film != _film_capped:
+			_film_capped = film
+			Engine.max_fps = _fixed_fps() if film else _max_fps0
+		if fast:
+			RenderingServer.render_loop_enabled = film or _shot_t >= 1.0 / FPS - 3.5 * maxf(delta, 0.001)
 
 
 static func clock(s: float) -> String:
@@ -660,6 +669,15 @@ func _toast(text: String) -> void:
 ## a frame or two later (texture_get_data_async); elsewhere get_image() (a short stall, fine
 ## at twice a second). Scaling and the jpg run on a worker thread.
 var _film_mode := ""
+var _film_capped := false
+var _max_fps0 := Engine.max_fps
+## The run's --fixed-fps (30 in a take), or 0.
+static func _fixed_fps() -> int:
+	var args := OS.get_cmdline_args()
+	for i in args.size():
+		if args[i] == "--fixed-fps" and i + 1 < args.size():
+			return int(args[i + 1])
+	return 0
 var _film_gap := 0.0
 func _film_playing() -> bool:
 	for v in get_tree().get_nodes_in_group("film"):
