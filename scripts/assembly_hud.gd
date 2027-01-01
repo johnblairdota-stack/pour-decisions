@@ -864,13 +864,15 @@ func _draw_fault() -> void:
 	var from := Vector2(clampf(spot.x - 30.0, r.position.x + 40.0, r.end.x - 20.0), r.end.y)
 	if spot.y > r.end.y + 20.0:
 		_c.draw_polyline(PackedVector2Array([from, Vector2(from.x, spot.y - 34.0), spot + Vector2(-22.0, -22.0) if not on_riser else Vector2(spot.x - 24.0, spot.y)]), Color.WHITE, 6.0, true)
-		_c.draw_polyline(PackedVector2Array([from, Vector2(from.x, spot.y - 34.0), spot + Vector2(-22.0, -22.0) if not on_riser else Vector2(spot.x - 24.0, spot.y)]), UI.ALARM, 3.0, true)
+		_c.draw_polyline(PackedVector2Array([from, Vector2(from.x, spot.y - 34.0), spot + Vector2(-22.0, -22.0) if not on_riser else Vector2(spot.x - 24.0, spot.y)]), UI.GOLD if f.get("calm", false) else UI.ALARM, 3.0, true)
 	fault_rect = Rect2(r.position * (size.y / 900.0), r.size * (size.y / 900.0))
 	var a := _pulse(1.6)
-	if mine:
+	# (a calm one, the pump op's standing job with nothing wrong: dark, gold edge, no pulse: assembly_state.gd pump_card)
+	var calm: bool = f.get("calm", false)
+	if mine and not calm:
 		_box(r.grow(1.0 + 2.0 * a), Color(UI.ALARM, 0.35), 13.0, Color(1, 1, 1, 0.0), 0.0)
 	r = r.grow(-(1.0 - fe) * 12.0 + sin(fe * PI) * 5.0)
-	_box(r, UI.ALARM if mine else Color(0.22, 0.23, 0.26, 0.92), 11.0, Color.WHITE if mine else UI.ALARM, 2.5)
+	_box(r, (Color(INK, 0.94) if calm else UI.ALARM) if mine else Color(0.22, 0.23, 0.26, 0.92), 11.0, (UI.GOLD if calm else Color.WHITE) if mine else UI.ALARM, 2.5)
 	if mine:
 		var tag := "YOUR JOB"
 		var tr := Rect2(r.position.x + 12.0, r.position.y - 30.0, _tw(tag, 22) + 24.0, 32.0)
