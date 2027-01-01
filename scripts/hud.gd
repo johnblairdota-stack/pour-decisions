@@ -763,6 +763,7 @@ func set_alert(text: String) -> void:
 	if text != "":
 		toast_label.text = text
 		UI.font_color(toast_label, UI.RED)
+		_fit_toast()
 	elif _toast_t <= 0.0:
 		toast_panel.visible = false
 
@@ -775,8 +776,8 @@ const INTRO_T := 7.0
 
 ## A person's first go at a job: "P2 · CONCRETER · GATE HAND" and what it's for, along
 ## the bottom for a few seconds. Several queue up, one at a time.
-func job_intro(head: String, body: String, col: Color, secs := INTRO_T) -> void:
-	_intros.append([head, body, col, secs])
+func job_intro(head: String, body: String, col: Color, secs := INTRO_T, left := false, big := false) -> void:
+	_intros.append([head, body, col, secs, left, big])
 
 ## A day's stages in a strip under the task bar (a climb day): the ones done ticked off and dim, the
 ## one that's on now big and yellow with its number, the rest waiting.
@@ -835,10 +836,28 @@ func _tick_intro(delta: float) -> void:
 	UI.font_color(intro_head, it[2])
 	intro_label.text = it[1]
 	UI.style(intro_panel).border_color = it[2]
+	# (`left`: along the bottom left, clear of the middle where the crew are framed. Round 6: Spire's
+	# erection day WHO'S WHERE card sat on P1 at the joint)
+	# (`big`: a day's payoff, not a note. Round 6 sp_install_boom: "Install day done +$1700" was a
+	# small thin strip)
+	var big: bool = it.size() > 5 and bool(it[5])
+	intro_head.add_theme_font_size_override("font_size", 40 if big else 26)
+	intro_label.add_theme_font_size_override("font_size", 30 if big else 22)
+	intro_label.custom_minimum_size = Vector2(900 if big else 640, 0)
+	if it.size() > 4 and bool(it[4]):
+		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132))
+	else:
+		UI.place(intro_panel, Vector2(0.5, 1), Vector2(0, -132))
 	intro_panel.visible = true
 	intro_panel.modulate.a = 1.0
 	_intro_t = float(it[3])
 	_pop(intro_panel)
+
+## A call that the TV already shows somewhere else (the step card): not put up again as a toast,
+## only kept for the replay log and set scene triggers (toast= matches it too).
+var quiet_said := ""
+func say_quiet(text: String) -> void:
+	quiet_said = text
 
 func toast(text: String, seconds := 2.2) -> void:
 	if _alert != "":
@@ -847,11 +866,43 @@ func toast(text: String, seconds := 2.2) -> void:
 	var fresh := not toast_panel.visible or assembly._job_key(toast_label.text) != assembly._job_key(text)
 	toast_label.text = text
 	toast_label.add_theme_color_override("font_color", UI.YELLOW)
+	_fit_toast()
 	_toast_t = seconds
 	toast_panel.visible = true
 	toast_panel.modulate.a = 1.0
 	if fresh:
 		_pop(toast_panel)
+
+## Where the HUD's cards and panels are on the screen (px): the floating words in the world keep off
+## them, so a truck's "44 MIN" never prints through a job card (clip review round 3, QA critic)
+func keep_out_rects() -> Array:
+	var out: Array = []
+	if not visible:
+		return out
+	var panels: Array = [toast_panel, task_box, intro_panel, signal_panel, bolt_panel, _score_box, pump_panel, wind_panel]
+	if ticket_box != null and ticket_box.visible:
+		panels.append_array(ticket_box.get_children())
+	for c in panels:
+		var ct := c as Control
+		if ct == null or not ct.is_visible_in_tree() or ct.modulate.a < 0.3:
+			continue
+		var xf := ct.get_global_transform_with_canvas()
+		out.append(Rect2(xf.origin, ct.size * xf.get_scale()))
+	if assembly != null and assembly.is_visible_in_tree():
+		var ax := assembly.get_global_transform_with_canvas()
+		for r in assembly.keep_out:
+			out.append(Rect2(ax.origin + (r as Rect2).position, (r as Rect2).size))
+	return out
+
+# A long message wraps onto two lines instead of running under the crew's job icons at the top left
+# (it lost its first letters there: clip review round 3, 31 Dec)
+func _fit_toast() -> void:
+	var w := toast_label.get_theme_font("font").get_string_size(toast_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+		toast_label.get_theme_font_size("font_size")).x
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_label.custom_minimum_size.x = minf(ceilf(w) + 2.0, maxf(240.0, _root.size.x * 0.38))
+	# (placed again, so it shrinks or grows about the centre of the screen)
+	UI.place(toast_panel, Vector2(0.5, 0), Vector2(0, toast_panel.position.y))
 
 func set_signal(text: String, color := Color.WHITE) -> void:
 	# (a long line wraps in the middle, clear of the crew badges in the corner)

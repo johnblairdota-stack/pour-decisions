@@ -19,7 +19,8 @@ var _on := false
 var _t := 0.0
 var _kind := ""
 var _cash0 := {}             # "P1" -> by_person at the start
-var _cover0 := {}            # role -> covered_t at the start
+var _cover := {}             # "P1" -> s the leading hand covered them today (by person: the hats
+                             # come off before the card, so the seat they were covered on is gone by then)
 var _seat := {}              # "P1" -> the seat they had, read while the hats were on
 var under := {}              # "P1" -> times walked under a load (drop_zone.gd)
 
@@ -37,6 +38,9 @@ func update(delta: float) -> void:
 			var cab_p = CabSeat.holder(game)
 			for p in game.crew.humans():
 				_seat["P%d" % p.index] = "Crane op" if p == cab_p else ClimbHats.job_name(p.role)
+		for p in game.crew.humans():
+			if p.get("covering"):
+				_cover["P%d" % p.index] = float(_cover.get("P%d" % p.index, 0.0)) + delta
 	elif _on:
 		_end()
 
@@ -47,7 +51,7 @@ func _begin() -> void:
 	_seat = {}
 	under = {}
 	_cash0 = game.score.by_person.duplicate()
-	_cover0 = game.covered_t.duplicate()
+	_cover = {}
 
 ## Someone's walked under a load (drop_zone.gd).
 func walked_under(p) -> void:
@@ -64,7 +68,7 @@ func _end() -> void:
 	for p in people:
 		var key := "P%d" % p.index
 		var cash := int(game.score.by_person.get(key, 0)) - int(_cash0.get(key, 0))
-		var cov := int(round(float(game.covered_t.get(p.role, 0.0)) - float(_cover0.get(p.role, 0.0))))
+		var cov := int(round(float(_cover.get(key, 0.0))))
 		var bits: Array = ["%s %s · %s" % [key, String(p.char_name).to_upper(), String(_seat.get(key, UI.ROLE_NAME.get(p.role, p.role))).to_upper()],
 			("+$%d" % cash) if cash >= 0 else ("-$%d" % -cash)]
 		bits.append("covered %ds" % cov if cov > 0 else "no cover needed")
@@ -74,7 +78,7 @@ func _end() -> void:
 		lines.append("   ".join(bits))
 	if game.autotest:
 		print("[autotest]   climb results: %s | %s" % [head, " / ".join(lines)])
-	game.hud.job_intro(head, "\n".join(lines), UI.GOLD, CARD_T)
+	game.hud.job_intro(head, "\n".join(lines), UI.GOLD, CARD_T, false, true)
 
 func _day_name() -> String:
 	match _kind:

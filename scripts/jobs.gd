@@ -168,6 +168,14 @@ func jobs() -> Array:
 	var part: String = m.bots.part_needed()
 	if part != "" and lh.held_kind != part and not m.line.part_coming(part, lh):
 		add.call("spares" if part == "clamp" else "rack", st_pos.call("spares") + up, 2 if mine != null else 1, fixer)
+	# (the mate called to bring the clamp kit up: the racking, then the haul rope. clamp_mate.gd)
+	var cm = m.line.get("clamp_mate")
+	if cm != null and cm.mate != null and part == "clamp":
+		var mr := String(cm.mate.role)
+		if cm.mate.held_kind == "clamp":
+			add.call("haul", st_pos.call("haul") + up, 2, mr, "SEND IT UP")
+		else:
+			add.call("spares", st_pos.call("spares") + up, 2, mr, "CLAMP KIT")
 	if m.line.hook["state"] == "up":
 		add.call("hook", m.line.hook_node.global_position + Vector3(0.5, 0.6, 0.0), 0, fixer)
 	return out

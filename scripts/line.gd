@@ -37,6 +37,7 @@ const F := preload("res://scripts/factory.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
 const Settings := preload("res://scripts/settings.gd")
+const ClampMate := preload("res://scripts/clamp_mate.gd")
 
 const PIPE := 3.0                        # standard 3 m pipe lengths: a clamp at every joint
 static var RISER := Vector3(12.0, 0, 1.45)
@@ -245,7 +246,7 @@ const SPIT_WEAR := 0.6
 const SET_TIME := 40.0                   # s concrete can stand still in the line before it blocks
 const CLIMB_SPEED := 4.5                 # m/s on the ladder
 const MAX_AGE := 90.0                    # minutes from batching: the usual guideline
-const AGE_WARN := 78.0                   # minutes: the age tag turns amber, it'll go over soon
+const AGE_WARN := 65.0                   # minutes: the age tag turns amber, it'll go over soon
 # The slump test (AS 1012.3.1) against the order (AS 1379): a 100 mm pump mix,
 # ±20 mm for an order in the 80 to 110 mm band. The plant holds back some
 # water, written on the docket, that may be added on site (then mix and test
@@ -1459,11 +1460,18 @@ func kill_pump(p) -> void:
 		if react < float(row[0]):
 			var at: Vector3 = PUMP_POS + Vector3(0, 3.2, 0)
 			game.score.award(p, int(row[1]), "Spikes killed", at)
-			game.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"))
+			# (normal size: the big result card says it on screen now, stakes_card.gd; a big word here too
+			# said it twice and sat behind the gauge close-up. Clip review round 6)
+			game.world_labels.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"))
 			break
 	game.sfx.hit("thunk")
 	# (killed: the pressure lets go in a puff, and the pump settles on its legs)
-	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 14)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.4, 0), Vector3(0, 1, 0), 28)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.0, 0), Vector3(1, 0.4, 0), 12)
+	game.impact.steam(PUMP_POS + Vector3(0, 1.0, 0), Vector3(-1, 0.4, 0), 12)
+	# (a jolt through the screen and a ring on the ground at the pump: the kill lands like a hit)
+	game.impact.thud(PUMP_POS, 0.8)
+	game.impact.jolt(PUMP_POS, 0.5)
 	if react < float(SPIKE_PAY[0][0]):
 		p.bark("%.1f s KILL" % react)
 	p.bounce()
@@ -2232,7 +2240,15 @@ func _update_trucks(delta: float) -> void:
 		# queue, before it pulls up, never halfway through a slump test)
 		if st in ["arrive", "queue"] and game.ops.primed:
 			t["age"] += AGE_RATE * delta
-		_age_tag(t, st)
+		# (no age over the trucks while the line's being primed, when their clocks aren't running,
+		# nor in the tutorial till one's getting old: round 4 onboarding critics, the ages buried
+		# the start-up lesson)
+		if not game.ops.primed or game.tutorial and float(t["age"]) <= AGE_WARN:
+			var tag = (t["node"] as Node3D).get_node_or_null("Age")
+			if tag != null:
+				tag.visible = false
+		else:
+			_age_tag(t, st)
 		if st in ["bay", "check"] and not t["checked"] and float(t["age"]) > MAX_AGE and not t.get("too_old", false):
 			_went_old(t)
 			st = t["state"]
@@ -2963,7 +2979,8 @@ func _age_tag(t: Dictionary, st: String) -> void:
 		tag.text = "%d MIN · TOO OLD" % int(a)
 		tag.modulate = Color("ff4d4d")
 	else:
-		tag.text = "%d MIN" % int(a)
+		# (in words as well as amber: colour alone doesn't read across a room)
+		tag.text = ("%d MIN · GOING OFF" % int(a)) if a > AGE_WARN else ("%d MIN" % int(a))
 		tag.modulate = Color("ffc72c") if a > AGE_WARN else Color.WHITE
 
 ## An untested load's gone past 90 minutes on the hopper (waiting, or part way
@@ -3320,6 +3337,9 @@ func update(delta: float, in_pour: bool) -> void:
 	if not burst:
 		grout_spray.emitting = false
 	_update_hook(delta)
+	if clamp_mate == null:
+		clamp_mate = ClampMate.new(game)
+	clamp_mate.update(delta)
 	_update_winch_hand(delta)
 	_update_npc(delta, in_pour)
 
@@ -3692,8 +3712,11 @@ func part_pay_ok(kind: String, giver) -> bool:
 	_part_paid_key = key
 	return true
 
+var clamp_mate             # a crew mate bringing the clamp kit to a swap (clamp_mate.gd)
 func part_coming(kind: String, asker) -> bool:
 	if hook["kind"] == kind or _winch_kind == kind:
+		return true
+	if clamp_mate != null and clamp_mate.coming(kind, asker):
 		return true
 	for q in game.players:
 		if q != asker and q.held_kind == kind:

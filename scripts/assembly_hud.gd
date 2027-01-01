@@ -43,7 +43,7 @@ const ARM_Y := 6.0        # the top of the boom's arms (at the tower end)
 const ARM_MID := 30.0     # the boom's pins, and the middle of the words on it
 const BOOM_END := 96.0    # the boom's inner end, in from the right edge: it meets the turret's side, leaving its roof clear for the wind gauge
 const TRUCK_L := 262.0    # a truck and its gap
-const AGE_WARN := 78.0
+const AGE_WARN := 65.0   # (same as line.gd: amber with words, early enough to act on)
 const AGE_MAX := 90.0
 
 ## What to show. hud.gd fills the readings it's always had; main.gd adds the
@@ -62,6 +62,10 @@ var st := {
 var _plate_room := 0.0     # px the boom's plate takes at the inner arm's end (kit_track.gd)
 var lift := 0.0           # px the bottom's lifted, clear of the street band
 var fault_rect := Rect2()  # where the fault's call-out is on the screen (px), for the close-ups to keep off
+## The cards drawn on the moving layer (job cards, checklists, call-outs), on the screen (px): the
+## floating words keep off them (world_labels.gd). Small chips and tags don't count.
+var keep_out: Array = []
+var _ko_k := 0.0
 
 var _t := 0.0
 var _flow := 0.0
@@ -201,6 +205,8 @@ func _paint(c: CanvasItem, which: int) -> void:
 		2:
 			_draw_pump_live()
 			_c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
+			keep_out.clear()
+			_ko_k = k
 			_draw_tower_live()
 			_draw_boom_live()
 			_draw_wind()
@@ -210,6 +216,7 @@ func _paint(c: CanvasItem, which: int) -> void:
 			# A repair's card stands in for the fault box)
 			if not KitTrack.draw_track(self):
 				_draw_fault()
+			_ko_k = 0.0
 
 # ------------------------------------------------------------------ helpers
 
@@ -224,6 +231,8 @@ func _box(r: Rect2, fill: Color, radius := 8.0, edge := INK, w := LW) -> void:
 		sb.anti_aliasing = true
 		_boxes[key] = sb
 	_c.draw_style_box(_boxes[key], r)
+	if _ko_k > 0.0 and r.size.x >= 140.0 and r.size.y >= 40.0 and fill.a > 0.3:
+		keep_out.append(Rect2(r.position * _ko_k, r.size * _ko_k))
 
 func _poly(pts: PackedVector2Array, fill: Color, edge := INK, w := LW) -> void:
 	_c.draw_colored_polygon(pts, fill)
@@ -718,7 +727,9 @@ func _draw_truck(x: float, age: float, leaving: bool) -> void:
 	for wx in [x + 50.0, x + 166.0, x + 206.0]:
 		_disc(Vector2(wx, g - 18.0), 18.0, Color("2a3140") * m, ink)
 		_c.draw_circle(Vector2(wx, g - 18.0), 6.0, STEEL * m, true, -1.0, true)
-	# The load's age, on the drum
+	# The load's age, on the drum (none while it's -1: assembly_state.gd)
+	if age < 0.0:
+		return
 	var txt := "%d MIN" % int(age)
 	var bg := INK
 	var fg := Color.WHITE
@@ -726,6 +737,7 @@ func _draw_truck(x: float, age: float, leaving: bool) -> void:
 		txt += " · TOO OLD"
 		bg = UI.ALARM
 	elif age >= AGE_WARN:
+		txt += " · GOING OFF"
 		bg = AMBER
 		fg = INK
 	var afs := _gfs(26)

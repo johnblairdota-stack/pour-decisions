@@ -11,6 +11,7 @@ const Settings := preload("res://scripts/settings.gd")
 const LineScript := preload("res://scripts/line.gd")
 const OpenFilm := preload("res://scripts/open_film.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
+const JackClimb := preload("res://scripts/jack_climb.gd")
 const DeckSection := preload("res://scripts/deck_section.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const RoofSet := preload("res://scripts/roof_set.gd")
@@ -22,7 +23,8 @@ const MAST_VIEW_GAP := 24.0
 const SPLIT_Y := 9.0          # deck height (m) above which the street gets its own band
 const SPLIT_DIST := 12.0      # m between the deck crew and the street crew before the screen splits
 const DIST_MAX := 30.0        # m: the main camera never pulls back further than this (people's view)
-const TIGHT_MIN := 15.0      # m: the closest the mid-pour deck view comes in
+const PEOPLE_K := 0.55       # how far back the people view sits, as a share of the wheel distance
+const TIGHT_MIN := 12.0      # m: the closest the mid-pour deck view comes in (15 until clip review round 3)
 
 var game: Main
 var _mast_view_was := false
@@ -352,7 +354,9 @@ func _update_camera_views(delta: float) -> void:
 		focus = focus.lerp(avg + Vector3(0, 2.5, 0), lerpf(0.72, 1.0, game._tight) if main_follow[0].zone == "deck" else 1.0)
 	# Closer in on the people playing: one person gets a tighter shot, a few
 	# get pulled back just enough to keep them all in
-	var dist := maxf(game.cam_dist * 0.82, spread * 1.6 + 10.0) if pts.size() > 1 else game.cam_dist * 0.82
+	# (0.55 of the wheel distance, not 0.82: further back, P1 was a few pixels tall on a TV and most of the
+	# screen was empty ground. Clip review round 3, 31 Dec. What has to stay in the shot still pulls it back)
+	var dist := maxf(game.cam_dist * PEOPLE_K, spread * 1.6 + 10.0) if pts.size() > 1 else game.cam_dist * PEOPLE_K
 	# (tight: only as far back as the crew and the hose need, chibis big)
 	var close_d := clampf(spread * 1.5 + 9.0, TIGHT_MIN * game.cam_dist / 32.0, game.cam_dist * 0.82)
 	dist = lerpf(dist, minf(dist, close_d), ease(game._tight, -1.8))
@@ -577,6 +581,17 @@ func _update_camera_views(delta: float) -> void:
 					seen = true
 			if not seen:
 				views.push_front({"p": null, "focus": spot, "close": true, "label": "%s · %d m up" % [what, int(spot.y)]})
+	# (the clamp kit's hand-over: the mate at the racking, then the kit going up the rope. clamp_mate.gd)
+	var cm = game.line.get("clamp_mate") if game.phase == "pour" and game.line != null else null
+	if cm != null:
+		var cv: Array = cm.view()
+		if not cv.is_empty():
+			views.push_front({"p": null, "focus": cv[0], "close": true, "label": cv[1]})
+	# (a jacking climb day: the cylinders while they stroke, for anyone playing. jack_climb.gd)
+	if game.phase == "mastclimb" and game.mast != null and game.mast.get("jack") and not game.humans().is_empty():
+		var jv: Dictionary = JackClimb.view(game.mast)
+		if not jv.is_empty():
+			views.push_front({"p": null, "focus": jv["focus"], "close": true, "label": jv["label"], "eye": jv["eye"], "big": 1.5})
 	if game.autotest and game.crew.humans().is_empty():
 		away.clear()
 	for p in away:
@@ -617,7 +632,7 @@ func _update_camera_views(delta: float) -> void:
 			continue
 		var v: Dictionary = views[i]
 		var slump_view: bool = v["close"] and game._slump_of(v["p"]) != null
-		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else 1.0)
+		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else float(v.get("big", 1.0)))
 		var r := Rect2()
 		if v["close"]:
 			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else game.close_ups.height_group(v["p"]) == "street"
@@ -686,6 +701,8 @@ func _update_camera_views(delta: float) -> void:
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":
 				eye = target + Vector3(-0.3, 1.1, 1.9)
+			if v.has("eye"):
+				eye = v["eye"]
 			lab.text = v.get("label", game.assembly.who(p) if p != null else "")
 			if sl != null:
 				lab.text = game.line.slump.caption(sl)

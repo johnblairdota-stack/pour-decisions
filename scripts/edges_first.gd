@@ -20,6 +20,7 @@ var _deep := PackedByteArray()  # 1 well into the middle (past the band and the 
 var up := false                 # the edges are up to the nail: the middle's open
 var _t := 0.0
 var _told_t := -99.0
+var _say_at := -1.0      # game s left until the plan is said, after the first concrete
 var _started := false
 
 func _init(g) -> void:
@@ -113,7 +114,9 @@ func next_point(from: Vector3) -> Vector3:
 func placed(local: Vector3, volume: float) -> void:
 	if not _started:
 		_started = true
-		game.hud.toast("Edges first: along the forms up to the pink nails, then fill the gap between", 3.0)
+		# (said once the "Line primed" call has had its turn, not on top of it: round 6 bowen_hopper,
+		# the two covered each other at the moment the concrete first came)
+		_say_at = 3.2
 	if up:
 		return
 	var i := _cell_of(local)
@@ -126,6 +129,10 @@ func placed(local: Vector3, volume: float) -> void:
 		game.pop("edges first: up to the pink nail", pour.global_position + local + Vector3(0, 1.2, 0), Color("ff4fa3"))
 
 func step(dt: float) -> void:
+	if _say_at > 0.0:
+		_say_at -= dt
+		if _say_at <= 0.0:
+			game.hud.toast("Edges first: along the forms up to the pink nails, then fill the gap between", 3.0)
 	if up:
 		return
 	_t += dt

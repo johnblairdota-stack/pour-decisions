@@ -41,6 +41,9 @@ const ClimbPhone := preload("res://scripts/climb_phone.gd")
 const CabSignal := preload("res://scripts/cab_signal.gd")
 const PipeInstall := preload("res://scripts/pipe_install.gd")
 const SchwingClimb := preload("res://scripts/schwing_climb.gd")
+const TagMates := preload("res://scripts/tag_mates.gd")
+## The crane lifts where the boom or the adaptor hangs free on the hook, flying (tag lines on it).
+const HANG_STEPS := ["boom_off", "adaptor_off", "adaptor_on", "boom_on"]
 const JackClimb := preload("res://scripts/jack_climb.gd")
 const SchwingMast := preload("res://scripts/schwing_mast.gd")
 
@@ -96,6 +99,7 @@ var _who: Dictionary = {}     # player -> the label over them: their turn, or wh
 var open_air := false       # (the erection day's is out on the roof: mast_erect.gd)
 var _shot_next := ""        # (dev: shoot this step a few seconds in, once things are moving)
 var _radio_ok := false      # the top dogger's called this crane lift (the crane waits for the call)
+var tags                    # the tag lines on a hanging load, for whoever's free on the deck (tag_mates.gd)
 var pi                      # each pipe's install: pipe_install.gd
 ## The crane op's seat: a person in the tower crane's cab (null: the crane drives itself). They can't
 ## see the load; they go on the doggers' radio calls: X hoists, A lowers, the stick slews, left and
@@ -466,6 +470,8 @@ func power_spot() -> Vector3:
 	return _dog_spot()
 
 func _finish() -> void:
+	if tags != null:
+		tags.update(0.0, null, Vector3.ZERO, Callable(self, "_on_deck"))
 	active = false
 	if jacks != null:
 		jacks.clear()
@@ -504,6 +510,9 @@ func update(delta: float) -> void:
 		return
 	step_t += delta
 	game.impact.hanging("mast_climb", _load, Vector2(2.4, 2.4))
+	if tags == null:
+		tags = TagMates.new(game, self, "deck")
+	tags.update(delta, _load if _hanging() else null, _way_end(), Callable(self, "_on_deck"), _way.is_empty())
 	# (a test run only: a phone's person is `ai` too, and their hands are their own)
 	if game.autotest and OS.get_cmdline_user_args().has("--nophones") and cab != null and is_instance_valid(cab) and cab.ai:
 		cab_ai(cab)
@@ -673,6 +682,9 @@ func handle_player(p, delta: float) -> bool:
 		return false
 	if p == cab:
 		_cab_cues(p)
+		return true
+	# (nothing of theirs on: a tag line on the boom or adaptor that's flying, if they go to one)
+	if tags != null and tags.handle(p, delta, _has_job(p)):
 		return true
 	var is_dog: bool = p == game.crew.crew.get("line") or (p.bot and p.role == "screed" and _absent.has("line"))
 	if p.get_meta("on_slab", false) and not step in ["lift", "fit_pipe"]:
@@ -888,6 +900,9 @@ func bot(p, role: String, delta: float) -> bool:
 	var b = game.bots
 	if p == cab:
 		return true   # (up in the crane cab)
+	# (a free bot on a tag line while the load's flying; off it again when it's set down)
+	if tags != null and (p.busy == "" or p.busy in TagMates.KEYS) and tags.bot(p, b, _has_job(p) or _way.is_empty()):
+		return true
 	var j := job()
 	# (a job that's a person's, and they haven't got to it: after a while a bot steps in for them)
 	if not j.is_empty() and j.get("role", "") != role and step_t > (6.0 if _absent.has(j.get("role", "")) else HELP_T):
@@ -1066,7 +1081,8 @@ func _crane(delta: float) -> bool:
 	if not _way.is_empty():
 		var to: Vector3 = _way[0]
 		var dxz := Vector2(to.x - hook_pos.x, to.z - hook_pos.z)
-		var step_xz := dxz.limit_length(4.5 * delta)
+		# (slower with the load turning free: nobody on its tag lines)
+		var step_xz := dxz.limit_length(4.5 * delta * (tags.speed_k() if tags != null else 1.0))
 		var dy := clampf(to.y - hook_pos.y, -3.5 * delta, 3.5 * delta)
 		# (up before across, across before down)
 		if to.y > hook_pos.y + 0.05 and dxz.length() > 0.2:
@@ -1597,6 +1613,22 @@ func _dog_spot() -> Vector3:
 	var m := SpireSite.mast_xz()
 	return _on_deck(Vector3(m.x + 2.4, 0, m.y + 2.2))
 
+## A load hanging free on the hook (the boom or adaptor flying, or coming down to its seat).
+func _hanging() -> bool:
+	return _load != null and is_instance_valid(_load) and step in HANG_STEPS and _radio_ok
+
+## Where the hook's going (the last of its way), or where it is.
+func _way_end() -> Vector3:
+	for i in range(_way.size() - 1, -1, -1):
+		if _way[i] is Vector3:
+			return _way[i]
+	return hook_pos
+
+## Whether the day's step is `p`'s own right now.
+func _has_job(p) -> bool:
+	var j := job()
+	return not j.is_empty() and String(j.get("role", "")) == String(p.role)
+
 func _haul_spot() -> Vector3:
 	# (the gin wheel's rope comes down in the passage under the podium, by the ladder's foot)
 	return game.bots._gnd("haul")
@@ -1869,5 +1901,7 @@ func focus() -> Array:
 	var j := job()
 	if not j.is_empty() and String(j["zone"]) == "ladder":
 		var inside: bool = float(j["y"]) < game.work_y - 1.0
-		return [Vector3(m.x, float(j["y"]) + 1.0, m.y), 22.0 if inside else 14.0, inside]
+		# (inside, 13 m: at 22 the crew on the ladder were specks in a wide wash of pale floors, and the
+		# jack's 480 mm stroke never read. Clip review round 4, sp_climb_jack_stroke, the lowest scene)
+		return [Vector3(m.x, float(j["y"]) + 1.0, m.y), 13.0 if inside else 14.0, inside]
 	return [Vector3(m.x, game.work_y + 2.0, m.y), 20.0, false]

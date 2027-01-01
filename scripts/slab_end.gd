@@ -380,12 +380,14 @@ func top_out() -> void:
 		return
 	if m.tutorial:
 		m.flag.position = Vector3(0, m.level_y(m.floors()), 0)
+		# (round 4 onboarding critic: the end talked about jump forms the crew never touched. Now it's
+		# the steps they did, and each person's job with the one real term it taught.)
 		m.hud.show_topout(
 			"Water tower · tutorial done\n" +
-			"Shafts like this are cast in lifts a couple of metres high with jump forms (or slipformed day and night).\n" +
-			"On top, the tank floor and the roof are pumped onto forms, and the boom climbs to keep up.\n\n" +
+			"You ran a real pour, start to finish: slump test the load, prime the line (slurry first, then concrete), pour it bay by bay, poke the air out, screed it flat, wash out.\n\n" +
+			_learned_lines() +
 			"Your crew: $%s · %s\n%s%s" % [m.hud._thousands(m.score.total), m.score.rank_name(), medal_line, people_line()] +
-			Settings.branded("Start again from the pause menu, and pick Riverlight for the real job"))
+			Settings.branded("Next: Riverlight, the real job. Start again from the pause menu and pick its card."))
 		return
 	var kit_line := Settings.branded("SCP kit: Putzmeister MX42 placing boom on a free-standing lattice tower, 10 sections to a 41.4 m free-stand, with SCP's self-climbing frame")
 	if m.kit == "truck":
@@ -442,6 +444,20 @@ func _build_roof() -> void:
 				p.rotation.x = deg_to_rad(10.0)
 				roof.add_child(p)
 
+
+## The tutorial's end: each person, their job, and the real term it taught them.
+const LEARNED := {"boom": "the placing boom: keep the hose over the bay",
+	"pump": "the spike stop: kill the pump on a red needle",
+	"line": "the slump test: cone, rod, measure, call it",
+	"hose": "the end hose: hold it through start-up, slurry into the bin, not the slab",
+	"poker": "the poker: vibrate the air out, in and out slow",
+	"screed": "the screed: strike it off flat to the levels"}
+
+func _learned_lines() -> String:
+	var rows := []
+	for p in m.crew.humans():
+		rows.append("P%d · %s · %s" % [p.index, UI.ROLE_NAME.get(p.role, p.role), LEARNED.get(p.role, "")])
+	return ("\n".join(rows) + "\n\n") if not rows.is_empty() else ""
 
 func people_line() -> String:
 	var parts := []

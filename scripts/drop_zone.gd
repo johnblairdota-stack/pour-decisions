@@ -154,11 +154,15 @@ func update(delta: float) -> void:
 		_in_t[p] = maxf(0.0, was) + delta
 		if was < 0.0 and not _warned.has(p):
 			_warned[p] = true
-			game.hud.toast("P%d %s: out from under the load!" % [p.index, p.char_name], 2.0)
+			# (the cost said up front, not only once it's charged: round 4 critic, 30 Dec)
+			game.hud.toast("P%d %s: out from under the load! -$%d in %d s" % [p.index, p.char_name, PENALTY, int(GRACE)], 2.0)
 			game.sfx.hit("horn")
+			# (and big and red at the person: a safety call, not a faint line at the top. Round 6 sp_install_legs)
+			game.pop("OUT FROM UNDER THE LOAD!", p.global_position + Vector3(0, 2.6, 0), Color(RED, 1.0))
 		elif not _told.has(p) and float(_in_t[p]) >= GRACE:
 			_told[p] = true
 			game.hud.toast("P%d %s: still under the load. -$%d" % [p.index, p.char_name, PENALTY], 2.0)
+			game.pop("UNDER THE LOAD · -$%d" % PENALTY, p.global_position + Vector3(0, 2.6, 0), Color(RED, 1.0))
 			game.score.award(p, -PENALTY, "Under a load")
 			if game.autotest:
 				print("[autotest]   drop zone: P%d %s under %s (%s, busy '%s'), %.1f m off its middle" % [p.index, p.role, l.name, str(p.global_position), p.busy, d])
