@@ -26,6 +26,7 @@ static func ready() -> bool:
 func _ready() -> void:
 	layer = 91                # (over the card's picture, which tower_hand.gd leaves up on 90)
 	_video = VideoStreamPlayer.new()
+	_video.add_to_group("film")   # (the replay recorder eases off while one plays: replay_rec.gd)
 	_video.stream = load(PATH)
 	_video.expand = true
 	_video.volume_db = -80.0

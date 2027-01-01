@@ -46,6 +46,7 @@ static func make(parent: Node, fl: Dictionary) -> CanvasLayer:
 	layer.layer = -1
 	parent.add_child(layer)
 	var v := VideoStreamPlayer.new()
+	v.add_to_group("film")   # (the replay recorder eases off while one plays: replay_rec.gd)
 	v.stream = load(String(fl["film"]["video"]))
 	v.expand = true
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -56,6 +56,7 @@ func _make(parent: Node) -> void:
 	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_clip)
 	_v = VideoStreamPlayer.new()
+	_v.add_to_group("film")   # (the replay recorder eases off while one plays: replay_rec.gd)
 	_v.stream = load(VIDEO)
 	_v.expand = true
 	_v.volume_db = -80.0    # (it's silent: the place's own sound plays under it)

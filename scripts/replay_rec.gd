@@ -132,6 +132,9 @@ var _take_len := 0.0
 var _take_t0 := -1.0
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--replayfilm="):
+			_film_mode = a.substr(13)
 	layer = 119
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--replayfps="):
@@ -656,9 +659,31 @@ func _toast(text: String) -> void:
 ## Read the screen back without stalling the frame: on Forward+ the GPU hands the pixels over
 ## a frame or two later (texture_get_data_async); elsewhere get_image() (a short stall, fine
 ## at twice a second). Scaling and the jpg run on a worker thread.
+var _film_mode := ""
+var _film_gap := 0.0
+func _film_playing() -> bool:
+	for v in get_tree().get_nodes_in_group("film"):
+		if (v as VideoStreamPlayer).is_playing() and (v as VideoStreamPlayer).is_visible_in_tree():
+			return true
+	return false
+
 func _shot() -> void:
 	if DisplayServer.get_name() == "headless":   # (a headless run has no picture: the log only)
 		return
+	# (a film playing: on the PC, pictures read back off the GPU while a video played stopped the
+	# video's picture updating, and the fly-in froze on a half-decoded fog frame, 1 Jan. Test modes,
+	# `--replayfilm=`: "skip" takes no pictures while a film plays, "slow" one every 0.5 s, "sync"
+	# reads them back with get_image instead of the async GPU read; anything else, as before)
+	var sync := false
+	if _film_mode != "" and _film_playing():
+		if _film_mode == "skip":
+			return
+		if _film_mode == "slow":
+			_film_gap += 1.0 / FPS
+			if _film_gap < 0.5 - 0.001:
+				return
+			_film_gap = 0.0
+		sync = _film_mode == "sync"
 	if _busy > 2:      # (the disk or the GPU is behind: skip this one rather than queue up)
 		_frames_skipped += 1
 		return
@@ -666,7 +691,7 @@ func _shot() -> void:
 	var path := dir.path_join("frames/f_%06d.jpg" % n)
 	var vt := get_viewport().get_texture()
 	var rd := RenderingServer.get_rendering_device()
-	if _rd_ok and rd != null:
+	if _rd_ok and rd != null and not sync:
 		var rid := RenderingServer.texture_get_rd_texture(vt.get_rid())
 		if rid.is_valid():
 			var fmt: RDTextureFormat = rd.texture_get_format(rid)

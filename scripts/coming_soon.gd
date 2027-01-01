@@ -71,6 +71,7 @@ func open(c: Dictionary, g) -> void:
 	var f := film(c)
 	if f != "":
 		_video = VideoStreamPlayer.new()
+		_video.add_to_group("film")   # (the replay recorder eases off while one plays: replay_rec.gd)
 		_video.stream = load(f)
 		_video.expand = true
 		_video.volume_db = -80.0
