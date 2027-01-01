@@ -858,7 +858,9 @@ func show_cues(cam_right: Vector3, t: float, cam_pos := Vector3.ZERO, cam_k := 1
 			if not bot and _cue_left(k, n.position, cam_right, (left + bw) * gk, 0.45 + 0.55 * gk):
 				n.position -= cam_right * (0.45 + 0.55 * gk) * 2.0
 				verb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-				verb.position = -cam_right * (left + h * 0.95)
+				# (the pill's job dot is at its far end now: the words keep clear of it. Cloud QA 31 Dec,
+				# "SPRAY THE HOPPER" read "PRAY")
+				verb.position = -cam_right * (left + h * 0.4)
 				pill.position = -cam_right * (left + bw * 0.5) + Vector3(0, 0, -0.01)
 			(pill.mesh as QuadMesh).size = Vector2(bw, h) * gk
 			var pm: ShaderMaterial = c["pmat"]
