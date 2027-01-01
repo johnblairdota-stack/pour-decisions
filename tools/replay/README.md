@@ -124,13 +124,9 @@ A take of the top-out (`tut_topout`, `rl_topout`, `sp_topout`) or of the Bowen H
 past the top-out screen. Builds from before 30 Dec quit one second after it, so those scenes come
 out CUT SHORT when an older build is filmed. That's the old build, not the scene.
 
-The fly-in scenes (`open_cards`, `open_flyin_rl`, `open_flyin_spire`, `open_title`) freeze on the PC
-when they're filmed as a take (`--take`): the film sticks on one frame for several seconds and shows
-square patches, then jumps ahead. It happens with or without `--fixed-fps`, and a recorded run
-without `--take` plays the film through, so John's own recorded playtests aren't affected. Until
-it's found, film these four with `--replay` only (no `--take`), or leave them out of scoring. The
-cause isn't known yet. Two places to look: the take reseeds the global dice (`seed()` in
-replay_rec.gd `_ready`), and the scene's own flags (`--pickplay`, `--pickwait`) change how the opening runs.
+Never film with a minimized window: a minimized Godot window stops drawing in the menu, the
+fly-ins and free roam, so those takes freeze on one frame (and show square patches) and then jump
+ahead. Use a normal window placed off screen instead (`--position -3000,0`).
 
 ## Scoring a set: the expert critics
 
