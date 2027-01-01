@@ -80,6 +80,12 @@ func _ready() -> void:
 	_tag = F.label3d("", 34, Color("ffc72c"))
 	_tag.visible = false
 	_tag.no_depth_test = true
+	# (in with the other floating words: it gives way to a HUD card it would print under and to a
+	# person's turn words, WAITING ON …, rather than print through them. PC round 8, open_flyin_spire
+	# and sp_install_joint)
+	_tag.set_meta("dc_pri", 55)
+	_tag.set_meta("dc_mode", "hide")
+	_tag.add_to_group("tv_words")
 	add_child(_tag)
 
 # ------------------------------------------------------------------ places

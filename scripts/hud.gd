@@ -845,9 +845,12 @@ func _tick_intro(delta: float) -> void:
 	# (`big`: a day's payoff, not a note. Round 6 sp_install_boom: "Install day done +$1700" was a
 	# small thin strip)
 	var big: bool = it.size() > 5 and bool(it[5])
-	intro_head.add_theme_font_size_override("font_size", 40 if big else 26)
-	intro_label.add_theme_font_size_override("font_size", 30 if big else 22)
-	intro_label.custom_minimum_size = Vector2(900 if big else 640, 0)
+	var side: bool = it.size() > 4 and bool(it[4])
+	# (a side card, WHO'S WHERE, is a reference list beside the play, so it's smaller: at full size it
+	# filled the top third of a split screen just after landing. PC round 8, open_flyin_spire)
+	intro_head.add_theme_font_size_override("font_size", 40 if big else (22 if side else 26))
+	intro_label.add_theme_font_size_override("font_size", 30 if big else (18 if side else 22))
+	intro_label.custom_minimum_size = Vector2(900 if big else (500 if side else 640), 0)
 	_intro_left = it.size() > 4 and bool(it[4])
 	if _intro_left:
 		# (above the street band when the screen's split, not cut by its divider: PC round 8, open_flyin_spire)
