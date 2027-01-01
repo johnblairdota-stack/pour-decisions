@@ -16,6 +16,7 @@ extends Node3D
 
 signal finished
 
+const CrewMoves := preload("res://scripts/crew_moves.gd")
 const F := preload("res://scripts/factory.gd")
 const LineScript := preload("res://scripts/line.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
@@ -856,7 +857,10 @@ func handle_player(p, delta: float) -> bool:
 	if got > 0.0:
 		prog += got
 		if kind == "job":
-			p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
+			if mk == Motion.STRIKE:
+				CrewMoves.hammer(p, step_t)     # (wind-up, hit, bounce: crew_moves.gd)
+			else:
+				p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		elif kind == "test":
 			if step == "test_unfold":
 				game.climb.park_fold = 1.0 - clampf(prog, 0.0, 1.0)
@@ -888,7 +892,10 @@ func _side_go(p, j: Dictionary, delta: float) -> bool:
 	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
 	if got > 0.0:
 		j["prog"] = float(j["prog"]) + got
-		p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
+		if mk == Motion.STRIKE:
+			CrewMoves.hammer(p, step_t)     # (wind-up, hit, bounce: crew_moves.gd)
+		else:
+			p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		if float(j["prog"]) >= 1.0:
 			j["prog"] = 0.0
 			j["count"] = c + 1

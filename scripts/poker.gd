@@ -143,7 +143,11 @@ func pick_up(p) -> void:
 	head.name = "Head"
 	prop.add_child(head)
 	p.hand_r.add_child(prop)
-	var hose := F.cylinder(0.035, 1.0, F.mat("hose"), Vector3.ZERO, 6)
+	# (the flexible shaft: a run of short pieces, so it can sag and lie on the deck)
+	var hose := Node3D.new()
+	hose.name = "PokerShaft"
+	for i in SHAFT_SEGS:
+		hose.add_child(F.cylinder(0.035, 1.0, F.mat("hose"), Vector3.ZERO, 6))
 	game.add_child(hose)
 	st["hose"] = hose
 	game.sfx.hit("clank")
@@ -326,6 +330,9 @@ func handle_player(p, delta: float) -> bool:
 			var buzz := (1.0 - prog * 0.6) * 0.025
 			p.model.position = Vector3(sin(game.phase_t * 83.0), 0, cos(game.phase_t * 71.0)) * buzz
 			p.pose_arms(Vector3(-0.55, 0, -0.05), Vector3(-0.4 + 0.06 * sin(game.phase_t * 70.0), 0, 0.08))
+			# Bent over the shaft, knees in, weight on it
+			p.lean(0.36, 0.7)
+			p.crouch(0.08)
 			if prop:
 				var dip := clampf(st["t"] * 3.0, 0.0, 1.0)
 				prop.position = Vector3(sin(game.phase_t * 90.0) * 0.012, -0.25 * dip, 0)
@@ -334,6 +341,8 @@ func handle_player(p, delta: float) -> bool:
 		"out":
 			p.model.position = Vector3.ZERO
 			p.pose_arms(Vector3(-0.9, 0, -0.1), Vector3(-0.9, 0, 0.1))
+			# Straightening up as it comes out, slowly
+			p.lean(0.36 * clampf(1.0 - st["t"] / 0.35, 0.0, 1.0), 0.7)
 			if prop:
 				prop.position = Vector3(0, -0.25 * (1.0 - st["t"] / 0.35), 0)
 		_:
@@ -348,6 +357,7 @@ func handle_player(p, delta: float) -> bool:
 				if not p.bot:
 					p.gold(pour.raw_share(st["spot"], R) >= GOOD_SHARE)
 			p.pose_arms(Vector3(-0.8, 0, -0.2), Vector3(-0.8, 0, 0.2))
+			p.lean(0.14)     # (over the poker, looking for the next spot)
 			if engine:
 				# (the engine's in your hands: nothing to tow)
 				if p.slow_pressed():
@@ -385,20 +395,46 @@ func handle_player(p, delta: float) -> bool:
 func _unit_world() -> Vector3:
 	return game.rig.position + unit_local
 
+const SHAFT_SEGS := 9
+const SHAFT_LEN := 5.0      # m of shaft let out when they're close to the drive unit
+
+## The shaft from the drive unit to the hand: slack, it drops to the deck and lies there in a lazy
+## curve; pulled out near its length it comes up off the deck and runs straighter. (The animator
+## critic: "the poker cable is a dead-straight taut line".)
 func _draw_hose(p, st: Dictionary) -> void:
 	if not st.has("hose"):
 		return
 	var a := _unit_world() + Vector3(-0.36, 0.3, 0)
 	var b: Vector3 = p.hand_r.global_position
-	var hose: MeshInstance3D = st["hose"]
+	var hose: Node3D = st["hose"]
 	var d := b - a
 	var ln := d.length()
 	if ln < 0.05:
 		return
-	var dir := d / ln
-	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
-	hose.transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, -PI * 0.5), (a + b) * 0.5 + Vector3(0, -0.15, 0))
-	hose.scale = Vector3(1, ln, 1)
+	# (it's let out as they go, so there's always a little more of it than the straight line)
+	var run := maxf(SHAFT_LEN, ln * 1.08)
+	var slack := sqrt(maxf(run * run - ln * ln, 0.0)) * 0.5
+	var floor_y: float = minf(p.global_position.y, a.y - 0.3) + 0.04
+	var flat := Vector3(d.x, 0, d.z)
+	var side := flat.cross(Vector3.UP).normalized() if flat.length() > 0.01 else Vector3.RIGHT
+	var wig := minf(slack * 0.25, 0.35)
+	var prev := a
+	var n := hose.get_child_count()
+	for i in n:
+		var u := float(i + 1) / n
+		var q := a.lerp(b, u)
+		q.y = maxf(q.y - slack * 4.0 * u * (1.0 - u), floor_y)
+		# (where it lies on the deck it wanders a little, the way a hose does)
+		q += side * wig * sin(u * PI * 2.0) * (1.0 - absf(2.0 * u - 1.0))
+		var seg := hose.get_child(i) as MeshInstance3D
+		var sd := q - prev
+		var sl := sd.length()
+		if sl > 0.001:
+			var dir := sd / sl
+			var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
+			seg.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, -PI * 0.5), (prev + q) * 0.5)
+			seg.scale = Vector3(1, sl + 0.02, 1)
+		prev = q
 
 ## A crew concreter standing at `local`: plunge, wait for the bubbles to stop,
 ## lift out. Returns true while they're busy at this spot.

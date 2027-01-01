@@ -34,6 +34,7 @@ signal whip
 const Trades := preload("res://scripts/trades.gd")
 const BoomTruck := preload("res://scripts/boom_truck.gd")
 const F := preload("res://scripts/factory.gd")
+const CrewMoves := preload("res://scripts/crew_moves.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
 const Settings := preload("res://scripts/settings.gd")
@@ -4625,10 +4626,9 @@ func _bay(p, delta: float) -> void:
 					game.sfx.hit("ding")
 					game.haptic(p, "40")
 			if tr["spot_hold"]:
-				var w := sin(tr["t"] * 8.0)
-				p.pose_arms(Vector3(-2.6 + 0.4 * w, 0, -0.3), Vector3(-2.6 - 0.4 * w, 0, 0.3))
+				CrewMoves.beckon(p, float(tr["t"]))
 			else:
-				p.pose_arms(Vector3(-3.0, 0, -0.9), Vector3(-3.0, 0, 0.9))
+				CrewMoves.stop_sign(p)
 			return
 	var t = needs_check()
 	if t == null:
@@ -4660,7 +4660,7 @@ func _bay(p, delta: float) -> void:
 				game.score.award(p, 5, "Trucks waved in")
 		elif bay_truck != null and bay_truck["state"] == "back":
 			p.face((bay_truck["node"] as Node3D).position)
-			p.pose_arms(Vector3(-2.6 + 0.4 * sin(bay_truck["t"] * 8.0), 0, -0.3), Vector3(-2.6 - 0.4 * sin(bay_truck["t"] * 8.0), 0, 0.3))
+			CrewMoves.beckon(p, float(bay_truck["t"]))
 		elif bay_truck != null and bay_truck["state"] == "pour":
 			pass   # (the truck's own label shows what's left)
 		return
