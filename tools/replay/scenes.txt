@@ -96,7 +96,7 @@ open_cards         --pickplay=riverlight --pickfloor=0 --take=roles:12          
 open_flyin_rl      --pickplay=riverlight --pickfloor=0 --take=select:20               # Riverlight fly-in to the floor
 open_flyin_spire   --pickplay=spire --pickfloor=0 --take=select:20                    # Spire fly-in
 open_water         --pickplay=water --take=select:15                                  # the water tower tutorial card
-open_soon          --pickplay=tannery --take=print=coming_soon_page:10                           # a tower that isn't open yet: its hoarding
+open_soon          --pickplay=tannery --take=print=coming_soon_page:22                           # a tower that isn't open yet: the film (11 s), then its hoarding
 open_title         --pickplay=riverlight --pickwait=8 --phoneson --take=roles:8               # the cold open: title, the river, scan to join
 
 # ---- Before and after a pour
