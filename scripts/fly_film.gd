@@ -211,9 +211,29 @@ static func clock(layer: CanvasLayer, t: float, stop: float, gone := false) -> A
 		if float(sy["hi"]) < 1e8:
 			lead = (float(sy["lo"]) + float(sy["hi"])) * 0.5
 	layer.set_meta("lead", lead)
+	_log_clock(layer, v, t, lead)
 	var c := v.stream_position + lead
 	var fr := floorf(c * fps) / fps
 	return [fr, c] if stop < 0.0 else [minf(fr, stop), minf(c, stop)]
+
+## Test runs: the film's clock four times a second, to find where the PC's picture froze on a
+## half-decoded fog frame (open_cards, 1 Jan): the video's position, paused or playing, the frame
+## number stamped on the picture (-1: no reading) and the lead worked out from it.
+static var _log_t := -1.0
+static func _log_clock(layer: CanvasLayer, v: VideoStreamPlayer, t: float, lead: float) -> void:
+	if not OS.get_cmdline_user_args().has("--autotest") or t - _log_t < 0.25:
+		return
+	_log_t = t
+	var f := -1
+	if layer.has_meta("probe"):
+		var img := (layer.get_meta("probe") as SubViewport).get_texture().get_image()
+		if img != null and not img.is_empty():
+			f = 0
+			for i in img.get_width():
+				f = f * 2 + (1 if img.get_pixel(i, 0).g > 0.5 else 0)
+	var tex := v.get_video_texture()
+	print("[autotest]   film clock: t %.2f pos %.3f playing %s paused %s stamped %d lead %.3f tex %s fps %d" % [t, v.stream_position,
+		v.is_playing(), v.paused, f, lead, "%dx%d" % [tex.get_width(), tex.get_height()] if tex != null else "none", Engine.get_frames_per_second()])
 
 ## The film's stopped on its frame (`draw`, with a stop).
 static func held(layer: CanvasLayer) -> bool:
