@@ -494,7 +494,11 @@ func _update_camera_views(delta: float) -> void:
 		if game.handover != null and game.sky_zoom == 1:
 			# The handover: round to the street side, over the forecourt
 			# where the hardstand was, the tower behind it
-			game.cam_yaw = lerp_angle(game.cam_yaw, 0.32, minf(1.0, delta * 1.2))
+			# (once the handover's done and the card is up, the shot drifts round slowly instead of holding still)
+			if game.handover.active:
+				game.cam_yaw = lerp_angle(game.cam_yaw, 0.32, minf(1.0, delta * 1.2))
+			elif game.phase == "topout":
+				game.cam_yaw += delta * TOPOUT_ORBIT * 0.5
 			game.cam_pitch = lerpf(game.cam_pitch, 0.4, minf(1.0, delta * 1.2))
 			pitch = game.cam_pitch
 			focus = Vector3(18.0, top * 0.22, 2.0)
