@@ -809,7 +809,7 @@ func _repair(p, delta: float) -> bool:
 					p.ai_action = _tap()
 			else:
 				if line.blocked and not line.block_found and line.fix_i < 0:
-					target_j = int(g.phase_t / 1.5) % line.clamps.size()
+					target_j = int(g.phase_t / 1.5) % (line._fault_top() + 1)
 				var jp: Vector3 = line.clamps[maxi(0, target_j)]["pos"]
 				if walk(p, Vector3(jp.x, 0, jp.z - 1.5), 0.4):
 					_fix(p)

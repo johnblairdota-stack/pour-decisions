@@ -33,6 +33,7 @@ signal whip
 
 const Trades := preload("res://scripts/trades.gd")
 const BoomTruck := preload("res://scripts/boom_truck.gd")
+const BoomClamp := preload("res://scripts/boom_clamp.gd")
 const F := preload("res://scripts/factory.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
@@ -383,6 +384,7 @@ var _restart_t := 0.0
 var _tripped_t := 0.0
 
 # Joints (each a clamp) and the pipe sections between them
+var boomclamp = null         # the boom truck's tip clamp (boom_clamp.gd), or null
 var clamps: Array = []       # {pos, node, ha, hb, pin, crust, gasket, label, mat, pinned, present, open, crust_amt}
 var sections: Array = []     # {a, b, node, plug}
 var riser_top := 0.0
@@ -1152,6 +1154,12 @@ func rebuild_riser() -> void:
 		if STACK or COLUMN:
 			sm.material_override = F.color_mat(Color("c4281c"))     # (SCP's line up the column is red)
 		sections.append({"a": a, "b": b, "node": sm})
+	# (the boom truck: the clamp at the boom's tip, where the end hose couples on. It's changed
+	# with the boom brought down, boom_clamp.gd)
+	boomclamp = null
+	if kit == "truck" and game != null and game.get("bowen") == true:
+		boomclamp = BoomClamp.new(self)
+		boomclamp.add()
 	for b in brackets:
 		b.queue_free()
 	brackets.clear()
@@ -1608,7 +1616,7 @@ func _block(from_bad: bool, heralded := false) -> void:
 	block_s = randi_range(mini(lo, _fault_top() - 1), maxi(0, _fault_top() - 1))
 	if force_top_block:
 		force_top_block = false
-		block_s = clamps.size() - 2        # (dev --trucktest: the plug in the top section)
+		block_s = _fault_top() - 1        # (dev --trucktest: the plug in the top section)
 	# On a long riser the gauge and the pump's stroke put the plug within a few pipes: the ones
 	# below are chalked dull already, so it's three or four knocks to find, not thirty
 	if kit == "tower" and sections.size() > 6 and block_s >= 3:
@@ -1649,6 +1657,8 @@ func _block(from_bad: bool, heralded := false) -> void:
 ## when it turned in under the slab).
 func _fault_top() -> int:
 	var hi := clamps.size() - 1
+	if boomclamp != null:
+		hi = boomclamp.j - 1   # (the tip clamp is no joint in the pipe: a plug never sits past it)
 	if STACK:
 		while hi > 1 and float(clamps[hi]["pos"].y) > game.work_y + 1.0:
 			hi -= 1
@@ -1672,13 +1682,19 @@ func start_failure(heralded := false) -> void:
 		# Dev (`--midclamp`): the one halfway up, between the deck and the street
 		if OS.get_cmdline_user_args().has("--midclamp"):
 			pick = clamps.size() / 2
+	# (on the boom truck it's the tip clamp that weeps: the boom comes down for it, boom_clamp.gd)
+	if boomclamp != null and clamps[pick]["pinned"]:
+		pick = boomclamp.j
 	fail_i = pick
 	# (the one letting go is an old clamp: its wedge head's mushroomed out)
 	WedgeClamp.set_worn(clamps[pick], true)
 	wear = 0.0
 	stats["jobs"] += 1
 	# (says what the box and the ticket say: between trucks it's swap it now. Round 6 check)
-	game.hud.toast(("C%d weeping: pump off, swap it now, between trucks" if changeover() else "C%d weeping: watch it, change the seal at the changeover") % (pick + 1), 2.2)
+	if boomclamp != null and pick == boomclamp.j:
+		game.hud.toast("Tip clamp weeping: %s" % ("pump off, bring the boom down to swap it" if changeover() else "watch it, the boom comes down for it at the changeover"), 2.2)
+	else:
+		game.hud.toast(("C%d weeping: pump off, swap it now, between trucks" if changeover() else "C%d weeping: watch it, change the seal at the changeover") % (pick + 1), 2.2)
 
 func _burst() -> void:
 	if game.autotest:
@@ -1811,7 +1827,7 @@ func _force_finish() -> void:
 			c[key] = fresh[key]
 		old.queue_free()
 		(c["node"] as Node3D).position = c["pos"]
-		if kit == "truck":
+		if kit == "truck" and not c.get("tip", false):
 			(c["node"] as Node3D).rotation.z = PI * 0.5
 		else:
 			(c["node"] as Node3D).rotation.y = RISER_CLAMP_YAW
@@ -3128,6 +3144,8 @@ func update(delta: float, in_pour: bool) -> void:
 				m.position = home
 				_hammer_p = null
 	_knock_phase += delta
+	if boomclamp != null:
+		boomclamp.update(delta)
 	_spawning = in_pour
 	_update_trucks(delta)
 	if in_pour:
@@ -4240,6 +4258,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 		return false
 	var c: Dictionary = clamps[j]
 	p.face(c["pos"])
+	if boomclamp != null and boomclamp.holds_job(p, j):
+		return true
 	var op := _step_name()
 	_worker = p
 	var want := "pipe" if job_kind == "block" else "clamp"
