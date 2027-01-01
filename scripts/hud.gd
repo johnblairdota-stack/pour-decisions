@@ -390,7 +390,8 @@ func _ready() -> void:
 	facts = UI.panel(UI.GLASS_SOLID, 16, UI.EDGE, 2, Vector4(22, 16, 22, 16))
 	facts.custom_minimum_size = Vector2(560, 0)
 	_root.add_child(facts)
-	UI.place(facts, Vector2(0.5, 1), Vector2(0, -60))
+	# (bottom left, not the middle: the handover's new pool and sign land in the lower middle. PC, 1 Jan)
+	UI.place(facts, Vector2(0, 1), Vector2(24, -48))
 	facts_label = UI.label("", 18, UI.WHITE, 0)
 	facts_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	facts_label.custom_minimum_size = Vector2(520, 0)
@@ -609,7 +610,7 @@ func set_bottom_inset(h: float) -> void:
 	UI.place(crew_bar, Vector2(0, 1), Vector2(16, -36 - h))
 	assembly.lift = h
 	if facts != null:
-		UI.place(facts, Vector2(0.5, 1), Vector2(0, -60 - h))
+		UI.place(facts, Vector2(0, 1), Vector2(24, -48 - h))
 	if intro_panel != null and _intro_left:
 		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132 - maxf(0.0, h)))
 

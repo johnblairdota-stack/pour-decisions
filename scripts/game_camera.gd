@@ -11,6 +11,7 @@ const Settings := preload("res://scripts/settings.gd")
 const LineScript := preload("res://scripts/line.gd")
 const OpenFilm := preload("res://scripts/open_film.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
+const JackClimb := preload("res://scripts/jack_climb.gd")
 const DeckSection := preload("res://scripts/deck_section.gd")
 const TowerHand := preload("res://scripts/tower_hand.gd")
 const RoofSet := preload("res://scripts/roof_set.gd")
@@ -586,6 +587,11 @@ func _update_camera_views(delta: float) -> void:
 		var cv: Array = cm.view()
 		if not cv.is_empty():
 			views.push_front({"p": null, "focus": cv[0], "close": true, "label": cv[1]})
+	# (a jacking climb day: the cylinders while they stroke, for anyone playing. jack_climb.gd)
+	if game.phase == "mastclimb" and game.mast != null and game.mast.get("jack") and not game.humans().is_empty():
+		var jv: Dictionary = JackClimb.view(game.mast)
+		if not jv.is_empty():
+			views.push_front({"p": null, "focus": jv["focus"], "close": true, "label": jv["label"], "eye": jv["eye"], "big": 1.5})
 	if game.autotest and game.crew.humans().is_empty():
 		away.clear()
 	for p in away:
@@ -626,7 +632,7 @@ func _update_camera_views(delta: float) -> void:
 			continue
 		var v: Dictionary = views[i]
 		var slump_view: bool = v["close"] and game._slump_of(v["p"]) != null
-		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else 1.0)
+		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else float(v.get("big", 1.0)))
 		var r := Rect2()
 		if v["close"]:
 			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else game.close_ups.height_group(v["p"]) == "street"
@@ -695,6 +701,8 @@ func _update_camera_views(delta: float) -> void:
 				eye = target + Vector3(-0.5, 0.45, 1.6)
 			elif p != null and p.zone == "ground":
 				eye = target + Vector3(-0.3, 1.1, 1.9)
+			if v.has("eye"):
+				eye = v["eye"]
 			lab.text = v.get("label", game.assembly.who(p) if p != null else "")
 			if sl != null:
 				lab.text = game.line.slump.caption(sl)
