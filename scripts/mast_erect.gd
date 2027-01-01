@@ -1091,6 +1091,11 @@ func _draw_who(j: Dictionary) -> void:
 		if l == null or not is_instance_valid(l):
 			l = F.label3d("", 54, Color("ffc72c"))
 			l.no_depth_test = true
+			# (steps down clear of the step list and the other words: world_labels.gd "drop".
+			# PC rounds 7 and 8, sp_install_joint: WAITING ON TASH ran into the step list)
+			l.set_meta("dc_pri", 75)
+			l.set_meta("dc_mode", "drop")
+			l.add_to_group("tv_words")
 			add_child(l)
 			_who[p] = l
 		var tt := turn_text(p, j)

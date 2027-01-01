@@ -186,7 +186,7 @@ func declutter_labels() -> void:
 		if not gl.is_visible_in_tree() or gl.text == "":
 			continue
 		var mode := String(gl.get_meta("dc_mode", "hide"))
-		if mode == "nudge":
+		if mode == "nudge" or mode == "drop":
 			gl.offset.y = 0.0
 		items.append([gl, int(gl.get_meta("dc_pri", 45)), mode])
 	items.sort_custom(func(a, b): return a[1] > b[1])
@@ -207,7 +207,23 @@ func declutter_labels() -> void:
 			# (a hand sign is its caption plus the hand and icon above it)
 			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
 		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r, hud_rects) or not screen.encloses(r))
-		if under_hud or _hits(r, placed):
+		# ("drop": a turn word over a person, WAITING ON TASH. It steps down below a HUD card it would
+		# print into, a line at a time, and only hides when there's no clear line. PC round 7 and 8,
+		# sp_install_joint: it ran into the step list along the top)
+		if it[2] == "drop" and (_hits(r, hud_rects) or _hits(r, placed)):
+			var r0 := r
+			var clear := false
+			for k in range(1, 6):
+				var rr := Rect2(r0.position + Vector2(0, r0.size.y * 0.55 * k), r0.size)
+				if not _hits(rr, hud_rects) and not _hits(rr, placed) and screen.encloses(rr):
+					l.offset.y = -l.font_size * 1.2 * float(l.text.count("\n") + 1) * 0.55 * k
+					r = rr
+					clear = true
+					break
+			if not clear:
+				l.layers = 0
+				shown = false
+		elif under_hud or _hits(r, placed):
 			if it[2] == "hide":
 				shown = false
 				if l.is_in_group(GROUP):
