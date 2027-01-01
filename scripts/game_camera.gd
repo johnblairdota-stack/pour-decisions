@@ -389,6 +389,12 @@ func _update_camera_views(delta: float) -> void:
 			focus = focus.lerp(mf[0], 0.6 if not main_follow.is_empty() else 1.0)
 			dist = clampf(maxf(float(mf[1]), gap * 1.1 + spread * 1.2 + 8.0), 12.0, 44.0)
 			mast_view = bool(mf[2])
+	if game.phase == "mastclimb" and game.spire and not main_follow.is_empty() and main_follow.all(func(q): return q.zone == "ground" and q.position.z < SpireSite.face_z(q.position.x) - 0.3):
+		# (the bottom dogger down in the passage under the podium: in low from the street, under the
+		# podium's first slab. From the usual height the camera looked down through three slabs' see-through
+		# circles, a green haze over the whole screen for the climb. Clip review round 7, sp_mid_climb)
+		mast_view = true
+		dist = minf(dist, 10.0)
 	if mast_view != _mast_view_was:
 		# (jobs inside the building: round to look straight in along the section slot, and low, so
 		# the floors over the job don't hide it)
