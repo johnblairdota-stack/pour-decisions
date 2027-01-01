@@ -536,7 +536,9 @@ func _ready() -> void:
 		crew.restore_carry()       # (back from the tower pick on the other site: same people, same jobs)
 	phones = PhonesScript.new()
 	add_child(phones)
-	if not args.has("--nophones"):
+	# (dev `--phoneson` wins over the test runs' `--nophones`: the open_title set scene, where a red
+	# "phones can't join" panel stood in for the QR code. Clip review round 8)
+	if not args.has("--nophones") or args.has("--phoneson"):
 		phones.start(self)
 	pause_menu = PauseScript.new()
 	add_child(pause_menu)
