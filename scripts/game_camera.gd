@@ -591,7 +591,7 @@ func _update_camera_views(delta: float) -> void:
 	if game.phase == "mastclimb" and game.mast != null and game.mast.get("jack") and not game.humans().is_empty():
 		var jv: Dictionary = JackClimb.view(game.mast)
 		if not jv.is_empty():
-			views.push_front({"p": null, "focus": jv["focus"], "close": true, "label": jv["label"], "eye": jv["eye"]})
+			views.push_front({"p": null, "focus": jv["focus"], "close": true, "label": jv["label"], "eye": jv["eye"], "big": 1.5})
 	if game.autotest and game.crew.humans().is_empty():
 		away.clear()
 	for p in away:
@@ -632,7 +632,7 @@ func _update_camera_views(delta: float) -> void:
 			continue
 		var v: Dictionary = views[i]
 		var slump_view: bool = v["close"] and game._slump_of(v["p"]) != null
-		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else 1.0)
+		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else float(v.get("big", 1.0)))
 		var r := Rect2()
 		if v["close"]:
 			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else game.close_ups.height_group(v["p"]) == "street"
