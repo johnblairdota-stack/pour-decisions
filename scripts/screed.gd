@@ -395,6 +395,8 @@ func _pose(p, delta: float) -> void:
 	var arm_dn_r := Vector3(-0.75 - 0.15 * sw, 0, -0.25)
 	var arm_dn_l := Vector3(-0.75 + 0.15 * sw, 0, 0.25)
 	p.pose_arms(arm_up_r.lerp(arm_dn_r, e), arm_up_l.lerp(arm_dn_l, e))
+	# Sitting back against the board's drag, rocking with each saw stroke
+	p.lean((-0.2 + 0.06 * sw) * e if _working else 0.05 * e, e)
 
 func clear() -> void:
 	_dump()

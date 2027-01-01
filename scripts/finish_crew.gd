@@ -285,6 +285,7 @@ func _float(p, delta: float) -> void:
 			var rise: float = p.global_position.y + 1.22 - prop.global_position.y
 			pole.rotation.x = asin(clampf(rise / 4.8, -0.9, 0.9))
 	p.pose_arms(Vector3(-1.2, 0, -0.25), Vector3(-1.0, 0, 0.25))
+	p.lean(0.12, 0.8)     # (weight forward on the pole)
 	var on_slab: bool = pour.height_at(head - pour.global_position) > pour.SLAB * 0.6
 	var r := _work_float(p, hd[0], hd[1], hold and on_slab, delta)
 	if hold and on_slab and fmod(float(st["slide"]), 1.1) < delta * 3.0:
@@ -349,6 +350,7 @@ func _broom_work(p, delta: float) -> void:
 				hnd.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, -PI * 0.5), (a + hands) * 0.5)
 				hnd.scale = Vector3(1, ln, 1)
 	p.pose_arms(Vector3(-0.9, 0, -0.2), Vector3(-0.8 + (0.15 * sin(game.phase_t * 9.0) if hold and moving else 0.0), 0, 0.2))
+	p.lean(0.18 + (0.05 * sin(game.phase_t * 9.0) if hold and moving else 0.0), 0.6)     # (pushing the broom)
 	var r := _work_broom(p, hd[0], hd[1], hold and (moving or p.bot), delta)
 	if hold and moving and fmod(game.phase_t, 0.45) < delta:
 		game.sfx.hit("scrape")
