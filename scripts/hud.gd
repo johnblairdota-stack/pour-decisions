@@ -610,6 +610,8 @@ func set_bottom_inset(h: float) -> void:
 	assembly.lift = h
 	if facts != null:
 		UI.place(facts, Vector2(0.5, 1), Vector2(0, -60 - h))
+	if intro_panel != null and _intro_left:
+		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132 - maxf(0.0, h)))
 
 ## The pause hint shows for the first minute of play, then fades for good.
 const PAUSE_HINT_T := 60.0
@@ -772,6 +774,7 @@ var intro_head: Label
 var intro_label: Label
 var _intros: Array = []        # [head, body, colour] waiting their turn
 var _intro_t := 0.0
+var _intro_left := false
 const INTRO_T := 7.0
 
 ## A person's first go at a job: "P2 · CONCRETER · GATE HAND" and what it's for, along
@@ -844,8 +847,10 @@ func _tick_intro(delta: float) -> void:
 	intro_head.add_theme_font_size_override("font_size", 40 if big else 26)
 	intro_label.add_theme_font_size_override("font_size", 30 if big else 22)
 	intro_label.custom_minimum_size = Vector2(900 if big else 640, 0)
-	if it.size() > 4 and bool(it[4]):
-		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132))
+	_intro_left = it.size() > 4 and bool(it[4])
+	if _intro_left:
+		# (above the street band when the screen's split, not cut by its divider: PC round 8, open_flyin_spire)
+		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132 - maxf(0.0, _bottom)))
 	else:
 		UI.place(intro_panel, Vector2(0.5, 1), Vector2(0, -132))
 	intro_panel.visible = true

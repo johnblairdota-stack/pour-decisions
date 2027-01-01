@@ -366,11 +366,12 @@ func _pen_rest(length: float, lens: Array) -> void:
 	_link_sides()
 	si = -1
 	_next()
-	if schwing:
-		g.hud.toast("Set-up day: the Schwing's %.0f m octagonal mast, bolted on the roof, goes down through its floor frames, then the boom" % length, 3.5)
-	else:
-		g.hud.toast("Install day: %.0f m of column goes down into the penetration, then the boom" % length, 3.5)
-	var lines: Array = []
+	# (the day's one-line plan heads the WHO'S WHERE card, not a toast across the top, where it
+	# printed over the first prompt, "SLING THE NEXT LENGTH". PC round 8, open_flyin_spire)
+	var plan := ("Set-up day: the Schwing's %.0f m octagonal mast, bolted on the roof, goes down through its floor frames, then the boom" if schwing
+		else "Install day: %.0f m of column goes down into the penetration, then the boom") % length
+	g.hud.say_quiet(plan)
+	var lines: Array = [plan + "\n"]
 	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
 		if g.crew.crew.get(role) != null:
 			lines.append(ClimbPhone.roll_line(g, role, "pen"))
