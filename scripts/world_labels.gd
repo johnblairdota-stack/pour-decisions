@@ -150,7 +150,7 @@ func declutter_labels() -> void:
 				items.append([e["cap"], 100, "fixed"])
 	for p in m.players:
 		if p.tag and p.tag.visible:
-			p.tag.offset.y = 0.0
+			p.tag.offset = Vector2.ZERO
 			items.append([p.tag, 80 if not p.bot else 70, "nudge"])
 		if p.prompt:
 			p.prompt.visible = true   # (back again whenever there's room)
@@ -206,6 +206,17 @@ func declutter_labels() -> void:
 		if it[2] == "fixed":
 			# (a hand sign is its caption plus the hand and icon above it)
 			r = Rect2(r.position.x, r.position.y - r.size.y * 2.8, r.size.x, r.size.y * 3.8)
+		# (a person's name tag that runs under a HUD card on its right slides left, clear of it: the climb
+		# day's job card cut "P1 · Nev" to "P1 · Ne". Clip review round 8, sp_climb_pipe)
+		if it[1] >= 70 and it[2] == "nudge" and l.offset.x == 0.0:
+			for h in hud_rects:
+				var hr: Rect2 = h
+				if r.intersects(hr) and r.position.x < hr.position.x:
+					var over := r.end.x - (hr.position.x - 8.0)
+					var th := l.font_size * 1.25 * float(l.text.count("\n") + 1)   # (the tag's height, in its own px)
+					l.offset.x = -over * th / maxf(1.0, r.size.y)
+					r.position.x -= over
+					break
 		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r, hud_rects) or not screen.encloses(r))
 		if under_hud or _hits(r, placed):
 			if it[2] == "hide":
