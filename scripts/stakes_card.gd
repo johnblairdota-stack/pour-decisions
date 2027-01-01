@@ -105,6 +105,10 @@ func _show(head: String, line: String, col: Color) -> void:
 		sb.border_color = col
 	_panel.visible = true
 	_panel.modulate.a = 1.0
+	# (clear of the gauge before its first frame is drawn, not a frame later: PC check, 1 Jan, saw it
+	# jump down 0.1 s in)
+	_panel.reset_size()
+	_clear_of_gauge()
 	_panel.pivot_offset = _panel.size * 0.5
 	_panel.scale = Vector2(0.8, 0.8)
 	create_tween().tween_property(_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
