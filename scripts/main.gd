@@ -548,6 +548,10 @@ func _ready() -> void:
 	pause_menu = PauseScript.new()
 	add_child(pause_menu)
 	pause_menu.setup(self)
+	if args.has("--pausewalk"):
+		var walk: Node = preload("res://scripts/pause_walk.gd").new()   # (dev: the rl_pause set scene)
+		add_child(walk)
+		walk.setup(self)
 	perf = PerfScript.new()
 	add_child(perf)
 	perf.setup(self)

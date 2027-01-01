@@ -124,6 +124,10 @@ A take of the top-out (`tut_topout`, `rl_topout`, `sp_topout`) or of the Bowen H
 past the top-out screen. Builds from before 30 Dec quit one second after it, so those scenes come
 out CUT SHORT when an older build is filmed. That's the old build, not the scene.
 
+Never film with a minimized window: a minimized Godot window stops drawing in the menu, the
+fly-ins and free roam, so those takes freeze on one frame (and show square patches) and then jump
+ahead. Use a normal window placed off screen instead (`--position -3000,0`).
+
 ## Scoring a set: the expert critics
 
 `CRITICS.md` holds twelve critic roles, each with a different excellence and its own 0-10 score:

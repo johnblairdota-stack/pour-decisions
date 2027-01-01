@@ -6,6 +6,7 @@
 #   GODOT=/path/to/godot tools/replay/take.sh <scene> <here|git ref> <out dir> [seconds limit]
 #   e.g. tools/replay/take.sh tut_slump r20261221-1022 /tmp/takes
 #        tools/replay/take.sh tut_slump here /tmp/takes
+# TAKE_FPS=3 films 3 pictures a second instead of 10 (about 3x quicker in the cloud).
 # In the cloud it draws only the frames it keeps (--replayfast); pictures come out washed out
 # (software GL), fine for movement and timing, not for colour.
 set -euo pipefail
@@ -40,6 +41,6 @@ ud=$(mktemp -d)
 # shellcheck disable=SC2086
 XDG_DATA_HOME="$ud" timeout "$limit" xvfb-run -a -s "-screen 0 1600x900x24" "$G" --rendering-driver opengl3 \
   --path "$dir" --resolution 1280x720 --fixed-fps 30 -s res://tools/replay/take_wrap.gd -- --autotest --nophones \
-  --replay="$out" --replaytag="$scene@$tag" --replayfps=10 --replayfast $flags > "$out/$scene@$tag.log" 2>&1 || true
+  --replay="$out" --replaytag="$scene@$tag" --replayfps=${TAKE_FPS:-10} --replayfast $flags > "$out/$scene@$tag.log" 2>&1 || true
 rm -rf "$ud"
 ls -d "$out"/*-"$scene@$tag" | tail -1
