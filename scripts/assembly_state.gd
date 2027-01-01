@@ -76,12 +76,9 @@ func assembly_state() -> Dictionary:
 				slot += 1
 			if s < 0:
 				continue   # (sent back or pulling out: its chip goes at once. Round 7: a red TOO OLD chip hung 30 s and slid under the queue)
-			# (age -1: no age chip while the line's primed, nor in the tutorial till it's getting old, as on the
-			# trucks themselves: round 4 onboarding, the ages buried the start-up lesson)
-			var age := float(t["age"])
-			if not m.ops.primed or m.tutorial and age <= m.line.AGE_WARN:
-				age = -1.0
-			(d["trucks"] as Array).append({"id": (t["node"] as Node).get_instance_id(), "slot": s, "age": age})
+			# (the age chip stays on the truck cards, on its plate, even while the floating ages over the trucks
+			# are hidden: cloud critics 31 Dec, blank drums lost the one slow-building pressure cue)
+			(d["trucks"] as Array).append({"id": (t["node"] as Node).get_instance_id(), "slot": s, "age": float(t["age"])})
 	if m.phase in ["columns", "deck", "setup", "climb", "mastclimb", "inspect", "pour", "screed"]:
 		for role in m.hud.CREW_ORDER:
 			var p = m.crew.crew.get(role) if m.crew != null else null
