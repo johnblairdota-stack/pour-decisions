@@ -106,8 +106,8 @@ func _build() -> void:
 	var sh := get_viewport().get_visible_rect().size.y if get_viewport() != null else 900.0
 	for i in mini(clampi(int((sh * BAND_Y - 62.0) / 39.0), 2, 6), top):      # (as many as fit over the hoarding)
 		rail.add_child(_row("L%02d" % (top - i)))
-	if top <= 0:
-		rail.add_child(_row("NO FLOORS OPEN"))
+	# (no "NO FLOORS OPEN" row when there are none: the hoarding and the plate say it. Critics, PC
+	# round 8: "not open" was said three times)
 	# the hoarding
 	var h := Hoarding.new()
 	_hoard = h
@@ -129,7 +129,7 @@ func _build() -> void:
 	ph.add_child(pv)
 	pv.add_child(UI.head(String(card.get("caption", nm)), 24, UI.GOLD))
 	pv.add_child(UI.head("NOT OPEN YET", 50, UI.BONE))
-	pv.add_child(UI.label("You can't start a pour here. Pick another tower.", 24, Color("d5d2c8"), 0))
+	pv.add_child(UI.label("Pick another tower to pour.", 24, Color("d5d2c8"), 0))
 	# the buttons: A's off, B goes back to the hand
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 22)
