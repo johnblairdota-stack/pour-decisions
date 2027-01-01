@@ -1460,8 +1460,9 @@ func kill_pump(p) -> void:
 		if react < float(row[0]):
 			var at: Vector3 = PUMP_POS + Vector3(0, 3.2, 0)
 			game.score.award(p, int(row[1]), "Spikes killed", at)
-			# (big and held: the kill used to answer with a small pop lost in the sky. Clip review round 3)
-			game.world_labels.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"), 1.8)
+			# (normal size: the big result card says it on screen now, stakes_card.gd; a big word here too
+			# said it twice and sat behind the gauge close-up. Clip review round 6)
+			game.world_labels.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"))
 			break
 	game.sfx.hit("thunk")
 	# (killed: the pressure lets go in a puff, and the pump settles on its legs)
