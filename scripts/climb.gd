@@ -75,7 +75,23 @@ const PLATFORM_DROP := 0.85 # work platform this far below the joint: the pins s
 const WIND_GRACE := 2.0     # s the driver waits for "dog everything" before holding anyway
 const ZONE_R := 14.0        # m: the crane's zoning keeps the hook this close to the landing while it's dogged
 const LAYDOWN := Vector3(1.0, 0.0, 10.5)   # where the next section stands on the street, waiting to be slung
-const SLING_TIME := 2.2     # s of slinging: four legs onto the section's top lugs
+const SLING_TIME := 3.3     # s of slinging: four legs onto the section's top lugs, then the two tag lines
+## The slinger clips 6 things on at the laydown, one at a time: the four sling legs onto the top
+## lugs, then a tag line onto each of two opposite bottom corners (on a real lift the dogger fits the
+## tag lines before the load leaves the ground: nobody reaches up for them once it's flying). So
+## sling_prog runs 0..1 over 6 clips, and the legs are done at SLING_LEGS.
+const SLING_CLIPS := 6.0
+## Each climb-day seat's pay for one section, in points (score.gd turns them into dollars: $10 a
+## point, times the row's RATE). Evened out on 2 Jan 2027 (John: "more work and balanced pay"): an
+## all-bot level 4 climb paid the tag line seat $2,600, the slinging dogger $550 and the Breather
+## $100; now every seat lands in about $1,600 to $2,400 for the day's two sections, and still only
+## for work the lift needs (PAY RULE). The rigger's and second rigger's bolts pay in mast_bolts.gd.
+const LAND_PAY := 50        # the dogman, a section landed (less 10 a knock, never under 20; RATE 2)
+const TAG_PAY := 35.0       # each tag line, for a full TAG_FULL_T of it taut in the hands (RATE 2)
+const STEADY_PAY := 20      # each tag line, both on and the load dead steady
+const SLING_PAY := 45       # the slinger, four legs on at the laydown
+const TAGS_ON_PAY := 30     # the slinger, the two tag lines clipped on before it leaves the ground
+const SLING_LEGS := 4.0 / 6.0
 const LIFT_K := 2.8         # the crane hoists this much faster lifting off the laydown
 ## The gin wheel at the deck edge the pin sets come up on: just past the
 ## slab's +z edge, by the pin sets station.
@@ -918,7 +934,7 @@ func _land() -> void:
 	game.pop("Landed!", load.position + Vector3(0, LS + 0.9, 0), Color("7cd992"))
 	var dogger = _dogman if _dogman != null else dog_bot
 	if dogger != null:
-		game.score.award(dogger, maxi(20, 60 - 10 * knocks), "Sections landed")
+		game.score.award(dogger, maxi(20, LAND_PAY - 10 * knocks), "Sections landed")
 	if cab_seat != null and cab_seat.cab != null:
 		# (and the crane op who flew it in: cab_rules.gd)
 		cab_seat.pay(knocks)
@@ -929,11 +945,11 @@ func _land() -> void:
 		# lands earns nothing
 		var w := clampf(float(_tag_work[n]) / TAG_FULL_T, 0.0, 1.0)
 		if _taggers[n] != null and w > 0.0:
-			game.score.award(_taggers[n], roundi(20.0 * w), "Tag line")
+			game.score.award(_taggers[n], roundi(TAG_PAY * w), "Tag line")
 	# Both lines on for a good while: the load came in dead steady
 	if _taggers[0] != null and _taggers[1] != null and _steady_t > 3.0:
 		for n in 2:
-			game.score.award(_taggers[n], 10, "Both lines on")
+			game.score.award(_taggers[n], STEADY_PAY, "Both lines on")
 	_taggers = [null, null]
 	_tag_work = [0.0, 0.0]
 	_steady_t = 0.0
@@ -1869,12 +1885,17 @@ func hook_ready() -> bool:
 
 ## Slinging: four legs onto the top lugs, then "take it up".
 func sling(p, delta: float) -> void:
+	var was := sling_prog
 	sling_prog = minf(1.0, sling_prog + delta / SLING_TIME)
 	p.face(LAYDOWN)
 	p.set_arms(-2.6 + 0.3 * sin(_t * 9.0), -2.6 - 0.3 * sin(_t * 9.0))
+	if was < SLING_LEGS - 0.001 and sling_prog >= SLING_LEGS - 0.001:
+		# (four legs on: now the tag lines, one on each of two opposite bottom corners)
+		game.score.award(p, SLING_PAY, "Slinging")
+		p.bark("Tag lines on")
 	if sling_prog >= 1.0:
 		load_state = "lift"
-		game.score.award(p, 15, "Slinging")
+		game.score.award(p, TAGS_ON_PAY, "Tag lines on")
 		game.sfx.say(RADIO["HOIST"])
 		game.haptic(p, "60")
 		p.bark("Take it up!")
@@ -1893,7 +1914,7 @@ func _draw_crane() -> void:
 	var hook_pos := Vector3(trolley_xz.x, CRANE_H - cable_len, trolley_xz.y)
 	if crane_busy() and load_state == "laydown":
 		# Hook down over the laydown; the slings go on one leg at a time
-		var legs := int(floor(sling_prog * 4.0 + 0.001))
+		var legs := mini(4, int(floor(sling_prog * SLING_CLIPS + 0.001)))
 		var corners0 := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
 		for i in 4:
 			if i < legs:
@@ -2482,14 +2503,14 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 					# Each of the 4 legs: slide its hook onto a lug, flick the latch shut
 					# (Motion CLIP), or hold A at the old pace
 					Motion.ask(p, Motion.CLIP)
-					p.cue("action", "sling it" + Motion.how(p, Motion.CLIP), sling_prog, true)
+					p.cue("action", ("tag lines on" if sling_prog >= SLING_LEGS - 0.001 else "sling it") + Motion.how(p, Motion.CLIP), sling_prog, true)
 					p.gold(not p.bot and hook_ready())
 					if p.action_held():
 						sling(p, delta)
 					elif not p.bot_hands():
 						var hk: Dictionary = Motion.clip(p)
-						var leg: float = floorf(sling_prog * 4.0 + 0.001)
-						var want: float = (leg + (1.0 if hk["snap"] else float(hk["thread"]) * 0.8)) / 4.0
+						var leg: float = floorf(sling_prog * SLING_CLIPS + 0.001)
+						var want: float = (leg + (1.0 if hk["snap"] else float(hk["thread"]) * 0.8)) / SLING_CLIPS
 						if want > sling_prog:
 							sling(p, (want - sling_prog) * SLING_TIME)
 						if hk["snap"]:

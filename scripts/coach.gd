@@ -146,7 +146,7 @@ func _tip(p) -> String:
 				if climb.needs_sling() and not climb.gear_out:
 					return "Carry it to the LAYDOWN." if p.held_kind == "gear" else "Grab the LIFTING GEAR off the racking: A."
 				if climb.needs_sling():
-					return "Hold A at the LAYDOWN to sling it." if climb.hook_ready() or p.position.distance_to(climb.LAYDOWN) > 3.5 else "Wait for the hook, then hold A."
+					return ("Hold A at the LAYDOWN: the TAG LINES on." if climb.sling_prog >= climb.SLING_LEGS else "Hold A at the LAYDOWN to sling it.") if climb.hook_ready() or p.position.distance_to(climb.LAYDOWN) > 3.5 else "Wait for the hook, then hold A."
 				if climb.needs_pins():
 					if p.held_kind == "pins":
 						return "Take the bag to the HAUL ROPE: A."
@@ -160,7 +160,13 @@ func _tip(p) -> String:
 						return "Smoko run: down to the COFFEE VAN at the gate, hold A."
 					"back":
 						return "Up the hoist with the tray. Hand each order over: A."
-				return "Nothing to do. Have a breather."
+				if p.busy == "mate":
+					return "Bolting the opposite corners: same buttons as the rigger."
+				if climb.stage == "pin" and climb.bolts.mate_wanted():
+					return "Go to RIGGER and press A: help bolt up."
+				if climb.stage in ["jack", "fly", "guide", "roll"]:
+					return "Wait by the RIGGER: the next section's yours to bolt too."
+				return ""
 			"boom":
 				if climb.stage in ["jack", "fly"]:
 					return "Wait at DOGMAN for the load."
@@ -173,8 +179,6 @@ func _tip(p) -> String:
 					return "Wait at TAG LINE, then hold A."
 				if p.busy == "mate":
 					return "Bolting the opposite corners: same buttons as the rigger."
-				if climb.stage == "pin" and climb.bolts.mate_wanted():
-					return "Go to RIGGER and press A: help bolt up."
 			"hose":
 				if climb.stage in ["fly", "guide"]:
 					if climb.tag_hand2 == p:

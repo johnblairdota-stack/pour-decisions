@@ -149,7 +149,7 @@ const ROLE_ASK := {
 }
 ## On Riverlight's lattice climb days each job works a climb trade too (trades.gd CLIMB_SEAT).
 ## Spire's column climb has its own (mast_climb.gd CLIMB_JOB).
-const ROLE_CLIMB := {"boom": "Climb days: Dogger, the dogman", "line": "Climb days: Dogger, slings the sections and sends the bolts up", "poker": "Climb days: Dogger on the tag line", "pump": "Climb days: Rigger, bolts the new sections on", "screed": "", "hose": "Climb days: Dogger on tag line 2"}
+const ROLE_CLIMB := {"boom": "Climb days: Dogger, the dogman", "line": "Climb days: Dogger, slings the sections and sends the bolts up", "poker": "Climb days: Dogger on the tag line", "pump": "Climb days: Rigger, jacks the frame and bolts the new sections on", "screed": "Climb days: Second rigger, bolts the opposite corners and does the smoko run", "hose": "Climb days: Dogger on tag line 2"}
 ## The job ticket: what each job is for and its steps on a pour, in order,
 ## as the phone shows it (with the live step highlighted), the pause menu's
 ## "Your job" card and the toolbox talk. Each step: [button ("stick" for the
@@ -203,7 +203,7 @@ const ROLE_HOW := {
 		"climb": [["stick", "push to a call: TROLLEY OUT / IN, SLEW LEFT / RIGHT · let go: STOP"], ["A", "hold: LOWER (when the ghost's four legs sit on their spots)"], ["X", "hold: HOIST"], ["Y", "hold: EASY · twice: ALL STOP"], ["A", "+ X together: DOG EVERYTHING (wind over the limit)"]],
 	},
 	"line": {
-		"climb": [["A", "hold at the LAYDOWN to sling the next section"], ["A", "a BOLT BAG off the racking, up the HAUL ROPE"]],
+		"climb": [["A", "hold at the LAYDOWN: four sling legs on, then the two tag lines"], ["A", "a BOLT BAG off the racking, up the HAUL ROPE"]],
 	},
 	"pump": {
 		"climb": [["A", "jack the frame · roll the section in"], ["stick", "sit it down true, A: podger"], ["A", "bolt in · hold: nut on"], ["A", "hold the torque wrench, let go in the green"], ["A", "hold: paint mark"]],
@@ -215,7 +215,7 @@ const ROLE_HOW := {
 		"climb": [["A", "grab TAG LINE 2 where the load comes in over the slab"], ["stick", "walk with the load: run out of line and it's gone"], ["A", "take in slack hand over hand, or hold A (pull to turn it square)"], ["X", "hold: give slack when it pulls"], ["B", "let go"]],
 	},
 	"screed": {
-		"climb": [["stick", "a breather: show off with the board"]],
+		"climb": [["A", "at RIGGER once a section's in: help bolt up the opposite corners"], ["A", "bolt in · hold: nut on · torque in the green · paint mark"], ["A", "the smoko run: COFFEE VAN at the gate, orders round the crew"]],
 	},
 }
 
