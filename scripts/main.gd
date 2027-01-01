@@ -2699,7 +2699,15 @@ func _handle_player(p, delta: float) -> void:
 			# (the hose hand calls the concrete: you keep the boom over them. Their name on the
 			# chip, so the boom op has a job on screen: clip review round 2, 30 Dec, had none)
 			var hn: String = String(crew.crew[hose_holder.role].char_name).capitalize() if crew.crew.has(hose_holder.role) else "the line hand"
-			p.cue("↔", "steer: keep over " + hn)
+			var on_him := true
+			if not p.bot:
+				# (a ring round the hose hand, a dot under the boom tip: boom_ring.gd)
+				if _boom_ring == null:
+					_boom_ring = BoomRing.new()
+					add_child(_boom_ring)
+					_boom_ring.setup(self, HOSE_REACH)
+				on_him = _boom_ring.draw(hose_holder.position, hose_anchor(), HOSE_REACH)
+			p.cue("↔", ("steer: on " if on_him else "steer back to ") + hn)
 		elif trouble and line.pumping:
 			p.cue("action", "STOP pumping!", -1.0, true, Vector2(-1, -1), true)
 		elif trouble:
@@ -2973,6 +2981,8 @@ var ops                         # the start-up and the washout (ops.gd)
 var hose_holder = null          # the hose hand on the end hose, if anyone
 var hose_call := false          # the hose hand's calling for concrete (holding A)
 const BOOT_SINK := 0.06         # m the crew's boots sink into the wet concrete
+const BoomRing := preload("res://scripts/boom_ring.gd")
+var _boom_ring                   # the boom op's target round the hose hand (boom_ring.gd)
 const HOSE_REACH := 2.0         # m the end hose reaches from under the boom tip
 const HOSE_QUIET := 6.0         # s without a call before a bot boom carries on regardless
 var _hose_quiet_t := 0.0
