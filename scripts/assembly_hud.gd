@@ -310,6 +310,12 @@ func _pulse(rate := 2.0) -> float:
 
 # ------------------------------------------------------------------ the tower
 
+## Where the kit up the right side starts on the screen (px, the riser's left edge less a margin):
+## floating words that would run under it wait till they're clear (world_labels.gd).
+func rail_x() -> float:
+	var k := size.y / 900.0
+	return get_global_transform_with_canvas().origin.x + size.x - (_w - _riser_x() + 6.0) * k
+
 func _tower_x() -> Vector2:
 	return Vector2(_w - 84.0, _w - 44.0)   # its two legs
 

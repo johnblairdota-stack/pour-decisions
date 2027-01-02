@@ -196,6 +196,10 @@ func declutter_labels() -> void:
 	var hud_rects: Array = m.hud.keep_out_rects() if m.hud != null and m.hud.has_method("keep_out_rects") else []
 	# (and a label that would be cut by the screen's edge, "48 MIN" shown as "IN", waits till it's all in)
 	var screen := m.get_viewport().get_visible_rect().grow(-4.0)
+	# (and short of the kit up the right side: it's drawn in lines, so no box of it is in keep_out_rects,
+	# and a truck's docket ran on under it, "Riverligh". Clip review round 8, rl_startup)
+	if m.hud != null and m.hud.assembly_on and m.hud.assembly != null and m.hud.assembly.is_visible_in_tree():
+		screen.end.x = minf(screen.end.x, m.hud.assembly.rail_x())
 	for it in items:
 		var l: Label3D = it[0]
 		var shown := true
