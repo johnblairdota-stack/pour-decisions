@@ -140,7 +140,8 @@ static func _lattice(g, tall: float) -> Dictionary:
 							done += 1
 				d["mine_bolts"] = own
 				d["count"] = "%d/%d" % [done, own.size()]
-				d["now"] = String(d["now"]) + " · your corners"
+				# (short, so it isn't cut to "· your…" in the card, PC film 2 Jan)
+				d["now"] = "Your corners: " + ["nip up", "torque", "paint marks"][clampi(int(b.pass_n) - 1, 0, 2)] if b.walk.is_empty() else "Walk-round: the bare nuts"
 	elif String(c.stage) == "jack":
 		var n2 := int(ceil((c.LS + c.CLEAR) / c.STROKE))
 		d["count"] = "%d/%d" % [int(floor(c.lifted / c.STROKE + 0.001)), n2]
