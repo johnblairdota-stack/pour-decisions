@@ -116,6 +116,31 @@ static func _lattice(g, tall: float) -> Dictionary:
 			p = rj["who"]
 		if String(c.stage) == "pin":
 			d["now"] = String(b.pass_word()).capitalize() if b.walk.is_empty() else "Walk-round: paint the bare nuts"
+		# The second rigger (the screeder's seat today): a person bolting the opposite corners, or
+		# wanted on them, gets the card, with YOUR JOB, their own 4 bolts' count and their corners
+		# ringed on the chart, while the rigger's a bot. (PC film of PR 458, 2 Jan: the card was the
+		# rigger bot's, so P1 was never told in big words which corners were theirs)
+		var second = g.crew.crew.get("screed") if g.crew != null else null
+		var mj: Dictionary = b.job_of_key("mate")
+		var mate = mj.get("who")
+		if mate == null and second != null and not second.bot and String(c.stage) == "pin" and b.mate_wanted():
+			mate = second
+		if mate != null and is_instance_valid(mate) and not mate.bot and (p == null or p.bot):
+			p = mate
+			role = "screed"
+			if mj.is_empty():
+				d["now"] = "Help bolt up: at RIGGER, press A"
+			else:
+				var own: Array = []
+				var done := 0
+				for i in b.st.size():
+					if b.corner_of(i) in b.SIDE["mate"]:
+						own.append(i)
+						if int(b.st[i]) >= need:
+							done += 1
+				d["mine_bolts"] = own
+				d["count"] = "%d/%d" % [done, own.size()]
+				d["now"] = String(d["now"]) + " · your corners"
 	elif String(c.stage) == "jack":
 		var n2 := int(ceil((c.LS + c.CLEAR) / c.STROKE))
 		d["count"] = "%d/%d" % [int(floor(c.lifted / c.STROKE + 0.001)), n2]
