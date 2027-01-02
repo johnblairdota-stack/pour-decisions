@@ -500,6 +500,13 @@ func _go(s: String) -> void:
 	step_t = 0.0
 	hold = 0.0
 	_nagged = false
+	# (the pump's just been started: its diesel catches with a puff, the needle kicks and the
+	# trailer judders. Round 6 feel critic, rl_tour/tut_startup: "the gauge stays 0 on START")
+	if s == "air" and game.line != null and not truck:
+		var at: Vector3 = game.line.PUMP_POS + Vector3(0, 1.6, 0)
+		game.impact.steam(at, Vector3(0, 1, 0), 12, Color(0.35, 0.36, 0.38, 0.6))
+		game.impact.jolt(game.line.PUMP_POS, 0.18)
+		game.line.pressure = maxf(game.line.pressure, 18.0)
 	match s:
 		"slurry_out":
 			left = SLURRY

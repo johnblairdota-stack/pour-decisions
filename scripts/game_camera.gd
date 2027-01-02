@@ -543,6 +543,7 @@ func _update_camera_views(delta: float) -> void:
 	_menu_shift = move_toward(_menu_shift, 1.0 if game.phase == "select" else 0.0, delta * 1.6)
 	game.camera.h_offset = 0.0
 	game.menu_tower.menu_frame_crew(delta)
+	game.camera.h_offset += _erect_shift(delta)   # (after the menu's own slide, which sets it outright)
 	game.menu_tower.update_menu_floors(delta)
 	game.slab_end.update_photo()
 	game.close_ups.update_band(delta, down, mid, split_e)
@@ -772,3 +773,21 @@ func _update_camera_views(delta: float) -> void:
 			else:
 				game._close_targets.append(target)
 	game.close_ups.update_gauge_pop()
+
+
+## On an erection day the day's checklist and the step card fill the right of the screen, and the crew
+## working the joint ended up under them, their "YOUR TURN" and "WAITING ON" words printed through
+## the list (round 6 sp_install_joint, sp_install_adaptor). The view slides right a little so the work
+## sits left of the list: a sideways shift of the picture, the camera's angle unchanged.
+var _erect_k := 0.0
+const ERECT_SHIFT := 0.08     # of the screen's width
+func _erect_shift(delta: float) -> float:
+	var on: bool = game.phase == "mastclimb" and game.hud.assembly_on and game.mast != null \
+		and game.mast.get_script() != null and String(game.mast.get_script().resource_path).ends_with("mast_erect.gd")
+	_erect_k = move_toward(_erect_k, 1.0 if on else 0.0, delta * 1.5)
+	if _erect_k <= 0.0:
+		return 0.0
+	var vs: Vector2 = game.get_viewport().get_visible_rect().size
+	var d: float = game.camera.global_position.distance_to(game.cam_focus)
+	var half_w: float = d * tan(deg_to_rad(game.camera.fov * 0.5)) * vs.x / maxf(1.0, vs.y)
+	return ERECT_SHIFT * 2.0 * half_w * smoothstep(0.0, 1.0, _erect_k)

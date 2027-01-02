@@ -1095,6 +1095,11 @@ func _draw_who(j: Dictionary) -> void:
 		if l == null or not is_instance_valid(l):
 			l = F.label3d("", 54, Color("ffc72c"))
 			l.no_depth_test = true
+			# (drawn over the crew's name tags and job icons, with a heavier edge: round 6 sp_install_joint,
+			# "YOUR TURN" was broken up by the icons sitting on top of it)
+			l.render_priority = 20
+			l.outline_render_priority = 19
+			l.outline_size = 20
 			add_child(l)
 			_who[p] = l
 		var tt := turn_text(p, j)
