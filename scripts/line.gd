@@ -33,6 +33,7 @@ signal whip
 
 const Trades := preload("res://scripts/trades.gd")
 const BoomTruck := preload("res://scripts/boom_truck.gd")
+const BoomClamp := preload("res://scripts/boom_clamp.gd")
 const F := preload("res://scripts/factory.gd")
 const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
@@ -246,7 +247,7 @@ const SPIT_WEAR := 0.6
 const SET_TIME := 40.0                   # s concrete can stand still in the line before it blocks
 const CLIMB_SPEED := 4.5                 # m/s on the ladder
 const MAX_AGE := 90.0                    # minutes from batching: the usual guideline
-const AGE_WARN := 78.0                   # minutes: the age tag turns amber, it'll go over soon
+const AGE_WARN := 65.0                   # minutes: the age tag turns amber, it'll go over soon
 # The slump test (AS 1012.3.1) against the order (AS 1379): a 100 mm pump mix,
 # ±20 mm for an order in the 80 to 110 mm band. The plant holds back some
 # water, written on the docket, that may be added on site (then mix and test
@@ -383,6 +384,7 @@ var _restart_t := 0.0
 var _tripped_t := 0.0
 
 # Joints (each a clamp) and the pipe sections between them
+var boomclamp = null         # the boom truck's tip clamp (boom_clamp.gd), or null
 var clamps: Array = []       # {pos, node, ha, hb, pin, crust, gasket, label, mat, pinned, present, open, crust_amt}
 var sections: Array = []     # {a, b, node, plug}
 var riser_top := 0.0
@@ -1152,6 +1154,12 @@ func rebuild_riser() -> void:
 		if STACK or COLUMN:
 			sm.material_override = F.color_mat(Color("c4281c"))     # (SCP's line up the column is red)
 		sections.append({"a": a, "b": b, "node": sm})
+	# (the boom truck: the clamp at the boom's tip, where the end hose couples on. It's changed
+	# with the boom brought down, boom_clamp.gd)
+	boomclamp = null
+	if kit == "truck" and game != null and game.get("bowen") == true:
+		boomclamp = BoomClamp.new(self)
+		boomclamp.add()
 	for b in brackets:
 		b.queue_free()
 	brackets.clear()
@@ -1460,8 +1468,9 @@ func kill_pump(p) -> void:
 		if react < float(row[0]):
 			var at: Vector3 = PUMP_POS + Vector3(0, 3.2, 0)
 			game.score.award(p, int(row[1]), "Spikes killed", at)
-			# (big and held: the kill used to answer with a small pop lost in the sky. Clip review round 3)
-			game.world_labels.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"), 1.8)
+			# (normal size: the big result card says it on screen now, stakes_card.gd; a big word here too
+			# said it twice and sat behind the gauge close-up. Clip review round 6)
+			game.world_labels.pop("%s · %.2f s" % [row[2], react], at + Vector3(0, 0.8, 0), Color("7cd992") if react < 1.0 else Color("ffc72c"))
 			break
 	game.sfx.hit("thunk")
 	# (killed: the pressure lets go in a puff, and the pump settles on its legs)
@@ -1607,7 +1616,7 @@ func _block(from_bad: bool, heralded := false) -> void:
 	block_s = randi_range(mini(lo, _fault_top() - 1), maxi(0, _fault_top() - 1))
 	if force_top_block:
 		force_top_block = false
-		block_s = clamps.size() - 2        # (dev --trucktest: the plug in the top section)
+		block_s = _fault_top() - 1        # (dev --trucktest: the plug in the top section)
 	# On a long riser the gauge and the pump's stroke put the plug within a few pipes: the ones
 	# below are chalked dull already, so it's three or four knocks to find, not thirty
 	if kit == "tower" and sections.size() > 6 and block_s >= 3:
@@ -1648,6 +1657,8 @@ func _block(from_bad: bool, heralded := false) -> void:
 ## when it turned in under the slab).
 func _fault_top() -> int:
 	var hi := clamps.size() - 1
+	if boomclamp != null:
+		hi = boomclamp.j - 1   # (the tip clamp is no joint in the pipe: a plug never sits past it)
 	if STACK:
 		while hi > 1 and float(clamps[hi]["pos"].y) > game.work_y + 1.0:
 			hi -= 1
@@ -1671,13 +1682,19 @@ func start_failure(heralded := false) -> void:
 		# Dev (`--midclamp`): the one halfway up, between the deck and the street
 		if OS.get_cmdline_user_args().has("--midclamp"):
 			pick = clamps.size() / 2
+	# (on the boom truck it's the tip clamp that weeps: the boom comes down for it, boom_clamp.gd)
+	if boomclamp != null and clamps[pick]["pinned"]:
+		pick = boomclamp.j
 	fail_i = pick
 	# (the one letting go is an old clamp: its wedge head's mushroomed out)
 	WedgeClamp.set_worn(clamps[pick], true)
 	wear = 0.0
 	stats["jobs"] += 1
 	# (says what the box and the ticket say: between trucks it's swap it now. Round 6 check)
-	game.hud.toast(("C%d weeping: pump off, swap it now, between trucks" if changeover() else "C%d weeping: watch it, change the seal at the changeover") % (pick + 1), 2.2)
+	if boomclamp != null and pick == boomclamp.j:
+		game.hud.toast("Tip clamp weeping: %s" % ("pump off, bring the boom down to swap it" if changeover() else "watch it, the boom comes down for it at the changeover"), 2.2)
+	else:
+		game.hud.toast(("C%d weeping: pump off, swap it now, between trucks" if changeover() else "C%d weeping: watch it, change the seal at the changeover") % (pick + 1), 2.2)
 
 func _burst() -> void:
 	if game.autotest:
@@ -1810,7 +1827,7 @@ func _force_finish() -> void:
 			c[key] = fresh[key]
 		old.queue_free()
 		(c["node"] as Node3D).position = c["pos"]
-		if kit == "truck":
+		if kit == "truck" and not c.get("tip", false):
 			(c["node"] as Node3D).rotation.z = PI * 0.5
 		else:
 			(c["node"] as Node3D).rotation.y = RISER_CLAMP_YAW
@@ -1958,7 +1975,9 @@ func _order_lines(t: Dictionary) -> String:
 		"mpa": load["mpa"] = 32
 		"stone": load["stone"] = 10
 		"site": load["site"] = "Harbour St"
-	return "ORDER   %d MPa · %d mm stone · %s\nDOCKET %d MPa · %d mm stone · %s · %d min" % [order["mpa"], order["stone"], order["site"], load["mpa"], load["stone"], load["site"], int(t["age"])]
+	# (two short lines over the truck: the load's age is on its card along the bottom, and the
+	# phone's docket has the rest; cloud critics 1 Jan: the old three lines covered the trucks)
+	return "ORDER   %d MPa · %d mm · %s\nDOCKET %d MPa · %d mm · %s" % [order["mpa"], order["stone"], order["site"], load["mpa"], load["stone"], load["site"]]
 
 ## The docket for the truck hand's phone: the order against what came on
 ## the truck at the bay (or the one they're testing), its age, the water held
@@ -1999,7 +2018,8 @@ func docket_text(t: Dictionary) -> String:
 	var head := _order_lines(t) + "\n" if kit == "tower" else ""
 	if not t["checked"]:
 		var why: String = t.get("why", "")
-		return head + ("Slump test: %s · " % why if why != "" else "") + "%d L/m³ water held back" % int(WATER_HELD)
+		# (the water held back is on the phone's docket and the slump card, not over the truck)
+		return (head + "Slump test: %s" % why) if why != "" else head.strip_edges()
 	var s := head + "Slump %d mm" % int(t.get("measured", t["slump"]))
 	if not assist():
 		return s
@@ -2239,7 +2259,15 @@ func _update_trucks(delta: float) -> void:
 		# queue, before it pulls up, never halfway through a slump test)
 		if st in ["arrive", "queue"] and game.ops.primed:
 			t["age"] += AGE_RATE * delta
-		_age_tag(t, st)
+		# (no age over the trucks while the line's being primed, when their clocks aren't running,
+		# nor in the tutorial till one's getting old: round 4 onboarding critics, the ages buried
+		# the start-up lesson)
+		if not game.ops.primed or game.tutorial and float(t["age"]) <= AGE_WARN:
+			var tag = (t["node"] as Node3D).get_node_or_null("Age")
+			if tag != null:
+				tag.visible = false
+		else:
+			_age_tag(t, st)
 		if st in ["bay", "check"] and not t["checked"] and float(t["age"]) > MAX_AGE and not t.get("too_old", false):
 			_went_old(t)
 			st = t["state"]
@@ -2249,6 +2277,8 @@ func _update_trucks(delta: float) -> void:
 		drum.rotate_object_local(Vector3.RIGHT, delta * spin)
 		var lab: Label3D = node.get_node("Docket")
 		lab.text = ""
+		# (it steps aside while a pressure spike is being called, so the trucks and the pump stay clear)
+		lab.transparency = 1.0 if gauge_popup() else 0.0
 		# (the truck at the bay carries the call: its docket reads from the
 		# couch; the queue's stay small)
 		var dfs := 52 if st in ["bay", "check", "water", "ready", "docket"] else 34
@@ -2970,7 +3000,8 @@ func _age_tag(t: Dictionary, st: String) -> void:
 		tag.text = "%d MIN · TOO OLD" % int(a)
 		tag.modulate = Color("ff4d4d")
 	else:
-		tag.text = "%d MIN" % int(a)
+		# (in words as well as amber: colour alone doesn't read across a room)
+		tag.text = ("%d MIN · GOING OFF" % int(a)) if a > AGE_WARN else ("%d MIN" % int(a))
 		tag.modulate = Color("ffc72c") if a > AGE_WARN else Color.WHITE
 
 ## An untested load's gone past 90 minutes on the hopper (waiting, or part way
@@ -3118,6 +3149,8 @@ func update(delta: float, in_pour: bool) -> void:
 				m.position = home
 				_hammer_p = null
 	_knock_phase += delta
+	if boomclamp != null:
+		boomclamp.update(delta)
 	_spawning = in_pour
 	_update_trucks(delta)
 	if in_pour:
@@ -3263,7 +3296,9 @@ func update(delta: float, in_pour: bool) -> void:
 				show_label = true
 		lab.visible = show_label and i != fail_i and i != fix_i
 	var mark := fix_i if fix_i >= 0 else fail_i
-	if mark >= 0 and in_pour:
+	# (no "! C4" over the boom truck's tip clamp once the boom's coming down to it: the job card
+	# names it, and the marker piled up on the people there. PC check of PR 459)
+	if mark >= 0 and in_pour and not (boomclamp != null and mark == boomclamp.j and boomclamp.down > 0.0):
 		var mp: Vector3 = clamps[mark]["pos"]
 		beacon.visible = true
 		beacon.position = mp + Vector3(0.6, 0.9 + 0.15 * sin(_knock_phase * 8.0), 0.6)
@@ -4230,6 +4265,8 @@ func _joint_work(p, j: int, delta: float) -> bool:
 		return false
 	var c: Dictionary = clamps[j]
 	p.face(c["pos"])
+	if boomclamp != null and boomclamp.holds_job(p, j):
+		return true
 	var op := _step_name()
 	_worker = p
 	var want := "pipe" if job_kind == "block" else "clamp"

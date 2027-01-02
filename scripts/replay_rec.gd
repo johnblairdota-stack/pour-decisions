@@ -263,6 +263,7 @@ func _end_note(keep_words: bool) -> void:
 ## this makes a bot replay quicker. Game logic runs the same; the game has no GPU particles or
 ## on-screen notifiers that would stop (drop this if it gets some).
 var fast := OS.get_cmdline_user_args().has("--replayfast")
+const PRE_EVERY := 2.0
 var _tick := 0   # ms, the last frame (the clock is real time, so it matches a note's watch)
 
 func _process(frame_delta: float) -> void:
@@ -296,12 +297,15 @@ func _process(frame_delta: float) -> void:
 	if _state_t >= STATE_EVERY:
 		_state_t = 0.0
 		_state()
+	# (a compare take, waiting for its moment: a picture only every PRE_EVERY s, so the cloud draws a
+	# tenth of the frames on the way. Only the take itself is compared)
+	var every := PRE_EVERY if fast and _take_spec != "" and _take_t0 < 0.0 else 1.0 / FPS
 	_shot_t += delta
-	if _shot_t >= 1.0 / FPS - 0.001:
+	if _shot_t >= every - 0.001:
 		_shot_t = 0.0
 		_shot()
 	if fast and game_clock:
-		RenderingServer.render_loop_enabled = _shot_t >= 1.0 / FPS - 3.5 * maxf(delta, 0.001)
+		RenderingServer.render_loop_enabled = _shot_t >= every - 3.5 * maxf(delta, 0.001)
 
 
 static func clock(s: float) -> String:
@@ -599,6 +603,7 @@ func _take() -> void:
 	if _take_t0 < 0.0 and _when_holds():
 		_take_t0 = t
 		_event("take_start", {"take": _take_spec})
+		_shot_t = 0.0   # (the first picture of the take waits for a few drawn frames: --replayfast)
 	if _take_t0 >= 0.0 and t - _take_t0 > _take_len:
 		_event("take_end", {"take": _take_spec})
 		_take_spec = ""
@@ -665,6 +670,12 @@ func _toast(text: String) -> void:
 func _shot() -> void:
 	if DisplayServer.get_name() == "headless":   # (a headless run has no picture: the log only)
 		return
+	# A compare take runs on the game's fixed clock and every picture counts: it waits for the saves
+	# instead of skipping (free roam's city kept the workers busy and ko_ takes came out as a few frames
+	# stretched over the scene: round 5). A playtest skips rather than stutter the game.
+	var take: bool = game_clock and _take_spec != ""
+	if _busy > 2 and take:
+		_drain()
 	if _busy > 2:      # (the disk or the GPU is behind: skip this one rather than queue up)
 		_frames_skipped += 1
 		return
@@ -672,7 +683,7 @@ func _shot() -> void:
 	var path := dir.path_join("frames/f_%06d.jpg" % n)
 	var vt := get_viewport().get_texture()
 	var rd := RenderingServer.get_rendering_device()
-	if _rd_ok and rd != null:
+	if _rd_ok and rd != null and not take:
 		var rid := RenderingServer.texture_get_rd_texture(vt.get_rid())
 		if rid.is_valid():
 			var fmt: RDTextureFormat = rd.texture_get_format(rid)
@@ -681,7 +692,7 @@ func _shot() -> void:
 				var h := fmt.height
 				_busy += 1
 				var err := rd.texture_get_data_async(rid, 0, func(data: PackedByteArray) -> void:
-					_tasks.append(WorkerThreadPool.add_task(_save.bind(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data), path))))
+					_tasks.append(WorkerThreadPool.add_task(_save.bind(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data), path), true)))
 				if err == OK:
 					return
 				_busy -= 1
@@ -690,7 +701,16 @@ func _shot() -> void:
 	if img == null:
 		return
 	_busy += 1
-	_tasks.append(WorkerThreadPool.add_task(_save.bind(img, path)))
+	# (ahead of the game's own background work: the city's, in free roam)
+	_tasks.append(WorkerThreadPool.add_task(_save.bind(img, path), true))
+
+
+## Waits for every picture being saved (a take's: it can't skip one).
+func _drain() -> void:
+	for id in _tasks:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_tasks.clear()
+	_busy = 0   # (their _done calls are still to come: _done never takes it under 0)
 
 
 func _save(img: Image, path: String) -> void:
@@ -703,7 +723,7 @@ func _save(img: Image, path: String) -> void:
 
 
 func _done(ok: bool) -> void:
-	_busy -= 1
+	_busy = maxi(0, _busy - 1)
 	if ok:
 		_frames_saved += 1
 	else:

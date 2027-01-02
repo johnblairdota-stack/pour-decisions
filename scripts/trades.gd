@@ -97,7 +97,9 @@ const TASKS := {
 ## height and sends the pipes up; the top dogger on the deck calls the boom
 ## and adaptor lifts. The crane op listens to both doggers.
 ## Riverlight's lattice climb (climb.gd) sorts its jobs the same way: riggers
-## pin, doggers call and tag.
+## bolt, doggers call, sling and tag. Two riggers bolt each section, one on each
+## pair of opposite corners, as on a real tower climb (the screeder's seat was a
+## "Breather" with nothing to do till 2 Jan 2027: John, "more work and balanced pay").
 const CLIMB_SEAT := {
 	"spire": {"boom": ["pumpy", "Boom op"], "pump": ["rigger", "Top rigger"], "poker": ["rigger", "Lug rigger"],
 		"hose": ["rigger", "Opening rigger"], "line": ["dogger", "Bottom dogger"], "screed": ["dogger", "Top dogger"]},
@@ -110,7 +112,7 @@ const CLIMB_SEAT := {
 	"erect": {"boom": ["pumpy", "Boom op"], "pump": ["rigger", "Rigger"], "poker": ["rigger", "Hook rigger"],
 		"hose": ["pumpy", "Line hand"], "line": ["dogger", "Slinging dogger"], "screed": ["dogger", "Calling dogger"]},
 	"lattice": {"boom": ["dogger", "Dogman"], "line": ["dogger", "Slinging dogger"], "pump": ["rigger", "Rigger"],
-		"poker": ["dogger", "Tag line"], "hose": ["dogger", "Tag line 2"], "screed": ["", "Breather"]},
+		"poker": ["dogger", "Tag line"], "hose": ["dogger", "Tag line 2"], "screed": ["rigger", "Second rigger"]},
 }
 
 ## Climb-day seats a bot always works, never a person (John, 29 Nov: "we don't need the pumpy

@@ -9,6 +9,7 @@ extends RefCounted
 
 const ClimbHats := preload("res://scripts/climb_hats.gd")
 const UI := preload("res://scripts/ui.gd")
+const Trades := preload("res://scripts/trades.gd")
 const CabSeat := preload("res://scripts/cab_seat.gd")
 
 const CARD_T := 9.0          # s the card stays up
@@ -19,7 +20,9 @@ var _on := false
 var _t := 0.0
 var _kind := ""
 var _cash0 := {}             # "P1" -> by_person at the start
-var _cover0 := {}            # role -> covered_t at the start
+var _role0 := {}             # role -> by_role at the start (bots too: the test log's seat-by-seat pay)
+var _cover := {}             # "P1" -> s the leading hand covered them today (by person: the hats
+                             # come off before the card, so the seat they were covered on is gone by then)
 var _seat := {}              # "P1" -> the seat they had, read while the hats were on
 var under := {}              # "P1" -> times walked under a load (drop_zone.gd)
 
@@ -37,6 +40,9 @@ func update(delta: float) -> void:
 			var cab_p = CabSeat.holder(game)
 			for p in game.crew.humans():
 				_seat["P%d" % p.index] = "Crane op" if p == cab_p else ClimbHats.job_name(p.role)
+		for p in game.crew.humans():
+			if p.get("covering"):
+				_cover["P%d" % p.index] = float(_cover.get("P%d" % p.index, 0.0)) + delta
 	elif _on:
 		_end()
 
@@ -47,7 +53,8 @@ func _begin() -> void:
 	_seat = {}
 	under = {}
 	_cash0 = game.score.by_person.duplicate()
-	_cover0 = game.covered_t.duplicate()
+	_role0 = game.score.by_role.duplicate()
+	_cover = {}
 
 ## Someone's walked under a load (drop_zone.gd).
 func walked_under(p) -> void:
@@ -57,6 +64,13 @@ func walked_under(p) -> void:
 func _end() -> void:
 	_on = false
 	var people: Array = game.crew.humans()
+	if game.autotest and _t >= 5.0:
+		# (every seat's pay for the day, bot or person: how even the climb day's work is)
+		var seats: Array = []
+		for role in game.crew.crew:
+			var got := int(game.score.by_role.get(role, 0)) - int(_role0.get(role, 0))
+			seats.append("%s $%d" % [Trades.climb_seat(role, _kind) if _kind != "" else String(role), got])
+		print("[autotest]   climb seat pay: %s" % " / ".join(seats))
 	if people.is_empty() or _t < 5.0:
 		return   # (an all-bot crew, or a day that never really ran: nothing to show)
 	var head := "%s DONE · %d:%02d" % [_day_name(), int(_t) / 60, int(_t) % 60]
@@ -64,7 +78,7 @@ func _end() -> void:
 	for p in people:
 		var key := "P%d" % p.index
 		var cash := int(game.score.by_person.get(key, 0)) - int(_cash0.get(key, 0))
-		var cov := int(round(float(game.covered_t.get(p.role, 0.0)) - float(_cover0.get(p.role, 0.0))))
+		var cov := int(round(float(_cover.get(key, 0.0))))
 		var bits: Array = ["%s %s · %s" % [key, String(p.char_name).to_upper(), String(_seat.get(key, UI.ROLE_NAME.get(p.role, p.role))).to_upper()],
 			("+$%d" % cash) if cash >= 0 else ("-$%d" % -cash)]
 		bits.append("covered %ds" % cov if cov > 0 else "no cover needed")

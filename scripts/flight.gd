@@ -230,11 +230,13 @@ const TOURS := {
 ## Each stop: [s from the stop before, how close (of the game's own camera distance), unused, whose job it is ("" nobody's), what's happening]
 ## (the tour looks from the same angle the game's own camera does, only closer in: that's the angle
 ## the site's built to be seen from. Stood beside each machine it stared at walls and bare ground.)
+# (hopper, pump and ground pulled back from 0.42-0.45: round 6 rl_tour had the camera jammed
+# against the winch house roof with nobody in shot)
 const TOUR_STOPS := {
 	"truck": [0.0, 0.55, 0.0, "line", "Trucks back up to the hopper here"],
-	"hopper": [1.1, 0.42, 0.0, "line", "The concrete goes into the hopper"],
-	"pump": [1.0, 0.42, 0.0, "pump", "The pump pushes it down the line"],
-	"ground": [1.0, 0.45, 0.0, "pump", "Along the ground"],
+	"hopper": [1.1, 0.58, 0.0, "line", "The concrete goes into the hopper"],
+	"pump": [1.0, 0.58, 0.0, "pump", "The pump pushes it down the line"],
+	"ground": [1.0, 0.58, 0.0, "pump", "Along the ground"],
 	"up": [1.5, 0.55, 0.0, "", "Up to the deck"],
 	"column": [1.1, 0.7, 0.0, "boom", "Out along the boom"],
 	"hose": [1.0, 0.55, 0.0, "hose", "And out of the hose"],

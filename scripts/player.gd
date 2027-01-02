@@ -289,7 +289,7 @@ func _star_sparks(amount: int, life: float, burst: bool) -> CPUParticles3D:
 
 ## Who is driving this chibi: a person (keyboard, pad or phone) or a bot.
 func driver() -> Dictionary:
-	return {"index": index, "prefix": prefix, "color": tag_color, "ai": ai, "bot": bot, "remote_id": remote_id, "touched": touched, "char": char_id}
+	return {"index": index, "prefix": prefix, "color": tag_color, "ai": ai, "bot": bot, "remote_id": remote_id, "touched": touched, "char": char_id, "autoplay": autoplay}
 
 func set_driver(d: Dictionary) -> void:
 	index = d["index"]
@@ -299,6 +299,7 @@ func set_driver(d: Dictionary) -> void:
 	bot = d["bot"]
 	remote_id = d["remote_id"]
 	touched = d["touched"]
+	autoplay = bool(d.get("autoplay", false))   # (a test run's --play seat: the person's, so it goes where they go)
 	if d.get("char", "") != "":
 		set_char(d["char"])
 	ai_move = Vector2.ZERO

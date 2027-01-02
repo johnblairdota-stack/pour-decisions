@@ -43,7 +43,7 @@ const ARM_Y := 6.0        # the top of the boom's arms (at the tower end)
 const ARM_MID := 30.0     # the boom's pins, and the middle of the words on it
 const BOOM_END := 96.0    # the boom's inner end, in from the right edge: it meets the turret's side, leaving its roof clear for the wind gauge
 const TRUCK_L := 262.0    # a truck and its gap
-const AGE_WARN := 78.0
+const AGE_WARN := 65.0   # (same as line.gd: amber with words, early enough to act on)
 const AGE_MAX := 90.0
 
 ## What to show. hud.gd fills the readings it's always had; main.gd adds the
@@ -309,6 +309,12 @@ func _pulse(rate := 2.0) -> float:
 	return 0.5 + 0.5 * sin(_t * TAU * rate)
 
 # ------------------------------------------------------------------ the tower
+
+## Where the kit up the right side starts on the screen (px, the riser's left edge less a margin):
+## floating words that would run under it wait till they're clear (world_labels.gd).
+func rail_x() -> float:
+	var k := size.y / 900.0
+	return get_global_transform_with_canvas().origin.x + size.x - (_w - _riser_x() + 6.0) * k
 
 func _tower_x() -> Vector2:
 	return Vector2(_w - 84.0, _w - 44.0)   # its two legs
@@ -727,7 +733,9 @@ func _draw_truck(x: float, age: float, leaving: bool) -> void:
 	for wx in [x + 50.0, x + 166.0, x + 206.0]:
 		_disc(Vector2(wx, g - 18.0), 18.0, Color("2a3140") * m, ink)
 		_c.draw_circle(Vector2(wx, g - 18.0), 6.0, STEEL * m, true, -1.0, true)
-	# The load's age, on the drum
+	# The load's age, on the drum (none while it's -1: assembly_state.gd)
+	if age < 0.0:
+		return
 	var txt := "%d MIN" % int(age)
 	var bg := INK
 	var fg := Color.WHITE
@@ -735,6 +743,7 @@ func _draw_truck(x: float, age: float, leaving: bool) -> void:
 		txt += " · TOO OLD"
 		bg = UI.ALARM
 	elif age >= AGE_WARN:
+		txt += " · GOING OFF"
 		bg = AMBER
 		fg = INK
 	var afs := _gfs(26)
@@ -864,13 +873,15 @@ func _draw_fault() -> void:
 	var from := Vector2(clampf(spot.x - 30.0, r.position.x + 40.0, r.end.x - 20.0), r.end.y)
 	if spot.y > r.end.y + 20.0:
 		_c.draw_polyline(PackedVector2Array([from, Vector2(from.x, spot.y - 34.0), spot + Vector2(-22.0, -22.0) if not on_riser else Vector2(spot.x - 24.0, spot.y)]), Color.WHITE, 6.0, true)
-		_c.draw_polyline(PackedVector2Array([from, Vector2(from.x, spot.y - 34.0), spot + Vector2(-22.0, -22.0) if not on_riser else Vector2(spot.x - 24.0, spot.y)]), UI.ALARM, 3.0, true)
+		_c.draw_polyline(PackedVector2Array([from, Vector2(from.x, spot.y - 34.0), spot + Vector2(-22.0, -22.0) if not on_riser else Vector2(spot.x - 24.0, spot.y)]), UI.GOLD if f.get("calm", false) else UI.ALARM, 3.0, true)
 	fault_rect = Rect2(r.position * (size.y / 900.0), r.size * (size.y / 900.0))
 	var a := _pulse(1.6)
-	if mine:
+	# (a calm one, the pump op's standing job with nothing wrong: dark, gold edge, no pulse: assembly_state.gd pump_card)
+	var calm: bool = f.get("calm", false)
+	if mine and not calm:
 		_box(r.grow(1.0 + 2.0 * a), Color(UI.ALARM, 0.35), 13.0, Color(1, 1, 1, 0.0), 0.0)
 	r = r.grow(-(1.0 - fe) * 12.0 + sin(fe * PI) * 5.0)
-	_box(r, UI.ALARM if mine else Color(0.22, 0.23, 0.26, 0.92), 11.0, Color.WHITE if mine else UI.ALARM, 2.5)
+	_box(r, (Color(INK, 0.94) if calm else UI.ALARM) if mine else Color(0.22, 0.23, 0.26, 0.92), 11.0, (UI.GOLD if calm else Color.WHITE) if mine else UI.ALARM, 2.5)
 	if mine:
 		var tag := "YOUR JOB"
 		var tr := Rect2(r.position.x + 12.0, r.position.y - 30.0, _tw(tag, 22) + 24.0, 32.0)

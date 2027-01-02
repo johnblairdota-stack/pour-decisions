@@ -185,12 +185,16 @@ static func _chart(h, d: Dictionary, c: Vector2) -> void:
 		h._c.draw_rect(Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), Color(1, 1, 1, 0.45), false, 3.0)
 	var xy: Array = d.get("bolt_xy", [])
 	var walk: Array = d.get("walk", [])
+	var mine: Array = d.get("mine_bolts", [])
 	for b in bolts.size():
 		if b >= xy.size():
 			break
 		var at: Vector2 = c + (xy[b] as Vector2) * half
 		var s: int = int(bolts[b])
 		var r := 6.0 if bolts.size() > 8 else 10.0
+		if mine.has(b):
+			# (a person's own bolts, when two share the joint: a gold ring round each, as well as its state)
+			h._c.draw_arc(at, r + 5.0, 0.0, TAU, 24, GOLD, 3.0, true)
 		if walk.has(b) and s < 3:
 			h._c.draw_arc(at, r + 4.0, 0.0, TAU, 24, UI.ALARM, 4.0, true)
 			h._text(at + Vector2(-4.0, 8.0), "!", 22, UI.ALARM)

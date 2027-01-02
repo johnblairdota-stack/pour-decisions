@@ -223,7 +223,7 @@ func _start_bowen(c: Dictionary) -> void:
 func wants_tower_page() -> bool:
 	var args := OS.get_cmdline_user_args()
 	# (phone tests of the real start order: the hand of towers, even in an autotest)
-	if args.has("--towerpick"):
+	if args.has("--towerpick") or plays_opening():
 		return true
 	for a in args:
 		if a.begins_with("--site=") or a in ["--autotest", "--uitest", "--tutorial", "--boomtruck", "--nopick"]:
@@ -1108,6 +1108,7 @@ static var _pp_id := ""
 static var _pp_played := false
 static var _pp_floor := -1
 static var _pp_back := false
+static var _pp_wait := 0.5
 var _pp_t := 0.0
 
 func _pickplay(delta: float) -> void:
@@ -1119,9 +1120,11 @@ func _pickplay(delta: float) -> void:
 			_pp_back = _pp_back or a == "--soonback"
 			if a.begins_with("--pickfloor="):
 				_pp_floor = int(a.substr(12))       # (as if the tower were built to that floor, from 0)
+			if a.begins_with("--pickwait="):
+				_pp_wait = float(a.substr(11))      # (s on the crew page and the title first: the open_title set scene)
 	if _pp_id == "-":
 		return
-	if page == "crew" and _t > 0.5 and not _pp_played:
+	if page == "crew" and _t > _pp_wait and not _pp_played:
 		open_t = OPEN_T + 1.0
 		open_e = 1.0
 		crew_done()
@@ -1135,13 +1138,27 @@ func _pickplay(delta: float) -> void:
 			_tower_page.play()
 	elif page == "site" and not arriving and _pp_played:
 		_pp_t += delta
-		if _pp_t > 2.5:
+		# (a compare take of the opening films on into the floor and the pour: the recorder quits)
+		if _pp_t > 2.5 and not _taking():
 			get_tree().quit()
 	elif _pp_played and ((page == "soon" and _soon.up_t > 3.5) or (page == "tower" and _pp_back)):
 		# (a tower that isn't open yet: a look at its hoarding; with `--soonback`, B and the hand again)
 		_pp_t += delta
-		if page == "soon" or _pp_t > 3.0:
+		if (page == "soon" or _pp_t > 3.0) and not _taking():
 			get_tree().quit()
+
+## True while a set scene take is filming (tools/replay/scenes.txt).
+func _taking() -> bool:
+	var rec = game.get("replay")
+	return rec != null and rec.has_method("taking") and rec.taking()
+
+## A test run that plays the opening itself (`--pickplay=<id>`): the autotest leaves the crew page,
+## the hand of towers and the flight to it, so a set scene can film them.
+static func plays_opening() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pickplay="):
+			return true
+	return false
 
 func _process(delta: float) -> void:
 	if game == null:

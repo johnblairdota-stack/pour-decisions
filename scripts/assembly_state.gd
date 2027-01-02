@@ -76,6 +76,8 @@ func assembly_state() -> Dictionary:
 				slot += 1
 			if s < 0:
 				continue   # (sent back or pulling out: its chip goes at once. Round 7: a red TOO OLD chip hung 30 s and slid under the queue)
+			# (the age chip stays on the truck cards, on its plate, even while the floating ages over the trucks
+			# are hidden: cloud critics 31 Dec, blank drums lost the one slow-building pressure cue)
 			(d["trucks"] as Array).append({"id": (t["node"] as Node).get_instance_id(), "slot": s, "age": float(t["age"])})
 	if m.phase in ["columns", "deck", "setup", "climb", "mastclimb", "inspect", "pour", "screed"]:
 		for role in m.hud.CREW_ORDER:
@@ -121,6 +123,8 @@ func assembly_fault(tall: float) -> Dictionary:
 		return {"title": "CLAMP %d BURST" % (bad + 1), "sub": "%s: line down, fit a new clamp" % op_n, "where": "riser", "at": at, "mine": mine}
 	if m.line.job_kind != "":
 		var what := "SWAP PIPE SECTION" if m.line.job_kind == "block" else "SWAP CLAMP %d" % (bad + 1)
+		if m.line.get("boomclamp") != null and bad == m.line.boomclamp.j and m.line.job_kind == "clamp":
+			what = "SWAP TIP CLAMP"
 		return {"title": what, "sub": "%s: %s" % [op_n, m.line.STEP_INFO.get(m.line._step_name(), "on the job")], "where": "riser", "at": at, "mine": mine}
 	if m.line.blocked and not m.line.block_found:
 		return {"title": "LINE BLOCKED", "sub": "%s: tap the riser to find it" % op_n, "where": "riser", "at": 0.45, "mine": mine}
@@ -128,15 +132,50 @@ func assembly_fault(tall: float) -> Dictionary:
 		# (a weep is watched till the changeover; a spit stops the pump. John, 10 Dec)
 		var spit: bool = m.line.wear >= m.line.SPIT_WEAR
 		var how := "pump off, climb up, fit a new clamp" if m.line.swap_due() else "watch it: swap it at the changeover"
-		return {"title": "CLAMP %d %s" % [m.line.fail_i + 1, "SPITTING" if spit else "WEEPING"], "sub": "%s: %s" % [op_n, how], "where": "riser", "at": at, "mine": mine}
+		var ttl := "CLAMP %d" % (m.line.fail_i + 1)
+		var bc = m.line.get("boomclamp")
+		if bc != null and m.line.fail_i == bc.j:
+			# (the boom truck's tip clamp: nobody climbs, the boom comes down to it. PC check of PR 459)
+			ttl = "TIP CLAMP"
+			how = ("radio the boom down, swap it off the ground" if not bc.want else ("boom coming down" if bc.down < 1.0 else "swap it off the ground")) if m.line.swap_due() else "watch it: the boom comes down for it at the changeover"
+		return {"title": "%s %s" % [ttl, "SPITTING" if spit else "WEEPING"], "sub": "%s: %s" % [op_n, how], "where": "riser", "at": at, "mine": mine}
 	if m.line.tripped:
 		return {"title": "PUMP OFF", "sub": "%s: %s" % [op_n, "fix the line, then restart" if m.line.repair_pending() else "restart at the panel"], "where": "pump", "mine": mine}
 	if m.line.hopper < m.line.HOPPER_CAP * 0.1 and m.line.live and m.ops.primed and not m.line.last_load_in():
 		# (not two orders at once: the gate hand mid slump test finishes the call first. Round 6)
 		var then := "finish the slump call, then wave it in" if hand != null and m._slump_of(hand) != null else "get the next truck in"
 		return {"title": "HOPPER RUNNING DRY", "sub": "%s: %s" % [("%s (%s)" % [who(hand), String(UI.ROLE_NAME.get(hand.role, hand.role)).to_upper()]) if hand != null else "GATE HAND", then], "where": "pump", "mine": hand != null and not hand.bot}
-	return {}
+	return pump_card()
 
+
+## A person on the pump with no fault to fix still gets the job box, calm (not the red one): what
+## to watch, and their next step, in TV-size words. The top bar's grey step line was all they had,
+## and critics put the pad down ("nothing to press for 20 s"). Clip review round 8: rl_startup,
+## bowen_hopper, rl_mid_pump. No step, action or pay here: words only.
+func pump_card() -> Dictionary:
+	var pump = m.crew.crew.get("pump") if m.crew != null else null
+	if pump == null or pump.bot or m.ops == null:
+		return {}
+	var ops = m.ops
+	var n := "%s (PUMP OP)" % who(pump)
+	if ops.stage == "pour":
+		return {"title": "WATCH THE GAUGE", "sub": "%s: kill the pump the moment it spikes" % n, "where": "pump", "mine": true, "calm": true}
+	if not ops.STEPS.has(ops.stage):
+		return {}
+	var s: Array = ops.STEPS[ops.stage]
+	if String(s[1]) == "pump":
+		return {"title": String(s[3]), "sub": "%s: at the pump panel" % n, "where": "pump", "mine": true, "calm": true}
+	# (someone else's step: what to watch, and the next one that's yours)
+	var order: Array = ops.wash_order() if ops.washing() else ops.prime_order()
+	var nxt := ""
+	var i := order.find(ops.stage)
+	if i >= 0:
+		for k in range(i + 1, order.size()):
+			if ops.STEPS.has(order[k]) and String(ops.STEPS[order[k]][1]) == "pump":
+				nxt = String(ops.STEPS[order[k]][3])
+				break
+	var look: String = {"hose": "WATCH THE HOSE", "boom": "WATCH THE BIN" if String(s[2]) == "bin" else "WATCH THE BOOM"}.get(String(s[1]), "WATCH THE LINE")
+	return {"title": look, "sub": "%s: %s" % [n, ("next for you: %s" % nxt) if nxt != "" else "the crew's on it"], "where": "pump", "mine": true, "calm": true}
 
 ## What happens next, and when, for the boom's inner arm: so a wait always
 ## has a reason.

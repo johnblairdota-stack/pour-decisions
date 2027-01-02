@@ -516,7 +516,10 @@ func _go(s: String) -> void:
 			primed = true
 			game.line.live = true
 			game.line._prime_t = 9.0
-			game.hud.toast("Concrete's on: pour away!", 1.8)
+			# (a done line that names what the crew just did: round 4 onboarding critic, "start-up turns
+			# straight into Bay 1 with no line primed confirmation")
+			game.hud.toast(("Line primed: hopper sprayed, boom up, hose pinched, pump on, hose lifted. Pour away!" if truck
+				else "Line primed: pump started, slurry through and into the bin, concrete on. Pour away!"), 3.0)
 			game.sfx.hit("ding")
 			_horn_on = true
 		"done":

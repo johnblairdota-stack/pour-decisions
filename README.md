@@ -10,7 +10,7 @@ Chapter 1, Riverlight at Hamilton Reach: 11 levels, plus two short tutorials (a 
 2. **Toolbox talk.** The day's plan. Hold **A** when you're ready.
 3. **Pour.** Trucks back in, the gate hand tests each load, the pump pushes it up the riser, the boom and line hand put it in the bays, the pokers shake it, the screeder levels it. Press what glows over your chibi.
 4. **Slab report.** Your medal, what each person earned, what went wrong, whose job it was, and how not to do it again.
-5. **Up a floor.** Every few floors is a climb day: the crews change over (riggers, doggers, the crane op and one pumpy), everyone takes a climb seat, and the crew jacks the boom tower up with the crane. After the climb everyone's back on their pour hats.
+5. **Up a floor.** Every few floors is a climb day: the crews change over (riggers, doggers, the crane op and one pumpy), everyone takes a climb seat, and the crew jacks the boom tower up with the crane. Every climb seat has real work on every section and pays about the same for the day. After the climb everyone's back on their pour hats.
 
 ## Run it
 
@@ -132,11 +132,11 @@ Every job belongs to a real site trade, and the game names the trade first ("Pum
 | Trade · job | On a pour | On a climb day |
 | --- | --- | --- |
 | **Pumpy · Boom op** | Walks the deck with the radio remote, steering the hose and pumping bay by bay | Dogman: radios the crane in |
-| **Pumpy · Line hand** | On the end hose: puts the concrete exactly where it's wanted, right into the corners, and does the radio calls at the start-up. When a clamp or a pipe on the riser needs swapping, puts the hose down, climbs the riser and swaps it, as on site | A breather |
+| **Pumpy · Line hand** | On the end hose: puts the concrete exactly where it's wanted, right into the corners, and does the radio calls at the start-up. When a clamp or a pipe on the riser needs swapping, puts the hose down, climbs the riser and swaps it, as on site | Tag line 2: steadies the section from the second corner |
 | **Pumpy · Pump op** | Watches the pressure gauge on the side of the pump and kills the pump (A) the moment it spikes, points for how fast, then restarts it. A spike is often the line going: kill it and reverse the pressure off while the line hand climbs up to fix the riser (weeping clamp, burst or blockage). The pump op stays at the pump unless there's no line hand to go. Opens the washout valve | Rigger: jacks the frame, bolts the new sections on |
-| **Concreter · Poker hand** | Vibrates the concrete as it lands | The tag line |
-| **Concreter · Screeder** | Strikes the slab flat behind the pokers | A breather (and some staff tricks) |
-| **Concreter · Gate hand** | The truck bay: waves trucks in and spots them back onto the hopper, slump-tests every load, checks its docket against the order and makes the call | Slinger: slings the next section on the laydown, then sends the bolts up the haul rope |
+| **Concreter · Poker hand** | Vibrates the concrete as it lands | Tag line: walks the section in on its first corner's line |
+| **Concreter · Screeder** | Strikes the slab flat behind the pokers | Second rigger: bolts the opposite corners of each new section alongside the rigger, and does the smoko run |
+| **Concreter · Gate hand** | The truck bay: waves trucks in and spots them back onto the hopper, slump-tests every load, checks its docket against the order and makes the call | Slinging dogger: slings the next section on the laydown and clips its two tag lines on, then sends the bolts up the haul rope |
 
 Where does the boom operator stand? On a real job, on the deck: a belly-box radio remote, a few metres back from the hose end and off to the side, out from under the boom, where they can see the concrete landing. That's what the boom operator does here: they walk with the pour while you steer.
 

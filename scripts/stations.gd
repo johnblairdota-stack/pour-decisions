@@ -23,7 +23,9 @@ func _station_visible(key: String) -> bool:
 		"tag", "tag2":
 			return game.climb.active and game.climb.stage in ["fly", "guide"]
 		"boom":
-			return not game.climb.active   # (the same spot's the dogman's on a climb day)
+			# (the same spot's the dogman's on a climb day; and its word's off while the boom truck's boom
+			# is down for the tip clamp, where it piled up on the clamp's marker and the hose hand's pills)
+			return not game.climb.active and not (game.line != null and game.line.boomclamp != null and game.line.boomclamp.down > 0.0)
 		"dogman":
 			return game.kit == "tower" and game.climb.active
 		"rigger":
@@ -175,7 +177,9 @@ func update_stations() -> void:
 	# it's the thing that needs someone
 	if game.hud.assembly_on:
 		game.ops.tank_label.visible = game.ops.tank.visible and (game.ops.stage == "valve" or game.ops.wants_bin() or _human_near(game.ops.tank_label.global_position, 6.0, hs))
-		game.line.gauge_label.visible = not game.phase in ["changeover", "climb", "mastclimb"] and (game.line.spike_on or game.line.spike_warn or game.line.tripped or _human_near(game.line.gauge_label.global_position, 7.0, hs))
+		# (not while the equipment tour flies past the pump: a metre from the lens the "0 bar" reading
+		# filled a quarter of the screen, round 6 rl_tour)
+		game.line.gauge_label.visible = not game.phase in ["changeover", "climb", "mastclimb"] and game._tour.is_empty() and (game.line.spike_on or game.line.spike_warn or game.line.tripped or _human_near(game.line.gauge_label.global_position, 7.0, hs))
 
 
 func _human_near(at: Vector3, r: float, hs: Array) -> bool:

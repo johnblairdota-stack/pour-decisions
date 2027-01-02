@@ -42,6 +42,8 @@ const CabSignal := preload("res://scripts/cab_signal.gd")
 const PipeInstall := preload("res://scripts/pipe_install.gd")
 const SchwingClimb := preload("res://scripts/schwing_climb.gd")
 const TagMates := preload("res://scripts/tag_mates.gd")
+const ColSway := preload("res://scripts/col_sway.gd")
+const WEDGES := ["wedges_in", "low_wedges_in"]   # wedging it at its new height, where its swing matters (col_sway.gd)
 ## The crane lifts where the boom or the adaptor hangs free on the hook, flying (tag lines on it).
 const HANG_STEPS := ["boom_off", "adaptor_off", "adaptor_on", "boom_on"]
 const JackClimb := preload("res://scripts/jack_climb.gd")
@@ -99,6 +101,7 @@ var _who: Dictionary = {}     # player -> the label over them: their turn, or wh
 var open_air := false       # (the erection day's is out on the roof: mast_erect.gd)
 var _shot_next := ""        # (dev: shoot this step a few seconds in, once things are moving)
 var _radio_ok := false      # the top dogger's called this crane lift (the crane waits for the call)
+var sway                    # the column swinging on the hook, set on its feet, till it's wedged (col_sway.gd)
 var tags                    # the tag lines on a hanging load, for whoever's free on the deck (tag_mates.gd)
 var pi                      # each pipe's install: pipe_install.gd
 ## The crane op's seat: a person in the tower crane's cab (null: the crane drives itself). They can't
@@ -376,6 +379,12 @@ func _go(s: String) -> void:
 			pass
 
 func _done_step() -> void:
+	# (the column on its feet, still on the hook: the feet damp its swing, the wedges stop it. The
+	# Schwing's wedges go in the top frame, then the bottom one)
+	if step == "feet_out":
+		_sway().damp(0.6)
+	elif step == ("low_wedges_in" if schwing else "wedges_in"):
+		_sway().stop()
 	if jack and JackClimb.next(self):
 		return
 	if schwing:
@@ -438,6 +447,8 @@ func _done_step() -> void:
 				lifted = rise
 				feet = true
 				_place_column()
+				# (set down at its new height, but hanging on the hook till it's wedged: it swings)
+				_sway().start()
 				_go("frames" if schwing else "feet_out")
 		"feet_out": _go("wedges_in")
 		"wedges_in":
@@ -470,6 +481,7 @@ func power_spot() -> Vector3:
 	return _dog_spot()
 
 func _finish() -> void:
+	_sway().stop()
 	if tags != null:
 		tags.update(0.0, null, Vector3.ZERO, Callable(self, "_on_deck"))
 	active = false
@@ -510,6 +522,7 @@ func update(delta: float) -> void:
 		return
 	step_t += delta
 	game.impact.hanging("mast_climb", _load, Vector2(2.4, 2.4))
+	_sway().update(delta, step in WEDGES)
 	if tags == null:
 		tags = TagMates.new(game, self, "deck")
 	tags.update(delta, _load if _hanging() else null, _way_end(), Callable(self, "_on_deck"), _way.is_empty())
@@ -803,7 +816,15 @@ func handle_player(p, delta: float) -> bool:
 	if n > 1:
 		verb = "%s %d/%d" % [verb, count + 1, n]
 	var mk := Motion.kind_for(String(j["verb"]))
-	p.cue("action", Motion.prompt(p, verb), prog, true)
+	var shown: String = Motion.prompt(p, verb)
+	if step in WEDGES and _sway().on:
+		# (in words, so it reads on the TV and isn't colour only: "swinging, wait" in place of the
+		# job's words while it swings, the phone's pad and hint kept. Short, so the pill stays clear
+		# of the step list)
+		_sway().at_wedges(step)
+		if not _sway().steady():
+			shown = "swinging, wait" + shown.substr(verb.length())
+	p.cue("action", shown, prog, true)
 	if mk == Motion.STRIKE and not p.bot:
 		p.gold(Motion.ring_closed(p))
 	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
@@ -814,6 +835,11 @@ func handle_player(p, delta: float) -> bool:
 		p.pose_arms(Vector3(-1.2 + 0.6 * sin(step_t * 14.0), 0, -0.3), Vector3(-1.2 - 0.6 * sin(step_t * 14.0), 0, 0.3))
 		if prog >= 1.0:
 			prog = 0.0
+			if step in WEDGES and not _sway().tap():
+				# (the column's still swinging: the wedge bounces back out, and wants another blow once
+				# it's steady. No count and no pay for it: John, 2 Jan)
+				_wedge_miss(p)
+				return true
 			count += 1
 			game.sfx.hit("thunk" if step.ends_with("pins") or step.ends_with("_in") else "clank")
 			# (each pin or bolt driven: the hammer's sparks at the hands)
@@ -824,6 +850,18 @@ func handle_player(p, delta: float) -> bool:
 				game.score.award(p, 5 * n, "Climb day")
 				_done_step()
 	return true
+
+func _sway():
+	if sway == null:
+		sway = ColSway.new(game)
+	return sway
+
+## A wedge blow while the column's swinging: it rings off and drops back, a knock on the column.
+func _wedge_miss(p) -> void:
+	game.sfx.hit("clang")
+	_sway().miss_pop(p.global_position + Vector3(0, 2.2, 0))
+	if game.autotest:
+		print("[autotest]   mast climb: %s blow by %s bounced out, column swinging %.0f mm" % [step, p.char_name, _sway().amp * 1000.0])
 
 ## The top dogger's call on the radio, and the crane op's answer: the lift goes.
 ## The top dogger's call on the phone's radio pad (TALK + the call; the weight wheel for "take the
@@ -985,7 +1023,8 @@ func bot(p, role: String, delta: float) -> bool:
 				# (a beat to hear the last call and reach for the pin: stood right at the frame, the strokes went
 				# by quicker than anyone could)
 				if b._ladder_to(p, y, false) and not (jack and step in JackClimb.CYCLE and step_t < 0.9):
-					p.ai_action = true
+					# (on the wedges it mostly waits for the column to steady; now and then it rushes a blow)
+					p.ai_action = not (step in WEDGES) or _sway().bot_go()
 			else:
 				# (onto the ladder from wherever they are: the deck's top, or its foot on the street)
 				var via: Vector3 = b._deck("ladder") if p.zone == "deck" else b._gnd("ladder_g")
