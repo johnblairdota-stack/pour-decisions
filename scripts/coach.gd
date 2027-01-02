@@ -146,9 +146,9 @@ func _tip(p) -> String:
 				if climb.needs_sling() and not climb.gear_out:
 					return "Carry it to the LAYDOWN." if p.held_kind == "gear" else "Grab the LIFTING GEAR off the racking: A."
 				if climb.needs_check():
-					return "Hold A at the LAYDOWN: check the lugs, nothing loose on top."
+					return "Walk round the LAYDOWN: hold A at each gold corner."
 				if climb.liftoff_wanted():
-					return "Hold A at the LAYDOWN: tag line 1 off the street as it lifts."
+					return "Tag line 1: out on the GOLD SPOT, clear of the red, hold A."
 				if climb.needs_sling():
 					return ("Hold A at the LAYDOWN: the TAG LINES on." if climb.sling_prog >= climb.SLING_LEGS else "Hold A at the LAYDOWN to sling it.") if climb.hook_ready() or p.position.distance_to(climb.LAYDOWN) > 3.5 else "Wait for the hook, then hold A."
 				if climb.needs_pins():

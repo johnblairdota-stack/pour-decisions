@@ -102,7 +102,15 @@ const LIFTOFF_PAY := 20     # the slinger, holding a tag line off the street thr
 ## 2. LIFT-OFF: as the crane takes it up off the street, the slinger holds the end of tag line 1
 ##    and keeps it from spinning into the scaffold, then lets it go once it's up past the deck
 ##    edge, where the tag line hands pick the lines up.
-const CHECK_T := [3.2, 2.0]       # s of walk-round: the day's first section, then each after
+const CHECK_T := [3.2, 2.0]       # s of looking, all 4 corners: the day's first section, then each after
+const CHECK_OUT := 0.75           # m out from the section's corner the slinger stands to look at it
+const CHECK_AT := 0.8             # m from that spot counts as there
+## The line's end is 5 m of rope off the corner: the slinger holds it standing out past the drop zone,
+## never under the load (PC film of PR 460, 2 Jan: they held it from the sling spot, inside the red).
+const LIFTOFF_SPOT := Vector3(4.6, 0.0, -1.0)   # from the laydown: out toward the racking, clear ground
+const LIFTOFF_CLEAR := 0.8        # m past the drop zone's edge to hold it
+const LIFTOFF_NEAR := 9.0         # m from the laydown: a slinger this close is offered the line
+var check_mark: Node3D            # the corner to look at next, on the street
 const LIFTOFF_FULL_T := 3.0       # s of holding the line through the lift-off for the full pay
 var check_prog := 0.0             # 0..1 of the walk-round on this section
 var _checked_once := false        # (a section's been checked today: the walk-rounds after are quicker)
@@ -1778,6 +1786,11 @@ func _build_pin_haul() -> void:
 	laydown_mark.add_child(F.cylinder(0.14, 0.06, F.mat("steel", true), Vector3(0, 1.8, 0.82), 12))
 	laydown_mark.visible = false
 	add_child(laydown_mark)
+	# (the walk-round's next corner and the lift-off's spot: a gold disc on the street)
+	check_mark = Node3D.new()
+	check_mark.add_child(F.cylinder(0.42, 0.04, F.color_mat(Color("ffd23f"), true), Vector3(0, 0.03, 0), 24))
+	check_mark.visible = false
+	add_child(check_mark)
 
 func _gin_top() -> Vector3:
 	return Vector3(_pin_haul().x, game.work_y + 1.8, _pin_haul().z + 0.82)
@@ -1787,6 +1800,9 @@ func _gin_top() -> Vector3:
 func _update_bundle(_delta: float) -> void:
 	var on: bool = active and game.kit == "tower"
 	laydown_mark.visible = false   # (pins come up the haul rope from the base now)
+	check_mark.visible = on and (needs_check() or liftoff_wanted())
+	if check_mark.visible:
+		check_mark.position = check_spot() if needs_check() else liftoff_spot()
 	if on:
 		laydown_mark.position = Vector3(_pin_haul().x, game.work_y, _pin_haul().z - 0.9)
 	haul_rope.visible = false
@@ -1927,16 +1943,34 @@ func needs_check() -> bool:
 func liftoff_wanted() -> bool:
 	return active and load != null and load_state == "lift"
 
-## The walk-round: hold A at the laydown, each corner's lug and the top for loose gear.
+## The corner of the laydown's section the walk-round is at now (0..3), and where to stand for it.
+func check_corner() -> int:
+	return clampi(int(floor(check_prog * 4.0 + 0.001)), 0, 3)
+
+const CHECK_CORNERS := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
+
+func check_spot() -> Vector3:
+	var d: Vector3 = CHECK_CORNERS[check_corner()]
+	return LAYDOWN + d * (LW * 0.5 + CHECK_OUT)
+
+## Where the slinger holds tag line 1 through the lift-off, and whether `p` is clear enough there.
+func liftoff_spot() -> Vector3:
+	return LAYDOWN + LIFTOFF_SPOT
+
+func liftoff_clear(p) -> bool:
+	var r: float = float(drop_zone._r) if drop_zone != null else 3.3
+	return Vector2(p.position.x - load.position.x, p.position.z - load.position.z).length() >= r + LIFTOFF_CLEAR
+
+## The walk-round: round the section corner by corner, holding A at each (its lug, and the top for
+## loose gear), the marker on the street showing the next corner.
 func check(p, delta: float) -> void:
 	var was := check_prog
-	check_prog = minf(1.0, check_prog + delta / float(CHECK_T[1 if _checked_once else 0]))
-	var c := int(floor(check_prog * 4.0 - 0.001))
-	var corners := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
-	var look: Vector3 = LAYDOWN + (corners[clampi(c, 0, 3)] as Vector3) * LW * 0.5 + Vector3(0, LS, 0)
+	var cap := float(check_corner() + 1) / 4.0
+	check_prog = minf(cap, check_prog + delta / float(CHECK_T[1 if _checked_once else 0]))
+	var look: Vector3 = LAYDOWN + (CHECK_CORNERS[clampi(int(floor(was * 4.0 + 0.001)), 0, 3)] as Vector3) * LW * 0.5 + Vector3(0, LS, 0)
 	p.face(look)
 	p.set_arms(-1.6, -0.6)
-	if int(floor(was * 4.0)) != int(floor(check_prog * 4.0)):
+	if int(floor(was * 4.0 + 0.001)) != int(floor(check_prog * 4.0 + 0.001)):
 		game.sfx.hit("tink")
 	if check_prog >= 1.0:
 		_checked_once = true
@@ -2533,6 +2567,31 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 				deliver(p)
 			return true
 		return false
+	# The slinger's walk round the section on the laydown, corner by corner, and tag line 1 off the
+	# street through the lift-off (held from out past the drop zone): round the laydown, not at one spot
+	if p.zone == "ground" and p.held == null and p.busy == "":
+		var lay := Vector2(p.position.x - LAYDOWN.x, p.position.z - LAYDOWN.z).length()
+		if needs_check() and lay < LW * 0.5 + CHECK_OUT + 2.5:
+			var cs := check_spot()
+			if Vector2(p.position.x - cs.x, p.position.z - cs.z).length() < CHECK_AT:
+				p.cue("action", "check this corner: lug, loose gear (%d of 4)" % (check_corner() + 1), fmod(check_prog * 4.0, 1.0), true)
+				p.gold(not p.bot)
+				if p.action_held():
+					check(p, delta)
+			else:
+				p.say("walk round it: the gold spot's corner %d of 4" % (check_corner() + 1))
+			return true
+		if liftoff_wanted() and lay < LIFTOFF_NEAR:
+			if liftoff_clear(p):
+				p.cue("action", "hold tag line 1: keep it off the scaffold", -1.0, true)
+				p.gold(not p.bot)
+				if p.action_held():
+					liftoff_hand = p
+					p.face(load.position)
+					p.set_arms(-1.2, -1.0)
+			else:
+				p.say("back off to the end of tag line 1: out past the red")
+			return true
 	# A tag line's end within reach comes first (it moves with the load, so
 	# it can lie by another station's spot)
 	for n in 2:
@@ -2561,12 +2620,7 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 						p.say("lifting gear first: it's on the racking")
 					return true
 				if check_prog < 1.0:
-					# First the walk-round: each lug sound, nothing loose on top (hold A), while the
-					# hook comes back
-					p.cue("action", "check the section: lugs, loose gear", check_prog, true)
-					p.gold(not p.bot)
-					if p.action_held():
-						check(p, delta)
+					p.say("walk round it first: the gold spot's the next corner")
 					return true
 				if hook_ready():
 					# Each of the 4 legs: slide its hook onto a lug, flick the latch shut
@@ -2587,15 +2641,6 @@ func handle_player(p, delta: float, near: String, act: String, alt: String, leav
 							game.sfx.hit("tink")
 				else:
 					p.say("hook's coming down…")
-				return true
-			if liftoff_wanted() and p.zone == "ground":
-				# Tag line 1's end, off the street, through the lift-off
-				p.cue("action", "hold the tag line: keep it off the scaffold", -1.0, true)
-				p.gold(not p.bot)
-				if p.action_held():
-					liftoff_hand = p
-					p.face(load.position)
-					p.set_arms(-1.2, -1.0)
 				return true
 		"pinsets":
 			if bundle_state == "ground" and p.held == null and p.tool == "":
