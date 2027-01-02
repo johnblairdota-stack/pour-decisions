@@ -306,6 +306,14 @@ func pump_area_shot() -> String:
 			return "grab"
 		if want.call("stepover") and p.step_over > 0.4:
 			return "stepover"
+	var pc = m.line.pump_checks
+	if pc != null:
+		if want.call("rockon") and pc.lump_on:
+			return "rockon"
+		if want.call("waterbox") and pc.box == "filling" and pc.level > 0.5:
+			return "waterbox"
+		if want.call("greasing") and pc.grease_due and not pc.grease_done and pc._nipple == 1:
+			return "greasing"
 	if m.line.bay_truck == null or m._filled_ratio() < 0.12:
 		return ""
 	for key in ["padtop", "padcam", "rack", "rackwest", "pit", "stile", "pumpside", "pumpback"]:

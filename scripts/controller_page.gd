@@ -1840,12 +1840,12 @@ function drawJob(cx, cy, r, w, h) {
     if (!mdown) ghost([cx + r * .3, cy - r * .5, cx + r * .3, cy - r * .05], true, 700);
     return true;
   }
-  if (mkind === 'twist' && /water|valve|tap/.test(v)) {
+  if (mkind === 'twist' && /water|valve|tap|drain/.test(v)) {
     // a ball valve from above, on the pipe: its lever lies across the pipe when shut, and a
     // quarter turn (anticlockwise) lays it along the pipe and the water runs
     if (valveVb !== v) { valveVb = v; valveA0 = nutAng; }
     const turned = Math.max(0, Math.min(1, (nutAng - valveA0) * mdir / (Math.PI / 2))), k = Math.max(pg, turned);
-    const back = /blow|tank/.test(v), fd = back ? -1 : 1, py = cy + r * .05;
+    const back = /blow|tank|drain/.test(v), fd = back ? -1 : 1, py = cy + r * .05;
     // where the water goes: into the hopper on the right (water in), or back along the line to the
     // settling tank on the left (blow it back); chevrons run along the pipe while it flows
     mg.fillStyle = '#7d8088'; mg.fillRect(cx - r * .8, py - r * .08, r * 1.6, r * .16);
@@ -2268,6 +2268,25 @@ function drawMove() {
     }
     marrow(cx + next * r * .55, cy - r * .3, cx + next * r * .55, cy + r * .45);
     if (!Object.keys(hptr).length) ghost([cx + next * r * .38, cy - r * .25, cx + next * r * .38, cy + r * .35]);
+  } else if (mkind === 'pump' && /grease/.test(vb())) {
+    // the grease gun on the S-tube's nipple: the lever goes up and down with your thumb, a stroke a
+    // pump, and the fresh grease bead swells out of the seal as the nipple takes it (pump_checks.gd)
+    const pr = mpad.getBoundingClientRect(), fy = mdown ? Math.max(-r * .45, Math.min(r * .45, myNow - pr.top - h / 2)) : 0;
+    const pg = now && now.prog > 0 ? Math.min(1, now.prog) : 0, nx = cx + r * .42, ny = cy + r * .05;
+    // (the S-tube housing and its seal ring on the right, the nipple sticking out of it)
+    mg.fillStyle = '#5d606b'; mg.fillRect(nx + r * .08, ny - r * .4, r * .3, r * .8);
+    mg.fillStyle = '#2b2e36'; mg.fillRect(nx + r * .06, ny - r * .42, r * .05, r * .84);
+    mg.fillStyle = '#ffd23f'; mg.fillRect(nx - r * .02, ny - r * .04, r * .1, r * .08);
+    // (the fresh grease, pushing out round the seal)
+    if (pg > 0) { mg.fillStyle = '#e0b43a'; mg.beginPath(); mg.ellipse(nx + r * .09, ny + r * .42, r * .05 + pg * r * .1, r * .03 + pg * r * .05, 0, 0, Math.PI * 2); mg.fill(); }
+    // the gun: a red barrel lying left of the nipple, its coupler on the nipple, the lever hinged at the head
+    mg.fillStyle = '#d2342c'; mg.fillRect(cx - r * .7, ny - r * .1, r * .9, r * .2);
+    mg.fillStyle = '#9aa3ad'; mg.fillRect(cx + r * .2, ny - r * .05, r * .22, r * .1);
+    mg.save(); mg.translate(cx + r * .2, ny - r * .1); mg.rotate(-.25 - fy / (r * .45) * .35);
+    mg.fillStyle = '#c4c0b6'; mg.fillRect(-r * .75, -r * .04, r * .75, r * .08); mg.restore();
+    pips(2, Math.min(2, Math.floor(pg * 2 + .001)), cx - r * .62, cy - r * .5, r * .5);
+    marrow(cx - r * .6, cy + r * .5, cx - r * .6, cy - r * .3, true);
+    if (!mdown) ghost([cx - r * .3, cy + r * .35, cx - r * .3, cy - r * .35], true);
   } else if (mkind === 'pump' && /rod/.test(vb())) {
     // the slump cone on its plate: the rod goes in and out with your thumb, a stroke a rod;
     // the concrete climbs in three layers as the job goes
@@ -2346,6 +2365,20 @@ function drawMove() {
       marrow(cx + r * .6, cy + r * .5, cx - r * .05, cy + r * .5);
       if (!mdown) ghost([cx + r * .5, fy, cx + r * .05, fy]);
     }
+  } else if (mkind === 'lift' && /rock/.test(vb())) {
+    // the hopper's grate from the side with a lump of old concrete on it: both hands lift it up and
+    // off, steady (pump_checks.gd: the pump's stopped first)
+    const on = holdOn(), pg = liftPg(), gy = cy + r * .35;
+    pushShow += (pg - pushShow) * .15;
+    mg.fillStyle = '#5d606b'; mg.fillRect(cx - r * .7, gy, r * 1.4, r * .05);
+    mg.strokeStyle = '#2b2e36'; mg.lineWidth = r * .02; for (let i = -6; i <= 6; i++) { mg.beginPath(); mg.moveTo(cx + i * r * .11, gy); mg.lineTo(cx + i * r * .11, gy + r * .05); mg.stroke(); }
+    // (the concrete backed up under the grate)
+    mg.fillStyle = '#6c6f73'; mg.fillRect(cx - r * .7, gy + r * .06, r * 1.4, r * .25);
+    const ry = gy - r * .16 - pushShow * r * .6 - (mdown && on ? r * .03 : 0), rx = cx + pushShow * r * .25;
+    mg.fillStyle = on ? '#b3afa6' : '#8d8a83'; mg.beginPath(); mg.ellipse(rx, ry, r * .24, r * .16, .2, 0, Math.PI * 2); mg.fill();
+    mg.strokeStyle = '#15171d'; mg.lineWidth = r * .015; mg.stroke();
+    marrow(cx + r * .62, cy + r * .45, cx + r * .62, cy - r * .45, true);
+    if (!mdown) ghost([cx + r * .3, cy + r * .35, cx + r * .3, cy - r * .35], true);
   } else if (mkind === 'lift') {
     // the slump cone lifted straight up, slow and steady; the concrete slumps under it.
     // A gold band on the right rises at the lift's own pace: keep your thumb in it

@@ -26,6 +26,10 @@ const PUMP_AREA_SHOTS := {
 	"stepover": [Vector3(13.85, 0.8, 2.5), 10.0, 0.55, 0.55],
 	"pumpside": [Vector3(18.4, 1.3, 4.9), 11.0, -0.7, 0.3],
 	"pumpback": [Vector3(20.0, 1.3, 6.4), 9.0, 1.3, 0.5],
+	# (the pump op's checks, pump_checks.gd: the rock on the grate, the water box filling, the grease block)
+	"rockon": [Vector3(19.6, 1.1, 6.6), 7.0, -0.7, 0.55],
+	"waterbox": [Vector3(18.6, 1.0, 6.0), 6.0, -0.7, 0.35],
+	"greasing": [Vector3(19.0, 1.0, 6.2), 6.0, -0.7, 0.35],
 }
 ## Dev: which west wing screenshot this moment of the pour makes, if any.
 const WEST_SHOTS := {"west1": 0.08, "west2": 0.3, "west3": 0.55, "west4": 0.7, "west5": 0.95}

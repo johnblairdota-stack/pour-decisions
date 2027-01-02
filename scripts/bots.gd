@@ -961,6 +961,9 @@ func _pump(p, delta: float) -> void:
 					p.ai_action = true
 				return
 		return
+	# (the pump op's own checks between the calls: grease, water box, a rock on the grate. pump_checks.gd)
+	if g.phase == "pour" and line.pump_checks != null and line.pump_checks.bot(p, self):
+		return
 	var panel: Vector3 = g.GROUND_STATIONS["panel"]["pos"]
 	if p.held != null:
 		p.ai_leave = _tap()

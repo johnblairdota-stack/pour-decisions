@@ -39,6 +39,7 @@ const Terrain := preload("res://scripts/terrain.gd")
 const LookFx := preload("res://scripts/look_fx.gd")
 const Settings := preload("res://scripts/settings.gd")
 const ClampMate := preload("res://scripts/clamp_mate.gd")
+const PumpChecks := preload("res://scripts/pump_checks.gd")
 
 const PIPE := 3.0                        # standard 3 m pipe lengths: a clamp at every joint
 static var RISER := Vector3(12.0, 0, 1.45)
@@ -1251,6 +1252,10 @@ func start_pour(need: float, cfg: Dictionary) -> void:
 	spike_t = 0.0
 	tripped = false
 	_spike_in = _spike_gap(true)
+	# (the pump op's own checks this pour: prime on low, grease, water box, rock on the grate)
+	if pump_checks == null:
+		pump_checks = PumpChecks.new(game)
+	pump_checks.start_pour()
 	fail_i = -1
 	wear = 0.0
 	burst = false
@@ -1291,6 +1296,8 @@ func start_pour(need: float, cfg: Dictionary) -> void:
 	_arrive_t = interval
 
 func end_pour() -> void:
+	if pump_checks != null:
+		pump_checks.end_pour()
 	pumping = false
 	reversing = false
 	spike_on = false
@@ -1507,7 +1514,8 @@ func _clear_job() -> void:
 ## Runs the pump for one frame. `want` is the boom remote's pump button.
 ## Returns m³ delivered at the hose this frame.
 func run(delta: float, want: bool) -> float:
-	pumping = want and not line_down() and not reversing and not tripped
+	# (stopped at the panel to clear the grate: pump_checks.gd)
+	pumping = want and not line_down() and not reversing and not tripped and not (pump_checks != null and pump_checks.stopped)
 	wet_q = 0.0
 	if tripped and not repair_pending():
 		_tripped_t += delta
@@ -1516,7 +1524,7 @@ func run(delta: float, want: bool) -> float:
 			restart(null)
 	var q := 0.0
 	if pumping:
-		var rate := PUMP_Q * (1.0 if speed_high else LOW)
+		var rate: float = PUMP_Q * (1.0 if speed_high else LOW) * (pump_checks.output_k() if pump_checks != null else 1.0)
 		if blocked:
 			# (not while the spike it set off is still the pump operator's to
 			# catch: they get their full chance before anything blows)
@@ -2444,7 +2452,7 @@ func _update_trucks(delta: float) -> void:
 						lab.text += "\nSKIP RISK %d%%" % int(round(skip_risk() * 100.0))
 					lab.modulate = Color.WHITE
 			"pour":
-				var flow := _chute_flow(t, delta)
+				var flow: float = _chute_flow(t, delta) * (pump_checks.feed_k() if pump_checks != null else 1.0)
 				t["load"] -= flow
 				hopper += flow
 				if t.get("bad", "") != "":
@@ -3365,6 +3373,8 @@ func update(delta: float, in_pour: bool) -> void:
 	if clamp_mate == null:
 		clamp_mate = ClampMate.new(game)
 	clamp_mate.update(delta)
+	if pump_checks != null:
+		pump_checks.update(delta)
 	_update_winch_hand(delta)
 	_update_npc(delta, in_pour)
 
@@ -3440,6 +3450,9 @@ func handle_player(p, delta: float, near: String) -> bool:
 				_tap(clamps[j]["pos"].y, j)
 				p.bounce()
 			return true
+	# (a rock on the hopper's grate, lifted off with the pump stopped: pump_checks.gd)
+	if near != "panel" and pump_checks != null and pump_checks.at_hopper(p, delta):
+		return true
 	match near:
 		"ladder":
 			if kit != "tower":
@@ -3738,6 +3751,7 @@ func part_pay_ok(kind: String, giver) -> bool:
 	return true
 
 var clamp_mate             # a crew mate bringing the clamp kit to a swap (clamp_mate.gd)
+var pump_checks            # the pump op's checks: prime on low, grease, water box, rock on the grate (pump_checks.gd)
 func part_coming(kind: String, asker) -> bool:
 	if hook["kind"] == kind or _winch_kind == kind:
 		return true
@@ -4878,6 +4892,9 @@ func _panel(p, delta: float) -> void:
 	if _chute_signal(p, delta):
 		return
 	var want_stroke: bool = live and idle_t > SET_TIME * 0.4 and not line_down()
+	# (the pump op's own checks between the calls: pump_checks.gd; a line standing long comes first)
+	if pump_checks != null and pump_checks.panel(p, delta, want_stroke and idle_t > SET_TIME * 0.6):
+		return
 	if want_stroke:
 		# Nothing to drop the pressure for: A strokes the pump instead
 		p.cue("action", "stroke", -1.0, true)
