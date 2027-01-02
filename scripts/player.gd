@@ -857,6 +857,9 @@ func show_cues(cam_right: Vector3, t: float, cam_pos := Vector3.ZERO, cam_k := 1
 			# screen. Round 6 sp_install_legs: "push a leg out" and "tap the pin on gold" ran under it)
 			if not bot and _cue_left(k, n.position, cam_right, (left + bw) * gk, 0.45 + 0.55 * gk):
 				n.position -= cam_right * (0.45 + 0.55 * gk) * 2.0
+				# (and never off the left edge: slid back in till its far end fits. PC check of 448 with 441,
+				# Spire install day: "DRIVE A CORNER WEDGE 1/4" read "RIVE A CORNER")
+				n.position += cam_right * _cue_shift[k]
 				verb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				# (the pill's job dot is at its far end now: the words keep clear of it. Cloud QA 31 Dec,
 				# "SPRAY THE HOPPER" read "PRAY")
@@ -874,6 +877,8 @@ func show_cues(cam_right: Vector3, t: float, cam_pos := Vector3.ZERO, cam_k := 1
 const SIDE_R := 0.78
 const SIDE_BACK := 0.72
 var _cue_left_on := [false, false, false]
+var _cue_shift := [0.0, 0.0, 0.0]   # m a flipped pill slides back right to keep its far end on screen
+const EDGE_PX := 10.0
 
 func _cue_left(k: int, at: Vector3, cam_right: Vector3, reach: float, off: float) -> bool:
 	if k >= _cue_left_on.size():
@@ -888,6 +893,7 @@ func _cue_left(k: int, at: Vector3, cam_right: Vector3, reach: float, off: float
 	var es := cam.unproject_position(end)
 	var x := es.x / w
 	var far := global_position + at - cam_right * (off * 2.0 + reach)
+	_cue_shift[k] = _left_fit(cam, global_position + at, far, off * 2.0 + reach)
 	# (a day's step tracker up the mast: its left edge is the line, and the pill flips to keep off it
 	# even over a mate, as the tracker can't move. PC round 8, sp_install_legs and sp_install_joint)
 	var world := get_parent()
@@ -904,6 +910,19 @@ func _cue_left(k: int, at: Vector3, cam_right: Vector3, reach: float, off: float
 		# (only if it fits on the left: not off the left edge instead, and not over a mate)
 		_cue_left_on[k] = cam.unproject_position(far).x / w > 0.06 and _left_clear(cam, at, far)
 	return _cue_left_on[k]
+
+## How far (m, along the camera's right) a flipped pill has to slide right so its far end `far` stays
+## EDGE_PX inside the screen's left edge; 0 when it fits. `span` is the m from the button to `far`.
+func _left_fit(cam: Camera3D, near: Vector3, far: Vector3, span: float) -> float:
+	if cam.is_position_behind(far) or cam.is_position_behind(near):
+		return 0.0
+	var fx := cam.unproject_position(far).x
+	if fx >= EDGE_PX:
+		return 0.0
+	var px := absf(cam.unproject_position(near).x - fx)
+	if px < 1.0:
+		return 0.0
+	return (EDGE_PX - fx) * span / px
 
 ## True when no other crew member stands where the flipped pill would go. PC round 7, rl_boom: the
 ## boom op's "steer: keep over Nev" flipped onto Nev, the very person it names, and hid its dot.
