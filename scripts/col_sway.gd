@@ -11,7 +11,7 @@ extends RefCounted
 ## pay, and the knock sets it swinging a bit more), and it wants another tap once it's steadied.
 ## Each wedge that does seat takes some of the swing out, and the legs on their pads damp it too.
 ##
-## The prompt says STEADY or STILL SWINGING in words (never colour only), and the column itself is
+## The prompt says "swinging, wait" in words (never colour only) while it swings, and the column is
 ## seen to swing. Bots mostly wait for a calm spell, but now and then rush a tap and botch it.
 ##
 ## Used by mast_erect.gd and mast_climb.gd: each makes one, calls start() when the column's hanging
@@ -26,6 +26,8 @@ const CALM := 0.006         # m the swing settles to in a calm spell
 const GUST := 0.075         # m it swings in a full gust, undamped
 const FOLLOW := 0.9         # how quickly the swing follows the gusts (per s)
 const KNOCK := 0.03         # m a botched blow adds to the swing
+const SURGE := 0.05         # m it swings in the gust that comes as someone starts on the wedges
+const AGAIN := 0.35         # chance another gust comes after a wedge seats
 const GIVE_UP_T := 30.0     # s on the wedges before the gusts die right off (a run that can't stall)
 
 var game
@@ -37,6 +39,8 @@ var _t := 0.0
 var _gust_t := 0.0          # where in the gust cycle it is (random start, so no two days match)
 var _wedge_t := 0.0
 var _seed := 0.0
+var _surge_t := 0.0         # s left of a gust that's on now
+var _met := ""              # the wedge step someone's already met the gust on
 
 func _init(g) -> void:
 	game = g
@@ -51,6 +55,25 @@ func start(a := 0.06) -> void:
 	_gust_t = randf() * 40.0
 	_seed = randf() * TAU
 	rush = randf() < 0.4
+	_surge_t = 0.0
+	_met = ""
+
+## Someone's at the wedges of step `id` to drive them: the first time, a gust (or the crane easing the
+## slings) sets it swinging, so the rule's always met (PC films, 2 Jan: by the time anyone reached
+## the wedges it had settled, and no one ever saw it swing).
+func at_wedges(id: String) -> void:
+	if not on or _met == id:
+		return
+	_met = id
+	rush = randf() < 0.4
+	_gust(randf_range(3.0, 5.0))
+
+func _gust(t: float) -> void:
+	_surge_t = t
+	var wind := 1.0
+	if game.climb != null:
+		wind = clampf(float(game.climb.wind_gust) / 30.0, 0.8, 1.3)
+	amp = maxf(amp, SURGE * wind)
 
 ## Something's taken a share of the swing out (the legs out on their pads, a wedge seated).
 func damp(k: float) -> void:
@@ -67,11 +90,6 @@ func stop() -> void:
 func steady() -> bool:
 	return not on or amp < SEAT
 
-## In words for the prompt: nothing once it's stood still.
-func word() -> String:
-	if not on:
-		return ""
-	return "STEADY" if steady() else "STILL SWINGING"
 
 ## Every frame. `wedging`: someone's on the wedges now (so the give-up clock runs).
 func update(delta: float, wedging := false) -> void:
@@ -88,8 +106,12 @@ func update(delta: float, wedging := false) -> void:
 	if game.climb != null:
 		wind = clampf(float(game.climb.wind_gust) / 30.0, 0.6, 1.4)
 	var want := CALM + GUST * clampf(g, 0.0, 1.0) * wind * damp_k
+	if _surge_t > 0.0:
+		_surge_t -= delta
+		want = maxf(want, SURGE)
 	if _wedge_t > GIVE_UP_T:
 		want = CALM
+		_surge_t = 0.0
 	amp = lerpf(amp, want, clampf(FOLLOW * delta, 0.0, 1.0))
 	var w := TAU / PERIOD
 	_pose(amp * sin(_t * w), amp * 0.45 * sin(_t * w * 1.31 + _seed))
@@ -102,6 +124,9 @@ func tap() -> bool:
 			if game.autotest:
 				print("[autotest]     wedge seated: column steady, %.0f mm at the foot" % (amp * 1000.0))
 			damp(0.9)
+			# (and now and then another gust catches it before the next one)
+			if randf() < AGAIN and _wedge_t < GIVE_UP_T:
+				_gust(randf_range(2.0, 3.0))
 		return true
 	amp += KNOCK
 	rush = false

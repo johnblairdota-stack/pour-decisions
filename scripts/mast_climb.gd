@@ -815,11 +815,16 @@ func handle_player(p, delta: float) -> bool:
 	var verb: String = j["verb"]
 	if n > 1:
 		verb = "%s %d/%d" % [verb, count + 1, n]
-	if step in WEDGES and _sway().on:
-		# (in words, so it reads on the TV and isn't colour only: tap it now, or wait for it)
-		verb += " · " + _sway().word()
 	var mk := Motion.kind_for(String(j["verb"]))
-	p.cue("action", Motion.prompt(p, verb), prog, true)
+	var shown: String = Motion.prompt(p, verb)
+	if step in WEDGES and _sway().on:
+		# (in words, so it reads on the TV and isn't colour only: "swinging, wait" in place of the
+		# job's words while it swings, the phone's pad and hint kept. Short, so the pill stays clear
+		# of the step list)
+		_sway().at_wedges(step)
+		if not _sway().steady():
+			shown = "swinging, wait" + shown.substr(verb.length())
+	p.cue("action", shown, prog, true)
 	if mk == Motion.STRIKE and not p.bot:
 		p.gold(Motion.ring_closed(p))
 	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
