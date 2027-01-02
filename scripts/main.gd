@@ -3091,6 +3091,8 @@ func _update_boom() -> void:
 	var hp := head.global_position + Vector3(0, SHOULDER, 0)
 	var tp := tip_pos + tip_kick
 	var t := Vector3(tp.x, deck_top() + 1.3 + HOSE, tp.z)
+	if line != null and line.boomclamp != null:
+		t = line.boomclamp.bend(t)   # (down to the ground for the tip clamp, boom_clamp.gd)
 	var h := Vector2(t.x - hp.x, t.z - hp.z)
 	yaw_node.rotation.y = atan2(-h.y, h.x)
 	if zboom != null:

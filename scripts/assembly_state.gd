@@ -123,6 +123,8 @@ func assembly_fault(tall: float) -> Dictionary:
 		return {"title": "CLAMP %d BURST" % (bad + 1), "sub": "%s: line down, fit a new clamp" % op_n, "where": "riser", "at": at, "mine": mine}
 	if m.line.job_kind != "":
 		var what := "SWAP PIPE SECTION" if m.line.job_kind == "block" else "SWAP CLAMP %d" % (bad + 1)
+		if m.line.get("boomclamp") != null and bad == m.line.boomclamp.j and m.line.job_kind == "clamp":
+			what = "SWAP TIP CLAMP"
 		return {"title": what, "sub": "%s: %s" % [op_n, m.line.STEP_INFO.get(m.line._step_name(), "on the job")], "where": "riser", "at": at, "mine": mine}
 	if m.line.blocked and not m.line.block_found:
 		return {"title": "LINE BLOCKED", "sub": "%s: tap the riser to find it" % op_n, "where": "riser", "at": 0.45, "mine": mine}
@@ -130,7 +132,13 @@ func assembly_fault(tall: float) -> Dictionary:
 		# (a weep is watched till the changeover; a spit stops the pump. John, 10 Dec)
 		var spit: bool = m.line.wear >= m.line.SPIT_WEAR
 		var how := "pump off, climb up, fit a new clamp" if m.line.swap_due() else "watch it: swap it at the changeover"
-		return {"title": "CLAMP %d %s" % [m.line.fail_i + 1, "SPITTING" if spit else "WEEPING"], "sub": "%s: %s" % [op_n, how], "where": "riser", "at": at, "mine": mine}
+		var ttl := "CLAMP %d" % (m.line.fail_i + 1)
+		var bc = m.line.get("boomclamp")
+		if bc != null and m.line.fail_i == bc.j:
+			# (the boom truck's tip clamp: nobody climbs, the boom comes down to it. PC check of PR 459)
+			ttl = "TIP CLAMP"
+			how = ("radio the boom down, swap it off the ground" if not bc.want else ("boom coming down" if bc.down < 1.0 else "swap it off the ground")) if m.line.swap_due() else "watch it: the boom comes down for it at the changeover"
+		return {"title": "%s %s" % [ttl, "SPITTING" if spit else "WEEPING"], "sub": "%s: %s" % [op_n, how], "where": "riser", "at": at, "mine": mine}
 	if m.line.tripped:
 		return {"title": "PUMP OFF", "sub": "%s: %s" % [op_n, "fix the line, then restart" if m.line.repair_pending() else "restart at the panel"], "where": "pump", "mine": mine}
 	if m.line.hopper < m.line.HOPPER_CAP * 0.1 and m.line.live and m.ops.primed and not m.line.last_load_in():

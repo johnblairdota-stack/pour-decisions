@@ -296,6 +296,8 @@ func _tip(p) -> String:
 			if line.fail_i >= 0:
 				if not line.swap_due():
 					return "Weeping: grab a CLAMP KIT, swap it at the changeover."
+				if line.boomclamp != null and line.fail_i == line.boomclamp.j:
+					return "Tip clamp: pump off, radio the boom down, swap it off the ground."
 				return "Grab a CLAMP KIT, swap it up the %s." % up
 			if line.tripped:
 				return "Hold A at the PUMP PANEL to restart."
