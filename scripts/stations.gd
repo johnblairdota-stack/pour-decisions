@@ -23,7 +23,9 @@ func _station_visible(key: String) -> bool:
 		"tag", "tag2":
 			return game.climb.active and game.climb.stage in ["fly", "guide"]
 		"boom":
-			return not game.climb.active   # (the same spot's the dogman's on a climb day)
+			# (the same spot's the dogman's on a climb day; and its word's off while the boom truck's boom
+			# is down for the tip clamp, where it piled up on the clamp's marker and the hose hand's pills)
+			return not game.climb.active and not (game.line != null and game.line.boomclamp != null and game.line.boomclamp.down > 0.0)
 		"dogman":
 			return game.kit == "tower" and game.climb.active
 		"rigger":

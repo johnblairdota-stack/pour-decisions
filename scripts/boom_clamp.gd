@@ -94,6 +94,41 @@ func holds_job(p, at: int) -> bool:
 	p.say("hose hand: take the hose's weight")
 	return true
 
+var _told := {}
+var _hose_go_f := -10      # the frame the hose hand last walked the hose down (hose_cue)
+var _hose_w_f := -10       # ...and last had its weight
+
+## The hose hand's prompt while they're on the end hose (hose.gd asks first, so it isn't buried under
+## "line trouble: hold off"). True when it drew one.
+func hose_cue(p) -> bool:
+	if not want:
+		return false
+	var f := Engine.get_process_frames()
+	if line.game.autotest and not _told.has(down < 1.0):
+		_told[down < 1.0] = true
+		print("[autotest]   tip clamp: P%d on the hose gets \"%s\"" % [p.index, "walk the end hose down" if down < 1.0 else "take the end hose's weight / wait"])
+	if down < 1.0:
+		p.cue("action", "walk the end hose down with it · hold A", down, true)
+		p.gold(not p.bot)
+		if p.bot_hands() or p.action_held():
+			_hose_go_f = f
+			if not p.bot and not p.covering:
+				_hose_p = p
+		return true
+	if line.job_kind != "" and line._step_name() in ["open", "clean", "kit", "close"]:
+		p.cue("action", "take the end hose's weight · hold A", -1.0, true)
+		p.gold(not p.bot)
+		if p.bot_hands() or p.action_held():
+			_hose_w_f = f
+			if not p.bot and not p.covering:
+				_hose_p = p
+		return true
+	p.say("end hose down: the clamp's being swapped")
+	return true
+
+func _fresh(frame: int) -> bool:
+	return Engine.get_process_frames() - frame <= 2
+
 func update(delta: float) -> void:
 	if j < 0 or j >= line.clamps.size():
 		return
@@ -104,7 +139,8 @@ func update(delta: float) -> void:
 	var hose_p = crew.crew.get("hose")
 	# (a seat's step is done by itself when a bot has it, Macca's covering it, or a test run's --play
 	# seat has it: bot_hands. The prompt still shows on a person's seat)
-	_hose_held = hose_p == null or hose_p.bot_hands()
+	var on_hose: bool = hose_p != null and not hose_p.bot and hose_p.busy == "hose"
+	_hose_held = hose_p == null or (_fresh(_hose_w_f) if on_hose else hose_p.bot_hands())
 	var c: Dictionary = line.clamps[j]
 	if not _on() and line.fix_i != j:
 		# Done (or nothing wrong): back up over the pour, and pay whoever's steps it took
@@ -137,7 +173,9 @@ func update(delta: float) -> void:
 				if boom_go and not boom_p.covering:
 					_boom_p = boom_p
 			var hose_go: bool = true
-			if hose_p != null and not hose_p.bot:
+			if on_hose:
+				hose_go = _fresh(_hose_go_f)
+			elif hose_p != null and not hose_p.bot:
 				hose_p.cue("action", "walk the end hose down with it · hold A", down, true)
 				hose_p.gold(true)
 				hose_go = hose_p.bot_hands() or hose_p.action_held()
@@ -150,7 +188,7 @@ func update(delta: float) -> void:
 		else:
 			# Step 3: down. The clamp's swapped off the ground (line.gd); the hose hand takes
 			# the end hose's weight while it's off
-			if hose_p != null and not hose_p.bot and line.job_kind != "" and line._step_name() in ["open", "clean", "kit", "close"]:
+			if hose_p != null and not hose_p.bot and not on_hose and line.job_kind != "" and line._step_name() in ["open", "clean", "kit", "close"]:
 				hose_p.cue("action", "take the end hose's weight · hold A", -1.0, true)
 				hose_p.gold(true)
 				_hose_held = hose_p.bot_hands() or hose_p.action_held()

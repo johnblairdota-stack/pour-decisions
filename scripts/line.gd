@@ -3291,7 +3291,9 @@ func update(delta: float, in_pour: bool) -> void:
 				show_label = true
 		lab.visible = show_label and i != fail_i and i != fix_i
 	var mark := fix_i if fix_i >= 0 else fail_i
-	if mark >= 0 and in_pour:
+	# (no "! C4" over the boom truck's tip clamp once the boom's coming down to it: the job card
+	# names it, and the marker piled up on the people there. PC check of PR 459)
+	if mark >= 0 and in_pour and not (boomclamp != null and mark == boomclamp.j and boomclamp.down > 0.0):
 		var mp: Vector3 = clamps[mark]["pos"]
 		beacon.visible = true
 		beacon.position = mp + Vector3(0.6, 0.9 + 0.15 * sin(_knock_phase * 8.0), 0.6)
