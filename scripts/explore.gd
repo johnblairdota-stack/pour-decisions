@@ -4443,6 +4443,18 @@ func _demo_obstacle(kind: String, ute: String, drive: String) -> void:
 	_cam_yaw = float(c["yaw"]) + PI
 	_place_car(c, 0.0)
 
+## How many trees, signs and bins stand within 2.5 m of the line from `a` to `b` (the 4x4 run's camera).
+func _demo_trees_between(a: Vector2, b: Vector2) -> int:
+	var n := 0
+	for it in crash._items:
+		if it["down"]:
+			continue
+		var p: Vector2 = it["p"]
+		var u := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.01), 0.0, 1.0)
+		if p.distance_to(a.lerp(b, u)) < 2.5:
+			n += 1
+	return n
+
 ## The 4x4 run (--explore=4x4): the wheels working over a twist, crawling
 ## onto the hill's lip, spinning in the bog in 2H, airing down for the sand,
 ## and drowning one in the deep end of the dam.
@@ -4483,8 +4495,11 @@ func _demo_4x4(t: float) -> void:
 			var at: Vector2 = car["pos"]
 			var yw: float = car["yaw"]
 			var side := Vector2(cos(yw), -sin(yw))
-			# (from the downhill side, looking up under the arches)
-			if park.height(at - side * 7.0) < park.height(at + side * 7.0):
+			# (from the downhill side, looking up under the arches; but from the side with fewer trees
+			# between the camera and the ute, or the shot is ghosted trunks: clip review round 8, ko_ute)
+			var down := park.height(at - side * 7.0) < park.height(at + side * 7.0)
+			var in_way := _demo_trees_between(at, at + side * 7.5) - _demo_trees_between(at, at - side * 7.5)
+			if in_way > 0 or (in_way == 0 and down):
 				side = -side
 			var eye := at + side * 7.5 + Vector2(sin(yw), cos(yw)) * 2.0
 			var gy := float(car["y"])
