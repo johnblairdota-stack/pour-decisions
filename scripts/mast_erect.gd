@@ -1011,8 +1011,7 @@ func _sway():
 ## A wedge blow while the column's swinging: it rings off and drops back, a knock on the column.
 func _wedge_miss(p) -> void:
 	game.sfx.hit("clang")
-	var at: Vector3 = p.global_position + Vector3(0, 2.2, 0)
-	game.pop("DIDN'T SEAT · STILL SWINGING", at, Color("ffc72c"))
+	_sway().miss_pop(p.global_position + Vector3(0, 2.2, 0))
 	if game.autotest:
 		print("[autotest]   mast erect: %s blow by %s bounced out, column swinging %.0f mm" % [step, p.char_name, _sway().amp * 1000.0])
 

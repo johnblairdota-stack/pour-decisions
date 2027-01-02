@@ -136,6 +136,51 @@ func tap() -> bool:
 func bot_go() -> bool:
 	return steady() or rush
 
+## The "DIDN'T SEAT" pop at `at`, slid sideways off any HUD card it would print under, and in off the
+## screen's edge (PC films, 2 Jan: the job card's edge cut it off, and it's the words that explain the
+## rule). The pops step round each other but not round the cards, so it's moved here, once, as it's made.
+func miss_pop(at: Vector3) -> void:
+	const TEXT := "DIDN'T SEAT · STILL SWINGING"
+	game.pop(TEXT, at, Color("ffc72c"))
+	var wl = game.world_labels
+	if wl == null or game.hud == null or not game.hud.has_method("keep_out_rects"):
+		return
+	var l: Label3D = null
+	for c in wl._pops:
+		if c.visible and c.text == TEXT:
+			l = c
+	if l == null:
+		return
+	var cam: Camera3D = game.view_cam(l.global_position)
+	var vs: Vector2 = game.get_viewport().get_visible_rect().size
+	var screen := Rect2(Vector2.ZERO, vs).grow(-8.0)
+	var rects: Array = game.hud.keep_out_rects()
+	# (judged at its full size: it's made small and grows)
+	var k := clampf(cam.global_position.distance_to(l.global_position) / 15.0, 0.5, 3.0)
+	var s0 := l.scale
+	l.scale = Vector3.ONE * k
+	var right := cam.global_transform.basis.x
+	var from := l.position
+	for _i in 16:
+		var r: Rect2 = wl._label_rect(l)
+		if r.size.x <= 0.0:
+			break
+		var dir := 0.0
+		for q in rects:
+			if r.grow(6.0).intersects(q):
+				dir = signf(r.get_center().x - (q as Rect2).get_center().x)
+				if dir == 0.0:
+					dir = 1.0 if r.get_center().x < vs.x * 0.5 else -1.0
+				break
+		if dir == 0.0 and not screen.encloses(r):
+			dir = 1.0 if r.get_center().x < vs.x * 0.5 else -1.0
+		if dir == 0.0:
+			break
+		l.position += right * dir * 0.3 * k
+	l.scale = s0
+	if game.autotest:
+		print("[autotest]     wedge miss pop slid %.1f m clear of the HUD (%d cards)" % [l.position.distance_to(from), rects.size()])
+
 ## The column (main.gd's _spire_mast, its origin at the foot) turned about its top, which stays on the
 ## hook, so its foot is off by (x, z) m.
 func _pose(x: float, z: float) -> void:
