@@ -9,6 +9,9 @@ const UI := preload("res://scripts/ui.gd")
 const Icons := preload("res://scripts/icons.gd")
 const Settings := preload("res://scripts/settings.gd")
 const LineScript := preload("res://scripts/line.gd")
+const TOPOUT_PULL := 7.0   # s for the top-out shot to draw back from the roof to the whole tower
+const TOPOUT_ORBIT := 0.07  # rad/s the top-out shot drifts round the tower
+const SLUMP_BIG := 1.65   # the slump close-up against a normal one (1.2 before 1 Jan)
 const OpenFilm := preload("res://scripts/open_film.gd")
 const SpireSite := preload("res://scripts/spire_site.gd")
 const JackClimb := preload("res://scripts/jack_climb.gd")
@@ -389,6 +392,12 @@ func _update_camera_views(delta: float) -> void:
 			focus = focus.lerp(mf[0], 0.6 if not main_follow.is_empty() else 1.0)
 			dist = clampf(maxf(float(mf[1]), gap * 1.1 + spread * 1.2 + 8.0), 12.0, 44.0)
 			mast_view = bool(mf[2])
+	if game.phase == "mastclimb" and game.spire and not main_follow.is_empty() and main_follow.all(func(q): return q.zone == "ground" and q.position.z < SpireSite.face_z(q.position.x) - 0.3):
+		# (the bottom dogger down in the passage under the podium: in low from the street, under the
+		# podium's first slab. From the usual height the camera looked down through three slabs' see-through
+		# circles, a green haze over the whole screen for the climb. Clip review round 7, sp_mid_climb)
+		mast_view = true
+		dist = minf(dist, 10.0)
 	if mast_view != _mast_view_was:
 		# (jobs inside the building: round to look straight in along the section slot, and low, so
 		# the floors over the job don't hide it)
@@ -481,10 +490,21 @@ func _update_camera_views(delta: float) -> void:
 		# (the whole of Riverlight, both wings)
 		focus = (Vector3.ZERO if game.tutorial else -Main.REAL_ORIGIN) + Vector3(0, top * 0.45, -8.0)
 		dist = maxf(110.0, top * 2.4)
+		if game.phase == "topout" and game.sky_zoom <= 1 and game.handover == null:
+			# Topped out: start in close, the roof and the flag high in the shot over the card, draw back to the whole tower over
+			# the first few seconds, and keep drifting round it (cloud critics 1 Jan: the old shot
+			# sat still and far off for the whole card). A player's stick still turns it.
+			var k := ease(clampf(game.phase_t / TOPOUT_PULL, 0.0, 1.0), -2.0)
+			dist = lerpf(maxf(38.0, top * 1.2), dist, k)
+			game.cam_yaw += delta * TOPOUT_ORBIT
 		if game.handover != null and game.sky_zoom == 1:
 			# The handover: round to the street side, over the forecourt
 			# where the hardstand was, the tower behind it
-			game.cam_yaw = lerp_angle(game.cam_yaw, 0.32, minf(1.0, delta * 1.2))
+			# (once the handover's done and the card is up, the shot drifts round slowly instead of holding still)
+			if game.handover.active:
+				game.cam_yaw = lerp_angle(game.cam_yaw, 0.32, minf(1.0, delta * 1.2))
+			elif game.phase == "topout":
+				game.cam_yaw += delta * TOPOUT_ORBIT * 0.5
 			game.cam_pitch = lerpf(game.cam_pitch, 0.4, minf(1.0, delta * 1.2))
 			pitch = game.cam_pitch
 			focus = Vector3(18.0, top * 0.22, 2.0)
@@ -543,6 +563,7 @@ func _update_camera_views(delta: float) -> void:
 	_menu_shift = move_toward(_menu_shift, 1.0 if game.phase == "select" else 0.0, delta * 1.6)
 	game.camera.h_offset = 0.0
 	game.menu_tower.menu_frame_crew(delta)
+	game.camera.h_offset += _erect_shift(delta)   # (after the menu's own slide, which sets it outright)
 	game.menu_tower.update_menu_floors(delta)
 	game.slab_end.update_photo()
 	game.close_ups.update_band(delta, down, mid, split_e)
@@ -632,7 +653,9 @@ func _update_camera_views(delta: float) -> void:
 			continue
 		var v: Dictionary = views[i]
 		var slump_view: bool = v["close"] and game._slump_of(v["p"]) != null
-		var sz := Vector2(ph * 1.6, ph) * (1.2 if slump_view else float(v.get("big", 1.0)))
+		# (the slump test reads cone, tape and slump off the picture, so it gets the big box:
+		# cloud critics 1 Jan found the 1.2x one too small to read the tape from the couch)
+		var sz := Vector2(ph * 1.6, ph) * (SLUMP_BIG if slump_view else float(v.get("big", 1.0)))
 		var r := Rect2()
 		if v["close"]:
 			var street: bool = (v["focus"] as Vector3).y < 2.5 if v["p"] == null else game.close_ups.height_group(v["p"]) == "street"
@@ -772,3 +795,21 @@ func _update_camera_views(delta: float) -> void:
 			else:
 				game._close_targets.append(target)
 	game.close_ups.update_gauge_pop()
+
+
+## On an erection day the day's checklist and the step card fill the right of the screen, and the crew
+## working the joint ended up under them, their "YOUR TURN" and "WAITING ON" words printed through
+## the list (round 6 sp_install_joint, sp_install_adaptor). The view slides right a little so the work
+## sits left of the list: a sideways shift of the picture, the camera's angle unchanged.
+var _erect_k := 0.0
+const ERECT_SHIFT := 0.08     # of the screen's width
+func _erect_shift(delta: float) -> float:
+	var on: bool = game.phase == "mastclimb" and game.hud.assembly_on and game.mast != null \
+		and game.mast.get_script() != null and String(game.mast.get_script().resource_path).ends_with("mast_erect.gd")
+	_erect_k = move_toward(_erect_k, 1.0 if on else 0.0, delta * 1.5)
+	if _erect_k <= 0.0:
+		return 0.0
+	var vs: Vector2 = game.get_viewport().get_visible_rect().size
+	var d: float = game.camera.global_position.distance_to(game.cam_focus)
+	var half_w: float = d * tan(deg_to_rad(game.camera.fov * 0.5)) * vs.x / maxf(1.0, vs.y)
+	return ERECT_SHIFT * 2.0 * half_w * smoothstep(0.0, 1.0, _erect_k)

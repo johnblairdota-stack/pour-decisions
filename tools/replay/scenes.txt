@@ -10,10 +10,8 @@
 # Keep a scene short and about one thing. When a step's words change in the game, fix its line
 # here (a take that never starts says so in set.txt). Add a scene for anything new.
 #
-# Not covered here (no test-run path yet): the opening (intro, crew pick, tower cards, fly-ins: the
-# autotest skips them even with --towerpick), signing the slab (people only), a job swap
-# (--takeover= never swaps for a --play seat), the shovel (--shoveltest never gets P1 there), the
-# pause menu, and phones (tools/phone/audit.py covers those).
+# Not covered here: phones (tools/phone/audit.py covers them). The cold open title is open_title
+# (--pickwait holds the crew page), the pause menu rl_pause (--pausewalk).
 #
 # Critics for a scoring round: tools/replay/CRITICS.md (which experts for which scene).
 
@@ -55,7 +53,7 @@ rl_float           --startlevel=1 --play=poker --take=cue=poker/float:25
 rl_spike           --startlevel=1 --play=pump --take=cue=pump/kill_the_pump:25
 rl_washout         --startlevel=1 --play=pump --take=cue=pump/clean_out:20
 rl_slab_end        --startlevel=1 --play=screed --take=screed:15                      # last screed, cure, next level
-rl_weep_swap       --startlevel=2 --play=hose --take=cue=hose/knock_the_wedge:30      # a weeping clamp swapped
+rl_weep_swap       --startlevel=2 --play=hose --take=cue=hose/swap_clamp:35           # a weeping clamp swapped (from the call, so the kit coming up is in it)
 rl_block           --startlevel=1 --blocktest --trucktest=1 --play=hose --take=toast=blockage:40   # blockage, new pipe
 rl_wet_load        --startlevel=1 --trucktest=1 --play=line --take=toast=rejected:25  # too wet: sent back
 
@@ -65,6 +63,7 @@ rl_climb_jack      --startlevel=4 --play=pump --take=cue=pump/pump_ram:30       
 rl_climb_section   --startlevel=4 --play=boom --take=cue=boom/take_signals:30         # a section flown in
 rl_climb_bolt      --startlevel=4 --play=pump --take=cue=pump/roll_in:30              # roll in, podger, bolt, nut
 rl_climb_torque    --startlevel=4 --play=poker --take=toast=pass_2:25                 # torque the diagonals, marks
+rl_climb_results   --startlevel=4 --play=poker --take=print=climb_results:12          # the climb day's results card: time, each hat, cover
 rl_top_pour        --startlevel=11 --play=line --take=pour+20:40
 rl_topout          --startlevel=11 --play=boom --take=topout:20
 
@@ -92,9 +91,20 @@ sp_top_pour        --site=spire --startlevel=34 --play=hose --take=pour+10:40
 sp_topout          --site=spire --startlevel=34 --play=boom --take=topout:20
 
 
+# ---- The opening (--pickplay plays the crew page, the hand of towers and the flight itself)
+open_cards         --pickplay=riverlight --pickfloor=0 --take=roles:12                # crew locked in, the hand dealt, a card played
+open_flyin_rl      --pickplay=riverlight --pickfloor=0 --take=select:20               # Riverlight fly-in to the floor
+open_flyin_spire   --pickplay=spire --pickfloor=0 --take=select:20                    # Spire fly-in
+open_water         --pickplay=water --take=select:15                                  # the water tower tutorial card
+open_soon          --pickplay=tannery --take=print=coming_soon_page:22                           # a tower that isn't open yet: the film (11 s), then its hoarding
+open_title         --pickplay=riverlight --pickwait=8 --phoneson --take=roles:8               # the cold open: title, the river, scan to join
+
 # ---- Before and after a pour
 rl_toolbox         --startlevel=1 --play=line --take=inspect:15                       # toolbox talk, the day's card
 rl_tour            --startlevel=1 --tour --play=pump --take=print=tour_:30            # equipment tour, first day on site
+
+rl_sign            --startlevel=11 --take=sign:12                                     # the top slab signed in the wet concrete
+sp_sign            --site=spire --startlevel=34 --take=sign:12
 
 # ---- Riverlight story days: a moment in each kind of day, for the difficulty curve
 rl_traffic         --startlevel=3 --play=line --take=pour+20:40                       # level 3 arvo: late trucks in traffic
@@ -108,8 +118,12 @@ rl_hard            --startlevel=6 --incidents=3 --play=pump --take=pour+20:45   
 # ---- Crew moments
 rl_cover           --startlevel=1 --human=hose --take=toast=covering:25               # Macca covers an idle P1
 rl_two_players     --startlevel=1 --play=hose --pourhuman=poker --take=pour+10:30     # split screen, two people
-rl_crane_lift      --startlevel=2 --play=line --take=print=crane_&pour:30             # a crane lift landing during the pour
-rl_smoko           --startlevel=4 --play=line --take=print=smoko_bought:30            # smoko run on a climb day
+sp_crane_lift      --site=spire --startlevel=2 --play=line --take=print=landed_for_the:30   # a tower crane lift landing for a trade during the pour
+rl_west_wing       --startlevel=2 --play=screed --take=print=landed_at:25            # the other crew's deck lift lands beside ours
+rl_takeover        --startlevel=1 --human=poker --takeover=screed --take=toast=taking_the:20   # P1 takes a bot's job (Y)
+rl_shovel          --startlevel=1 --shoveltest --human=hose --nocover --take=toast=on_the_shovel:25   # pumpie shovels the extra into low spots
+rl_smoko           --startlevel=4 --play=screed --changeover=screed --take=cue=screed/buy_smoko:40        # smoko run on a climb day (P1 is the runner)
+rl_pause           --startlevel=1 --play=boom --pausewalk --take=print=pause_walk:14   # Smoko menu: rows, Settings, Sound, Swap jobs, back to work
 
 # ---- Spire, middle of the tower
 sp_mid_pour        --site=spire --startlevel=17 --play=hose --take=pour+20:40         # halfway up: heaviest frame time
@@ -117,6 +131,6 @@ sp_mid_climb       --site=spire --startlevel=7 --play=line --take=mastclimb:30  
 sp_schwing_climb   --site=spire --startlevel=4 --boomkit=schwing --play=pump --take=mastclimb:30
 
 # ---- Knock off (free roam)
-ko_traffic         --explore=traffic --take=print=[explore]_t:30                      # walking the streets
-ko_river           --explore=river --take=print=[explore]_t:30                        # riverwalk and the CityCat
+ko_traffic         --explore=walk --take=print=[explore]_t:30                         # walking the streets (a player walk, the traffic going by)
+ko_river           --explore=riverwalk --take=print=[explore]_t:45                        # riverwalk and the CityCat
 ko_ute             --explore=4x4 --take=print=[explore]_t:30                          # driving a ute

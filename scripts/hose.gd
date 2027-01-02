@@ -140,6 +140,11 @@ func hose_work(p, delta: float) -> void:
 		m.hose_call = false
 		p.say("")
 		return
+	# (the boom truck's tip clamp: the hose hand's own steps, walking the end hose down with the boom
+	# and taking its weight while the clamp's off, boom_clamp.gd. They showed under "line trouble")
+	if m.line != null and m.line.get("boomclamp") != null and m.line.boomclamp.hose_cue(p):
+		m.hose_call = false
+		return
 	var was := m.hose_call
 	m.hose_call = p.action_held()
 	# A clamp weeping or a pipe blocked: the button itself tells you to stop

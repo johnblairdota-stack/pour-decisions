@@ -80,10 +80,11 @@ copy those, then run `at`.
 ## Comparing versions: scenes, takes and sets
 
 A full session never plays out the same way twice, so a comparison films **takes**: short named
-scenes from `scenes.txt`, one for each moment a playthrough goes through (81 so far: the water
+scenes from `scenes.txt`, one for each moment a playthrough goes through (91 so far: the opening (crew page, the hand of towers, each fly-in), the water
 tower and boom truck tutorials, Riverlight's first slab, each kind of story day (traffic, hot, rain,
 dawn, gusty, Hard incidents), climb day, smoko and top floor, crew moments (Macca covering, split
-screen, a crane lift landing), Spire's install day, pours, mid tower and every kind of climb
+screen, taking a bot's job, the shovel, a Spire crane lift and a west wing lift landing, signing the top
+slab), Spire's install day, pours, mid tower and every kind of climb
 day, and knock off). Each runs all bots at `--fixed-fps 30` with the same
 dice, P1 on the job the moment is about, recorded at 10 pictures a second. It marks `take_start`
 the first frame its moment arrives. The moment can be a phase (`pour`, `pour+30`), a job's button
@@ -122,6 +123,10 @@ runs every scene headless in about 15 minutes in the cloud). Fix that scene's li
 A take of the top-out (`tut_topout`, `rl_topout`, `sp_topout`) or of the Bowen Hills pack-up runs
 past the top-out screen. Builds from before 30 Dec quit one second after it, so those scenes come
 out CUT SHORT when an older build is filmed. That's the old build, not the scene.
+
+Never film with a minimized window: a minimized Godot window stops drawing in the menu, the
+fly-ins and free roam, so those takes freeze on one frame (and show square patches) and then jump
+ahead. Use a normal window placed off screen instead (`--position -3000,0`).
 
 ## Scoring a set: the expert critics
 

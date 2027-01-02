@@ -1468,12 +1468,21 @@ func show_toolbox(d: Dictionary) -> void:
 	rule.custom_minimum_size = Vector2(712, 2)
 	_tb_box.add_child(rule)
 	_tb_box.add_child(UI.head("FIRST MOVES", 15, soft))
+	# Only the people's jobs get a first move: the bots don't need telling, and six moves
+	# at once read as a wall of text (cloud critics 1 Jan). The bots get one line.
+	# (an all-bot run keeps every move, so a test or a demo still shows them)
+	var all_moves: Array = d.get("moves", [])
+	var shown: Array = all_moves.filter(func(mv): return not bool(mv["bot"]))
+	var bot_jobs: Array = all_moves.filter(func(mv): return bool(mv["bot"])).map(func(mv): return UI.job_full(String(mv["role"])))
+	if shown.is_empty():
+		shown = all_moves
+		bot_jobs = []
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 1 if shown.size() == 1 else 2
 	grid.add_theme_constant_override("h_separation", 22)
 	grid.add_theme_constant_override("v_separation", 8)
 	_tb_box.add_child(grid)
-	for m in d.get("moves", []):
+	for m in shown:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.custom_minimum_size = Vector2(345, 0)
@@ -1504,6 +1513,11 @@ func show_toolbox(d: Dictionary) -> void:
 		t.custom_minimum_size = Vector2(270, 0)
 		how.add_child(t)
 		grid.add_child(row)
+	if not bot_jobs.is_empty():
+		var bl := UI.label("Bots on: " + ", ".join(bot_jobs) + ".", 15, soft, 0)
+		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bl.custom_minimum_size = Vector2(712, 0)
+		_tb_box.add_child(bl)
 	_tb_hold = null
 	if d.get("wait", false):
 		var bar_holder := Control.new()

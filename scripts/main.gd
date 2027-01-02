@@ -235,7 +235,11 @@ static func _pick_site() -> String:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--site=spire"):
 		return "spire"
-	if args.has("--site=riverlight") or args.has("--autotest") or args.has("--tutorial") or args.has("--boomtruck"):
+	# (a test run filming the opening, `--pickplay=spire`: the Spire card sets the site and reloads, as in play)
+	var picks := false
+	for a in args:
+		picks = picks or a.begins_with("--pickplay=")
+	if args.has("--site=riverlight") or (args.has("--autotest") and not picks) or args.has("--tutorial") or args.has("--boomtruck"):
 		return "riverlight"
 	return "spire" if Settings.value("site") == "spire" else "riverlight"
 
@@ -476,6 +480,9 @@ func _ready() -> void:
 	impact = ImpactScript.new()
 	impact.game = self
 	add_child(impact)
+	var stakes: Control = preload("res://scripts/stakes_card.gd").new()   # a spike's result, big and held
+	hud.get("_root").add_child(stakes)
+	stakes.setup(self)
 	if not OS.get_cmdline_user_args().has("--noinset"):
 		close_ups.build_insets()
 	close_ups.build_band()
@@ -536,11 +543,17 @@ func _ready() -> void:
 		crew.restore_carry()       # (back from the tower pick on the other site: same people, same jobs)
 	phones = PhonesScript.new()
 	add_child(phones)
-	if not args.has("--nophones"):
+	# (dev `--phoneson` wins over the test runs' `--nophones`: the open_title set scene, where a red
+	# "phones can't join" panel stood in for the QR code. Clip review round 8)
+	if not args.has("--nophones") or args.has("--phoneson"):
 		phones.start(self)
 	pause_menu = PauseScript.new()
 	add_child(pause_menu)
 	pause_menu.setup(self)
+	if args.has("--pausewalk"):
+		var walk: Node = preload("res://scripts/pause_walk.gd").new()   # (dev: the rl_pause set scene)
+		add_child(walk)
+		walk.setup(self)
 	perf = PerfScript.new()
 	add_child(perf)
 	perf.setup(self)
@@ -1597,14 +1610,14 @@ func _process(delta: float) -> void:
 					pk.set_driver(crew.human_identity(1, false, "priya"))
 					_shot_human = true
 				dev_shots.maybe_shot()
-			elif not PhoneTest.hold_lobby(self):
+			elif not PhoneTest.hold_lobby(self) and not selector.plays_opening():
 				if _shot_human:
 					crew.crew["poker"].set_driver(crew.bot_identity("gus"))
 					_shot_human = false
 				selector.go_site()
 				if _start_level > 1:
 					selector.show_floor(_start_level - 1)
-		elif phase == "select" and _auto_kit != "" and phase_t > 0.3:
+		elif phase == "select" and _auto_kit != "" and phase_t > 0.3 and not selector.arriving:
 			if shot_dir != "" and (not _shots_taken.has("select") or ("selectlate" in _shot_only and not _shots_taken.has("selectlate"))):
 				dev_shots.maybe_shot()
 			else:
@@ -2699,7 +2712,15 @@ func _handle_player(p, delta: float) -> void:
 			# (the hose hand calls the concrete: you keep the boom over them. Their name on the
 			# chip, so the boom op has a job on screen: clip review round 2, 30 Dec, had none)
 			var hn: String = String(crew.crew[hose_holder.role].char_name).capitalize() if crew.crew.has(hose_holder.role) else "the line hand"
-			p.cue("↔", "steer: keep over " + hn)
+			var on_him := true
+			if not p.bot:
+				# (a ring round the hose hand, a dot under the boom tip: boom_ring.gd)
+				if _boom_ring == null:
+					_boom_ring = BoomRing.new()
+					add_child(_boom_ring)
+					_boom_ring.setup(self, HOSE_REACH)
+				on_him = _boom_ring.draw(hose_holder.position, hose_anchor(), HOSE_REACH)
+			p.cue("↔", ("steer: on " if on_him else "steer back to ") + hn)
 		elif trouble and line.pumping:
 			p.cue("action", "STOP pumping!", -1.0, true, Vector2(-1, -1), true)
 		elif trouble:
@@ -2973,6 +2994,8 @@ var ops                         # the start-up and the washout (ops.gd)
 var hose_holder = null          # the hose hand on the end hose, if anyone
 var hose_call := false          # the hose hand's calling for concrete (holding A)
 const BOOT_SINK := 0.06         # m the crew's boots sink into the wet concrete
+const BoomRing := preload("res://scripts/boom_ring.gd")
+var _boom_ring                   # the boom op's target round the hose hand (boom_ring.gd)
 const HOSE_REACH := 2.0         # m the end hose reaches from under the boom tip
 const HOSE_QUIET := 6.0         # s without a call before a bot boom carries on regardless
 var _hose_quiet_t := 0.0
@@ -3068,6 +3091,8 @@ func _update_boom() -> void:
 	var hp := head.global_position + Vector3(0, SHOULDER, 0)
 	var tp := tip_pos + tip_kick
 	var t := Vector3(tp.x, deck_top() + 1.3 + HOSE, tp.z)
+	if line != null and line.boomclamp != null:
+		t = line.boomclamp.bend(t)   # (down to the ground for the tip clamp, boom_clamp.gd)
 	var h := Vector2(t.x - hp.x, t.z - hp.z)
 	yaw_node.rotation.y = atan2(-h.y, h.x)
 	if zboom != null:

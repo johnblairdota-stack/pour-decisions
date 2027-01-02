@@ -27,7 +27,9 @@ const RS850 := preload("res://scripts/rs850.gd")
 const SchwingMast := preload("res://scripts/schwing_mast.gd")
 const SchwingErect := preload("res://scripts/schwing_erect.gd")
 const TagMates := preload("res://scripts/tag_mates.gd")
+const ColSway := preload("res://scripts/col_sway.gd")
 
+const WEDGES := ["wedge_low", "wedge_top"]   # the steps where the column's swing matters (col_sway.gd)
 const HELP_T := 25.0        # s before a bot takes over a job a person's left
 const REACH := 1.5          # m from a job on the roof
 const HOVER := 1.0          # m over its seat the crane stops with a load, for the dogger to radio down
@@ -46,6 +48,7 @@ var foot := 0.0             # the roof it stands on
 var to_head := 0.0          # the boom's head once it's up
 var stood := 0.0            # m of column stood and fixed
 var _absent := {}
+var sway                    # the column swinging on the hook till it's wedged (col_sway.gd)
 var pen := false            # Spire: the column's lowered into its penetration, no X base (John, 25 Nov)
 var col_foot := 0.0         # the slab its legs sit on (Spire: a floor under the roof the day's worked from)
 var zn := "deck"            # where the work is: Spire's podium roof ("deck"), the water tower's yard ("ground")
@@ -699,11 +702,16 @@ func _effects(s: Dictionary) -> void:
 		# (the column's foot sits down on its mark: dust off the slab, a jolt)
 		g.impact.thud(_m(), 0.7)
 		g.pop("ON THE MARK", _m() + Vector3(1.5, 1.6, 0), Color("7cd992"))
+		# (on its mark, but still hanging on the hook: it swings in the opening till it's wedged)
+		_sway().start()
 	elif id == "legs":
 		g.spire_col_fix = 1
 		g.erect_column(stood, true)
 		g.sfx.hit("clank")
+		# (on its pads it swings less, but still swings)
+		_sway().damp(0.6)
 	elif id == "wedge_top":
+		_sway().stop()
 		g.spire_col_fix = 2
 		g.erect_column(stood, true)
 	elif id == "unsling_col":
@@ -752,6 +760,7 @@ func _stand(i: int) -> void:
 func _finish() -> void:
 	var g = game
 	active = false
+	_sway().stop()
 	if tags != null:
 		tags.update(0.0, null, Vector3.ZERO, Callable(self, "_on_deck"))
 	step = ""
@@ -790,6 +799,7 @@ func update(delta: float) -> void:
 	if not active:
 		return
 	game.impact.hanging("mast_erect", _load, Vector2(2.4, 2.4))
+	_sway().update(delta, step in WEDGES)
 	# (the building's opened up along the column while the work's on the floor below)
 	open_air = not bool(focus()[2])
 	step_t += delta
@@ -857,7 +867,15 @@ func handle_player(p, delta: float) -> bool:
 	if n > 1:
 		verb = "%s %d/%d" % [verb, count + 1, n]
 	var mk := Motion.kind_for(String(j["verb"])) if kind == "job" else ""
-	p.cue("action", Motion.prompt(p, verb) if mk != "" else verb, prog, true)
+	var shown: String = Motion.prompt(p, verb) if mk != "" else verb
+	if step in WEDGES and _sway().on:
+		# (in words, so it reads on the TV and isn't colour only: "swinging, wait" in place of the
+		# job's words while it swings, the phone's pad and hint kept. Short, so the pill stays clear
+		# of the step list)
+		_sway().at_wedges(step)
+		if not _sway().steady():
+			shown = "swinging, wait" + shown.substr(verb.length())
+	p.cue("action", shown, prog, true)
 	if mk == Motion.STRIKE and not p.bot:
 		p.gold(Motion.ring_closed(p))
 	var got: float = Motion.work(p, mk, delta, float(j["t"])) if mk != "" else (delta / maxf(0.05, float(j["t"])) if p.action_held() else 0.0)
@@ -872,6 +890,11 @@ func handle_player(p, delta: float) -> bool:
 				game.climb.park_slew = 1.0 - clampf(prog, 0.0, 1.0)
 		if prog >= 1.0:
 			prog = 0.0
+			if step in WEDGES and not _sway().tap():
+				# (the column's still swinging: the wedge bounces back out, and wants another blow once
+				# it's steady. No count and no pay for it: John, 2 Jan)
+				_wedge_miss(p)
+				return true
 			count += 1
 			game.sfx.hit("thunk" if kind == "job" else "clank")
 			_hand_sparks(p)
@@ -968,7 +991,7 @@ func bot(p, role: String, delta: float) -> bool:
 	if String(j["zone"]) == "ladder":
 		if p.zone == "ladder":
 			if b._ladder_to(p, float(j["y"]), false):
-				p.ai_action = true
+				p.ai_action = _bot_swing(j)
 		elif p.zone == "deck":
 			if b.walk(p, b._deck("ladder"), 0.5):
 				p.ai_action = b._tap()
@@ -976,8 +999,25 @@ func bot(p, role: String, delta: float) -> bool:
 			if b.walk(p, b._gnd("ladder_g"), 0.5):
 				p.ai_action = b._tap()
 	elif b.go(p, zn, j["at"], 0.45):
-		p.ai_action = true
+		p.ai_action = _bot_swing(j)
 	return true
+
+## A bot at job `j`: on the wedges it waits for the column to steady (mostly: now and then it rushes a
+## blow and the wedge bounces out, as a person might).
+func _bot_swing(j: Dictionary) -> bool:
+	return not (String(j.get("id", "")) in WEDGES and is_same(j, job())) or _sway().bot_go()
+
+func _sway():
+	if sway == null:
+		sway = ColSway.new(game)
+	return sway
+
+## A wedge blow while the column's swinging: it rings off and drops back, a knock on the column.
+func _wedge_miss(p) -> void:
+	game.sfx.hit("clang")
+	_sway().miss_pop(p.global_position + Vector3(0, 2.2, 0))
+	if game.autotest:
+		print("[autotest]   mast erect: %s blow by %s bounced out, column swinging %.0f mm" % [step, p.char_name, _sway().amp * 1000.0])
 
 ## The zone of `role`'s next job from here on ("" if they've none left).
 func _next_zone(role: String) -> String:
@@ -1099,6 +1139,11 @@ func _draw_who(j: Dictionary) -> void:
 		if l == null or not is_instance_valid(l):
 			l = F.label3d("", 54, Color("ffc72c"))
 			l.no_depth_test = true
+			# (drawn over the crew's name tags and job icons, with a heavier edge: round 6 sp_install_joint,
+			# "YOUR TURN" was broken up by the icons sitting on top of it)
+			l.render_priority = 20
+			l.outline_render_priority = 19
+			l.outline_size = 20
 			add_child(l)
 			_who[p] = l
 		var tt := turn_text(p, j)

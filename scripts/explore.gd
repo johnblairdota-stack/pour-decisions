@@ -3727,6 +3727,10 @@ func _run_demo(dt: float) -> void:
 		_demo_step = 100
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=traffic"):
 		_demo_step = 90
+	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=walk"):
+		_demo_step = 80   # (a player's walk through the streets, the camera on them: the ko_traffic set scene)
+	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=riverwalk"):
+		_demo_step = 85   # (along the riverwalk to the CityCat, on and away: the ko_river set scene)
 	if _demo_t == 0.0 and OS.get_cmdline_user_args().has("--explore=obstacles"):
 		_demo_obstacle("moguls", "Hilux", "4H")
 		_demo_step = 67
@@ -3741,7 +3745,10 @@ func _run_demo(dt: float) -> void:
 		get_tree().quit(_quit_code)
 		return
 	_drawn = not _shot_q.is_empty() or Engine.get_process_frames() % (10 if _demo_step < 100 else 300) == 0
-	RenderingServer.render_loop_enabled = _drawn
+	# (filmed by the replay recorder: it says which frames are drawn. Drawing every tenth here, its takes
+	# came out frozen: round 5's ko_ scenes)
+	if game.get("replay") == null:
+		RenderingServer.render_loop_enabled = _drawn
 	var t := _demo_t - _demo_mark
 	_fake["move"] = Vector2.ZERO
 	_fake["gas"] = 0.0
@@ -3752,6 +3759,12 @@ func _run_demo(dt: float) -> void:
 		return
 	if _demo_step >= 90:
 		_demo_traffic(t)
+		return
+	if _demo_step >= 85:
+		_demo_river_walk(t)
+		return
+	if _demo_step >= 80:
+		_demo_walk(t)
 		return
 	if _demo_step >= 70:
 		_demo_recovery(t)
@@ -3980,6 +3993,105 @@ func _run_demo(dt: float) -> void:
 
 ## Dev: riding behind a car each way along two-way streets, to see they keep
 ## left (and print which side of the line every car's on).
+## Dev `--explore=walk`: a minute's walk, as a player would, along the streets with the traffic going
+## by, wandering a little left and right, jogging after a while.
+func _demo_walk(t: float) -> void:
+	if not _demo_dv.has("walk"):
+		# (from the footpath beside a two-way street with cars on it, facing along it: the knock-off spot is
+		# hemmed in by the site's hoarding)
+		_demo_dv = {"walk": true}
+		for dv in traffic._drivers:
+			if dv["route"]["oneway"] or dv["kind"] == "Bus":
+				continue
+			var p: Vector2 = dv["p"]
+			var f: Vector2 = dv["fwd"]
+			var side := Vector2(f.y, -f.x)
+			for off in [6.0, -6.0, 8.0, -8.0]:
+				var at: Vector2 = p + side * off
+				if not _blocked(at) and absf(floor_y(at)) < 1.5:
+					me.position = Vector3(at.x, floor_y(at), at.y)
+					_cam_yaw = atan2(-f.x, -f.y)
+					_yaw = _cam_yaw + PI
+					_demo_dv["walk_fwd"] = f
+					break
+			if _demo_dv.has("walk_fwd"):
+				break
+		print("[explore] walk from %s" % str(me.position))
+	_fake["move"] = Vector2(0.45 * sin(t * 0.23) + 0.2 * sin(t * 0.71), -1.0).normalized()
+	_fake["run"] = t > 12.0 and t < 30.0
+	if t > 60.0:
+		print("[explore] demo done")
+		_quit_code = 0
+
+## Dev `--explore=riverwalk`: a player's walk along the riverwalk to the terminal, up the
+## ramp, the CityCat coming in behind them, on board and away up the river. The camera
+## stays on the walker the whole time (round 6 film of ko_river: the old demo jumped to a
+## fixed camera on the pontoon, and the boat was a speck).
+func _demo_river_walk(t: float) -> void:
+	var dir: Vector2 = _fer["dir"]            # (from the water up onto the land)
+	var along := Vector2(-dir.y, dir.x)
+	var foot: Vector2 = (_fer["edge"] as Vector2) + dir * (3.0 + RAMP + 1.5)
+	if not _demo_dv.has("river"):
+		_demo_dv = {"river": true, "leg": 0}
+		var start := foot + along * 24.0
+		me.position = Vector3(start.x, floor_y(start), start.y)
+		mode = "walk"
+		_cam_dist = 7.0
+		_cam_pitch = 0.32
+		print("[explore] riverwalk from %s" % str(me.position))
+	var here := Vector2(me.position.x, me.position.z)
+	var leg: int = _demo_dv["leg"]
+	var bt := Vector2(_boat.position.x, _boat.position.z)
+	# (the boat's timed to come in about as the walker gets to the pontoon)
+	if not _boat_ready() and _boat.has_meta("tween") and mode != "ride":
+		var eta: float = _boat.get_meta("eta", 99.0)
+		(_boat.get_meta("tween") as Tween).set_speed_scale(8.0 if eta > 40.0 else ((4.0 if eta > 12.0 else 1.5) if leg >= 2 else 1.0))
+	var w := Vector2.ZERO
+	match leg:
+		0:
+			w = (foot - here).normalized()
+			if here.distance_to(foot) < 1.2:
+				_demo_dv["leg"] = 1
+		1:
+			w = -dir
+			if _on_pontoon():
+				_demo_dv["leg"] = 2
+		2:
+			# to the boarding edge, then wait, the boat coming in past them
+			var at: Vector2 = _fer["at"]
+			if here.distance_to(at) > 1.5:
+				w = (at - here).normalized()
+			if _boat_ready() and here.distance_to(at) < 2.5:
+				_board()
+				_demo_dv["leg"] = 3
+				_demo_dv["ride_t"] = t
+				print("[explore] on the CityCat at %.1f s" % t)
+	if w != Vector2.ZERO:
+		# (the stick is read from the camera, which swings round slowly: so push it the way the walker
+		# should go from where the camera looks now, or at a corner the walker carries on the old way, off
+		# the side of the ramp and into the river. Clip review round 8, ko_river: drowned at 9 s)
+		var fwd := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
+		var rt := Vector2(cos(_cam_yaw), -sin(_cam_yaw))
+		_fake["move"] = Vector2(w.dot(rt), -w.dot(fwd))
+		_cam_yaw = lerp_angle(_cam_yaw, atan2(-w.x, -w.y), 0.08)
+	else:
+		_fake["move"] = Vector2.ZERO
+		if leg >= 2:
+			# (looking past the walker at the boat)
+			var v := here - bt
+			_cam_yaw = lerp_angle(_cam_yaw, atan2(v.x, v.y), 0.05)
+			_cam_dist = lerpf(_cam_dist, 9.0, 0.05)
+			_cam_pitch = lerpf(_cam_pitch, 0.22, 0.05)
+	_fake["run"] = leg == 0 and t > 4.0 and t < 9.0 and here.distance_to(foot) > 6.0
+	if leg == 3:
+		var on_t: float = t - float(_demo_dv["ride_t"])
+		var berth: Vector2 = _boat.get_meta("berth")
+		_fake["run"] = on_t > 2.0 and bt.distance_to(berth) < 40.0   # (hurrying it off the berth, as a player would, then the trip at its own pace)
+		_cam_dist = lerpf(_cam_dist, 11.0, 0.03)
+	if t > 60.0:
+		print("[explore] demo done")
+		_quit_code = 0
+
 func _demo_traffic(t: float) -> void:
 	var k := _demo_step - 90
 	if k == 4 or k == 5:
@@ -4331,6 +4443,18 @@ func _demo_obstacle(kind: String, ute: String, drive: String) -> void:
 	_cam_yaw = float(c["yaw"]) + PI
 	_place_car(c, 0.0)
 
+## How many trees, signs and bins stand within 2.5 m of the line from `a` to `b` (the 4x4 run's camera).
+func _demo_trees_between(a: Vector2, b: Vector2) -> int:
+	var n := 0
+	for it in crash._items:
+		if it["down"]:
+			continue
+		var p: Vector2 = it["p"]
+		var u := clampf((p - a).dot(b - a) / maxf((b - a).length_squared(), 0.01), 0.0, 1.0)
+		if p.distance_to(a.lerp(b, u)) < 2.5:
+			n += 1
+	return n
+
 ## The 4x4 run (--explore=4x4): the wheels working over a twist, crawling
 ## onto the hill's lip, spinning in the bog in 2H, airing down for the sand,
 ## and drowning one in the deep end of the dam.
@@ -4371,8 +4495,11 @@ func _demo_4x4(t: float) -> void:
 			var at: Vector2 = car["pos"]
 			var yw: float = car["yaw"]
 			var side := Vector2(cos(yw), -sin(yw))
-			# (from the downhill side, looking up under the arches)
-			if park.height(at - side * 7.0) < park.height(at + side * 7.0):
+			# (from the downhill side, looking up under the arches; but from the side with fewer trees
+			# between the camera and the ute, or the shot is ghosted trunks: clip review round 8, ko_ute)
+			var down := park.height(at - side * 7.0) < park.height(at + side * 7.0)
+			var in_way := _demo_trees_between(at, at + side * 7.5) - _demo_trees_between(at, at - side * 7.5)
+			if in_way > 0 or (in_way == 0 and down):
 				side = -side
 			var eye := at + side * 7.5 + Vector2(sin(yw), cos(yw)) * 2.0
 			var gy := float(car["y"])

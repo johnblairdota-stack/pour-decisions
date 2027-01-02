@@ -500,6 +500,13 @@ func _go(s: String) -> void:
 	step_t = 0.0
 	hold = 0.0
 	_nagged = false
+	# (the pump's just been started: its diesel catches with a puff, the needle kicks and the
+	# trailer judders. Round 6 feel critic, rl_tour/tut_startup: "the gauge stays 0 on START")
+	if s == "air" and game.line != null and not truck:
+		var at: Vector3 = game.line.PUMP_POS + Vector3(0, 1.6, 0)
+		game.impact.steam(at, Vector3(0, 1, 0), 12, Color(0.35, 0.36, 0.38, 0.6))
+		game.impact.jolt(game.line.PUMP_POS, 0.18)
+		game.line.pressure = maxf(game.line.pressure, 18.0)
 	match s:
 		"slurry_out":
 			left = SLURRY
@@ -509,7 +516,10 @@ func _go(s: String) -> void:
 			primed = true
 			game.line.live = true
 			game.line._prime_t = 9.0
-			game.hud.toast("Concrete's on: pour away!", 1.8)
+			# (a done line that names what the crew just did: round 4 onboarding critic, "start-up turns
+			# straight into Bay 1 with no line primed confirmation")
+			game.hud.toast(("Line primed: hopper sprayed, boom up, hose pinched, pump on, hose lifted. Pour away!" if truck
+				else "Line primed: pump started, slurry through and into the bin, concrete on. Pour away!"), 3.0)
 			game.sfx.hit("ding")
 			_horn_on = true
 		"done":

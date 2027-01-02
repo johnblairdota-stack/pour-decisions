@@ -233,12 +233,16 @@ static func view(mc) -> Dictionary:
 		return {}
 	if not (mc.step in ["extend", "retract"]):
 		return {}
+	# (not till the rod moves: the step starts before the rigger works the valve, and the pop-up sat
+	# on a still jack reading "0 mm" for seconds. Clip review round 8, sp_climb_jack_stroke)
+	if float(mc.prog) <= 0.0:
+		return {}
 	var at: Vector3 = mc.jacks.root.global_position
 	var ext: float = mc._ext
 	var focus := at + Vector3(0, 1.2 + ext * 0.5, 0.3)
 	var what := "EXTEND" if mc.step == "extend" else "RETRACT"
 	return {"focus": focus, "eye": focus + Vector3(0.9, 0.35, 2.3),
-			"label": "JACK %s · STROKE %d · %d mm" % [what, int(mc.strokes) + 1, int(round(ext * 1000.0))]}
+			"label": "JACK %s · STROKE %d · %d OF %d mm" % [what, int(mc.strokes) + 1, int(round(ext * 1000.0)), int(round(float(mc.jack_span) * 1000.0))]}
 
 ## Where they stand (the bottom frame's top, world y) and how far out the rods are.
 func pose(at: Vector3, ext: float) -> void:

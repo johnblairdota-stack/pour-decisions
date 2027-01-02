@@ -306,6 +306,9 @@ func _offer_claim(p) -> bool:
 	var po = game.crew.crew["pump"]
 	if po.zone in ["ladder", "hoist"]:
 		return false
+	# (the hose hand has their own steps on the boom truck's tip clamp: boom_clamp.gd)
+	if p.role == "hose" and game.line.get("boomclamp") != null and game.line.boomclamp.want:
+		return false
 	for cu in p.cues:
 		if String(cu[0]) == "Y":
 			return false

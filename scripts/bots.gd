@@ -809,7 +809,7 @@ func _repair(p, delta: float) -> bool:
 					p.ai_action = _tap()
 			else:
 				if line.blocked and not line.block_found and line.fix_i < 0:
-					target_j = int(g.phase_t / 1.5) % line.clamps.size()
+					target_j = int(g.phase_t / 1.5) % (line._fault_top() + 1)
 				var jp: Vector3 = line.clamps[maxi(0, target_j)]["pos"]
 				if walk(p, Vector3(jp.x, 0, jp.z - 1.5), 0.4):
 					_fix(p)
@@ -1049,14 +1049,10 @@ func _poker(p, _delta: float) -> void:
 		# line's end there, then the climb walks it in and works it
 		if p.busy == "tag":
 			return
-		# Once it's landed, the lines are off: up on the frame to bolt the
-		# opposite corners alongside the rigger
+		# (the opposite corners are the second rigger's, the screeder's seat today: the tag line
+		# hand stays on the tag line. A person who's walked over to help keeps bolting)
 		if p.busy == "mate":
 			_bolt_up(p)
-			return
-		if g.climb.stage == "pin" and g.climb.bolts.mate_wanted():
-			if go(p, "deck", _deck("rigger"), 0.5):
-				p.ai_action = _tap()
 			return
 		if go(p, "deck", g.climb.tag_spot(0), 0.45):
 			p.ai_action = g.climb.tag_ready() and g.climb.tag_hand == null and _tap()
@@ -1183,7 +1179,23 @@ func _screed_inner(p, delta: float) -> void:
 		return
 	if g.climb.active and g.climb.smoko.bot_step(p, self):
 		return
-	if g.phase != "pour" or g.climb.active:
+	if g.climb.active:
+		# The second rigger (the screeder's seat on a climb day): once a section's rolled in, up on
+		# the frame to bolt the opposite corners alongside the rigger; between sections, by the frame
+		_spot_tries.clear()
+		_strip_runs.clear()
+		_scr = {"mode": "seek", "x": 0.0, "dir": 1.0, "end": 0.0, "t": 0.0}
+		if p.busy == "mate":
+			_bolt_up(p)
+			return
+		if g.climb.stage == "pin" and g.climb.bolts.mate_wanted():
+			if go(p, "deck", _deck("rigger"), 0.5):
+				p.ai_action = _tap()
+			return
+		if p.busy == "":
+			go(p, "deck", _deck("rigger") + Vector3(1.6, 0, 1.4), 0.6)
+		return
+	if g.phase != "pour":
 		_spot_tries.clear()
 		_strip_runs.clear()
 		_scr = {"mode": "seek", "x": 0.0, "dir": 1.0, "end": 0.0, "t": 0.0}
