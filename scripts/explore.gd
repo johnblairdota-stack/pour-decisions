@@ -4067,7 +4067,12 @@ func _demo_river_walk(t: float) -> void:
 				_demo_dv["ride_t"] = t
 				print("[explore] on the CityCat at %.1f s" % t)
 	if w != Vector2.ZERO:
-		_fake["move"] = Vector2(0, -1)
+		# (the stick is read from the camera, which swings round slowly: so push it the way the walker
+		# should go from where the camera looks now, or at a corner the walker carries on the old way, off
+		# the side of the ramp and into the river. Clip review round 8, ko_river: drowned at 9 s)
+		var fwd := Vector2(-sin(_cam_yaw), -cos(_cam_yaw))
+		var rt := Vector2(cos(_cam_yaw), -sin(_cam_yaw))
+		_fake["move"] = Vector2(w.dot(rt), -w.dot(fwd))
 		_cam_yaw = lerp_angle(_cam_yaw, atan2(-w.x, -w.y), 0.08)
 	else:
 		_fake["move"] = Vector2.ZERO
@@ -4077,7 +4082,7 @@ func _demo_river_walk(t: float) -> void:
 			_cam_yaw = lerp_angle(_cam_yaw, atan2(v.x, v.y), 0.05)
 			_cam_dist = lerpf(_cam_dist, 9.0, 0.05)
 			_cam_pitch = lerpf(_cam_pitch, 0.22, 0.05)
-	_fake["run"] = leg == 0 and t > 4.0 and t < 9.0
+	_fake["run"] = leg == 0 and t > 4.0 and t < 9.0 and here.distance_to(foot) > 6.0
 	if leg == 3:
 		var on_t: float = t - float(_demo_dv["ride_t"])
 		var berth: Vector2 = _boat.get_meta("berth")
