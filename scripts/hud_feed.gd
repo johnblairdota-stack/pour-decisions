@@ -61,6 +61,11 @@ func _tickets() -> Array:
 	# Pump and trucks
 	if m.line.hopper < m.line.HOPPER_CAP * 0.1 and m.line.live and m.ops.primed and not m.line.last_load_in():
 		out.append({"icon": "H", "text": "Hopper running dry", "frac": m.line.hopper / m.line.HOPPER_CAP, "color": UI.ROLE["pump"], "role": "pump", "urgent": true})
+	var pc = m.line.get("pump_checks")
+	if pc != null:
+		var pt: Dictionary = pc.ticket()
+		if not pt.is_empty():
+			out.append(pt)
 	# (no ticket for a spike: the gauge close-up has it)
 	if m.line.tripped and not m.line.spike_on:
 		out.append({"icon": "P", "text": "Pump off · fix the line, then restart" if m.line.repair_pending() else "Pump off · restart at the panel", "frac": 0.5, "color": UI.ROLE["pump"], "role": "pump", "urgent": false})

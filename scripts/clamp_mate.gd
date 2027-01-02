@@ -136,6 +136,10 @@ func _kit_out() -> bool:
 func _pick():
 	var goer: String = game.bots.repair_goer()
 	var pick := "pump" if goer == "hose" else "line"
+	# (not the pump op with a check in their hands, a water box half drained or the pump stopped for
+	# the grate: the truck hand brings it. pump_checks.gd; PC film of PR 461)
+	if pick == "pump" and game.line.pump_checks != null and game.line.pump_checks.hands_full():
+		pick = "line"
 	var p = game.crew.crew.get(pick)
 	if p == null or not is_instance_valid(p) or p == game.line.get("_worker"):
 		return null

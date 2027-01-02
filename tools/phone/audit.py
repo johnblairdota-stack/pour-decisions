@@ -60,6 +60,10 @@ SCENARIOS = {
         "args": ["--site=spire", "--startlevel=34"], "phones": 6, "follow": 240, "until": None,
         "about": "Spire top floor, 6 phones: tickets and buttons on the Spire pour",
         "tests": ["join", "lobby_lock", "play_basics", "follow"]},
+    "pump_solo": {
+        "args": ["--startlevel=3", "--rocktest"], "phones": 1, "follow": 300, "until": None, "pick": "pump",
+        "about": "Riverlight level 3, 1 phone on the pump with bots on the rest: prime on low (X), grease the S-tube, the water box, the rock on the grate (pump_checks.gd)",
+        "tests": ["join", "lobby_lock", "play_basics", "follow"]},
     "riverlight_climb": {
         "args": ["--startlevel=4"], "phones": 6, "follow": 600, "until": "climb_done",
         "about": "Riverlight climb day, 6 phones: climb seat cards and steps, the dogman's calls, tag lines, crane cab",

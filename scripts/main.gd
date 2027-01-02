@@ -2549,8 +2549,8 @@ func _in_sync(op, delta: float) -> void:
 func _output_remote(p, delta: float, near: String) -> void:
 	if phase != "pour" or p.bot_hands() or near == "bay" or p.zone not in ["ground", "deck"] or p.busy not in ["", "chute"]:
 		return
-	if not ops.primed or ops.busy():
-		return
+	if (not ops.primed or ops.busy()) and not (line.pump_checks != null and line.pump_checks.prime_x()):
+		return   # (the start-up's X is for priming on low: pump_checks.gd)
 	var adv: Dictionary = speed_advice
 	var creep_hint: bool = adv["why"] == "pressure creeping"
 	var show_it: bool = adv["want"] != "" and (not creep_hint or skill.gold_level(p) > 0.35)

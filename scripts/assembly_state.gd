@@ -158,6 +158,10 @@ func pump_card() -> Dictionary:
 		return {}
 	var ops = m.ops
 	var n := "%s (PUMP OP)" % who(pump)
+	# (their own checks between the calls: prime on low, grease, water box, rock on the grate. pump_checks.gd)
+	var checks: Dictionary = m.line.pump_checks.card(n) if m.line != null and m.line.pump_checks != null else {}
+	if ops.stage == "pour" and not checks.is_empty():
+		return checks
 	if ops.stage == "pour":
 		return {"title": "WATCH THE GAUGE", "sub": "%s: kill the pump the moment it spikes" % n, "where": "pump", "mine": true, "calm": true}
 	if not ops.STEPS.has(ops.stage):
@@ -165,6 +169,8 @@ func pump_card() -> Dictionary:
 	var s: Array = ops.STEPS[ops.stage]
 	if String(s[1]) == "pump":
 		return {"title": String(s[3]), "sub": "%s: at the pump panel" % n, "where": "pump", "mine": true, "calm": true}
+	if not checks.is_empty():
+		return checks
 	# (someone else's step: what to watch, and the next one that's yours)
 	var order: Array = ops.wash_order() if ops.washing() else ops.prime_order()
 	var nxt := ""
