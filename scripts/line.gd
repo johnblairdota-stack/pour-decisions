@@ -1959,7 +1959,9 @@ func _order_lines(t: Dictionary) -> String:
 		"mpa": load["mpa"] = 32
 		"stone": load["stone"] = 10
 		"site": load["site"] = "Harbour St"
-	return "ORDER   %d MPa · %d mm stone · %s\nDOCKET %d MPa · %d mm stone · %s · %d min" % [order["mpa"], order["stone"], order["site"], load["mpa"], load["stone"], load["site"], int(t["age"])]
+	# (two short lines over the truck: the load's age is on its card along the bottom, and the
+	# phone's docket has the rest; cloud critics 1 Jan: the old three lines covered the trucks)
+	return "ORDER   %d MPa · %d mm · %s\nDOCKET %d MPa · %d mm · %s" % [order["mpa"], order["stone"], order["site"], load["mpa"], load["stone"], load["site"]]
 
 ## The docket for the truck hand's phone: the order against what came on
 ## the truck at the bay (or the one they're testing), its age, the water held
@@ -2000,7 +2002,8 @@ func docket_text(t: Dictionary) -> String:
 	var head := _order_lines(t) + "\n" if kit == "tower" else ""
 	if not t["checked"]:
 		var why: String = t.get("why", "")
-		return head + ("Slump test: %s · " % why if why != "" else "") + "%d L/m³ water held back" % int(WATER_HELD)
+		# (the water held back is on the phone's docket and the slump card, not over the truck)
+		return (head + "Slump test: %s" % why) if why != "" else head.strip_edges()
 	var s := head + "Slump %d mm" % int(t.get("measured", t["slump"]))
 	if not assist():
 		return s
@@ -2258,6 +2261,8 @@ func _update_trucks(delta: float) -> void:
 		drum.rotate_object_local(Vector3.RIGHT, delta * spin)
 		var lab: Label3D = node.get_node("Docket")
 		lab.text = ""
+		# (it steps aside while a pressure spike is being called, so the trucks and the pump stay clear)
+		lab.transparency = 1.0 if gauge_popup() else 0.0
 		# (the truck at the bay carries the call: its docket reads from the
 		# couch; the queue's stay small)
 		var dfs := 52 if st in ["bay", "check", "water", "ready", "docket"] else 34
