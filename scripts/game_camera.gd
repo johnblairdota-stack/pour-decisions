@@ -641,6 +641,10 @@ func _update_camera_views(delta: float) -> void:
 		var head: Vector3 = (hp as Node3D).global_position + Vector3(0, 1.0, 0)
 		if not game.camera.is_position_behind(head):
 			taken.append(Rect2(game.camera.unproject_position(head) - Vector2(80, 130), Vector2(160, 220)))
+		# (and their prompt pills, either side of the body)
+		if hp.has_method("cue_screen_rects"):
+			for cr in hp.cue_screen_rects(game.camera):
+				taken.append(cr)
 	var corner_x := vs.x - 16.0
 	for i in game.insets.size():
 		var inset: Dictionary = game.insets[i]

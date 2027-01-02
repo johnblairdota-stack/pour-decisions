@@ -872,6 +872,40 @@ func show_cues(cam_right: Vector3, t: float, cam_pos := Vector3.ZERO, cam_k := 1
 			pm.set_shader_parameter("dot_color", UI.ALARM if alarm else UI.ROLE.get(role, tag_color))
 			pm.set_shader_parameter("edge", Color(UI.GOLD, 0.9) if in_zone else (Color(UI.ALARM, 0.9) if alarm else Color(0, 0, 0, 0)))
 
+## Where this person's floating prompt pills are on the screen (px), for the close-ups to keep off:
+## with a pill flipped left of the body (next to the step tracker) the close-up box sat over "nut on"
+## (PC film of PR 458 with 448, 2 Jan).
+func cue_screen_rects(cam: Camera3D) -> Array:
+	var out: Array = []
+	if cam == null:
+		return out
+	var right := cam.global_transform.basis.x
+	var up := cam.global_transform.basis.y
+	for c in _cue_nodes:
+		var n: Node3D = c["node"]
+		var pill: MeshInstance3D = c["pill"]
+		if not n.is_visible_in_tree() or not pill.visible:
+			continue
+		var sz: Vector2 = (pill.mesh as QuadMesh).size
+		var at := pill.global_position
+		var r := Rect2()
+		var first := true
+		# (the pill, and the button at its near end)
+		for q in [at - right * sz.x * 0.5, at + right * sz.x * 0.5, n.global_position]:
+			for dy in [-1.0, 1.0]:
+				var w: Vector3 = q + up * dy * maxf(sz.y, 0.25) * 0.6
+				if cam.is_position_behind(w):
+					continue
+				var s := cam.unproject_position(w)
+				if first:
+					r = Rect2(s, Vector2.ZERO)
+					first = false
+				else:
+					r = r.expand(s)
+		if not first:
+			out.append(r.grow(8.0))
+	return out
+
 ## Which side a cue's words go: `at` is the button (local), `reach` how far the pill runs past it
 ## (world m). Left once their end would pass SIDE_R of the screen, back right once it is clear of
 ## SIDE_BACK, so a cue doesn't flick from side to side.
