@@ -884,6 +884,17 @@ func toast(text: String, seconds := 2.2) -> void:
 
 ## Where the HUD's cards and panels are on the screen (px): the floating words in the world keep off
 ## them, so a truck's "44 MIN" never prints through a job card (clip review round 3, QA critic)
+## How far right floating words and prompt pills may run between screen heights y0 and y1 (px):
+## the left edge of the day's step tracker up the mast when they'd be level with it, else INF.
+## PC rounds 7-8, sp_install_joint: "WAITING ON TASH" and the pills ran under the step list.
+func words_edge(y0: float, y1: float) -> float:
+	if not visible or not assembly_on or assembly == null or not assembly.is_visible_in_tree():
+		return INF
+	var r: Rect2 = assembly.fault_rect
+	if not r.has_area() or y1 < r.position.y or y0 > r.end.y:
+		return INF
+	return r.position.x - 10.0
+
 func keep_out_rects() -> Array:
 	var out: Array = []
 	if not visible:
