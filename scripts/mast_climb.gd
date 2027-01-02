@@ -149,6 +149,13 @@ func _ready() -> void:
 	_tag = F.label3d("", 34, Color("ffc72c"))
 	_tag.visible = false
 	_tag.no_depth_test = true
+	# (in with the other floating words: it gives way to a HUD card it would print under and to a
+	# person's turn words, WAITING ON …, rather than print through them. PC round 8, open_flyin_spire
+	# and sp_install_joint)
+	_tag.set_meta("dc_pri", 55)
+	_tag.set_meta("dc_mode", "hide")
+	_tag.set_meta("dc_own_pos", true)
+	_tag.add_to_group("tv_words")
 	add_child(_tag)
 	signal_fx = CabSignal.new()
 	add_child(signal_fx)
@@ -226,9 +233,7 @@ func start() -> void:
 		g.hud.toast("Climb day: the crane lifts the boom's column %.0f m up through the slabs" % rise, 3.0)
 	# The roll call: who has which job today, by player tag
 	var lines: Array = []
-	for role in ["boom", "pump", "poker", "hose", "line", "screed"]:
-		if g.crew.crew.get(role) != null:
-			lines.append(ClimbPhone.roll_line(g, role, "spire"))
+	lines.append_array(ClimbPhone.roster(g, "spire"))
 	g.hud.job_intro("CLIMB DAY · WHO'S WHERE", "\n".join(lines) + ClimbPhone.tv_foot(g), UI.GOLD, 8.0)
 
 func _place_column() -> void:

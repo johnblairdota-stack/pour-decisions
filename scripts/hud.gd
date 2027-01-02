@@ -611,6 +611,8 @@ func set_bottom_inset(h: float) -> void:
 	assembly.lift = h
 	if facts != null:
 		UI.place(facts, Vector2(0, 1), Vector2(24, -48 - h))
+	if intro_panel != null and _intro_left:
+		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132 - maxf(0.0, h)))
 
 ## The pause hint shows for the first minute of play, then fades for good.
 const PAUSE_HINT_T := 60.0
@@ -773,6 +775,7 @@ var intro_head: Label
 var intro_label: Label
 var _intros: Array = []        # [head, body, colour] waiting their turn
 var _intro_t := 0.0
+var _intro_left := false
 const INTRO_T := 7.0
 
 ## A person's first go at a job: "P2 · CONCRETER · GATE HAND" and what it's for, along
@@ -842,11 +845,16 @@ func _tick_intro(delta: float) -> void:
 	# (`big`: a day's payoff, not a note. Round 6 sp_install_boom: "Install day done +$1700" was a
 	# small thin strip)
 	var big: bool = it.size() > 5 and bool(it[5])
-	intro_head.add_theme_font_size_override("font_size", 40 if big else 26)
+	var side: bool = it.size() > 4 and bool(it[4])
+	# (a side card, WHO'S WHERE, is a reference list beside the play, so it's smaller: at full size it
+	# filled the top third of a split screen just after landing. PC round 8, open_flyin_spire)
+	intro_head.add_theme_font_size_override("font_size", 40 if big else (24 if side else 26))
 	intro_label.add_theme_font_size_override("font_size", 30 if big else 22)
-	intro_label.custom_minimum_size = Vector2(900 if big else 640, 0)
-	if it.size() > 4 and bool(it[4]):
-		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132))
+	intro_label.custom_minimum_size = Vector2(900 if big else (520 if side else 640), 0)
+	_intro_left = it.size() > 4 and bool(it[4])
+	if _intro_left:
+		# (above the street band when the screen's split, not cut by its divider: PC round 8, open_flyin_spire)
+		UI.place(intro_panel, Vector2(0, 1), Vector2(48, -132 - maxf(0.0, _bottom)))
 	else:
 		UI.place(intro_panel, Vector2(0.5, 1), Vector2(0, -132))
 	intro_panel.visible = true
@@ -899,7 +907,12 @@ func keep_out_rects() -> Array:
 		if ct == null or not ct.is_visible_in_tree() or ct.modulate.a < 0.3:
 			continue
 		var xf := ct.get_global_transform_with_canvas()
-		out.append(Rect2(xf.origin, ct.size * xf.get_scale()))
+		var rr := Rect2(xf.origin, ct.size * xf.get_scale())
+		# (a card popping in grows from 0.8 about its middle: count it at full size from its first frame)
+		if ct.scale.x < 1.0 and ct.scale.x > 0.01:
+			var full := ct.size * xf.get_scale() / ct.scale.x
+			rr = Rect2(rr.get_center() - full * 0.5, full)
+		out.append(rr)
 	if assembly != null and assembly.is_visible_in_tree():
 		var ax := assembly.get_global_transform_with_canvas()
 		for r in assembly.keep_out:

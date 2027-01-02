@@ -223,7 +223,8 @@ func declutter_labels() -> void:
 					l.offset.x = -over * th / maxf(1.0, r.size.y)
 					r.position.x -= over
 					break
-		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r, hud_rects) or not screen.encloses(r))
+		# (with a margin: the width is an estimate, and a word's end showed past a card's edge. PC round 8)
+		var under_hud: bool = it[2] == "hide" and int(it[1]) < 60 and (_hits(r.grow_individual(r.size.x * 0.1, 6.0, r.size.x * 0.1, 6.0), hud_rects) or not screen.encloses(r))
 		# ("left": a turn word over a person, WAITING ON TASH. It slides left, clear of the day's step
 		# tracker, instead of running under it: hud.words_edge)
 		if it[2] == "left" and m.hud != null:
@@ -287,7 +288,10 @@ func _label_rect(l: Label3D) -> Rect2:
 	# (which view it's in goes by what it hangs over, not the label's own height: a truck's docket
 	# floats 4 m up, over the deck on the low floors, so two dockets piled up in the street band)
 	var par := l.get_parent()
-	var base: Vector3 = (par as Node3D).global_position if par is Node3D and par != m else at
+	# (a label can say it goes by its own height: the crane days' step words hang off the day's node,
+	# which sits at the ground origin, so in split screen they were measured in the street band's view
+	# and hid by the wrong rectangle. PC round 9, open_flyin_spire)
+	var base: Vector3 = (par as Node3D).global_position if par is Node3D and par != m and not l.has_meta("dc_own_pos") else at
 	if m._split > 0.5 and m.band_cam and street_label(base):
 		cam = m.band_cam
 		var vs: Vector2 = m.get_viewport().get_visible_rect().size
