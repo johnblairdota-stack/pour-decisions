@@ -73,9 +73,11 @@ foreach ($s in $order) {
   foreach ($r in @($live | Where-Object { $_.Proc.HasExited -and -not $_.Done })) { Report $r; $r.Done = $true }
   $ud = Join-Path $env:TEMP ("pdtake_" + $s); New-Item -ItemType Directory -Force -Path $ud | Out-Null
   $env:APPDATA = $ud
-  $gargs = @("--path", $dir, "--resolution", "1280x720", "--fixed-fps", "30", "-s", "res://tools/replay/take_wrap.gd", "--",
+  # (a minimized window stops drawing in the menu and free-roam scenes, and their takes came out as one
+  # frame held for most of the clip: clip review round 8. So a normal window, parked off the screen)
+  $gargs = @("--path", $dir, "--resolution", "1280x720", "--position", "-3000,0", "--fixed-fps", "30", "-s", "res://tools/replay/take_wrap.gd", "--",
     "--autotest", "--nophones", "--replay=$set", "--replaytag=$s@$tag", "--replayfps=10") + $all[$s]
-  $proc = Start-Process -FilePath $Godot -ArgumentList $gargs -PassThru -WindowStyle Minimized `
+  $proc = Start-Process -FilePath $Godot -ArgumentList $gargs -PassThru -WindowStyle Normal `
     -RedirectStandardOutput (Join-Path $set "$s.log") -RedirectStandardError (Join-Path $set "$s.err")
   $live += [pscustomobject]@{ Scene = $s; Proc = $proc; Start = Get-Date; Done = $false }
   Write-Host "$(Get-Date -Format HH:mm:ss) filming $s (pid $($proc.Id))"
