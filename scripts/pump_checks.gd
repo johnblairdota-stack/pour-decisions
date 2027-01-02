@@ -39,6 +39,7 @@ extends RefCounted
 const Motion := preload("res://scripts/motion.gd")
 const F := preload("res://scripts/factory.gd")
 const UI := preload("res://scripts/ui.gd")
+const WorldLabels := preload("res://scripts/world_labels.gd")
 
 const TWIST_T := 1.0          # s of held A for a quarter turn of a cock or tap (a phone's quarter turn is quicker)
 const QUARTER := TWIST_T / (0.25 * Motion.TURN_WORK)
@@ -272,6 +273,12 @@ func update(delta: float) -> void:
 	_update_tag()
 
 
+## Mid-check with something that can't be left: the water box open, or the pump stopped for the grate.
+## clamp_mate.gd sends the truck hand for a clamp kit instead.
+func hands_full() -> bool:
+	return on and (box != "" or lump_on or _lump_off)
+
+
 ## X on the belt remote works during the start-up while the prime wants it on low (main._output_remote).
 func prime_x() -> bool:
 	return on and _prime_watch and not game.ops.primed
@@ -371,7 +378,8 @@ func _grease_panel(p, delta: float) -> bool:
 		if _grease_k >= 1.0:
 			_grease_k = 0.0
 			_nipple += 1
-			game.pop("FRESH GREASE AT THE SEAL", _grease_world() + Vector3(0, 0.9, 0), Color("ffc72c"))
+			if _nipple < 2:   # (the pay's own pop says it for the second)
+				game.pop("FRESH GREASE", _grease_world() + Vector3(0.4, 0.5, 0), Color("ffc72c"))
 			game.sfx.hit("tink")
 			if _nipple >= 2:
 				_log("greased")
@@ -416,8 +424,8 @@ func _box_panel(p, delta: float) -> bool:
 	if got > 0.0:
 		_box_k = minf(1.0, _box_k + got)
 		p.pose_arms(Vector3(-1.1, 0, -0.2), Vector3(-1.1, 0, 0.2 + 0.2 * sin(game.phase_t * 8.0)))
-	elif not Motion.busy(p):
-		_box_k = maxf(0.0, _box_k - delta * 0.5)
+	# (no easing back: a cock or tap left half turned stays where it was, so walking off for a
+	# moment doesn't lose the turn. PC film of PR 461)
 	if _box_k < 1.0:
 		return true
 	_box_k = 0.0
@@ -484,7 +492,6 @@ func at_hopper(p, delta: float) -> bool:
 			_log("rock lifted off")
 			game.sfx.hit("clank")
 			game.impact.thud(h + Vector3(1.4, 0, 0.9), 0.5)
-			game.pop("ROCK OFF: RESTART AT THE PANEL", h + Vector3(0, 2.4, 0), Color("ffc72c"))
 			p.bounce()
 	elif not Motion.busy(p):
 		_lift_k = maxf(0.0, _lift_k - delta)
@@ -549,7 +556,7 @@ func card(n: String) -> Dictionary:
 	if _lump_off:
 		return {"title": "RESTART THE PUMP", "sub": "%s: the grate's clear" % n, "where": "pump", "mine": true}
 	if _prime_watch and not game.ops.primed and line.speed_high:
-		return {"title": "PRIME ON LOW", "sub": "%s: X on the remote, before the slurry goes up" % n, "where": "pump", "mine": true, "calm": true}
+		return {"title": "PRIME ON LOW", "sub": "%s: X on the remote" % n, "where": "pump", "mine": true, "calm": true}
 	if _high_t >= 0.0 and not line.speed_high:
 		return {"title": "BACK UP TO HIGH", "sub": "%s: concrete's on. X on the remote" % n, "where": "pump", "mine": true, "calm": true}
 	if box != "" or cloud >= CLOUD_DUE:
@@ -671,19 +678,22 @@ func _build() -> void:
 	rock.scale = Vector3(1.25, 0.7, 1.0)   # (a flat lump, not a ball)
 	_lump.add_child(rock)
 	line.add_child(_lump)
-	_lump.position = line.HOPPER + Vector3(0, ROCK_Y, 0)
+	_lump.position = line.HOPPER + line.rot(Vector3(0, ROCK_Y, 0.45))
 	_tag = F.label3d("", 44, Color.WHITE)
 	_tag.layers = 2
 	_tag.outline_size = 12
 	_tag.visible = false
 	line.add_child(_tag)
+	# (with the rest of the floating words, so it steps aside from a name tag instead of landing on it)
+	WorldLabels.join(_tag, 45, "hide")
 
 
 func _show_lump(v: bool) -> void:
 	if _lump != null:
 		_lump.visible = v
 		if v:
-			_lump.position = _line().HOPPER + Vector3(randf_range(-0.25, 0.25), ROCK_Y, randf_range(-0.25, 0.25))
+			# (on the operator's side of the grate, where a truck backing into the other bay doesn't hide it)
+			_lump.position = _line().HOPPER + _line().rot(Vector3(randf_range(-0.3, 0.3), ROCK_Y, randf_range(0.3, 0.55)))
 
 
 ## A world word over the thing that wants doing: words and a shape, never colour alone.

@@ -3191,8 +3191,11 @@ func hud_task() -> Array:
 	return ["", "", 0.0]
 
 func hud_meter() -> void:
-	# Pinning and jacking read off the props themselves now, not a bar
-	game.hud.show_meter(false)
+	# Pinning and jacking read off the props themselves now, not a bar. (Only on a climb day: on a
+	# pour the meter is the pump op's, the chute signal's or the water box's, and this hid it every
+	# frame. PC film of PR 461: the water box's FULL line never showed)
+	if active:
+		game.hud.show_meter(false)
 
 # ------------------------------------------------------------------ autotest bot
 
